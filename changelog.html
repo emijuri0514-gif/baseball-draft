@@ -49,7 +49,7 @@
         <a href="howto.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📖 遊び方</a>
         <a href="devblog.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">☰ メニュー</button>
-        <a href="index.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
+        <a href="/" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
       </div>
       <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
@@ -94,13 +94,19 @@
 
   <main class="max-w-3xl mx-auto px-4 py-8">
     <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
-    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="index.html" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">更新履歴</span></nav>
+    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="/" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">更新履歴</span></nav>
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
     <div id="ad-slot-top" class="ad-slot"></div>
 
     <p class="text-sm p-sub mb-6">思いついた順に直しているので番号やバージョンはありません。新しいものが上です。</p>
 
     <ol class="relative border-l p-tl space-y-8 ml-2">
+
+      <li class="ml-6">
+        <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot is-new"></span>
+        <h2 class="p-mincho text-base mb-1">ページの下の案内をそろえ、終わった企画へのリンクを整理した</h2>
+        <p class="text-sm">ページのいちばん下（読み物の棚・運営者情報・お問い合わせ・プライバシーポリシー）を全ページで同じ並びにした。終わった1位指名予想へのリンクはトップと指名カードメーカーから外し、ドラフトの棚に答え合わせとして残している。球団紹介のグッズのリンクは、いったん外した。</p>
+      </li>
 
       <li class="ml-6">
         <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot is-new"></span>
@@ -512,12 +518,6 @@
 
       <li class="ml-6">
         <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
-        <h2 class="p-mincho text-base mb-1">「野球くじ(β)」を休止</h2>
-        <p class="text-sm">予想くじ・ロトくじ・交換ショップを、しばらくお休みすることにした。ページを開くと休止中の案内が出て、メニューからも外している。再開するときはここでお知らせする。</p>
-      </li>
-
-      <li class="ml-6">
-        <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
         <h2 class="p-mincho text-base mb-1">延長規定を追加、答え合わせ画像を新しいデザインに</h2>
         <p class="text-sm">21回を終えても同点の試合は、総合ptが高い球団の勝ち（「延長規定により総合力で勝利」と表示）にした。これまでは先攻に1点が入って決着していた。ドラフト当日の答え合わせ画像も、1位予想の画像と同じ大きな文字のデザインにそろえた。CS・日本シリーズのページには、ラジオ中継と日本シリーズの日程、今年のCSの新ルールを追加した。</p>
       </li>
@@ -687,7 +687,7 @@
       <li class="ml-6">
         <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
         <h2 class="p-mincho text-base mb-1">運営者情報・お問い合わせページを新設、サイト全体の計測とAdSense審査対策を強化</h2>
-        <p class="text-sm">「運営者情報」（about.html）と「お問い合わせ」（contact.html）を新設し、全ページのメニューからリンクできるようにした。あわせてプライバシーポリシーの記載を補強し、トップページに説明テキストを追加、野球くじページに「現金・景品との交換不可」を明記した。裏側では、ドラフト完了やAI採点結果表示・シェア・アフィリエイトリンククリック・試合シミュレーション終了などのアクセス解析イベントを追加し、6枚の画像をWebP化して表示速度を改善した。</p>
+        <p class="text-sm">「運営者情報」（about.html）と「お問い合わせ」（contact.html）を新設し、全ページのメニューからリンクできるようにした。あわせてプライバシーポリシーの記載を補強し、トップページに説明テキストを追加した。裏側では、ドラフト完了やAI採点結果表示・シェア・アフィリエイトリンククリック・試合シミュレーション終了などのアクセス解析イベントを追加し、6枚の画像をWebP化して表示速度を改善した。</p>
       </li>
 
       <li class="ml-6">
@@ -742,24 +742,6 @@
         <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
         <h2 class="p-mincho text-base mb-1">選手データを最新の起用状況に合わせて更新</h2>
         <p class="text-sm">捕手・二塁手・中継ぎ投手を中心に20人分の能力値を最新の起用実績に合わせて調整した。</p>
-      </li>
-
-      <li class="ml-6">
-        <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
-        <h2 class="p-mincho text-base mb-1">「野球くじ（β版）」ロトくじ購入時に勝手にXへ飛ばされる不具合を修正、予想くじにオーバー/アンダーの説明を追加</h2>
-        <p class="text-sm">ロトくじの購入直後にX投稿画面が自動で開いてしまっていたのを、画面内の通知表示だけに変更した(結果シェアは従来通りボタンを押したときだけ)。また予想くじの「オーバー/アンダー」が何を予想するものか分かりづらかったため、合計得点のラインを上回るか下回るかを予想するものだと説明文を添えた。</p>
-      </li>
-
-      <li class="ml-6">
-        <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
-        <h2 class="p-mincho text-base mb-1">「野球くじ（β版）」の予想くじに、今日の実際の対戦カードと予告先発投手を反映</h2>
-        <p class="text-sm">これまでの架空の対戦データに代えて、実際の今日の試合カードを表示するようにした。各試合カードに予告先発投手名も表示し、裏取りできた投手には今季の勝敗成績も添えている。</p>
-      </li>
-
-      <li class="ml-6">
-        <span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot"></span>
-        <h2 class="p-mincho text-base mb-1">「野球くじ（β版）」を追加</h2>
-        <p class="text-sm">架空ポイントで遊べる予想くじ・ロトくじ・交換ショップの3ページを新設した。ドラフトのポイントとは別に、Firebase匿名認証でポイントを持ち回れるようにしている。タイトル画面の「☰ その他のページ」から遊べる。</p>
       </li>
 
       <li class="ml-6">
@@ -1389,7 +1371,9 @@
 </main>
   <footer class="text-center p-sub text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 </body>
 </html>

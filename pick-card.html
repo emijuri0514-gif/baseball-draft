@@ -47,7 +47,7 @@
         <a href="howto.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📖 遊び方</a>
         <a href="devblog.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">☰ メニュー</button>
-        <a href="index.html" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
+        <a href="/" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
       </div>
       <div id="nav-menu" class="hidden absolute right-4 top-full mt-2 w-64 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
@@ -92,7 +92,7 @@
 
   <main class="max-w-3xl mx-auto px-4 py-8 space-y-8">
     <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
-    <nav aria-label="パンくずリスト" class="text-xs text-gray-400 mb-4"><a href="index.html" class="text-blue-400 hover:underline">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">指名カードメーカー</span></nav>
+    <nav aria-label="パンくずリスト" class="text-xs text-gray-400 mb-4"><a href="/" class="text-blue-400 hover:underline">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">指名カードメーカー</span></nav>
     <div id="ad-slot-top" class="ad-slot"></div>
 
     <section class="text-center">
@@ -150,7 +150,7 @@
       </div>
       <p id="pc-error" class="hidden text-sm font-bold text-red-400 text-center" role="alert" aria-live="assertive"></p>
       <button id="pc-make" type="button" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full shadow-lg disabled:opacity-60" disabled>選手名の確認を準備中…</button>
-      <p id="pc-load-error" class="hidden text-xs text-red-400 text-center">実在の選手名の一覧を読み込めなかったため、今はカードを作れません。<button id="pc-retry" type="button" class="underline font-bold">もう一度読み込む</button></p>
+      <p id="pc-load-error" class="hidden text-xs text-red-400 text-center"></p>
     </section>
 
     <section id="pc-result-area" class="hidden-screen space-y-3">
@@ -161,8 +161,8 @@
       </div>
       <p class="text-[11px] text-gray-400 text-center leading-relaxed">「画像を保存」で共有メニューが開いたら「写真に保存」などを選んでください。𝕏でシェアするときは、保存した画像を投稿に添えてください（シェアの文章に名前は入りません）。</p>
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <a href="index.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'game_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">⚾ ゲームでドラフトに参加する</a>
-        <a href="draft-predict.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'predict_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">🎯 12球団の1位を予想する</a>
+        <a href="/" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'game_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">⚾ ゲームでドラフトに参加する</a>
+        <a href="draft-2026.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'draft2026_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">📅 2026年ドラフトの結果を見る</a>
       </div>
     </section>
 
@@ -201,8 +201,8 @@
       <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">ゲームでも指名してみませんか</h3>
       <p>AIドラフトでは、12球団のAIと現役のプロ野球選手を取り合って、自分だけのチームを作れます。1位で選んだ選手は、ゲームの中でも指名カードにできます。</p>
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <a href="index.html" class="flex-1 text-center bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">⚾ AIドラフトで遊ぶ</a>
-        <a href="draft-predict.html" class="flex-1 text-center bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full">🎯 12球団の1位指名を予想する</a>
+        <a href="/" class="flex-1 text-center bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">⚾ AIドラフトで遊ぶ</a>
+        <a href="draft-2026.html" class="flex-1 text-center bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full">📅 2026年ドラフトの結果を見る</a>
       </div>
     </section>
 
@@ -211,7 +211,9 @@
 
   <footer class="text-center text-gray-400 text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 
   <script src="js/pick-card-safety.js"></script>
@@ -302,10 +304,13 @@
       }).catch(e => {
         console.error(e);
         $('pc-make').textContent = 'カードを作れません';
-        $('pc-load-error').classList.remove('hidden');
+        // ★ 読み込みに失敗したときだけ、案内の文と「もう一度読み込む」を作る（初めから HTML に置かない。2026-11-29）
+        const errEl = $('pc-load-error');
+        errEl.innerHTML = '実在の選手名の一覧を読み込めなかったため、今はカードを作れません。<button id="pc-retry" type="button" class="underline font-bold">もう一度読み込む</button>';
+        $('pc-retry').addEventListener('click', loadRealNames);
+        errEl.classList.remove('hidden');
       });
     }
-    $('pc-retry').addEventListener('click', loadRealNames);
     loadRealNames();
 
     // ---- カードを描く（ゲーム内の1位指名カードと同じデザイン。題字と下の帯の表記だけ違う） ----
