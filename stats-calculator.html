@@ -60,7 +60,7 @@
         <a href="howto.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📖 遊び方</a>
         <a href="devblog.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">☰ メニュー</button>
-        <a href="index.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
+        <a href="/" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
       </div>
       <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
@@ -105,7 +105,7 @@
 
   <main class="max-w-3xl mx-auto px-4 py-8">
     <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
-    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="index.html" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><a href="guide-enjoy.html" class="p-link">プロ野球を楽しむ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">野球の指標の計算ツール</span></nav>
+    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="/" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><a href="guide-enjoy.html" class="p-link">プロ野球を楽しむ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">野球の指標の計算ツール</span></nav>
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
     <div id="ad-slot-top" class="ad-slot"></div>
 
@@ -221,7 +221,7 @@
     <section class="mb-8">
       <h2 class="p-h2 text-lg mb-3">AIドラフトの能力値との関係</h2>
       <p class="text-sm md:text-base leading-relaxed">AIドラフトの選手の能力値も、こうした成績から計算しています。たとえばパワーはISO（長打率−打率）と本塁打の多さ、ミートは打率と三振の少なさ、球威は三振を奪う多さと被本塁打の少なさ、制球は四球・死球の少なさを中心に見ています。ただし、能力値は両リーグの選手の中で上から何番目くらいかを点数に直したもので、ここで計算する指標の数字そのものではありません。くわしくは<a href="ability-method.html" class="p-link">能力値の決め方</a>にまとめています。</p>
-      <p class="text-sm md:text-base leading-relaxed mt-2">好きな選手の成績を入れてみて、「この選手は出塁率が高いからミートより選球眼のタイプかな」と考えてから<a href="index.html" class="p-link">ドラフト</a>をしてみると、指名の見え方が少し変わると思います。</p>
+      <p class="text-sm md:text-base leading-relaxed mt-2">好きな選手の成績を入れてみて、「この選手は出塁率が高いからミートより選球眼のタイプかな」と考えてから<a href="/" class="p-link">ドラフト</a>をしてみると、指名の見え方が少し変わると思います。</p>
     </section>
 
     <section class="mb-8">
@@ -230,7 +230,7 @@
         <li><a href="glossary.html" class="p-link">野球・ドラフト用語集</a></li>
         <li><a href="faq.html" class="p-link">よくある質問</a></li>
         <li><a href="strategy.html" class="p-link">ドラフト攻略ガイド</a></li>
-        <li><a href="index.html" class="p-link">AIドラフトを始める</a></li>
+        <li><a href="/" class="p-link">AIドラフトを始める</a></li>
       </ul>
     </section>
 
@@ -239,7 +239,9 @@
   </main>
   <footer class="text-center p-sub text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
   <script src="js/stats-calc.js"></script>
   <script>
