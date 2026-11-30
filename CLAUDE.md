@@ -8,13 +8,11 @@ GitHub Pagesでそのまま公開している。主なファイル:
 - `players.html` — 選手名鑑（`index.html`の`initialDatabase`をfetchして表示するため、選手データはここには複製しない）
 - `changelog.html` — 更新履歴
 - `devblog.html` — 開発ブログ（連載形式）
-- `lottery.html` / `lottery-big.html` / `lottery-shop.html` — 「野球くじ(β)」機能（予想くじ・非予想系ロトくじ・ポイント交換ショップ）。
-  **2026-10-02から休止中**（オーナー判断）：3ページとも「休止中」の案内だけのページに差し替え、トップと遊び方のメニューからリンクを外した。
-  再開するときは、差し替えたコミット（「野球くじ(β)を休止」）を`git revert`して元のページに戻す。`js/`のロジックとFirebaseのデータはそのまま残している。
-  ドラフト本体とは別のFirebaseプロジェクトを使っており、`js/lottery-core.mjs` / `js/big-lottery-core.mjs` / `js/shop-items.mjs` に
-  シミュレーション・オッズ計算・配当ロジックを純粋関数として分離している（元は`baseball-lottery-game`という別リポジトリで
-  試作したものを、見た目とナビゲーションだけこのサイトに合わせて移植した）。ドラフト側のマルチプレイ機能（`rooms`コレクション）とは
-  完全に独立しており、認証方式も異なる（ドラフト側はlocalStorageのclientId、くじ側はFirebase Anonymous Auth）。
+- 「野球くじ(β)」（`lottery.html` / `lottery-big.html` / `lottery-shop.html` と `js/lottery-core.mjs`・`js/big-lottery-core.mjs`・`js/shop-items.mjs`、
+  運用スクリプト `scripts/lottery-*.mjs`、ルールのテスト `tests/firestore-rules/`、`lottery-firestore.rules`）は、**2026-11-30 にリポジトリから取り下げた**
+  （オーナー判断。2026-10-02 から休止していた。AdSense の審査で賭けごとと誤解されないようにするため）。ファイルは git の履歴に残っているので、
+  再開するときは取り下げたコミット（「野球くじ(β)を取り下げ」）を `git revert` する。Firebase のくじ用のプロジェクトとデータは別に残っている。
+  ドラフトの抽選（くじ引き）の演出はこれとは関係なく、そのまま。
 
 ## 内部資料の置き場所
 

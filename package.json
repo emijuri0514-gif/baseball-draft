@@ -2,12 +2,9 @@
   "name": "baseball-draft",
   "private": true,
   "version": "0.1.0",
-  "description": "NPBドラフト会議シミュレーション(静的サイト本体)＋野球くじ(β)の運用スクリプト",
+  "description": "NPBドラフト会議シミュレーション(静的サイト本体)",
   "type": "module",
   "scripts": {
-    "lottery:seed-games": "node scripts/lottery-seed-games.mjs",
-    "lottery:seed-shop-items": "node scripts/lottery-seed-shop-items.mjs",
-    "lottery:set-admin": "node scripts/lottery-set-admin-claim.mjs",
     "validate:draft-results": "node scripts/validate-draft-results.mjs",
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --postcss --minify",
     "build:position-thresholds": "node scripts/position-thresholds/build.mjs",
@@ -16,8 +13,7 @@
     "test:anything-draft": "node --test tests/anything-draft/core.test.mjs",
     "test:anything-draft-e2e": "node tests/anything-draft/e2e.mjs",
     "build:anything-players": "node scripts/build-anything-draft-players.mjs",
-    "check:anything-players": "node scripts/build-anything-draft-players.mjs --check",
-    "test:firestore-rules": "cd tests/firestore-rules && npm test"
+    "check:anything-players": "node scripts/build-anything-draft-players.mjs --check"
   },
   "devDependencies": {
     "autoprefixer": "^10.6.1",
