@@ -3466,6 +3466,7 @@
     //   実況ログと状態を"録画"として送り、両者がそれを同じ間合いで再生する権威役方式にする。
     //   詳細はcomputeMatchRecording()付近の★コメントを参照。
     let mpAppliedMatchRecording = false; // この対戦の録画をすでに適用したか（二重再生防止）
+    let mpPendingMatchRecording = null;  // ★ 2026-12-01 プレーオフの画面を開く前に届いた録画（ゲストが結果画面にいる間にホストが試合を始めたとき）
 
     const DRAFT_MODE_DESC = {
       npb: "実際のNPBに近い形式。1巡目だけ全球団が同時に入札し、競合したら抽選。2巡目からは順番指名（スネーク方式）になります。",
@@ -5492,7 +5493,7 @@
       mpCurrentLotteryKey = null; mpMyLotteryChoice = null; mpLotteryOpponentChoice = null; mpLotteryRevealTriggered = false;
       mpLastAnnouncedViaLottery = null;
       mpMyLineupSubmitted = false; mpOpponentLineup = null; mpLineupPhaseResolved = false;
-      mpAppliedMatchRecording = false;
+      mpAppliedMatchRecording = false; mpPendingMatchRecording = null;
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null; mpLastRoomSig = null;
       mpLastRevealKey = null; mpRevealedPickIds = new Set();
       if (mpPollTimer) { clearInterval(mpPollTimer); mpPollTimer = null; }
@@ -6213,6 +6214,10 @@
     //   なので、乱数を再現する必要なく両者へ文字通り同じ試合を見せられる。
     function mpHandleMatchRecordingUpdate(data) {
       if (mpAppliedMatchRecording || mpMySlotIndex === null || !data.matchRecording) return;
+      // ★ 2026-12-01 Xの報告「友達対戦で、プレーオフの試合の経過をホスト以外が見られない」：ゲストがまだ結果画面にいて
+      //   プレーオフの表（playoffState）を作っていないうちに録画が届くと、当てる試合がなく捨てていたのに「適用済み」の印だけ
+      //   付けていたため、あとでプレーオフを開いても試合が始まらなかった。表がまだなければ取っておき、開いたときに当てる
+      if (!getCurrentPlayoffMatch()) { mpPendingMatchRecording = data.matchRecording; return; }
       mpAppliedMatchRecording = true;
       mpApplyMatchRecording(data.matchRecording);
     }
@@ -7957,6 +7962,13 @@
       if (standingsNote) { standingsNote.dataset.rendered = ""; standingsNote.innerHTML = ""; }
       renderPlayoffScreen();
       showScreen('screen-playoff');
+      // ★ 友達対戦のゲスト：先に届いていたホストの試合の録画があれば、ここで再生する（mpHandleMatchRecordingUpdate 参照）
+      if (mpRoomId && !mpIsHost && mpPendingMatchRecording && !mpAppliedMatchRecording && getCurrentPlayoffMatch()) {
+        const rec = mpPendingMatchRecording;
+        mpPendingMatchRecording = null;
+        mpAppliedMatchRecording = true;
+        mpApplyMatchRecording(rec);
+      }
     };
 
     function renderMatchCard(m) {
