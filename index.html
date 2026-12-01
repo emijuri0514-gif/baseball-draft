@@ -2463,7 +2463,7 @@
           <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が重なると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
           <li><span class="font-bold text-yellow-300">打順・守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。得意な守備位置に置き、打順の役割に合った選手を並べることで、同じメンバーでも採点が変わります。条件を満たすと発動する「コンボ」もあります。</li>
           <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（25種類）もあります。</li>
-          <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。2026年11月25日から29日まで、毎日3人ずつ選手が増えます。</li>
+          <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手15人を指名できます。</li>
           <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
         </ul>
       </section>
@@ -2522,6 +2522,10 @@
     </div>
   </div>
 
+  <!-- ★ 2026-11-30 ゲームの途中でしか使わない画面（友達対戦の部屋・指名・抽選・スタメン・結果・試合）は <template> に入れておき、
+       直後のスクリプトでその場で展開する（すぐ下の本体のスクリプトが動く前に展開するので、動きは今までと同じ）。
+       最初に読み込む HTML の本文として、ゲームの部品の文字が読まれないようにするため -->
+  <template id="game-screens">
   <!-- 画面0b: 友達と対戦（ルーム作成/参加/待機） -->
   <div id="screen-mp-lobby" class="hidden-screen fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto py-8">
     <div class="w-full flex flex-col items-center my-auto">
@@ -2959,6 +2963,8 @@
       <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-8 rounded-full shadow-lg w-full text-sm">トップへ戻る（最初から）</button>
     </div>
   </div>
+  </template>
+  <script>(function () { var t = document.getElementById('game-screens'); t.replaceWith(t.content.cloneNode(true)); })();</script>
 
   <script>
     // ★ 均等シャッフル（Fisher-Yates）★
