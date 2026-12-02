@@ -1407,14 +1407,9 @@
         ctx.fillText(pf.text, RX + 55, py + 7);
       }
 
-      // ★ メジャー組モード：右上に印、下の帯の上にメジャー組の日本時代の年
+      // ★ メジャー組モード：右上に印（日本時代の年の注記は 2026-12 に外した。MLB組モードの切り替えに一度だけ書く）
       if (team.mlbMode) {
         drawMlbModeBadge(ctx, W - 140, 46, 19);
-        const note = mlbEraNote(team.roster || []);
-        if (note) {
-          ctx.textAlign = 'left'; ctx.fillStyle = '#a5b4fc'; ctx.font = '700 14px sans-serif';
-          ctx.fillText(note, RX, 602, RW);
-        }
       }
 
       // 下の帯
@@ -1571,14 +1566,9 @@
         }
       }
 
-      // ★ メジャー組モード：フッターの上に印と、メジャー組の日本時代の年
+      // ★ メジャー組モード：フッターの上に印（日本時代の年の注記は 2026-12 に外した）
       if (team.mlbMode) {
         drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30);
-        const note = mlbEraNote(team.roster || []);
-        if (note) {
-          ctx.textAlign = 'center'; ctx.fillStyle = '#a5b4fc'; ctx.font = '700 24px sans-serif';
-          ctx.fillText(note, W / 2, L.footerY - 56, W - 80);
-        }
       }
 
       // サイトURLを必ず入れる（フッター）
@@ -1877,10 +1867,6 @@
         ctx.fillText(p.name, x0, bodyTop + 260, textMaxW);
         ctx.fillStyle = '#cbd5e1'; ctx.font = `800 44px sans-serif`;
         ctx.fillText(`${pickPosLabel(p)}｜現所属：${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team}`, x0, bodyTop + 400, W - x0 - 48);
-        if (isMlbPlayer(p)) {
-          ctx.fillStyle = '#a5b4fc'; ctx.font = `800 30px sans-serif`;
-          ctx.fillText(mlbEraLabel(p), x0, bodyTop + 462, W - x0 - 48);
-        }
         if (info.won) {
           drawPickStamp(ctx, W - 150, bodyTop + 140, 105);
           if (info.competitors >= 2) {
@@ -1906,10 +1892,6 @@
         ctx.fillStyle = '#cbd5e1'; ctx.font = `800 56px sans-serif`;
         ctx.fillText(pickPosLabel(p), cx, bodyTop + bandH + 540, W - 120);
         ctx.fillText(`現所属：${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team}`, cx, bodyTop + bandH + 630, W - 120);
-        if (isMlbPlayer(p)) {
-          ctx.fillStyle = '#a5b4fc'; ctx.font = `800 40px sans-serif`;
-          ctx.fillText(mlbEraLabel(p), cx, bodyTop + bandH + 710, W - 120);
-        }
         if (info.won) {
           drawPickStamp(ctx, cx, bodyTop + bandH + 960, 190);
           if (info.competitors >= 2) {
@@ -2329,7 +2311,7 @@
           <input type="checkbox" id="mlb-mode" class="w-5 h-5 flex-shrink-0" checked>
           MLB組も入れる
         </label>
-        <p id="mlb-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手も指名できます。能力値は日本時代の成績から計算したものです。このモードでは、ランクの実績は数えません。</p>
+        <p id="mlb-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
       </div>
       <!-- ★ 2026-11-26「AIの指名をいつも飛ばす」（初期はオフ。この端末で覚える） -->
       <div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
@@ -2337,7 +2319,7 @@
           <input type="checkbox" id="skip-ai" class="w-5 h-5 flex-shrink-0">
           AIの指名をいつも飛ばす
         </label>
-        <p class="text-[11px] text-gray-600 mt-1 leading-snug">ウェーバーの巡で、AIの指名を待たずに自分の番まで進みます。飛ばした間の指名は一覧で出ます。指名の結果は飛ばさないときと同じです（全巡 同時指名と友達対戦では使いません）。</p>
+        <p class="text-[11px] text-gray-600 mt-1 leading-snug">ウェーバーの巡で、自分の番まで飛ばします。</p>
       </div>
       <button id="start-game-btn" onclick="window.startGame()" class="btn-mvp w-full text-white font-black py-4 rounded-lg text-lg">ドラフト会議を開始する</button>
       <script>
@@ -2400,8 +2382,8 @@
       <div id="home-nav-menu" class="hidden mt-2 text-left bg-gray-50 border border-gray-200 rounded-lg p-3">
         <div class="mb-3 last:mb-0">
           <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
-          <a href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🃏 指名カードメーカー <span class="ml-1 text-[9px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded align-middle">NEW</span></a>
-          <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎲 なんでもドラフト <span class="ml-1 text-[9px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded align-middle">NEW</span></a>
+          <a href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🃏 指名カードメーカー </a>
+          <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎲 なんでもドラフト </a>
           <a href="howto.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">📖 遊び方・ルール</a>
           <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎯 攻略ガイド</a>
           <a href="glossary.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">📚 用語集</a>
@@ -2538,7 +2520,7 @@
       <!-- 選択パネル：作る/参加する -->
       <div id="mp-panel-choice">
         <h2 class="text-lg font-bold mb-1 border-b pb-2">🤝 友達と対戦（β版）</h2>
-        <p class="text-xs text-gray-600 mb-4 leading-snug text-left">1対1のオンライン対戦です。同じ合言葉を知っている人同士で、それぞれの手番のときだけ指名できます。</p>
+        <p class="text-xs text-gray-600 mb-4 leading-snug text-left">合言葉が同じ人と1対1で対戦します。</p>
         <button onclick="window.mpShowPanel('create')" class="btn-mvp w-full text-white font-black py-3 rounded-lg mb-2">ルームを作る（ホスト）</button>
         <button onclick="window.mpShowPanel('join')" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg">合言葉で参加する</button>
         <button onclick="window.closeMpLobby()" class="w-full mt-4 text-sm text-gray-600 hover:underline">戻る</button>
@@ -2555,7 +2537,7 @@
             <input type="checkbox" id="mp-mlb-mode" class="w-5 h-5 flex-shrink-0">
             MLB組も入れる
           </label>
-          <p class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手19人も指名できます（参加する人も同じ顔ぶれです）。能力値は日本時代の成績から計算したものです。このモードでは、ランクの実績は数えません。</p>
+          <p class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手19人も指名できます（参加する人も同じ顔ぶれです）。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
         </div>
         <button onclick="window.mpCreateRoom()" class="btn-mvp w-full text-white font-black py-3 rounded-lg">この設定でルームを作る</button>
         <button onclick="window.mpShowPanel('choice')" class="w-full mt-3 text-sm text-gray-600 hover:underline">戻る</button>
@@ -2701,14 +2683,13 @@
     <div id="view-draft-board" class="hidden md:flex w-full md:w-2/5 h-full flex-col bg-white">
       <div class="p-2 bg-gray-100 border-b border-gray-300 flex items-center">
         <h2 class="font-black text-sm text-gray-800">指名ボード</h2>
-        <span class="md:hidden ml-auto text-[11px] text-gray-500">← 横にスクロールできます →</span>
       </div>
       <div id="draft-board-scroll" class="flex-1 p-1 overflow-auto">
         <table class="w-full draft-table bg-white">
           <thead id="draft-matrix-head"></thead>
           <tbody id="draft-matrix-body"></tbody>
         </table>
-        <!-- ★ メジャー組モード：指名されたメジャー組の「日本時代の能力値（年）」 -->
+        <!-- ★ メジャー組モード：指名一覧の「M＝MLB組」の注記 -->
         <p id="draft-matrix-mlb-note" class="hidden text-[10px] text-gray-600 font-bold px-1 py-1 leading-snug"></p>
       </div>
     </div>
@@ -2779,8 +2760,8 @@
         <div class="h-1.5 bg-gradient-to-r from-red-700 via-yellow-500 to-red-700"></div>
         <div class="p-2 md:p-4">
         <h2 class="text-white text-center font-black text-sm md:text-xl mb-1 tracking-widest border-b border-green-600 pb-1">スタメン編成 (守備位置を選択)</h2>
-        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">選手をタップして選択→配置したい枠をタップで配置（ドラッグでも配置できます）</p>
-        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">打＝打順適性 ／ 守＝守備適性　◎最適 ○good △普通 ▲不向き ✕ミスマッチ</p>
+        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">選手を押してから、置きたい枠を押します</p>
+        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">打＝打順の合い方 ／ 守＝守備の合い方<br>◎とても合う ○合う △ふつう ▲合わない ✕守れない</p>
         <div class="text-center mb-2">
           <button onclick="window.autoLineup()" class="text-[11px] md:text-sm font-bold bg-yellow-400 hover:bg-yellow-300 text-gray-900 px-3 py-1 rounded-full mr-2">⚡ おまかせで並べる</button>
           <button onclick="window.clearLineup()" class="text-[10px] md:text-xs text-green-200 underline underline-offset-2">配置を全解除してやり直す</button>
@@ -2938,7 +2919,7 @@
 
     <!-- リアルタイム勝率メーター -->
     <div class="w-full max-w-3xl bg-gray-800 rounded-lg p-3 mb-4 shadow-xl border border-gray-700 shrink-0">
-      <p class="text-center text-xs font-bold text-gray-400 mb-1">🔥 リアルタイム勝利期待値 (Win Probability)</p>
+      <p class="text-center text-xs font-bold text-gray-400 mb-1">勝つ見込み（この打席の時点）</p>
       <div class="flex justify-between text-sm font-black mb-1">
         <span id="wp-a-text" class="text-blue-400">50%</span>
         <span id="wp-b-text" class="text-red-400">50%</span>
@@ -3364,17 +3345,8 @@
     function findAnyPlayer(id) { return initialDatabase.find(p => p.id === id) || MLB_DATABASE.find(p => p.id === id) || null; }
     // 「ドジャース（元オリックス）」の形。MLB の球団はロゴ・色を使わず名前の文字だけ
     function mlbTeamLabel(p) { return `${p.mlb.team}（元${p.team}）`; }
-    // 選手のそばに必ず出す「日本時代の能力値（◯〜◯年）」
-    function mlbEraLabel(p) { return `日本時代の能力値（${p.mlb.years}年）`; }
+    // ★「日本時代の能力値（◯〜◯年）」は 2026-12 に選手のそばから外した（12/2 オーナー：MLB組モードの切り替えに一度だけ書く。11/16 の決定を変更）
     function playerLinkId(p) { return p.ffId || p.id; }
-    // 名前から（打者）（投手）を外した呼び名（画像の注記・二刀流の判定に使う）
-    function mlbBaseName(p) { return p.name.replace(/（[^）]*）$/, ''); }
-    // 結果の画像の注記：「※メジャー組は日本時代の能力値：大谷翔平 2014〜2016年・山本由伸 2021〜2023年」
-    function mlbEraNote(players) {
-      const ms = players.filter(isMlbPlayer);
-      if (!ms.length) return '';
-      return '※MLB組は日本時代の能力値：' + ms.map(p => `${p.name} ${p.mlb.years}年`).join('・');
-    }
     // このプレイがメジャー組モードか（開始のときに決める）
     let mlbModeOn = false;
     // 球団の絞り込みに「メジャー所属」を足す・外す（11/20 オーナー：球団の絞り込みにメジャーの選手を）
@@ -4031,8 +4003,7 @@
       const asg = assignUserBatterSlots(roster) || [];
       const counts = { '捕': 0, '内': 0, '外': 0, 'DH': 0 };
       asg.forEach(a => counts[a.slot]++);
-      // どちらの枠にも回せる選手（例：佐藤輝明 三・外）は、表示の割り振りと違う枠にも回せることを書き添える
-      const flex = asg.filter(a => batterSlotTypes(a.p).length >= 2);
+      // ★ 兼任の選手を毎回書き添える注記は 2026-12 に外した（数え方は遊び方の③に書いてある）
 
       let html = '';
       html += `<span class="pos-badge ${pc>=3?'pos-ok':'pos-need'}">投: ${Math.min(pc,3)}/3</span>`;
@@ -4046,10 +4017,6 @@
       const fCount = foreignCount(userTeamRef());
       html += `<span class="pos-badge ${fCount>=FOREIGN_PLAYER_LIMIT?'pos-need':'pos-ok'}">外国人: ${fCount}/${FOREIGN_PLAYER_LIMIT}</span>`;
 
-      if (flex.length) {
-        const txt = flex.map(a => `${a.p.name}（${batterSlotTypes(a.p).join('・')}）`).join('、');
-        html += `<span class="w-full text-[10px] font-bold text-gray-300 leading-snug">兼任：${txt}は、ほかの枠にも回して数えます</span>`;
-      }
       document.getElementById('pos-status-bar').innerHTML = html;
       renderPositionBoard();
     }
@@ -4261,7 +4228,7 @@
       if (mlbNote) {
         const picked = teams.flatMap(t => t.roster.filter(isMlbPlayer));
         // ★ 選手ごとの年を全部並べると長すぎるので（11/20 オーナー）、短い注記だけにする。年は選手一覧と結果の画面に出ている
-        mlbNote.textContent = picked.length ? 'M＝MLB組（能力値は日本時代の成績）' : '';
+        mlbNote.textContent = picked.length ? 'M＝MLB組' : '';
         mlbNote.classList.toggle('hidden', !picked.length);
       }
       renderPositionBoard(); // どの球団かが指名するたびに呼ばれるので、ボードもここで更新する
@@ -4403,7 +4370,6 @@
               <div>
                 <span class="text-[9px] font-bold ${isMlbPlayer(p) ? 'text-white bg-indigo-700' : 'text-gray-500 bg-gray-200'} px-1 py-0.5 rounded block w-max mb-0.5">${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team} - ${p.pos}</span>
                 <span class="font-black text-sm md:text-base leading-tight">${p.name} <span class="text-[10px] text-gray-400 font-bold ml-1">[${bestPosDisplay}]</span></span>
-                ${isMlbPlayer(p) ? `<span class="text-[10px] font-bold text-indigo-700 block">${mlbEraLabel(p)}</span>` : ''}
                 <a href="https://sp.baseball.findfriends.jp/player/${playerLinkId(p)}/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-blue-500 hover:underline block">📊 選手詳細を見る</a>
                 <p class="text-[10px] text-gray-500 hidden md:block">${p.eval}</p>
                 ${statsHtml}
@@ -4448,8 +4414,8 @@
       const mlbDesc = document.getElementById('mlb-mode-desc');
       if (mlbDesc && mlbModeAvailable()) {
         const n = mlbPlayersOn(mlbTodayJst()).length;
-        const more = n < MLB_DATABASE.length ? '11/29まで毎日3人ずつ増えます。' : '';
-        mlbDesc.textContent = `MLBの日本人選手（今は${n}人）も指名できます。${more}能力値は日本時代の成績から計算したものです。このモードでは、ランクの実績は数えません。`;
+        // ★ 2026-12 注釈の見直し：「日本時代の成績から」はここに一度だけ書く（選手カード・画像からは外した。12/2 オーナー判断で 11/16 の決定を変更）
+        mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。`;
       }
     });
 
@@ -6872,7 +6838,7 @@
       const container = document.getElementById('ranking-container');
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
       container.innerHTML = mlbModeOn
-        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">MLB組モード：MLB組の能力値は日本時代のものです。このモードでは、ランクの実績は数えません</div>`
+        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">MLB組モードなので、ランクの実績は数えません</div>`
         : '';
 
       ranked.forEach((t, index) => {
@@ -6894,7 +6860,7 @@
 
         let lineupStr = rows.map(r => {
           const om = orderMark(getOrderDiff(r.p, r.order));
-          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}・${mlbEraLabel(r.p)}）</span>` : ''}`;
+          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}）</span>` : ''}`;
         }).join(' / ');
 
         const pitcherObjs = t.isUser
@@ -6907,7 +6873,7 @@
               t.aiLineup.rp ? { pos: "中継", p: t.aiLineup.rp } : null,
               t.aiLineup.cp ? { pos: "抑え", p: t.aiLineup.cp } : null
             ].filter(Boolean) : []);
-        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}・${mlbEraLabel(x.p)}）</span>` : ''));
+        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}）</span>` : ''));
 
         lineupStr += ` ／ (投)${pNames.join(",")}`;
         lineupStr += `<br><span class="text-[10px] text-yellow-300 font-black">打順適性 ${t.orderBuff >= 0 ? '+' : ''}${t.orderBuff.toFixed(1)}　守備適性 ${t.posBuff >= 0 ? '+' : ''}${t.posBuff.toFixed(1)}</span>`;
