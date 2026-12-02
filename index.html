@@ -640,8 +640,12 @@
       { id: 'foreigners_full', tier: '中級', emoji: '🌎', title: 'フォーリナーズ',    desc: '外国人選手を上限の3人フル指名して編成する' },
       { id: 'few_teams',      tier: '中級', emoji: '🎯', title: '一点集中',           desc: '野手9人を4球団以下の出身選手だけで編成する' },
       { id: 'total_away',     tier: '中級', emoji: '🚪', title: '完全アウェー',       desc: '担当球団の選手を1人も指名せずに編成する' },
+      // ★ 本格モードだけの実績（2026-11-26 オーナー決定）。MLB組モードと重ねても数える（ランクの実績ではないため）
+      { id: 'honkaku_champion', tier: '中級', emoji: '🏟️', title: '日本一',         desc: '本格モードで日本シリーズを制する' },
+      { id: 'honkaku_cs_sweep', tier: '上級', emoji: '🧹', title: 'CS無敗突破',     desc: '本格モードのCSを1敗もせずに突破する' },
+      { id: 'honkaku_js_sweep', tier: '上級', emoji: '🗻', title: '4連勝で日本一',  desc: '本格モードの日本シリーズを4勝0敗で制する' },
       { id: 'weeds_spirit',   tier: '上級', emoji: '🌾', title: '雑草魂',             desc: '6球団以上で遊び、打者・投手ともに能力値の平均がおよそ70以下の選手だけで編成して、Cランク以上を取る（球団数で少しだけ違う）' },
-      // ★ 期間限定（2026-10追加）：期間が終わると誰も取れなくなるので、全体の数（25個）とは別枠で数える。
+      // ★ 期間限定（2026-10追加）：期間が終わると誰も取れなくなるので、全体の数（28個。2026-12 に本格モードの3つを足した）とは別枠で数える。
       //   予想屋・名スカウト・千里眼は draft-predict.html 側で判定して、同じlocalStorageに書き込む（IDを変えるときは両方直すこと）。
       { id: 'ltd_draft2026',   tier: '期間限定', emoji: '🎊', title: '2026ドラフト記念', desc: '10/15〜10/31に、ドラフト＆スタメン編成を1回最後まで完了する' },
       { id: 'ltd_predict_all', tier: '期間限定', emoji: '📝', title: '予想屋',           desc: '12球団すべての1位指名を予想して保存する（指名開始の10/22 16:50まで）' },
@@ -2470,7 +2474,7 @@
           <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
           <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が重なると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
           <li><span class="font-bold text-yellow-300">打順・守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。得意な守備位置に置き、打順の役割に合った選手を並べることで、同じメンバーでも採点が変わります。条件を満たすと発動する「コンボ」もあります。</li>
-          <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（25種類）もあります。</li>
+          <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（28種類）もあります。</li>
           <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手15人を指名できます。</li>
           <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
         </ul>
@@ -8031,6 +8035,18 @@
       if (typeof gtag === 'function') gtag('event', 'game_sim_complete', { mode: 'instant', score_a: res.scoreA, score_b: res.scoreB });
       return res;
     }
+    // 実績「CS無敗突破」：自分が勝ち抜けた CS で、1試合も負けていない（アドバンテージの1勝はそのまま数える）
+    function checkHonkakuCsSweep() {
+      if (!isHonkaku() || !playoffState) return;
+      for (const r of playoffState.rounds) {
+        if (r.name !== 'CS') continue;
+        for (const m of r.matches) {
+          if (!m.resolved || !m.winner || !m.winner.isUser) continue;
+          const userIsA = m.winner === m.a;
+          if (m.games.every(g => g.winA === userIsA)) unlockAchievement('honkaku_cs_sweep');
+        }
+      }
+    }
     // 「1勝0敗（アドバンテージ）」のような途中経過
     function seriesStatusText(m) {
       const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
@@ -8147,6 +8163,7 @@
     }
 
     function renderPlayoffScreen() {
+      checkHonkakuCsSweep();
       // ★ 参加球団が9〜12（プレーオフは最大8球団のフラットな8強トーナメント固定）の場合、
       // buildPlayoffBracket()は上位8球団だけでブラケットを組み、9位以下は静かに除外される。
       // 何の説明もないと「なぜ自分の球団がいないのか」が分からないため、最初の描画時だけ
@@ -8193,6 +8210,11 @@
           unlockAchievement('champion');
           if (userHadSRankThisRun) unlockAchievement('s_and_champion');
           if (teams.length >= 4) unlockAchievement('hardest_champion');
+          if (isHonkaku()) {
+            unlockAchievement('honkaku_champion');
+            const fin = playoffState.rounds[playoffState.rounds.length - 1].matches[0];
+            if (fin && fin.need && Math.min(fin.winsA, fin.winsB) === 0) unlockAchievement('honkaku_js_sweep');
+          }
         }
         nextPanel.innerHTML = `
           <div class="text-center py-3 px-3 rounded border-4 ${champ.color.border}">
