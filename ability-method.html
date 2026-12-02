@@ -117,20 +117,58 @@
       <p class="text-sm md:text-base leading-relaxed mb-2">AIドラフトに出てくる選手の能力値は、プロ野球の一軍の個人成績をもとに、このサイトが独自に計算したゲーム用の数値です。ほかの野球ゲームの能力値は使っていません。このページでは、どの成績を使って、どんな考え方で点数にしているかを説明します。細かい式よりも、「何を見て、どう比べているか」を中心に書きます。</p>
     </section>
 
-    <section class="mb-8">
+    <nav class="p-sheet p-4 mb-10 text-sm" aria-label="目次">
+      <p class="p-mincho mb-2">目次</p>
+      <ol class="list-decimal list-inside space-y-1">
+        <li><a href="#stats" class="hover:underline">使っている成績</a></li>
+        <li><a href="#years" class="hover:underline">何年の成績で計算しているか</a></li>
+        <li><a href="#scale" class="hover:underline">点数のつけ方：平均からの差の大きさ</a></li>
+        <li><a href="#items" class="hover:underline">項目ごとに見ている成績</a></li>
+        <li><a href="#few" class="hover:underline">出場が少ない選手・出場が多い選手の扱い</a></li>
+        <li><a href="#positions" class="hover:underline">守れる位置の決め方</a></li>
+        <li><a href="#roles" class="hover:underline">投手の役割（先発・中継ぎ・抑え）</a></li>
+        <li><a href="#update" class="hover:underline">能力値の更新</a></li>
+        <li><a href="#note" class="hover:underline">能力値はゲーム用の数値です</a></li>
+      </ol>
+    </nav>
+
+    <section id="stats" class="mb-8 scroll-mt-20">
       <h2 class="p-h2 text-lg mb-3">① 使っている成績</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">成績は、<a href="https://ja.wikipedia.org/" class="p-link" target="_blank" rel="noopener noreferrer">Wikipedia日本語版</a>の各選手の記事にある「年度別打撃成績」「年度別投手成績」「年度別守備成績」の表から読み取っています（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" class="p-link" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>）。使うのは直近3年（今は2023〜2025年）の一軍の成績です。</p>
-      <p class="text-sm md:text-base leading-relaxed mb-2">3年分をそのまま足すのではなく、新しい年ほど重く見ています。去年よく打った選手と、3年前によく打った選手なら、去年の方を重く見る、という考え方です。2026年に新しく加わった選手や、2026年に一軍に出始めた選手など、2025年までの成績ではほとんど判断できない数人だけは、2026年の成績まで使っています。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">成績は、<a href="https://ja.wikipedia.org/" class="p-link" target="_blank" rel="noopener noreferrer">Wikipedia日本語版</a>の各選手の記事にある「年度別打撃成績」「年度別投手成績」「年度別守備成績」の表から読み取っています（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" class="p-link" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>）。使うのは、各選手の記事にある<span class="p-em">最新の3年</span>の一軍の成績です。2026年の一軍の成績が記事に入っている選手は2024〜2026年、まだ入っていない選手は2023〜2025年で計算しています。決まりは全員同じで、違うのは記事に2026年の成績がそろっているかどうかだけです。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">3年分をそのまま足すのではなく、新しい年ほど重く見ています。去年よく打った選手と、3年前によく打った選手なら、去年の方を重く見る、という考え方です。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">② 点数のつけ方：両リーグの中での「順位」</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">成績の数字をそのまま点数にするのではなく、<span class="p-em">両リーグの選手の中で上から何番目くらいか</span>という順位を出して、それを点数に直しています。野手のミート・パワー・走力は野手全員の中で、投手は投手全員の中で比べます。</p>
-      <p class="text-sm md:text-base leading-relaxed mb-2">順位から点数に直すときは、真ん中あたりの選手が多くなるようにしています。実際のプロ野球でも、飛び抜けた選手は一握りで、多くの選手はその間にいるからです。点数の一番上と一番下は、ゲームのバランスが大きく変わらないよう、点数の幅をそろえています。</p>
+    <section id="years" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">② 何年の成績で計算しているか</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">2026年の成績は、記事に入った選手から毎週月曜に入れ替えています。ゲームの画面には年を出していないので、ここにまとめます。</p>
+        <!-- years-list:start -->
+        <p class="text-sm md:text-base leading-relaxed mb-2">2026年12月7日時点で、2024〜2026年の成績で計算している選手は233人のうち164人です。</p>
+        <ul class="text-sm md:text-base space-y-1 leading-relaxed mb-2">
+          <li><span class="p-em">巨人</span>：戸郷翔征、大勢、ライデル・マルティネス、岸田行倫、泉口友汰、坂本勇人、トレイ・キャベッジ、丸佳浩、吉川尚輝、大城卓三、リチャード、中川皓太、井上温大、田中瑛斗、山﨑伊織、浦田俊輔、中山礼都、松本剛、ボビー・ダルベック</li>
+          <li><span class="p-em">阪神</span>：才木浩人、村上頌樹、石井大智、坂本誠志郎、大山悠輔、近本光司、森下翔太、小幡竜平、前川右京、伏見寅威、髙橋遥人、大竹耕太郎、及川雅貴、中野拓夢、岩崎優、熊谷敬宥、工藤泰成、木下里都、上林誠知、小島和哉</li>
+          <li><span class="p-em">DeNA</span>：東克樹、石田裕太郎、松尾汐恩、牧秀悟、筒香嘉智、佐野恵太、石上泰輝、蝦名達夫、中川虎大、平良拳太郎、三森大貴、伊勢大夢、度会隆輝、ショーン・レイノルズ、宗佑磨</li>
+          <li><span class="p-em">中日</span>：高橋宏斗、金丸夢斗、松山晋也、石伊雄太、田中幹也、村松開人、細川成也、岡林勇希、木下拓哉、齋藤綱記、大野雄大、石川昂弥、福永裕基、板山祐太郎、ミゲル・サノー</li>
+          <li><span class="p-em">ヤクルト</span>：吉村貢司郎、荘司宏太、大西広樹、古賀優大、ホセ・オスナ、長岡秀樹、ドミンゴ・サンタナ、塩見泰隆、高橋奎二、小川泰弘、清水昇、内山壮真、松本健吾、岩田幸宏、武岡龍世、星知弥、増田珠、山野太一、丸山和郁、山田哲人</li>
+          <li><span class="p-em">広島</span>：森下暢仁、床田寛樹、栗林良吏、菊池涼介、秋山翔吾、大瀬良大地、持丸泰輝、平川蓮、森浦大輔、名原典彦</li>
+          <li><span class="p-em">オリックス</span>：アンドレス・マチャド、森友哉、紅林弘太郎、太田椋、西川龍馬、若月健矢、九里亜蓮、アンダーソン・エスピノーザ、山崎颯一郎、来田涼斗</li>
+          <li><span class="p-em">ロッテ</span>：種市篤暉、佐藤都志也、藤原恭大、西川史礁、小川龍成、高野脩汰、山本大斗、横山陸人、山口航輝、安田尚憲、坂倉将吾</li>
+          <li><span class="p-em">ソフトバンク</span>：松本裕樹、栗原陵矢、周東佑京、近藤健介、牧原大成、山本祐大、柳田悠岐、正木智也</li>
+          <li><span class="p-em">楽天</span>：太田光、中島大輔、辰己涼介、宗山塁、佐藤直樹、カーソン・マッカスカー</li>
+          <li><span class="p-em">日本ハム</span>：北山亘基、加藤貴之、田宮裕涼、清宮幸太郎、フランミル・レイエス、万波中正、水谷瞬、野村佑希、水野達稀、有原航平、奈良間大己、郡司裕也</li>
+          <li><span class="p-em">西武</span>：隅田知一郎、古賀悠斗、タイラー・ネビン、源田壮亮、渡部聖弥、西川愛也、柘植世那、桑原将志、滝澤夏央、長谷川信哉、石井一成、山田陽翔、甲斐野央、篠原響、渡邉勇太朗、外崎修汰、トレイ・ウィンゲンター、アレクサンダー・カナリオ</li>
+        </ul>
+        <p class="text-sm md:text-base leading-relaxed mb-2">それ以外の選手は、2023〜2025年の成績で計算しています。MLB組の選手は、日本でプレーした最後の3年の成績です。</p>
+        <!-- years-list:end -->
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">③ 項目ごとに見ている成績</h2>
+    <section id="scale" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">③ 点数のつけ方：平均からの差の大きさ</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">成績の数字をそのまま点数にするのではなく、<span class="p-em">両リーグの選手の平均からどれだけ離れているか</span>を出して、それを点数に直しています。野手のミート・パワー・走力は野手全員の中で、投手は投手全員の中で比べます。順位だけで決めると、ほとんど差のない2人の点数が離れたり、大きく差のある2人が同じ点数になったりするので、2026年12月から「差の大きさ」で付ける形にしました。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">80以上は、各項目で上から数人しか届かない超一流の選手です。80より上は、差が大きくなっても点数の伸び方をゆるやかにしています。真ん中より下の選手は、平均からの差に合わせてそのまま並びます。</p>
+    </section>
+
+    <section id="items" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">④ 項目ごとに見ている成績</h2>
       <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">野手</span></p>
       <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">ミート</span>：打率を中心に、三振の少なさも少し加えています。ヒットを打つ力と、バットに当てる力の両方を見るためです</li><li><span class="p-em">パワー</span>：長打の多さ（長打率から打率を引いた分）、何打席に1本ホームランを打つか（本塁打÷打席）、1年あたりのホームランの本数を中心に見ています。打率も少しだけ入れています。打つ力があるからこそヒットになる打球もあるので0にはしませんが、打率の高さだけでパワーが高く出ないよう、割合は小さくしています</li><li><span class="p-em">走力</span>：盗塁を試みる多さを中心に、盗塁の成功率と三塁打の多さを加えています</li><li><span class="p-em">守備</span>：守ったポジションごとに、1試合あたりの守備処理数（刺殺と補殺の数）と守備率（エラーの少なさ）を中心に見ています。二塁・三塁・遊撃は、エラーの少なさを処理数より重く見て、併殺の多さも使います。外野は補殺（肩の強さ）も少し使い、捕手は盗塁阻止率を中心に見ます。比べるのは同じポジションの選手どうしで、ほかのミートなどと違って「上から何番目か」ではなく、<span class="p-em">平均からどれだけ離れているか</span>で点を付けます。2番目と3番目の差がわずかなら、点数の差も小さくなるようにするためです。材料には、そのポジションを守った試合の多さも入れています。レギュラーとして守り続けていること自体を、守備の力の表れとして見るためです。また、守った試合が少ない選手は、たまたまの数字が出やすいので、平均の方へ少し寄せてから点を付けます</li></ul>
       <p class="text-sm md:text-base leading-relaxed mb-2">守備はポジションによって難しさが違います。そこで、もとの点数をポジションごとに少しだけ変えています（遊撃・二塁が一番高く、三塁・捕手、外野、一塁の順。外野は左翼・中堅・右翼の区別がないので1つ）。「少しだけ」にしたのは、難しさを強く入れすぎると、守備が苦手な選手でも難しいポジションにいるだけで点数が高くなってしまうからです。守備が上手な選手ばかりのポジションの2番手が、守備が苦手な選手の多いポジションの1番手より下になる、ということが起きにくいようにしています</p>
@@ -139,38 +177,40 @@
       <p class="text-sm md:text-base leading-relaxed mb-2">直近3年にゴールデングラブ賞を受賞した選手には、受賞したポジションに加点があります。新しい年の受賞ほど重く見て、受賞の回数が増えるほど1回あたりの加点は小さくなります（いちばん多い選手でも5点ほど）。表に出にくい守備のうまさを補うための加点で、受賞したことがそのまま守備の正解というわけではありません。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">守備イニングや打球の向きのデータは使っていないので、守備力は実際の守備範囲を直接測ったものではありません。公開されている成績と受賞歴から出した、このゲーム独自の評価です。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">投手</span></p>
-      <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">球威</span>：三振を奪う多さを中心に、被本塁打の少なさを加えています</li><li><span class="p-em">制球</span>：四球と死球の少なさを中心に、暴投の少なさを加えています</li><li><span class="p-em">スタミナ</span>：1試合あたりに投げる回の長さを中心に見ています。先発と救援では役割がまったく違うので、先発は先発どうし、救援は救援どうしで比べています</li></ul>
-      <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">選球眼（試合の中だけ）</span>：打者ごとの四球の出やすさを、2023〜2025年の四球と死球の多さから決めています（MLB組は日本時代の成績から）。画面の能力値には出ず、採点にも使わず、試合でフォアボールが出るかどうかの計算だけに使います。</p>
+      <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">球威</span>：三振を奪う多さを中心に、被本塁打の少なさを加えています</li><li><span class="p-em">制球</span>：四球と死球の少なさを中心に、暴投の少なさを加えています</li><li><span class="p-em">スタミナ</span>：1試合あたりに投げる回の長さを中心に見ています。先発と救援では役割がまったく違うので、1年ごとに、その年に先発だった投手は先発どうし、救援だった投手は救援どうしで比べ、3年分を新しい年ほど重く見て合わせています。途中で役割が変わった投手も、3年分の成績がそのまま生きるようにするためです</li></ul>
+      <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">選球眼（試合の中だけ）</span>：打者ごとの四球の出やすさを、能力値と同じ3年の四球と死球の多さから決めています（MLB組は日本時代の成績から）。画面の能力値には出ず、採点にも使わず、試合でフォアボールが出るかどうかの計算だけに使います。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">④ 出場が少ない選手の扱い</h2>
+    <section id="few" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">⑤ 出場が少ない選手・出場が多い選手の扱い</h2>
       <p class="text-sm md:text-base leading-relaxed mb-2">打席や登板が少ない選手は、たまたま好調だった（不調だった）数字がそのまま出やすくなります。たとえば30打席で打率4割の選手を、500打席で打率3割の選手より上にすると、ゲームとして違和感があります。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">そこで、出場の少ない選手の成績は、平均の方へ少し寄せてから順位を出しています。寄せる量は、だいたい1シーズン分くらいの出場を「平均の成績」として足すイメージです。たくさん出場している選手はほとんど動かず、出場が少ないほど平均に近づきます。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">寄せる先は、リーグ全体の平均ではなく、出場の少ない選手（控えの選手）の平均に近い値にしています。レギュラーに定着していない選手の成績を、レギュラーの平均まで引き上げてしまうと、たくさん出場して実力どおりの成績が出ている選手の方が損をするからです。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">成績が足りず判断できない選手は、運営者が値を決めています。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">3年の中に、一軍に1試合も出られなかった年がある選手は、その年を「一軍の控えにも入れなかった年」と考えて、野手は300打席分の凡退、投手は打たれた側の投手並みの成績として数えています。少ない出場の年に高い打率を残した選手が、毎年フルに出ている選手より上にならないようにするためです。ただし、一軍に出る前の年（新人など）と、海外でプレーしていた年は数えません。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">反対に、規定打席（443打席）や規定投球回（143回。救援は50登板）に届いた年がある選手には、その年の重みに合わせて少し加点しています。1年を通して試合に出続けるのは、レギュラーの中でも上の方の選手にしかできないからです。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">⑤ 守れる位置の決め方</h2>
+    <section id="positions" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">⑥ 守れる位置の決め方</h2>
       <p class="text-sm md:text-base leading-relaxed mb-2">守れる位置も、成績から決めています。直近3年の一軍で、そのポジションを守った試合数を数えます。</p>
       <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li>一番多く守ったポジションが<span class="p-em">本職</span></li><li>3年で20試合以上守ったポジションは<span class="p-em">守れる位置（可）</span></li><li>1〜19試合だけ守ったポジションも<span class="p-em">一応守れる位置</span>として入れています</li></ul>
       <p class="text-sm md:text-base leading-relaxed mb-2">ポジションの難しさは、この「どこを守れるか」で表れます。遊撃を守れる選手は二塁や三塁も守れることが多く、一塁しか守れない選手は使える場所が限られます。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">Wikipediaの守備成績の表では、外野は「外野」の1つにまとまっていて、左翼・中堅・右翼の区別がありません。そのため、このゲームでは外野手はどの外野のポジションでも同じように守れる扱いにしています。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">⑥ 投手の役割（先発・中継ぎ・抑え）</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">投手の役割も成績から決めています。登板のうち先発した試合が半分以上なら先発、セーブが多ければ抑え、それ以外は中継ぎです。中継ぎでもセーブがある投手は抑えも、先発でも救援の登板が多い投手は中継ぎも、守れる位置として入れています。</p>
+    <section id="roles" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">⑦ 投手の役割（先発・中継ぎ・抑え）</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">投手の役割も成績から決めています。本職の役割は、10登板以上ある一番新しい年で決めます。その年の登板のうち先発した試合が半分以上なら先発、セーブが多ければ抑え、それ以外は中継ぎです。ほかの役割は3年の合計で見て、先発が10試合以上なら先発、救援の登板が10以上なら中継ぎ、セーブが3以上なら抑えも、守れる位置として入れています。シーズンの途中で先発から中継ぎに回った投手でも、それまでの先発の経験が生きるようにするためです。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">⑦ 能力値の更新</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">能力値は、シーズンの成績が出そろったあとに、年に1回まとめて計算し直します。2026年の成績は、Wikipediaの記事にまだ反映されていない選手が多いため、多くの選手の記事に入った段階で、2026年の成績を足して計算し直す予定です。</p>
+    <section id="update" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">⑧ 能力値の更新</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">シーズンが終わると、各選手の記事に少しずつその年の成績が入っていきます。毎週月曜に記事を確かめて、新しい年の成績が入った選手から計算し直しています。どの選手が何年の成績で計算されているかは、上の「何年の成績で計算しているか」にまとめています。</p>
     </section>
 
-    <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">⑧ 能力値はゲーム用の数値です</h2>
+    <section id="note" class="mb-8 scroll-mt-20">
+      <h2 class="p-h2 text-lg mb-3">⑨ 能力値はゲーム用の数値です</h2>
       <p class="text-sm md:text-base leading-relaxed mb-2">ここで紹介した能力値は、あくまでこのゲームのために計算した数値です。選手の本当の実力や価値を決めるものではありません。成績の表に出にくい力（守備の判断、チームへの貢献、けがからの復帰など）は入っていませんし、どの成績をどれだけ重く見るかで、点数は変わります。「この選手がこの点数なのはなぜだろう」と考えながら遊ぶのも、楽しみ方の一つだと思います。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2">なお、AIの指名は、能力値に加えて、年齢や実績も少し参考にしています。</p>
     </section>
