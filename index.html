@@ -1743,7 +1743,7 @@
     // まずOSの共有シート（写真に保存が選べる）を試し、使えない環境だけ従来のダウンロードにする
     // extra：結果シェア画像のときだけ、文言の番号（phrase_id）とランク（grade）を一緒に送る
     function downloadCanvasImage(dataUrl, filename, extra) {
-      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'image_save', content: filename, mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, extra || {}));
+      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'image_save', content: filename, mode: gaModeValue() }, extra || {}));
       const blob = dataURLtoBlob(dataUrl);
       const file = new File([blob], filename, { type: blob.type });
       if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
@@ -2028,7 +2028,7 @@
 
     // 文章は自動生成せず、リンクとタグだけ入れた投稿画面を新規タブで開く（画像は各自で添付）
     window.openXShare = function() {
-      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'x_share', mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, (lastShareCardState && lastShareCardState.gaParams) || {}));
+      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'x_share', mode: gaModeValue() }, (lastShareCardState && lastShareCardState.gaParams) || {}));
       if (typeof gtag === 'function' && lastShareCardState && lastShareCardState.kind === 'pick') {
         gtag('event', 'pick_card_share', { method: 'x_share', result: lastShareCardState.pickInfo.result });
       }
@@ -2376,7 +2376,7 @@
           };
           set('user-team', saved.team); set('ai-count', saved.ai); set('draft-mode', saved.mode); set('game-style', saved.style);
           // 「設定を変える」の後にどの項目を変えたかを比べるため、選択欄に戻した値を控えておく
-          window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked };
+          window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
           document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '');
@@ -3017,6 +3017,8 @@
                 { slot: 'slot-p2', role: '中継', key: 'rp' }, { slot: 'slot-p6', role: '中継', key: 'rp2' }, { slot: 'slot-p3', role: '抑え', key: 'cp' }]
     };
     function isHonkaku() { return gameStyle === 'honkaku'; }
+    // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (isHonkaku() ? '_honkaku' : ''); }
     function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
     function setGameStyle(style) {
       gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
@@ -3851,7 +3853,8 @@
         start_from: window.__quickStartShown ? 'quick' : 'full',
         has_last_setup: window.__hasLastSetup ? 1 : 0,
         // ★ 2026-11-25 MLB組モードのオン・オフ（オーナー指示。登録済みの mode を使う。game_sim_complete の mode とはイベントが別）
-        mode: mlbSelect ? 'mlb_on' : 'mlb_off'
+        //   ★ 2026-12 本格モードは、新しいカスタム定義を作らずに同じ mode の末尾に「_honkaku」を付けて数える（手軽は今までどおりの値）
+        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (styleSelect === 'honkaku' ? '_honkaku' : '')
       };
       if (window.__setupChangeOpened && window.__lastSetupValues) {
         const last = window.__lastSetupValues, changed = [];
@@ -3859,6 +3862,7 @@
         if (String(last.ai) !== String(aiCount)) changed.push('count');
         if (last.mode !== draftModeSelect) changed.push('mode');
         if (!!last.mlb !== mlbSelect) changed.push('mlb');
+        if ((last.style || 'casual') !== styleSelect) changed.push('style');
         startParams.setup_changed = changed.length ? changed.join('+') : 'none';
       }
       // teams_used：この端末で最近使った担当球団（最大5つ・重複なし・新しい順）を覚えておき、その種類の数（1〜5）を送る
@@ -3872,7 +3876,7 @@
       } catch (e) {}
       if (typeof gtag === 'function') gtag('event', 'draft_start', startParams);
       // 完走率を始め方ごとに比べるため、ドラフト完了のイベントにも同じ値を付ける
-      window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: mlbSelect ? 'mlb_on' : 'mlb_off' };
+      window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: startParams.mode };
       // 次に来たときの「すぐに始める」用に、今回の設定を覚えておく（この端末・このブラウザだけ）
       try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2 })); } catch (e) {}
 
@@ -4118,7 +4122,7 @@
     //   Nごとの基準人数は、シミュレーションで「N回の指名で何人減ったか」の99%点を表にしたもの
     //   （scripts/build-position-thresholds.mjs で作成。選手データやAIの指名ロジックを変えたら作り直す）。
     // ==== POSITION_BOARD_THRESHOLDS:BEGIN（scripts/build-position-thresholds.mjs が自動生成。手で編集しない） ====
-    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-02","sourceHash":"5ecf23dfd116b709","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":10562,"dangerRate":1.5,"cautionRate":2.1,"gone1":11,"miss1":0,"gone2":30,"miss2":0},"lottery":{"decisions":12636,"dangerRate":1,"cautionRate":1.8,"gone1":12,"miss1":0,"gone2":26,"miss2":0},"waiver":{"decisions":9549,"dangerRate":1.6,"cautionRate":2.4,"gone1":12,"miss1":0,"gone2":28,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,4,4,4,4,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,9,10,10,10,11,11,12,12,13,13,14,14,15,15,16,16,16],"二":[0,1,2,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,9,10,10,10,10,11,11,11,12,12],"三":[0,1,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,10,10,10,11,11,11,12,12,12,13,13,13,13],"遊":[0,1,2,2,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,7,7,7,7,8,8,8,8],"左":[0,1,2,3,4,5,6,6,7,8,8,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"中":[0,1,2,3,4,5,6,6,7,8,8,9,9,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"右":[0,1,2,3,4,5,6,6,7,8,8,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"先発":[0,1,2,2,3,3,4,4,5,5,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,5,6,7,7,8,8,9,9,9,10,10,10,11,11,11,11,12,12,12,12,13,13,13,13,13,13,13,14],"抑え":[0,1,2,2,3,3,3,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,8,8,8,8,8,8,8,9,9,9]}};
+    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-02","sourceHash":"02214cc9c4c93a35","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":10562,"dangerRate":1.5,"cautionRate":2.1,"gone1":11,"miss1":0,"gone2":30,"miss2":0},"lottery":{"decisions":12636,"dangerRate":1,"cautionRate":1.8,"gone1":12,"miss1":0,"gone2":26,"miss2":0},"waiver":{"decisions":9549,"dangerRate":1.6,"cautionRate":2.4,"gone1":12,"miss1":0,"gone2":28,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,4,4,4,4,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,9,10,10,10,11,11,12,12,13,13,14,14,15,15,16,16,16],"二":[0,1,2,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,9,10,10,10,10,11,11,11,12,12],"三":[0,1,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,10,10,10,11,11,11,12,12,12,13,13,13,13],"遊":[0,1,2,2,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,7,7,7,7,8,8,8,8],"左":[0,1,2,3,4,5,6,6,7,8,8,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"中":[0,1,2,3,4,5,6,6,7,8,8,9,9,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"右":[0,1,2,3,4,5,6,6,7,8,8,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"先発":[0,1,2,2,3,3,4,4,5,5,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,5,6,7,7,8,8,9,9,9,10,10,10,11,11,11,11,12,12,12,12,13,13,13,13,13,13,13,14],"抑え":[0,1,2,2,3,3,3,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,8,8,8,8,8,8,8,9,9,9]},"honkaku":{"validation":{"npb":{"decisions":12612,"dangerRate":1.4,"cautionRate":2.2,"gone1":0,"miss1":0,"gone2":4,"miss2":0},"lottery":{"decisions":14247,"dangerRate":0.7,"cautionRate":2.4,"gone1":0,"miss1":0,"gone2":5,"miss2":0},"waiver":{"decisions":11754,"dangerRate":1.5,"cautionRate":2.5,"gone1":0,"miss1":0,"gone2":6,"miss2":0}},"table":{"捕":[0,1,1,2,2,2,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8,8],"一":[0,1,2,3,3,4,4,5,5,6,6,6,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,13,13,14,14,14,15],"二":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11,11],"三":[0,1,2,2,3,3,4,4,4,5,5,5,5,5,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"遊":[0,1,2,2,2,2,3,3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,7,7,7],"左":[0,1,2,3,4,4,5,6,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,16,17,17,17,18,18],"中":[0,1,2,3,4,4,5,6,6,7,7,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,15,16,16,17,17,17,18,18],"右":[0,1,2,3,4,4,5,6,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,16,17,17,17,18,18],"先発":[0,1,2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,10,11,11,12,12,12,13,13,14,14,15,15,15,16,16,17],"中継":[0,1,2,3,4,5,6,6,7,8,8,9,10,10,11,12,12,13,14,14,15,15,16,17,17,18,19,19,20,20,21,22,22,23],"抑え":[0,1,2,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11,11,11,11,12,12,12,12]}}};
     // ==== POSITION_BOARD_THRESHOLDS:END ====
     const BOARD_POSITIONS = ["捕","一","二","三","遊","左","中","右","先発","中継","抑え"];
     const BOARD_PITCHER_ROLES = ["先発","中継","抑え"];
@@ -4129,7 +4133,9 @@
     }
     // N回の指名で、そのポジションの人数が（99%の場合）最大何人減るか
     function boardThreshold(pos, N) {
-      const t = POSITION_BOARD_THRESHOLDS.table[pos];
+      // ★ 本格モード（15人・投手6人）は、同じ作り方で作った別の表を使う
+      const src = (isHonkaku() && POSITION_BOARD_THRESHOLDS.honkaku) ? POSITION_BOARD_THRESHOLDS.honkaku : POSITION_BOARD_THRESHOLDS;
+      const t = src.table[pos];
       if (!t || N == null || N <= 0) return 0;
       if (N < t.length) return t[N];
       const last = t.length - 1, tail = (t[last] - t[Math.max(0, last - 10)]) / Math.min(10, last);
@@ -5825,7 +5831,7 @@
 
       window.switchDraftView('list');
 
-      if (typeof gtag === 'function') gtag('event', 'mp_draft_start', { draft_mode: draftMode, is_host: mpIsHost, mode: mlbModeOn ? 'mlb_on' : 'mlb_off' });
+      if (typeof gtag === 'function') gtag('event', 'mp_draft_start', { draft_mode: draftMode, is_host: mpIsHost, mode: gaModeValue() });
 
       if (mpIsHost) {
         beginRound();
@@ -6471,7 +6477,7 @@
 
       // ★ ドラフト会議が終わってスタメン編成画面に進んだタイミングをGA4で計測する
       if (typeof gtag === 'function') {
-        gtag('event', 'draft_complete', Object.assign({ team_count: teams.length, draft_mode: draftMode, play_mode: mpRoomId ? 'friend' : 'solo', mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, mpRoomId ? {} : (window.__draftStartParams || {})));
+        gtag('event', 'draft_complete', Object.assign({ team_count: teams.length, draft_mode: draftMode, play_mode: mpRoomId ? 'friend' : 'solo', mode: gaModeValue() }, mpRoomId ? {} : (window.__draftStartParams || {})));
       }
 
       lineupAssignments = {};

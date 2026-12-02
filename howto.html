@@ -131,6 +131,7 @@
         <li>AI採点：打線・投手陣を数値で評価し、S〜Gのランクが決定</li>
         <li>プレーオフ：AI採点の上位球団（最大8球団）によるトーナメントで優勝チームを決定</li>
       </ol>
+      <p class="text-sm md:text-base mt-2">ここに書いた巡の数や人数は「手軽」のルールのものです。設定の「ルール」で「本格」を選ぶと、15巡・投手6人になり、プレーオフも何試合か戦うシリーズになります（くわしくは<a href="#honkaku" class="p-link">⑧ 本格モード</a>）。</p>
     </section>
 
     <section>
@@ -226,6 +227,26 @@
         <span class="font-black">延長規定：</span>試合は9回で決着しなければ延長に入り、12回を終えても同点の場合は、総合ptが高い球団の勝ち（「12回引き分け → 総合ptで勝利」と表示）になります。
         総合ptも同じ場合は、プレーオフのシード順位が上の球団の勝ちです。
       </p>
+    </section>
+
+    <section id="honkaku">
+      <h3 class="p-h2 text-lg mb-3">⑧ 本格モード</h3>
+      <p class="text-sm md:text-base">
+        設定の「ルール」で「本格」を選ぶと、投手陣を厚くして、プレーオフを1試合で終わらせないルールになります。手軽のルールは今までと変わりません。友達とのオンライン対戦は手軽のルールだけです。
+      </p>
+      <div class="overflow-x-auto mt-3"><table class="w-full text-sm border-collapse"><thead><tr class="p-rule-top"><th class="p-2 text-left"></th><th class="p-2 text-left">手軽</th><th class="p-2 text-left">本格</th></tr></thead><tbody>
+        <tr class="p-rule-top"><td class="p-2">ドラフト</td><td class="p-2">12巡（投手3人）</td><td class="p-2">15巡（投手6人）</td></tr>
+        <tr class="p-rule-top"><td class="p-2">スタメンの投手</td><td class="p-2">先発・中継ぎ・抑え 各1人</td><td class="p-2">先発3人・中継ぎ2人・抑え1人</td></tr>
+        <tr class="p-rule-top"><td class="p-2">プレーオフ</td><td class="p-2">1試合ずつの勝ち抜き</td><td class="p-2">1回戦は2勝、CSは3勝、日本シリーズは4勝で勝ち抜け</td></tr>
+      </tbody></table></div>
+      <ul class="space-y-2 text-sm md:text-base list-disc list-inside mt-3">
+        <li>先発の3人は、シリーズの1戦目から順番に投げます。4戦目はまた1人目に戻ります</li>
+        <li>先発の後は中継ぎ1人目、8回からは中継ぎ2人目が投げ、リードしている9回は抑えが投げます</li>
+        <li>CS（準決勝）では、採点1位の球団に1勝のアドバンテージが付きます。1位の球団は、あと2勝で日本シリーズに進めます</li>
+        <li>シリーズは1試合ずつ観戦するほか、「結果だけ」で1試合ずつ、またはシリーズまとめて、残りを全部、と飛ばすこともできます</li>
+        <li>採点（ランク）の考え方は手軽と同じです。投手は、先発・救援それぞれの平均で見ます</li>
+        <li>本格モードだけの実績が3つあります（日本一・CSを1敗もせずに突破・日本シリーズを4連勝）</li>
+      </ul>
     </section>
 
     <div class="text-center pt-4 pb-10">
