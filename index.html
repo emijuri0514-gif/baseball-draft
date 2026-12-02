@@ -1412,8 +1412,8 @@
       }
 
       // ★ メジャー組モード：右上に印、下の帯の上にメジャー組の日本時代の年
-      if (team.mlbMode) {
-        drawMlbModeBadge(ctx, W - 140, 46, 19);
+      if (team.mlbMode || team.obMode) {
+        drawMlbModeBadge(ctx, W - 140, 46, 19, team);
         const note = mlbEraNote(team.roster || []);
         if (note) {
           ctx.textAlign = 'left'; ctx.fillStyle = '#a5b4fc'; ctx.font = '700 14px sans-serif';
@@ -1576,8 +1576,8 @@
       }
 
       // ★ メジャー組モード：フッターの上に印と、メジャー組の日本時代の年
-      if (team.mlbMode) {
-        drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30);
+      if (team.mlbMode || team.obMode) {
+        drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30, team);
         const note = mlbEraNote(team.roster || []);
         if (note) {
           ctx.textAlign = 'center'; ctx.fillStyle = '#a5b4fc'; ctx.font = '700 24px sans-serif';
@@ -1643,7 +1643,7 @@
       ctx.fillStyle = bannerTextColor;
       ctx.font = 'bold 50px sans-serif';
       ctx.fillText(team.name.replace('(AI)', ''), W / 2, 94, W - 40);
-      if (team.mlbMode) drawMlbModeBadge(ctx, W - 130, 30, 18);
+      if (team.mlbMode || team.obMode) drawMlbModeBadge(ctx, W - 130, 30, 18, team);
 
       const marginX = 50;
       const colLabelX = marginX;
@@ -1811,12 +1811,14 @@
     }
 
     // ★ メジャー組モードの印（結果の画像に入れる。オーナー指示 11/16）。中央の座標と文字の大きさで描く
-    function drawMlbModeBadge(ctx, cx, cy, size) {
-      const text = 'MLB組モード';
+    // ★ 印の文字：MLB組モード・OBモード（両方なら「MLB組・OBモード」）。OB だけのときは灰色
+    function drawMlbModeBadge(ctx, cx, cy, size, team) {
+      const ob = !!(team && team.obMode), mlb = !team || team.mlbMode;
+      const text = mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : 'MLB組モード';
       ctx.save();
       ctx.font = `900 ${size}px sans-serif`;
       const w = Math.min(ctx.measureText(text).width, size * 11) + size * 1.2, h = size * 1.6;
-      ctx.fillStyle = '#4338ca';
+      ctx.fillStyle = (ob && !mlb) ? '#374151' : '#4338ca';
       ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, cx, cy + 1, size * 11);
@@ -1880,7 +1882,7 @@
         fitFont(ctx, p.name, 900, 150, textMaxW, 60);
         ctx.fillText(p.name, x0, bodyTop + 260, textMaxW);
         ctx.fillStyle = '#cbd5e1'; ctx.font = `800 44px sans-serif`;
-        ctx.fillText(`${pickPosLabel(p)}｜現所属：${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team}`, x0, bodyTop + 400, W - x0 - 48);
+        ctx.fillText(`${pickPosLabel(p)}｜現所属：${teamLabelOf(p)}`, x0, bodyTop + 400, W - x0 - 48);
         if (isMlbPlayer(p)) {
           ctx.fillStyle = '#a5b4fc'; ctx.font = `800 30px sans-serif`;
           ctx.fillText(mlbEraLabel(p), x0, bodyTop + 462, W - x0 - 48);
@@ -1909,7 +1911,7 @@
         ctx.fillText(p.name, cx, bodyTop + bandH + 360, W - 80);
         ctx.fillStyle = '#cbd5e1'; ctx.font = `800 56px sans-serif`;
         ctx.fillText(pickPosLabel(p), cx, bodyTop + bandH + 540, W - 120);
-        ctx.fillText(`現所属：${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team}`, cx, bodyTop + bandH + 630, W - 120);
+        ctx.fillText(`現所属：${teamLabelOf(p)}`, cx, bodyTop + bandH + 630, W - 120);
         if (isMlbPlayer(p)) {
           ctx.fillStyle = '#a5b4fc'; ctx.font = `800 40px sans-serif`;
           ctx.fillText(mlbEraLabel(p), cx, bodyTop + bandH + 710, W - 120);
@@ -1924,7 +1926,7 @@
           }
         }
       }
-      if (mlbModeOn) drawMlbModeBadge(ctx, W / 2, H - footH / 2, story ? 34 : 24);
+      if (mlbModeOn || obModeOn) drawMlbModeBadge(ctx, W / 2, H - footH / 2, story ? 34 : 24, { mlbMode: mlbModeOn, obMode: obModeOn });
       ctx.textBaseline = 'alphabetic';
       return canvas;
     }
@@ -2342,6 +2344,14 @@
           MLB組も入れる
         </label>
         <p id="mlb-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手も指名できます。能力値は日本時代の成績から計算したものです。このモードでは、ランクの実績は数えません。</p>
+      </div>
+      <!-- ★ OBモード（作成中。OB_DATABASE が空のあいだは出さない） -->
+      <div id="ob-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
+        <label for="ob-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+          <input type="checkbox" id="ob-mode" class="w-5 h-5 flex-shrink-0">
+          OBも入れる
+        </label>
+        <p id="ob-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">引退した名選手も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。</p>
       </div>
       <!-- ★ 2026-11-26「AIの指名をいつも飛ばす」（初期はオフ。この端末で覚える） -->
       <div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
@@ -3018,7 +3028,7 @@
     };
     function isHonkaku() { return gameStyle === 'honkaku'; }
     // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
-    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (isHonkaku() ? '_honkaku' : ''); }
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : ''); }
     function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
     function setGameStyle(style) {
       gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
@@ -3402,7 +3412,7 @@
     function mlbPlayersOn(dateStr) { return MLB_DATABASE.filter(p => p.mlb.from <= dateStr); }
     function isMlbPlayer(p) { return !!(p && p.mlb); }
     // 友達対戦の同期で、もう一覧から消えた選手を id で探す（MLB組の選手も含める。2026-11-28）
-    function findAnyPlayer(id) { return initialDatabase.find(p => p.id === id) || MLB_DATABASE.find(p => p.id === id) || null; }
+    function findAnyPlayer(id) { return initialDatabase.find(p => p.id === id) || MLB_DATABASE.find(p => p.id === id) || (typeof OB_DATABASE !== 'undefined' && OB_DATABASE.find(p => p.id === id)) || null; }
     // 「ドジャース（元オリックス）」の形。MLB の球団はロゴ・色を使わず名前の文字だけ
     function mlbTeamLabel(p) { return `${p.mlb.team}（元${p.team}）`; }
     // 選手のそばに必ず出す「日本時代の能力値（◯〜◯年）」
@@ -3416,6 +3426,18 @@
       if (!ms.length) return '';
       return '※MLB組は日本時代の能力値：' + ms.map(p => `${p.name} ${p.mlb.years}年`).join('・');
     }
+    // ==========================================
+    // ★ OBモード（2026-12 作成中。docs は非公開リポジトリの OB_MODE_RESEARCH_2026-12-02.md）
+    //   ob: { team: 全盛期の球団名（表示用・文字だけ）, years: 全盛期の3年 }。team は今の球団（色・○○愛に使う。なくなった球団は運営者の判断待ち）
+    //   id は週刊ベースボールONLINE の選手ページの id（11/29 オーナー）。能力値・人選が決まるまで空にしておく（空なら設定に出ない）
+    // ==========================================
+    const OB_DATABASE = [];
+    function isObPlayer(p) { return !!(p && p.ob); }
+    function obModeAvailable() { return OB_DATABASE.length > 0; }
+    // 「OB（南海）」の形
+    function obTeamLabel(p) { return `OB（${p.ob.team}）`; }
+    function teamLabelOf(p) { return isMlbPlayer(p) ? mlbTeamLabel(p) : isObPlayer(p) ? obTeamLabel(p) : p.team; }
+    let obModeOn = false;
     // このプレイがメジャー組モードか（開始のときに決める）
     let mlbModeOn = false;
     // 球団の絞り込みに「メジャー所属」を足す・外す（11/20 オーナー：球団の絞り込みにメジャーの選手を）
@@ -3429,6 +3451,10 @@
         if (sel.value === 'MLB') sel.value = '';
         opt.remove();
       }
+      // ★ OBモードのときだけ「OB」を足す
+      const ob = sel.querySelector('option[value="OB"]');
+      if (obModeOn && !ob) { const o = document.createElement('option'); o.value = 'OB'; o.textContent = 'OB'; sel.appendChild(o); }
+      else if (!obModeOn && ob) { if (sel.value === 'OB') sel.value = ''; ob.remove(); }
     }
 
     let availablePlayers = [];
@@ -3854,7 +3880,8 @@
         has_last_setup: window.__hasLastSetup ? 1 : 0,
         // ★ 2026-11-25 MLB組モードのオン・オフ（オーナー指示。登録済みの mode を使う。game_sim_complete の mode とはイベントが別）
         //   ★ 2026-12 本格モードは、新しいカスタム定義を作らずに同じ mode の末尾に「_honkaku」を付けて数える（手軽は今までどおりの値）
-        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (styleSelect === 'honkaku' ? '_honkaku' : '')
+        //   ★ OBモードは同じ mode の末尾に「_ob」（新しい定義は作らない）
+        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (obModeAvailable() && document.getElementById('ob-mode') && document.getElementById('ob-mode').checked ? '_ob' : '') + (styleSelect === 'honkaku' ? '_honkaku' : '')
       };
       if (window.__setupChangeOpened && window.__lastSetupValues) {
         const last = window.__lastSetupValues, changed = [];
@@ -3889,7 +3916,10 @@
 
       userHadSRankThisRun = false;
       mlbModeOn = mlbSelect;
+      const obEl = document.getElementById('ob-mode');
+      obModeOn = obModeAvailable() && !!(obEl && obEl.checked);
       availablePlayers = mlbModeOn ? [...initialDatabase, ...mlbPlayersOn(mlbTodayJst())] : [...initialDatabase];
+      if (obModeOn) availablePlayers.push(...OB_DATABASE);
       syncMlbTeamFilter();
       resetPositionBoard();
 
@@ -4314,7 +4344,7 @@
         teams.forEach(t => {
           // ★ 大谷の2枚は「大谷翔平（投手）」だと列が広がるので、ボードでは「大谷(投)」「大谷(打)」に縮める（11/20 オーナー：ボードが変になった）
           const pickName = t.roster[i] ? shortenForeignName(t.roster[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
-          const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : '';
+          const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : '';
           rowHtml += `<td class="font-bold text-gray-800 text-xs">${pickName}${mlbMark}</td>`;
         });
         html += `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'} h-8">${rowHtml}</tr>`;
@@ -4400,7 +4430,8 @@
         if(currentTab === 'fav' && !favoriteIds.includes(p.id)) return false;
         // ★ 球団の絞り込みの「メジャー所属」（メジャー組モードのときだけ出る）
         if(teamFilter === 'MLB') { if (!isMlbPlayer(p)) return false; }
-        else if(teamFilter && p.team !== teamFilter) return false;
+        else if(teamFilter === 'OB') { if (!isObPlayer(p)) return false; }
+        else if(teamFilter && (p.team !== teamFilter || isObPlayer(p))) return false;
         // ★ 「外」（外野。左・中・右どこでも同じ）の選手も、左翼・中堅・右翼の絞り込みに出す
         if(posFilter && !expandBestPos(p).includes(posFilter)) return false;
         if(posFilter && boardStrictPos === posFilter && !canPlayForBoard(p, posFilter)) return false;
@@ -4464,7 +4495,7 @@
             <div class="flex items-center gap-2">
               <div class="star-btn ${isFav ? 'active' : ''}" onclick="window.toggleFavorite(${p.id}, event)">★</div>
               <div>
-                <span class="text-[9px] font-bold ${isMlbPlayer(p) ? 'text-white bg-indigo-700' : 'text-gray-500 bg-gray-200'} px-1 py-0.5 rounded block w-max mb-0.5">${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team} - ${p.pos}</span>
+                <span class="text-[9px] font-bold ${isMlbPlayer(p) ? 'text-white bg-indigo-700' : isObPlayer(p) ? 'text-white bg-gray-700' : 'text-gray-500 bg-gray-200'} px-1 py-0.5 rounded block w-max mb-0.5">${teamLabelOf(p)} - ${p.pos}</span>
                 <span class="font-black text-sm md:text-base leading-tight">${p.name} <span class="text-[10px] text-gray-400 font-bold ml-1">[${bestPosDisplay}]</span></span>
                 ${isMlbPlayer(p) ? `<span class="text-[10px] font-bold text-indigo-700 block">${mlbEraLabel(p)}</span>` : ''}
                 <a href="https://sp.baseball.findfriends.jp/player/${playerLinkId(p)}/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-blue-500 hover:underline block">📊 選手詳細を見る</a>
@@ -4508,6 +4539,8 @@
       modeSel.addEventListener('change', syncDesc);
       syncDesc();
       // ★ メジャー組モード：今日までに出てきた人数（11/25〜29 に毎日3人ずつ増える）
+      // ★ OBモード：OB の選手がいるときだけ設定に出す（作成中は空。この時点では OB_DATABASE が読めている）
+      if (obModeAvailable()) document.getElementById('ob-mode-row').classList.remove('hidden');
       const mlbDesc = document.getElementById('mlb-mode-desc');
       if (mlbDesc && mlbModeAvailable()) {
         const n = mlbPlayersOn(mlbTodayJst()).length;
@@ -4627,7 +4660,7 @@
           <div class="bg-white text-black border-2 md:border-4 border-t-0 ${team.color.border} h-[130px] md:h-[160px] flex flex-col items-center justify-center px-2">
             <p class="text-lg md:text-3xl font-black leading-tight break-words w-full text-center">${player.name}</p>
             <p class="text-xs md:text-sm font-bold text-gray-700 mt-2">${player.pos}</p>
-            <p class="text-[10px] md:text-xs font-bold text-gray-500 truncate w-full text-center">${isMlbPlayer(player) ? mlbTeamLabel(player) : player.team}</p>
+            <p class="text-[10px] md:text-xs font-bold text-gray-500 truncate w-full text-center">${teamLabelOf(player)}</p>
           </div>
         </div>
       `;
@@ -5036,7 +5069,7 @@
           <div class="flex-1 min-w-0 py-2 pr-3">
             <p class="text-[10px] md:text-xs font-bold text-gray-500">${posLabel}</p>
             <p class="text-base md:text-lg font-black truncate">${p.name}</p>
-            <p class="text-[10px] text-gray-400 truncate">${p.teamLabel || (isMlbPlayer(p) ? mlbTeamLabel(p) : p.team)}</p>
+            <p class="text-[10px] text-gray-400 truncate">${p.teamLabel || (teamLabelOf(p))}</p>
           </div>
         </div>`;
     }
@@ -5104,7 +5137,7 @@
               <div class="px-2 py-3 md:py-4 h-full flex flex-col items-center justify-center overflow-hidden">
                 <p class="text-base md:text-2xl font-black leading-tight break-words w-full text-center">${p.name}</p>
                 <p class="text-[10px] md:text-xs font-bold text-gray-700 mt-2">${p.pos}</p>
-                <p class="text-[9px] md:text-[11px] font-bold text-gray-500 truncate w-full text-center">${isMlbPlayer(p) ? mlbTeamLabel(p) : p.team}</p>
+                <p class="text-[9px] md:text-[11px] font-bold text-gray-500 truncate w-full text-center">${teamLabelOf(p)}</p>
               </div>
             </div>
           </div>
@@ -5787,6 +5820,7 @@
       // ★ 2026-11-28 友達対戦の MLB組（11/30 から）：部屋に mlb: true があるときだけ。2台で顔ぶれがずれないよう、
       //   日付の判定ではなく MLB組の全員（11/29 までにそろった15人と、12/7 に移した4人）を入れる
       mlbModeOn = !!(data && data.mlb) && mpMlbAvailable();
+      obModeOn = false; // ★ 友達対戦では OB は使わない（作成中）
       syncMlbTeamFilter();
       availablePlayers = mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase];
       resetPositionBoard();
@@ -6880,7 +6914,7 @@
 
           const grade = getGradeInfo(t.finalScore, teams.length).grade;
           // ★ メジャー組モードでは、ランクに関わる実績（S・G・Aランク・雑草魂）は数えない（2026-11-16 オーナー判断）
-          const rankAch = !mlbModeOn;
+          const rankAch = !mlbModeOn && !obModeOn; // ★ OBモードもランクの実績は数えない（MLB組と同じ）
           if (rankAch && grade === 'S') { unlockAchievement('rank_s'); userHadSRankThisRun = true; }
           if (rankAch && grade === 'G') unlockAchievement('grade_g');
           if (rankAch && (grade === 'S' || grade === 'A')) {
@@ -6941,8 +6975,9 @@
 
       const container = document.getElementById('ranking-container');
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
-      container.innerHTML = mlbModeOn
-        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">MLB組モード：MLB組の能力値は日本時代のものです。このモードでは、ランクの実績は数えません</div>`
+      // ★ OBモードも同じ帯（ランクの実績は数えない）
+      container.innerHTML = (mlbModeOn || obModeOn)
+        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
         : '';
 
       ranked.forEach((t, index) => {
@@ -6964,7 +6999,7 @@
 
         let lineupStr = rows.map(r => {
           const om = orderMark(getOrderDiff(r.p, r.order));
-          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}・${mlbEraLabel(r.p)}）</span>` : ''}`;
+          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}・${mlbEraLabel(r.p)}）</span>` : isObPlayer(r.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(r.p)}）</span>` : ''}`;
         }).join(' / ');
 
         const pitcherObjs = t.isUser
@@ -6973,7 +7008,7 @@
               return p ? { pos: d.role, p } : null;
             }).filter(Boolean)
           : (t.aiLineup ? pitcherSlotDefs().map(d => t.aiLineup[d.key] ? { pos: d.role, p: t.aiLineup[d.key] } : null).filter(Boolean) : []);
-        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}・${mlbEraLabel(x.p)}）</span>` : ''));
+        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}・${mlbEraLabel(x.p)}）</span>` : isObPlayer(x.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(x.p)}）</span>` : ''));
 
         lineupStr += ` ／ (投)${pNames.join(",")}`;
         lineupStr += `<br><span class="text-[10px] text-yellow-300 font-black">打順適性 ${t.orderBuff >= 0 ? '+' : ''}${t.orderBuff.toFixed(1)}　守備適性 ${t.posBuff >= 0 ? '+' : ''}${t.posBuff.toFixed(1)}</span>`;
@@ -6982,10 +7017,11 @@
         // オーダーカード（編成一覧の縦長カード）用に、出身球団も合わせて持たせておく。
         // ★ オーダーカードのメジャー組は、MLB の球団名だけ（「日本時代の能力値」「元○○」は文字が多すぎるので出さない。11/20 オーナー）
         t.shareLineup = rows.map(r => ({ order: r.order, pos: r.pos, name: r.p.name, team: r.p.team,
-          teamLabel: isMlbPlayer(r.p) ? r.p.mlb.team : '' }));
+          teamLabel: isMlbPlayer(r.p) ? r.p.mlb.team : isObPlayer(r.p) ? obTeamLabel(r.p) : '' }));
         t.sharePitchers = pitcherObjs.map(x => ({ pos: x.pos, name: x.p.name, team: x.p.team,
-          teamLabel: isMlbPlayer(x.p) ? x.p.mlb.team : '' }));
+          teamLabel: isMlbPlayer(x.p) ? x.p.mlb.team : isObPlayer(x.p) ? obTeamLabel(x.p) : '' }));
         t.mlbMode = mlbModeOn;
+        t.obMode = obModeOn;
 
         container.innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
