@@ -1283,7 +1283,7 @@
       // 題字
       ctx.fillStyle = band.fg;
       ctx.font = '800 21px sans-serif';
-      ctx.fillText(isChampion ? 'AIドラフト プレーオフ優勝' : 'AIドラフト 採点結果', 46, 62, 420);
+      ctx.fillText(isChampion ? (isHonkaku() ? 'AIドラフト 日本一（本格モード）' : 'AIドラフト プレーオフ優勝') : 'AIドラフト 採点結果', 46, 62, 420);
 
       // 球団名（約100px。長い球団名は幅に合わせて小さくする）
       const teamName = team.name.replace('(AI)', '').trim();
@@ -8047,6 +8047,18 @@
         }
       }
     }
+    // そのチームが戦ったシリーズの勝敗を並べる（例：「CS 3勝1敗（アドバンテージ1勝を含む）・日本シリーズ 4勝2敗」）
+    function honkakuSeriesPath(team, short) {
+      if (!playoffState) return '';
+      const parts = [];
+      for (const r of playoffState.rounds) for (const m of r.matches) {
+        if (!m.need || (m.a !== team && m.b !== team) || !m.games.length && !m.adv) continue;
+        const isA = m.a === team, w = isA ? m.winsA : m.winsB, l = isA ? m.winsB : m.winsA;
+        const adv = m.adv === (isA ? 'a' : 'b') && !short ? '（アドバンテージ1勝を含む）' : '';
+        parts.push(`${r.name} ${w}勝${l}敗${adv}`);
+      }
+      return parts.join('・');
+    }
     // 「1勝0敗（アドバンテージ）」のような途中経過
     function seriesStatusText(m) {
       const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
@@ -8218,11 +8230,12 @@
         }
         nextPanel.innerHTML = `
           <div class="text-center py-3 px-3 rounded border-4 ${champ.color.border}">
-            <p class="text-xs text-gray-400 mb-1">🏆 プレーオフ優勝</p>
+            <p class="text-xs text-gray-400 mb-1">🏆 ${isHonkaku() ? '日本一' : 'プレーオフ優勝'}</p>
             <p class="text-2xl font-black ${champ.isUser ? 'text-yellow-400' : 'text-white'}">${champ.name.replace('(AI)','')}</p>
+            ${isHonkaku() ? `<p class="mt-1 text-xs text-gray-300">${honkakuSeriesPath(champ)}</p>` : ''}
             <p class="mt-2 font-bold ${champ.isUser ? 'text-green-400' : 'text-gray-400'}">${champ.isUser ? 'あなたのチームが頂点に立ちました！' : '健闘及ばず…来年に期待です。'}</p>
           </div>
-          <button onclick="window.showShareCard(${champ.id}, '🏆 プレーオフ優勝', '${champ.isUser ? 'あなたのチームが頂点に立ちました！' : '見事な戴冠です'}', 'champion')" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full w-full mt-3">📤 優勝シェア画像を作成</button>
+          <button onclick="window.showShareCard(${champ.id}, '${isHonkaku() ? '🏆 日本一' : '🏆 プレーオフ優勝'}', '${isHonkaku() ? honkakuSeriesPath(champ, true) : (champ.isUser ? 'あなたのチームが頂点に立ちました！' : '見事な戴冠です')}', 'champion')" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full w-full mt-3">📤 優勝シェア画像を作成</button>
           <button onclick="window.showLineupCard(${champ.id})" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full w-full mt-2">📇 オーダーカードを作る</button>
           <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full w-full mt-2">トップへ戻る</button>
           <p class="text-xs text-gray-400 text-center mt-3">${champ.isUser ? 'お見事！次はパーフェクトロマンも狙ってみよう。' : '次こそ優勝を掴むなら'} <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
