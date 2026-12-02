@@ -7589,8 +7589,8 @@
     }
 
     // AI同士の試合など、ユーザーが観戦しない試合を瞬時に決着させる
-    function runInstantGame(teamA, teamB) {
-      const state = createMatchState(teamA, teamB);
+    function runInstantGame(teamA, teamB, opts) {
+      const state = createMatchState(teamA, teamB, opts);
       checkPitcherChange(state, null);
       let guard = 0;
       while (guard < 600) {
@@ -7693,8 +7693,8 @@
     }
 
     // プレーオフの1試合をライブ観戦画面で開始する（ユーザーが絡む試合用）
-    function startLiveMatch(teamA, teamB) {
-      matchState = createMatchState(teamA, teamB);
+    function startLiveMatch(teamA, teamB, opts) {
+      matchState = createMatchState(teamA, teamB, opts);
 
       document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
@@ -7985,7 +7985,56 @@
           { name: '決勝',     matches: [ makeMatch(null, null) ] }
         ];
       }
-      return { seeded, rounds, roundIdx: 0, matchIdx: 0, champion: null };
+      const br = { seeded, rounds, roundIdx: 0, matchIdx: 0, champion: null };
+      if (isHonkaku()) setupSeries(br);
+      return br;
+    }
+
+    // ===== 本格モードのシリーズ（2026-11-27 オーナー決定 案A：上位8球団。1回戦2勝先取 → CS3勝先取 → 日本シリーズ4勝先取） =====
+    //   CS では採点の1位に1勝のアドバンテージ（1位が1回戦で負けたときは付かない。3球団のときは1位が日本シリーズに直行するので付かない）
+    //   先発は3人を順番に回す（シリーズをまたいでもつなげる。team.seriesGameNo）
+    const SERIES_NAME = { '準々決勝': '1回戦', '準決勝': 'CS', '決勝': '日本シリーズ' };
+    const SERIES_NEED = { '準々決勝': 2, '準決勝': 3, '決勝': 4 };
+    function setupSeries(br) {
+      br.rounds.forEach(r => {
+        r.need = SERIES_NEED[r.name] || 4; r.name = SERIES_NAME[r.name] || r.name;
+        r.matches.forEach(m => { m.need = r.need; m.winsA = 0; m.winsB = 0; m.games = []; m.adv = null; });
+      });
+      teams.forEach(t => { t.seriesGameNo = 0; });
+    }
+    function currentRoundName() { const r = playoffState && playoffState.rounds[playoffState.roundIdx]; return r ? r.name : ''; }
+    // シリーズの最初の試合の前に、CS のアドバンテージを付ける
+    function prepareSeries(match) {
+      if (!match || !match.need || match.adv !== null) return;
+      match.adv = '';
+      if (currentRoundName() !== 'CS') return;
+      const top = playoffState.seeded[0];
+      if (match.a === top) { match.winsA = 1; match.adv = 'a'; }
+      else if (match.b === top) { match.winsB = 1; match.adv = 'b'; }
+    }
+    function recordSeriesGame(match, res) {
+      const winA = res.winner === match.a;
+      match.games.push({ scoreA: res.scoreA, scoreB: res.scoreB, winA, tiebreak: !!res.tiebreak });
+      if (winA) match.winsA++; else match.winsB++;
+      match.a.seriesGameNo = (match.a.seriesGameNo || 0) + 1;
+      match.b.seriesGameNo = (match.b.seriesGameNo || 0) + 1;
+      if (match.winsA >= match.need || match.winsB >= match.need) {
+        match.resolved = true;
+        match.winner = match.winsA >= match.need ? match.a : match.b;
+        match.scoreA = match.winsA; match.scoreB = match.winsB;
+      }
+    }
+    function playSeriesGameInstant(match) {
+      prepareSeries(match);
+      const res = runInstantGame(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 });
+      recordSeriesGame(match, res);
+      if (typeof gtag === 'function') gtag('event', 'game_sim_complete', { mode: 'instant', score_a: res.scoreA, score_b: res.scoreB });
+      return res;
+    }
+    // 「1勝0敗（アドバンテージ）」のような途中経過
+    function seriesStatusText(m) {
+      const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
+      return `${m.a.name.replace('(AI)','')} ${m.winsA}勝 − ${m.winsB}勝 ${m.b.name.replace('(AI)','')}${advNote}`;
     }
 
     function getCurrentPlayoffMatch() {
@@ -8027,6 +8076,7 @@
       if (!playoffState) return;
       const match = getCurrentPlayoffMatch();
       if (!match) return;
+      if (match.need) { recordSeriesGame(match, { scoreA: state.scoreA, scoreB: state.scoreB, winner: forcedWinner || (matchWinnerIsA(state) ? match.a : match.b), tiebreak: state.scoreA === state.scoreB }); return; }
       match.scoreA = state.scoreA;
       match.scoreB = state.scoreB;
       match.winner = forcedWinner || (matchWinnerIsA(state) ? match.a : match.b);
@@ -8050,6 +8100,7 @@
     };
 
     function renderMatchCard(m) {
+      if (m.need) return renderSeriesCard(m);
       const aName = m.a ? m.a.name.replace('(AI)','') : '(未定)';
       const bName = m.b ? m.b.name.replace('(AI)','') : '(未定)';
       const aWin = m.resolved && m.winner === m.a;
@@ -8065,6 +8116,33 @@
             <span>${m.resolved ? m.scoreB : ''}</span>
           </div>
           ${m.resolved && m.tiebreak ? `<p class="mt-1 text-[10px] text-yellow-300 font-bold">⚖️ ${MAX_INNING}回引き分け → 総合ptで勝利</p>` : ''}
+        </div>`;
+    }
+
+    // 本格モード：シリーズのカード（勝ち数と、1試合ずつの勝ち負け。アドバンテージの1勝は「◇」）
+    function renderSeriesCard(m) {
+      const aName = m.a ? m.a.name.replace('(AI)','') : '(未定)';
+      const bName = m.b ? m.b.name.replace('(AI)','') : '(未定)';
+      const aWin = m.resolved && m.winner === m.a;
+      const bWin = m.resolved && m.winner === m.b;
+      const marks = side => {
+        const out = [];
+        if (m.adv === side) out.push('<span class="text-yellow-300" title="アドバンテージ">◇</span>');
+        m.games.forEach(g => out.push((side === 'a') === g.winA ? '●' : '<span class="text-gray-500">○</span>'));
+        return out.join('');
+      };
+      const started = m.games.length > 0 || !!m.adv;
+      return `
+        <div class="bg-gray-800 rounded p-2 text-xs border border-gray-700">
+          <div class="flex justify-between items-center pl-2 border-l-4 ${m.a ? m.a.color.border : 'border-gray-700'} ${aWin ? 'text-yellow-400 font-black' : 'text-gray-300 font-bold'}">
+            <span class="truncate">${aWin ? '🏆 ' : ''}${aName}</span>
+            <span class="flex items-center gap-1"><span class="text-[10px] tracking-tight">${marks('a')}</span><span class="w-4 text-right">${started ? m.winsA : ''}</span></span>
+          </div>
+          <div class="flex justify-between items-center mt-1 pl-2 border-l-4 ${m.b ? m.b.color.border : 'border-gray-700'} ${bWin ? 'text-yellow-400 font-black' : 'text-gray-300 font-bold'}">
+            <span class="truncate">${bWin ? '🏆 ' : ''}${bName}</span>
+            <span class="flex items-center gap-1"><span class="text-[10px] tracking-tight">${marks('b')}</span><span class="w-4 text-right">${started ? m.winsB : ''}</span></span>
+          </div>
+          <p class="mt-1 text-[10px] text-gray-500">${m.need}勝先取${m.adv ? '・◇はアドバンテージの1勝' : ''}</p>
         </div>`;
     }
 
@@ -8132,6 +8210,7 @@
 
       const match = getCurrentPlayoffMatch();
       const involvesUser = match.a.isUser || match.b.isUser;
+      if (match.need) { renderSeriesNextPanel(nextPanel, match, involvesUser); return; }
       // ★ 対人戦では試合計算そのものが乱数まみれのため権威役（ホスト）方式にしている
       //   （mpStartPlayoffMatch()参照）。ゲスト側にボタンを出しても押しても何も計算できず
       //   混乱を招くだけなので、ホストが試合を開始するのを待つ表示に差し替える。
@@ -8154,10 +8233,56 @@
       `;
     }
 
+    // 本格モード：次のシリーズの案内とボタン（自分のシリーズは1試合ずつ観戦か結果だけ、ほかのシリーズは結果だけ）
+    function renderSeriesNextPanel(nextPanel, match, involvesUser) {
+      prepareSeries(match);
+      const gameNo = match.games.length + 1;
+      nextPanel.innerHTML = `
+        <p class="text-center text-xs text-gray-400 mb-1">${currentRoundName()}（${match.need}勝先取）</p>
+        <p class="text-center font-black text-base mb-1 flex items-center justify-center gap-2">
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.a.color.bg}"></span>${match.a.name.replace('(AI)','')}</span>
+          <span class="text-gray-500 text-sm">vs</span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.b.color.bg}"></span>${match.b.name.replace('(AI)','')}</span>
+        </p>
+        <p class="text-center text-xs text-gray-300 mb-3">${seriesStatusText(match)}</p>
+        ${involvesUser ? `
+        <button onclick="window.playNextPlayoffMatch(false)" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-full">第${gameNo}戦を観戦する</button>
+        <button onclick="window.playNextPlayoffMatch(true)" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">第${gameNo}戦の結果だけ見る</button>
+        <button onclick="window.playNextPlayoffMatch('series')" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">このシリーズを結果だけ見る</button>
+        ` : `
+        <button onclick="window.playNextPlayoffMatch('series')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">このシリーズの結果を見る</button>
+        `}
+        <button onclick="window.playNextPlayoffMatch('all')" class="w-full bg-transparent text-gray-400 underline font-bold py-2 mt-1 text-xs">残りを全部結果だけ見る</button>
+      `;
+    }
+
     // skip=trueなら（自分の試合でも）観戦せず結果だけ即座に反映する
+    //   本格モード：skip='series' でそのシリーズを最後まで、skip='all' でプレーオフを最後まで結果だけ
     window.playNextPlayoffMatch = function(skip) {
       const match = getCurrentPlayoffMatch();
       if (!match) return;
+      if (match.need && !mpRoomId) {
+        if (skip === 'all') {
+          for (let g = 0; g < 200 && !playoffState.champion; g++) {
+            const m = getCurrentPlayoffMatch(); if (!m) break;
+            while (!m.resolved) playSeriesGameInstant(m);
+            advancePlayoffPointer();
+          }
+        } else if (skip === 'series') {
+          while (!match.resolved) playSeriesGameInstant(match);
+          advancePlayoffPointer();
+        } else if (skip || !(match.a.isUser || match.b.isUser)) {
+          playSeriesGameInstant(match);
+          if (match.resolved) advancePlayoffPointer();
+        } else {
+          prepareSeries(match);
+          const opponent = match.a.isUser ? match.b : match.a;
+          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }));
+          return;
+        }
+        renderPlayoffScreen();
+        return;
+      }
 
       if (mpRoomId) { mpStartPlayoffMatch(skip); return; }
 
