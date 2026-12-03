@@ -3559,7 +3559,8 @@
     // ★ 打順適性テーブル（各行の合計は1.0）
     const ORDER_WEIGHTS = {
       1: { meet:.38, pow:.02, run:.55, def:.05, label:"出塁と足で流れを作る" },
-      2: { meet:.48, pow:.17, run:.28, def:.07, label:"つなぎ役・小技" },
+      // ★ 2026-12 2番にもパワーを（今の野球は2番に強打者を置くことが多い。11/26 オーナー）。前は meet .48・pow .17・run .28
+      2: { meet:.40, pow:.30, run:.23, def:.07, label:"出塁と長打で4番につなぐ" },
       3: { meet:.40, pow:.42, run:.13, def:.05, label:"打率と長打の両立" },
       4: { meet:.27, pow:.68, run:.00, def:.05, label:"チーム最強の長打力" },
       5: { meet:.32, pow:.58, run:.05, def:.05, label:"4番の後を打つ長距離砲" },
@@ -3771,6 +3772,12 @@
       if (!arr.length) return 0;
       return arr.reduce((s, b) => s + getOrderDiff(b.p, b.order), 0) / arr.length;
     }
+    // ★ 2026-12 打順の適性が採点に効きすぎていたので小さくする（11/26 オーナー「打順の適性で点数が大きく上下しないように」）。
+    //   打順をでたらめに並べると12球団で真ん中 −3点（下から1割は −6点）下がっていた。AIがふつうに組んだときの値（約1.0）を中心に、
+    //   そこからの差を半分にする。AIの点数の出方（＝ランクの区切り）はほとんど変わらず、打順を気にしない並べ方の損だけが小さくなる。
+    //   画面の「打順適性ボーナス」の数字とコメントは今までどおり元の値で出す（採点と試合で使うのはこの値）
+    const ORDER_BUFF_CENTER = 1.0, ORDER_BUFF_SCALE = 0.5;
+    function orderBuffForScore(raw) { return ORDER_BUFF_CENTER + (raw - ORDER_BUFF_CENTER) * ORDER_BUFF_SCALE; }
 
     // コンボ/適性バフを試合エンジンへ流し込む際の上下限（採点上の見た目だけが暴走しないための安全弁）
     function clampBuff(v) {
@@ -6821,10 +6828,11 @@
         batters.forEach(b => posSum += getPosScore(b.p, b.pos));
         pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
         const posBuff   = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
-        const orderBuff = calcOrderBuff(batters);
+        const orderBuffRaw = calcOrderBuff(batters);
+        const orderBuff = orderBuffForScore(orderBuffRaw);
 
         t.posBuff = posBuff;
-        t.orderBuff = orderBuff;
+        t.orderBuff = orderBuffRaw;
         t.teamLoveBonus = teamLoveBonus;
 
         // コンボ・守備適性・打順適性は試合エンジン側にのみ反映する（採点は素の実力＋配置・打順適性のみ）
@@ -6864,7 +6872,7 @@
         t.finalScore = Math.round((final_pow + final_meet + final_run + final_def + final_sp + final_rp) / 6);
 
         // コメント生成：コンボの発動状況ではなく、実際の打線・投手力の数値を見て分析する
-        t.comment = generateTeamComment(t.radarData, orderBuff, t.finalScore, teams.length);
+        t.comment = generateTeamComment(t.radarData, orderBuffRaw, t.finalScore, teams.length);
 
         // --- 実績判定（担当球団のみ。AI球団の結果では解除しない） ---
         if (t.isUser) {
