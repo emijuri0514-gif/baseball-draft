@@ -2385,6 +2385,12 @@
           AIの指名をいつも飛ばす
         </label>
         <p class="text-[11px] text-gray-600 mt-1 leading-snug">ウェーバーの巡で、AIの指名を待たずに自分の番まで進みます。飛ばした間の指名は一覧で出ます。指名の結果は飛ばさないときと同じです（全巡 同時指名と友達対戦では使いません）。</p>
+        <!-- ★ 2026-12-03「AI同士の抽選を飛ばす」（初期はオフ。この端末で覚える）。X の要望：全巡 同時指名で、自分が入らない抽選が12球団で1回のドラフトに平均44回出ていた -->
+        <label for="skip-ai-lottery" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+          <input type="checkbox" id="skip-ai-lottery" class="w-5 h-5 flex-shrink-0">
+          AI同士の抽選を飛ばす
+        </label>
+        <p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
       </div>
       <button id="start-game-btn" onclick="window.startGame()" class="btn-mvp w-full text-white font-black py-4 rounded-lg text-lg">ドラフト会議を開始する</button>
       <script>
@@ -2398,6 +2404,9 @@
             var skipBox = document.getElementById('skip-ai');
             skipBox.checked = localStorage.getItem('dt9_skip_ai_v1') === '1';
             skipBox.addEventListener('change', function () { try { localStorage.setItem('dt9_skip_ai_v1', skipBox.checked ? '1' : '0'); } catch (e) {} });
+            var lotBox = document.getElementById('skip-ai-lottery');
+            lotBox.checked = localStorage.getItem('dt9_skip_ai_lottery_v1') === '1';
+            lotBox.addEventListener('change', function () { try { localStorage.setItem('dt9_skip_ai_lottery_v1', lotBox.checked ? '1' : '0'); } catch (e) {} });
           } catch (e) {}
           var saved = null;
           try { saved = JSON.parse(localStorage.getItem('dt9_last_setup_v1')); } catch (e) {}
@@ -3491,6 +3500,7 @@
     //   指名そのもの（getAIPick）は飛ばさない場合と同じで、待ち時間とアナウンスだけを省く。全巡同時指名と友達対戦では使わない
     let waiverSkipping = false;    // 「自分の番まで進む」を押して進めている最中
     let waiverAlwaysSkip = false;  // 設定「AIの指名をいつも飛ばす」
+    let aiLotterySkip = false;     // 設定「AI同士の抽選を飛ばす」（単独プレイだけ）
     let waiverSkipList = [];       // 飛ばした間の指名（自分の番に戻ったら一覧で見せる）
     let waiverPending = null;      // 待っているタイマー { timer, fn }（押したらすぐ実行するため）
 
@@ -3947,6 +3957,7 @@
       waiverLog = [];
       waiverSkipping = false; waiverSkipList = []; waiverPending = null;
       waiverAlwaysSkip = !!(document.getElementById('skip-ai') && document.getElementById('skip-ai').checked);
+      aiLotterySkip = !mpRoomId && !!(document.getElementById('skip-ai-lottery') && document.getElementById('skip-ai-lottery').checked);
 
       window.switchDraftView('list');
       beginRound();
@@ -4605,7 +4616,7 @@
         return `<li class="flex items-center gap-1 min-w-0 ${fav ? 'text-red-700 font-black' : ''}">
           <span class="shrink-0 w-2 h-2 rounded-full ${x.team.color.bg}"></span>
           <span class="shrink-0 text-gray-500">${x.round}巡 ${x.team.name.replace('(AI)','')}</span>
-          <span class="truncate">${fav ? '★' : ''}${x.player.name}<span class="text-gray-500 font-normal">（${x.player.pos}）</span></span>
+          <span class="truncate">${fav ? '★' : ''}${x.player.name}<span class="text-gray-500 font-normal">（${x.player.pos}${x.lottery ? `・${x.lottery}球団の抽選` : ''}）</span></span>
         </li>`;
       }).join('');
       box.className = 'mb-2 rounded border border-yellow-400 bg-yellow-50 text-gray-800 text-[11px]';
@@ -4754,6 +4765,7 @@
       const user = userTeamRef();
 
       if (user.needsPick) positionBoardOnUserTurn();
+      if (user.needsPick && aiLotterySkip) showWaiverSkipSummary();
       if (isHazurePhase && user.needsPick) {
         alertBox.textContent = "⚠️ ハズレ指名を行ってください";
         alertBox.className = "mb-2 p-2 font-bold text-xs rounded border-l-4 bg-red-100 border-red-500 text-red-700 block";
@@ -5181,13 +5193,31 @@
         }
       }
 
+      // ★ 2026-12-03 設定「AI同士の抽選を飛ばす」：自分（と友達対戦の相手）が入っていない抽選は、画面を出さずにここで引く。
+      //   当たりは封筒の抽選と同じく、競合した球団から等しい確率で1つ。結果は「飛ばした間の指名」の一覧に足し、自分の番で見せる
+      let skippedLots = 0;
+      if (aiLotterySkip && !mpRoomId) {
+        currentConflicts = currentConflicts.filter(c => {
+          if (c.teams.some(t => t.isUser || t.control === 'remote')) return true;
+          const w = c.teams[Math.floor(Math.random() * c.teams.length)];
+          w.roster.push(c.player);
+          w.needsPick = false;
+          availablePlayers = availablePlayers.filter(p => p.id !== c.player.id);
+          mpHostRecordPick(w, c.player);
+          waiverSkipList.push({ team: w, player: c.player, round: currentRound, lottery: c.teams.length });
+          skippedLots++;
+          return false;
+        });
+        if (skippedLots) renderPositionBoard();
+      }
+
       const statusText = document.getElementById('reveal-status');
       if (currentConflicts.length > 0) {
         statusText.textContent = `💥 ${currentConflicts[0].teams.length}球団競合！ 抽選へ 💥`;
         statusText.className = "mt-4 md:mt-8 text-xl md:text-2xl font-black h-10 text-red-500 animate-bounce";
         setTimeout(() => processConflict(0), 2000);
       } else {
-        statusText.textContent = "✨ 指名完了 ✨";
+        statusText.textContent = skippedLots ? `✨ 指名完了（AI同士の抽選 ${skippedLots}件） ✨` : "✨ 指名完了 ✨";
         statusText.className = "mt-4 md:mt-8 text-xl md:text-2xl font-black h-10 text-green-400";
         setTimeout(checkNextStep, 2000);
       }
