@@ -2082,11 +2082,15 @@
     // 失策が増えず、AIが適性を無視した配置をしても試合では何も困らなかった。
     // ★ 2026-12 守備のポジションごとの点数（fStats.defPos。例 {"二": 68, "一": 52}）。計算の道具がその位置の成績から出した値で、
     //   表に値がある位置はその値を使う（外野は左中右の区別がないので「外」1つ）。値がない位置は今までどおり（11/27 オーナー決定）
+    //   ★ 12/3 運営者の判断：点数がない位置（守れるが試合が少ない位置）は、今までの「守備−3」と、その選手の点数のある位置の
+    //   一番低い値の、低い方にする（点数のある位置より高くならないように。例：牧原 二66・外59 → 三・遊は59）。全員同じ決まり
     function defPosValue(p, pos) {
       const dp = p && p.fStats && p.fStats.defPos;
       if (!dp || !pos || pos === "DH") return null;
       const key = ["左", "中", "右"].includes(pos) ? "外" : pos;
-      return dp[key] != null ? dp[key] : null;
+      if (dp[key] != null) return dp[key];
+      if (!expandBestPos(p).includes(pos)) return null; // 守れない位置は今までどおり（大きく下がる）
+      return Math.min(p.fStats.def - 3, ...Object.values(dp));
     }
     // 選手カードの「守備位置を見る」（普段は閉じている。押すとポジションごとの守備の点数が開く。11/27 オーナー決定）
     //   計測は cta_click の target だけ（新しい定義は増やさない）
