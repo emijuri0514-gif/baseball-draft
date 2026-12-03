@@ -155,9 +155,31 @@
       <p class="text-sm md:text-base leading-relaxed mb-2">12球団（上位8球団が進出）でプレーオフの優勝を採点の順位ごとに数えると、1位シードが15.4%、8位シードが10.9%でした。一番低かったのは7位シードの9.8%です。上位に立てば少し有利ですが、短期決戦なので、下のシードからでも十分に勝ちあがります。</p>
     </section>
 
+    <!-- ★ 2026-12-03 MLB組あり（12球団・1万回）の節を足した。上の節（MLB組なし・12月2日）の数字は書き換えていない。集計：非公開リポジトリ docs/SIM_MLB_2026-12-03.md -->
+    <section class="mb-8">
+      <h2 class="p-h2 text-lg mb-3">MLB組あり（12球団）</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">ここまでの数字は、MLB組を入れない形です。遊ぶときは「MLB組も入れる」をオンにする人が多いので、MLB組を入れた12球団でも1万回回しました。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">集計の条件</span></p>
+      <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li>作成日：2026年12月3日</li><li>能力値：12月2日の見直しの版に、12月3日の直し（打順の適性、先発の球威を先発どうしで比べる形）を入れたもの</li><li>MLB組：19人（12月3日時点で出ている全員）</li><li>ドラフト方式：NPB方式／12球団・1万回・AIだけ</li></ul>
+      <p class="text-sm md:text-base leading-relaxed mb-2">上の「MLB組なし」は12月2日の版なので、12月3日の直しの分の違いも入ります。MLB組の影響だけを見られるように、同じ12月3日の版でMLB組なしも回して並べました。</p>
+      <h3 class="p-mincho text-base mt-5 mb-2">1巡目の入札は、ほとんどMLB組に</h3>
+      <p class="text-sm md:text-base leading-relaxed mb-2">1巡目の入札の85%がMLB組の選手でした（12球団のうち、1回あたり10.2球団）。一番多いのは山本由伸選手で、1回あたり4.0球団が入札し、96%の回で抽選になっています。</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="p-rule-top"><th class="p-2 text-left">選手</th><th class="p-2 text-left">球団（日本時代）・ポジション</th><th class="p-2 text-left">1巡目の入札（MLB組あり）</th><th class="p-2 text-left">MLB組なし（12月3日の版）</th></tr></thead><tbody><tr class="p-rule-top"><td class="p-2">山本由伸（MLB組）</td><td class="p-2">オリックス・投手</td><td class="p-2">4.0球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">鈴木誠也（MLB組）</td><td class="p-2">広島・外野手</td><td class="p-2">1.7球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">ダルビッシュ有（MLB組）</td><td class="p-2">日本ハム・投手</td><td class="p-2">1.5球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">吉田正尚（MLB組）</td><td class="p-2">オリックス・外野手</td><td class="p-2">1.2球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">佐藤輝明（MLB組）</td><td class="p-2">阪神・内野手</td><td class="p-2">1.1球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">近藤健介</td><td class="p-2">ソフトバンク・外野手</td><td class="p-2">1.0球団</td><td class="p-2">2.9球団</td></tr><tr class="p-rule-top"><td class="p-2">伊藤大海（MLB組）</td><td class="p-2">日本ハム・投手</td><td class="p-2">0.6球団</td><td class="p-2">—</td></tr><tr class="p-rule-top"><td class="p-2">リバン・モイネロ</td><td class="p-2">ソフトバンク・投手</td><td class="p-2">0.4球団</td><td class="p-2">1.6球団</td></tr></tbody></table></div>
+      <p class="text-sm md:text-base leading-relaxed mb-2">MLB組なしで一番入札が多かった近藤健介選手は、1回あたり2.9球団（12月3日の版）から1.0球団に減りました。AIは評価の高い数人の中から入札先を選ぶので、上の方にMLB組が入ると、NPBの選手への入札はまとめて減ります。村上頌樹選手・牧秀悟選手・栗原陵矢選手への1巡目の入札は、なくなりました。</p>
+      <h3 class="p-mincho text-base mt-5 mb-2">最後のチームにも、MLB組が1〜2人</h3>
+      <p class="text-sm md:text-base leading-relaxed mb-2">12巡を終えたとき、1球団あたり平均1.48人のMLB組が残っていました（0人の球団が12%、1人が41%、2人が35%、3人以上が12%）。19人のうち17人は、毎回どこかの球団が指名しています。</p>
+      <h3 class="p-mincho text-base mt-5 mb-2">ランクはAが半分に</h3>
+      <p class="text-sm md:text-base leading-relaxed mb-2">MLB組を入れると、チームの点数は平均で2.3点上がり（66.99点→69.27点）、Aが27%から51%に増えました。ランクの区切りはNPBの選手だけで遊ぶ前提で決めているためで、MLB組モードではランクの実績を数えていません。</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="p-rule-top"><th class="p-2 text-left"></th><th class="p-2 text-left">S</th><th class="p-2 text-left">A</th><th class="p-2 text-left">B</th><th class="p-2 text-left">C</th><th class="p-2 text-left">D</th></tr></thead><tbody><tr class="p-rule-top"><td class="p-2">MLB組あり</td><td class="p-2">1.2%</td><td class="p-2">50.7%</td><td class="p-2">47.4%</td><td class="p-2">0.8%</td><td class="p-2">0%</td></tr><tr class="p-rule-top"><td class="p-2">MLB組なし（12月3日の版）</td><td class="p-2">0%</td><td class="p-2">27.4%</td><td class="p-2">68.1%</td><td class="p-2">4.5%</td><td class="p-2">0%</td></tr></tbody></table></div>
+      <p class="text-sm md:text-base leading-relaxed mb-2">コンボでは、MLB組の打者が入る「超重量打線」が56%から68%に増え、「勝利の方程式」は85%から49%に減りました。</p>
+      <div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="p-rule-top"><th class="p-2 text-left">コンボ</th><th class="p-2 text-left">MLB組あり</th><th class="p-2 text-left">MLB組なし（12月3日の版）</th></tr></thead><tbody><tr class="p-rule-top"><td class="p-2">超重量打線</td><td class="p-2">67.9%</td><td class="p-2">55.5%</td></tr><tr class="p-rule-top"><td class="p-2">勝利の方程式</td><td class="p-2">49.2%</td><td class="p-2">84.7%</td></tr><tr class="p-rule-top"><td class="p-2">安打製造機</td><td class="p-2">98.9%</td><td class="p-2">93.3%</td></tr><tr class="p-rule-top"><td class="p-2">黄金の投手陣</td><td class="p-2">99.8%</td><td class="p-2">98.4%</td></tr><tr class="p-rule-top"><td class="p-2">機動力野球</td><td class="p-2">81.8%</td><td class="p-2">80.2%</td></tr><tr class="p-rule-top"><td class="p-2">ユーティリティ</td><td class="p-2">81.3%</td><td class="p-2">82.3%</td></tr><tr class="p-rule-top"><td class="p-2">鉄壁の守備陣</td><td class="p-2">19.5%</td><td class="p-2">17.6%</td></tr><tr class="p-rule-top"><td class="p-2">センターライン</td><td class="p-2">8.1%</td><td class="p-2">7.9%</td></tr></tbody></table></div>
+      <h3 class="p-mincho text-base mt-5 mb-2">変わらなかったところ</h3>
+      <p class="text-sm md:text-base leading-relaxed mb-2">1巡目に指名された投手の割合（MLB組ありで52.6%、なしで53.0%）と、プレーオフのシード順ごとの優勝割合（MLB組ありで1位シード15.0%、8位シード10.2%）は、MLB組なしとほとんど同じでした。上の12月2日の集計より投手の割合が高いのは、12月3日に先発の球威の比べ方を直したためです。</p>
+    </section>
+
     <section class="mb-8">
       <h2 class="p-h2 text-lg mb-3">この集計について</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">数字はすべて、AIだけのドラフトを2026年12月2日に回した結果です。AIの指名の考え方や能力値を変えたら、また回し直してこのページを書き換えます。2026年の成績は、Wikipediaにそろった選手から毎週月曜に入れ替えるので、少しずつ数字が動くことがあります。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">数字は、AIだけのドラフトを2026年12月2日に回した結果です（「MLB組あり（12球団）」の節だけは12月3日）。AIの指名の考え方や能力値を変えたら、また回し直してこのページを書き換えます。2026年の成績は、Wikipediaにそろった選手から毎週月曜に入れ替えるので、少しずつ数字が動くことがあります。</p>
     </section>
 
     <section class="mb-8">
