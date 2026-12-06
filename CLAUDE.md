@@ -106,6 +106,10 @@ GitHub Pagesでそのまま公開している。主なファイル:
   `npm run build:position-thresholds`でポジション残数ボードの基準表を作り直す**（約3分。見逃し0件でなければ書き込まれない）。
   対象の関数は`scripts/position-thresholds/source-hash.mjs`の`HASHED_NAMES`。変わったPRでは「Position board thresholds」チェックが警告を出す。
   手順の詳細は非公開リポジトリの`docs/POSITION_BOARD_THRESHOLDS.md`。
+- **選手データ（追加・所属・能力値）やAIの指名・採点を変えたら、基準表の作り直しだけで終わらせない**。AIだけのドラフトで、
+  ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_LIMITS）を変更の前後で比べ、ずれていれば合わせてから出す。
+  報告には「確かめたこと」と「確かめられなかったこと」を分けて書く（手順は非公開リポジトリの release スキル）。
+- **同じ調整・同じ不具合の直しは2回で止める**。2回で決まらなければ、試したこと・結果・残っていること・選択肢をまとめて運営者の判断を待つ。
 - **選手データ（`initialDatabase`）を変えたら、`npm run build:anything-players` で `data/anything-draft-players.json` も作り直す**。
   なんでもドラフトのテンプレート（12球団の推し選手・応援歌）は、index.html の中身を読まずにこのJSON（名前と球団だけ）を読む。
   作り直し忘れは、PRの「Anything-draft players data」チェックが知らせる。
