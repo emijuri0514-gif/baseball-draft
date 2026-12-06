@@ -13,7 +13,8 @@
     "test:anything-draft": "node --test tests/anything-draft/core.test.mjs",
     "test:anything-draft-e2e": "node tests/anything-draft/e2e.mjs",
     "build:anything-players": "node scripts/build-anything-draft-players.mjs",
-    "check:anything-players": "node scripts/build-anything-draft-players.mjs --check"
+    "check:anything-players": "node scripts/build-anything-draft-players.mjs --check",
+    "test:mp-sync": "node tests/mp-sync/run.mjs"
   },
   "devDependencies": {
     "autoprefixer": "^10.6.1",
