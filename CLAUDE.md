@@ -8,13 +8,11 @@ GitHub Pagesでそのまま公開している。主なファイル:
 - `players.html` — 選手名鑑（`index.html`の`initialDatabase`をfetchして表示するため、選手データはここには複製しない）
 - `changelog.html` — 更新履歴
 - `devblog.html` — 開発ブログ（連載形式）
-- `lottery.html` / `lottery-big.html` / `lottery-shop.html` — 「野球くじ(β)」機能（予想くじ・非予想系ロトくじ・ポイント交換ショップ）。
-  **2026-10-02から休止中**（オーナー判断）：3ページとも「休止中」の案内だけのページに差し替え、トップと遊び方のメニューからリンクを外した。
-  再開するときは、差し替えたコミット（「野球くじ(β)を休止」）を`git revert`して元のページに戻す。`js/`のロジックとFirebaseのデータはそのまま残している。
-  ドラフト本体とは別のFirebaseプロジェクトを使っており、`js/lottery-core.mjs` / `js/big-lottery-core.mjs` / `js/shop-items.mjs` に
-  シミュレーション・オッズ計算・配当ロジックを純粋関数として分離している（元は`baseball-lottery-game`という別リポジトリで
-  試作したものを、見た目とナビゲーションだけこのサイトに合わせて移植した）。ドラフト側のマルチプレイ機能（`rooms`コレクション）とは
-  完全に独立しており、認証方式も異なる（ドラフト側はlocalStorageのclientId、くじ側はFirebase Anonymous Auth）。
+- 「野球くじ(β)」（`lottery.html` / `lottery-big.html` / `lottery-shop.html` と `js/lottery-core.mjs`・`js/big-lottery-core.mjs`・`js/shop-items.mjs`、
+  運用スクリプト `scripts/lottery-*.mjs`、ルールのテスト `tests/firestore-rules/`、`lottery-firestore.rules`）は、**2026-11-30 にリポジトリから取り下げた**
+  （オーナー判断。2026-10-02 から休止していた。AdSense の審査で賭けごとと誤解されないようにするため）。ファイルは git の履歴に残っているので、
+  再開するときは取り下げたコミット（「野球くじ(β)を取り下げ」）を `git revert` する。Firebase のくじ用のプロジェクトとデータは別に残っている。
+  ドラフトの抽選（くじ引き）の演出はこれとは関係なく、そのまま。
 
 ## 内部資料の置き場所
 
@@ -49,6 +47,11 @@ GitHub Pagesでそのまま公開している。主なファイル:
 - ただし、作り話の体験談や根拠のない数字は入れない（数字は実際に計算したものだけ。作成日と条件を書く）
 - AdSense の審査で読まれる読み物は、読みやすさと正確さを優先し、くだけすぎない（開発ブログ・note ほど崩さない）
 - 書き終えたら、AIらしい型が残っていないか自分で読み直してから出す
+
+## 画面を作る・直すときは「AIっぽさを消す決まり」で見直す（2026-12-01 オーナー決定）
+
+非公開リポジトリの`docs/DESIGN_SYSTEM_E.md`の「6. AIっぽさを消す決まり」（色は朱赤1色だけ・光らせない・絵文字をアイコン代わりにしない・意味のない飾りを外す・掛け声を使わない・強弱は大きさで・余白の数字を決める・全部を同じ箱にしない・グラフに軸と単位と日付）の9つで、
+出す前に毎回見直す。当てはまる所は直してから出し、直さない理由がある所は運営者への報告に書く。サイト全体の調べは同じ場所の`docs/DESIGN_AI_LOOK_AUDIT_2026-12-01.md`。
 
 どちらのページも見た目のトーン（2026-11-08から紙白の背景・墨色の文字・明朝体の見出しの`css/paper.css`。Tailwind、端末標準の日本語フォント）を崩さないこと。
 更新履歴の点は`<span class="absolute -left-[9px] w-4 h-4 rounded-full p-dot is-new"></span>`、見出しは`p-mincho`、開発ブログの見出しは`p-h2`を使う。
@@ -103,6 +106,10 @@ GitHub Pagesでそのまま公開している。主なファイル:
   `npm run build:position-thresholds`でポジション残数ボードの基準表を作り直す**（約3分。見逃し0件でなければ書き込まれない）。
   対象の関数は`scripts/position-thresholds/source-hash.mjs`の`HASHED_NAMES`。変わったPRでは「Position board thresholds」チェックが警告を出す。
   手順の詳細は非公開リポジトリの`docs/POSITION_BOARD_THRESHOLDS.md`。
+- **選手データ（追加・所属・能力値）やAIの指名・採点を変えたら、基準表の作り直しだけで終わらせない**。AIだけのドラフトで、
+  ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_LIMITS）を変更の前後で比べ、ずれていれば合わせてから出す。
+  報告には「確かめたこと」と「確かめられなかったこと」を分けて書く（手順は非公開リポジトリの release スキル）。
+- **同じ調整・同じ不具合の直しは2回で止める**。2回で決まらなければ、試したこと・結果・残っていること・選択肢をまとめて運営者の判断を待つ。
 - **選手データ（`initialDatabase`）を変えたら、`npm run build:anything-players` で `data/anything-draft-players.json` も作り直す**。
   なんでもドラフトのテンプレート（12球団の推し選手・応援歌）は、index.html の中身を読まずにこのJSON（名前と球団だけ）を読む。
   作り直し忘れは、PRの「Anything-draft players data」チェックが知らせる。

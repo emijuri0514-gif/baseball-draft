@@ -70,14 +70,17 @@
       { "@type": "DefinedTerm", "name": "刺殺・補殺", "description": "刺殺は、打者や走者を自分でアウトにした数（捕球してアウトにしたなど）。補殺は、送球でほかの野手のアウトを助けた数。外野手の補殺は肩の強さの目安になる。" },
       { "@type": "DefinedTerm", "name": "併殺", "description": "1つのプレーで2つのアウトを取ること（ダブルプレー）。二塁手・遊撃手・三塁手の守備を見るときの材料の一つ。" },
       { "@type": "DefinedTerm", "name": "盗塁阻止率", "description": "盗塁を試みられたうち、捕手がアウトにした割合。捕手の守備を見るときの材料の一つ。" },
-      { "@type": "DefinedTerm", "name": "ランク", "description": "編成の採点に応じて付くS〜Gの8段階の評価。総合点が90点以上でS、80点以上でA、70点以上でBとなる。" },
+      { "@type": "DefinedTerm", "name": "ランク", "description": "編成の採点に応じて付くS〜Gの8段階の評価。区切りは遊ぶ球団の数で変わり、4球団なら総合点85点以上でS、80点以上でA、12球団なら77点以上でS、70点以上でAとなる。" },
       { "@type": "DefinedTerm", "name": "レーダーチャート", "description": "結果画面に出る、パワー・ミート・機動力・守備力・先発陣・救援陣の6項目を0〜100点で表した図。6項目の平均が総合点になる。" },
       { "@type": "DefinedTerm", "name": "プレーオフ・シード", "description": "採点の後に行うトーナメント。採点の順位（シード）が高い球団ほど、1回戦が免除されるなど有利な位置から始まる。進出できるのは上位8球団まで。" },
-      { "@type": "DefinedTerm", "name": "延長規定", "description": "プレーオフの試合は、9回で決着しなければ延長に入り、21回を終えても同点なら総合点の高い球団の勝ちになる。" },
+      { "@type": "DefinedTerm", "name": "延長規定", "description": "プレーオフの試合は、9回で決着しなければ延長に入り、12回を終えても同点なら総合点の高い球団の勝ちになる。" },
       { "@type": "DefinedTerm", "name": "ポジション残数ボード", "description": "ドラフト画面の上に出る、ポジションごとに「まだ守れる選手が何人残っているか」の一覧。次の自分の番までにほかの球団が指名する人数をもとに、足りなくなりそうなポジションに「危険」「注意」を出す。" },
       { "@type": "DefinedTerm", "name": "実績", "description": "「初めて遊んだ」「コンボを発動した」などの条件を満たすと解除される記録。記録は遊んでいる端末の中だけに保存される。" }
     ]
   }
+  </script>
+    <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "ドラフトを知る", "item": "https://dreamteam9.com/guide-draft.html"}, {"@type": "ListItem", "position": 3, "name": "野球・ドラフト用語集", "item": "https://dreamteam9.com/glossary.html"}]}
   </script>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
@@ -89,49 +92,51 @@
         <a href="howto.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📖 遊び方</a>
         <a href="devblog.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">☰ メニュー</button>
-        <a href="index.html" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
+        <a href="/" class="p-btn p-btn-sm b-ghost inline-flex items-center whitespace-nowrap text-[11px] md:text-xs px-2 md:px-3">ゲームに戻る</a>
       </div>
-      <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left">
+      <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
             <p class="p-menu-h text-[11px] font-bold mb-1">遊ぶ</p>
-            <a href="pick-card.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm py-1">🃏 指名カードメーカー <span class="ml-1 p-badge text-[9px] font-black align-middle">NEW</span></a>
-            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm py-1">🎲 なんでもドラフト <span class="ml-1 p-badge text-[9px] font-black align-middle">NEW</span></a>
+            <a href="pick-card.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm py-1">🃏 指名カードメーカー</a>
+            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm py-1">🎲 なんでもドラフト</a>
+            <a href="howto.html" class="block text-sm py-1">📖 遊び方</a>
             <a href="strategy.html" class="block text-sm py-1">🎯 攻略ガイド</a>
-            <a href="glossary.html" class="block text-sm py-1">📚 用語集</a>
-            <a href="stats-calculator.html" class="block text-sm py-1">🧮 指標の計算ツール</a>
-            <a href="ability-method.html" class="block text-sm py-1">📐 能力値の決め方</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="p-menu-h text-[11px] font-bold mb-1">ゲームの中身</p>
             <a href="scoring.html" class="block text-sm py-1">💯 採点の仕組み</a>
+            <a href="ability-method.html" class="block text-sm py-1">📐 能力値の決め方</a>
             <a href="simulation-2026.html" class="block text-sm py-1">🔁 1万回のシミュレーション</a>
-            <a href="draft-system.html" class="block text-sm py-1">🗒️ ドラフト会議とは</a>
-            <a href="faq.html" class="block text-sm py-1">❓ FAQ</a>
-          </div>
-          <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">選手・球団を調べる</p>
             <a href="teams.html" class="block text-sm py-1">🏟️ 球団紹介</a>
+            <a href="faq.html" class="block text-sm py-1">❓ よくある質問</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="p-menu-h text-[11px] font-bold mb-1">ドラフトを知る</p>
+            <a href="draft-system.html" class="block text-sm py-1">🗒️ ドラフト会議とは</a>
+            <a href="draft-2026.html" class="block text-sm py-1">📅 2026年ドラフトの結果と振り返り</a>
             <a href="draft-legends.html" class="block text-sm py-1">📜 歴代ドラフト伝説</a>
-            <a href="rankings.html" class="block text-sm py-1">🏆 ランキング</a>
-            <a href="players.html" class="block text-sm py-1">🧢 選手名鑑</a>
+            <a href="mock-draft.html" class="block text-sm py-1">🗳️ 模擬ドラフトのやり方</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">2026年ドラフト特集</p>
-            <a href="draft-2026.html" class="block text-sm py-1">📅 2026ドラフト放送予定・注目選手</a>
-            <a href="draft-predict.html" class="block text-sm py-1">🎯 12球団1位指名予想</a>
-          </div>
-          <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">グッズ・関連情報</p>
-            <a href="recommend.html" class="block text-sm py-1">🛍️ おすすめグッズ・コンテンツ</a>
+            <p class="p-menu-h text-[11px] font-bold mb-1">プロ野球を楽しむ</p>
             <a href="npb-broadcast-guide.html" class="block text-sm py-1">📡 中継サブスク比較</a>
-            <a href="postseason-broadcast.html" class="block text-sm py-1">🏆 CS・日本シリーズの見る方法</a>
+            <a href="batting-order.html" class="block text-sm py-1">⚾ 打順の組み方</a>
+            <a href="stats-calculator.html" class="block text-sm py-1">🧮 指標の計算ツール</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">開発情報</p>
-            <a href="changelog.html" class="block text-sm py-1">🛠️ 更新履歴</a>
+            <p class="p-menu-h text-[11px] font-bold mb-1">開発の記録</p>
+            <a href="making.html" class="block text-sm py-1">🛠️ 未経験から作ったゲームの話</a>
+            <a href="devblog.html" class="block text-sm py-1">📝 開発ブログ</a>
+            <a href="changelog.html" class="block text-sm py-1">🗂️ 更新履歴</a>
+            <a href="about.html" class="block text-sm py-1">運営者情報</a>
           </div>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-8">
+    <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
+    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="/" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><a href="guide-draft.html" class="p-link">ドラフトを知る</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">野球・ドラフト用語集</span></nav>
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
     <div id="ad-slot-top" class="ad-slot"></div>
 
@@ -265,7 +270,7 @@
       <dl class="space-y-3 text-sm md:text-base">
         <div class="p-card p-3">
           <dt class="font-bold">ランク</dt>
-          <dd class="mt-1">編成の採点に応じて付くS〜Gの8段階の評価。総合点が90点以上でS、80点以上でA、70点以上でBとなる。</dd>
+          <dd class="mt-1">編成の採点に応じて付くS〜Gの8段階の評価。区切りは遊ぶ球団の数で変わり、4球団なら総合点85点以上でS、80点以上でA、12球団なら77点以上でS、70点以上でAとなる。</dd>
         </div>
         <div class="p-card p-3">
           <dt class="font-bold">レーダーチャート</dt>
@@ -277,7 +282,7 @@
         </div>
         <div class="p-card p-3">
           <dt class="font-bold">延長規定</dt>
-          <dd class="mt-1">プレーオフの試合は、9回で決着しなければ延長に入り、21回を終えても同点なら総合点の高い球団の勝ちになる。</dd>
+          <dd class="mt-1">プレーオフの試合は、9回で決着しなければ延長に入り、12回を終えても同点なら総合点の高い球団の勝ちになる。</dd>
         </div>
         <div class="p-card p-3">
           <dt class="font-bold">ポジション残数ボード</dt>
@@ -299,7 +304,7 @@
         </div>
         <div class="p-card p-3">
           <dt class="font-bold">コンボ</dt>
-          <dd class="mt-1">「長打力75以上の野手が4人以上」のように、特定の条件を満たした編成に付くボーナス演出。試合内容に少しだけ反映されるが、採点そのものには影響しない。コンボ狙いの編成例は<a href="strategy.html" class="p-link">攻略ガイド</a>で紹介。</dd>
+          <dd class="mt-1">「長打力74以上の野手が4人以上」のように、特定の条件を満たした編成に付くボーナス演出。試合内容に少しだけ反映されるが、採点そのものには影響しない。コンボ狙いの編成例は<a href="strategy.html" class="p-link">攻略ガイド</a>で紹介。</dd>
         </div>
       </dl>
     </section>
@@ -319,7 +324,9 @@
 </main>
   <footer class="text-center p-sub text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" class="hover:underline">利用規約</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 </body>
 </html>

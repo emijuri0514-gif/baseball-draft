@@ -129,6 +129,9 @@
     .ad-anim { animation: adpop .35s ease-out; }
     @keyframes adpop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
   </style>
+    <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "なんでもドラフト", "item": "https://dreamteam9.com/anything-draft.html"}]}
+  </script>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="paper">
@@ -138,9 +141,9 @@
       <div class="flex items-center gap-2 flex-wrap">
         <button type="button" id="ad-howto-open" class="play-only p-btn b-ghost text-xs whitespace-nowrap" style="min-height:36px;padding:0 .75rem">遊び方</button>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="p-btn b-ghost text-xs whitespace-nowrap" style="min-height:36px;padding:0 .75rem">☰ メニュー</button>
-        <a href="index.html" class="home-only p-btn b-ghost text-xs whitespace-nowrap inline-flex items-center" style="min-height:36px;padding:0 .75rem">AIドラフトへ</a>
+        <a href="/" class="home-only p-btn b-ghost text-xs whitespace-nowrap inline-flex items-center" style="min-height:36px;padding:0 .75rem">AIドラフトへ</a>
       </div>
-      <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left">
+      <div id="nav-menu" class="p-menu hidden absolute right-4 top-full mt-2 w-64 p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="play-only mb-3">
             <p class="p-menu-h text-[11px] font-bold mb-1">なんでもドラフト</p>
             <button type="button" id="ad-home-link" class="block w-full text-left text-sm py-1 underline">はじめの画面（説明）に戻る</button>
@@ -148,25 +151,46 @@
           </div>
           <div class="mb-3 last:mb-0">
             <p class="p-menu-h text-[11px] font-bold mb-1">遊ぶ</p>
-            <a href="index.html" class="block text-sm py-1">AIドラフト（ゲーム）</a>
-            <a href="pick-card.html" class="block text-sm py-1">指名カードメーカー</a>
-            <a href="howto.html" class="block text-sm py-1">遊び方</a>
-            <a href="draft-system.html" class="block text-sm py-1">ドラフト会議とは</a>
+            <a href="pick-card.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm py-1">🃏 指名カードメーカー</a>
+            <a href="howto.html" class="block text-sm py-1">📖 遊び方</a>
+            <a href="strategy.html" class="block text-sm py-1">🎯 攻略ガイド</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">2026年ドラフト特集</p>
-            <a href="draft-2026.html" class="block text-sm py-1">2026ドラフトの結果と振り返り</a>
-            <a href="draft-predict.html" class="block text-sm py-1">12球団1位指名予想</a>
+            <p class="p-menu-h text-[11px] font-bold mb-1">ゲームの中身</p>
+            <a href="scoring.html" class="block text-sm py-1">💯 採点の仕組み</a>
+            <a href="ability-method.html" class="block text-sm py-1">📐 能力値の決め方</a>
+            <a href="simulation-2026.html" class="block text-sm py-1">🔁 1万回のシミュレーション</a>
+            <a href="teams.html" class="block text-sm py-1">🏟️ 球団紹介</a>
+            <a href="faq.html" class="block text-sm py-1">❓ よくある質問</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="p-menu-h text-[11px] font-bold mb-1">開発情報</p>
-            <a href="changelog.html" class="block text-sm py-1">更新履歴</a>
+            <p class="p-menu-h text-[11px] font-bold mb-1">ドラフトを知る</p>
+            <a href="draft-system.html" class="block text-sm py-1">🗒️ ドラフト会議とは</a>
+            <a href="draft-2026.html" class="block text-sm py-1">📅 2026年ドラフトの結果と振り返り</a>
+            <a href="draft-legends.html" class="block text-sm py-1">📜 歴代ドラフト伝説</a>
+            <a href="mock-draft.html" class="block text-sm py-1">🗳️ 模擬ドラフトのやり方</a>
+            <a href="glossary.html" class="block text-sm py-1">📚 用語集</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="p-menu-h text-[11px] font-bold mb-1">プロ野球を楽しむ</p>
+            <a href="npb-broadcast-guide.html" class="block text-sm py-1">📡 中継サブスク比較</a>
+            <a href="batting-order.html" class="block text-sm py-1">⚾ 打順の組み方</a>
+            <a href="stats-calculator.html" class="block text-sm py-1">🧮 指標の計算ツール</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="p-menu-h text-[11px] font-bold mb-1">開発の記録</p>
+            <a href="making.html" class="block text-sm py-1">🛠️ 未経験から作ったゲームの話</a>
+            <a href="devblog.html" class="block text-sm py-1">📝 開発ブログ</a>
+            <a href="changelog.html" class="block text-sm py-1">🗂️ 更新履歴</a>
+            <a href="about.html" class="block text-sm py-1">運営者情報</a>
           </div>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-6 space-y-8">
+    <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
+    <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="/" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">なんでもドラフト</span></nav>
     <div id="ad-slot-top" class="ad-slot home-only"></div>
 
     <!-- 続きから（途中で閉じたとき）。はじめの画面の一番上に出す -->
@@ -219,6 +243,7 @@
           <li><span class="font-bold">抽選</span>：同時指名で同じものを選んだ人がいたら、重なった人どうしで封筒を1つずつ選び、一斉に開けて「交渉権確定」が入っていた人が獲得します。外れた人は、残った候補からもう一度選び直します。人気の選択肢ほど、思い切って狙うか、確実に取れるものを選ぶかの駆け引きが生まれます。</li>
           <li><span class="font-bold">ウェーバー</span>：決まった順番で1人ずつ指名します。前の人が指名したものは候補から消えます。順番は1巡ごとに折り返すので、最初の巡で後ろだった人は、次の巡では先に選べます。</li>
         </ul>
+        <p class="mt-2">本物のドラフト会議は、1巡目だけが同時指名と抽選で、2巡目からは決まった順番で指名していきます。くわしい流れは<a href="draft-system.html" class="p-link">ドラフト会議とは</a>、「交渉権」「ウェーバー方式」のような言葉の意味は<a href="glossary.html" class="p-link">用語集</a>で読めます。</p>
       </section>
       <section>
         <h2 class="p-h2 text-lg md:text-xl mb-3">お題のアイデア集</h2>
@@ -234,7 +259,15 @@
           <li><span class="font-bold">通話で画面を共有して</span>：司会者が画面を共有し、参加者の指名を聞きながら操作すれば、離れていても遊べます。同時指名は、参加者にチャットで司会者だけに送ってもらうと、ほかの人に知られずに選べます。</li>
           <li><span class="font-bold">家族で</span>：「今度の旅行先」や「晩ごはんの献立」のようなお題にすると、ゲームを楽しみながら、実際の予定決めにも使えます。小さな子どもと遊ぶときは、選択肢を少なめにして巡の数を減らすと、短い時間で終わります。</li>
         </ul>
+        <p class="mt-2">プロ野球の選手でドラフトごっこをするなら、順番や枠の決め方で揉めないコツを<a href="mock-draft.html" class="p-link">模擬ドラフトのやり方</a>に書きました。1人で遊びたいときは、12球団のAIと現役選手を取り合う<a href="/" class="p-link">AIドラフト</a>もあります。</p>
       </section>
+      <section>
+        <h2 class="p-h2 text-lg md:text-xl mb-3">このゲームで大事にしていること</h2>
+        <p class="text-sm md:text-base leading-relaxed mb-2">ドラフトの面白さは、何を選んだかよりも「ほかの人と重なるかもしれない」と考えるところにあると思っています。人気の選択肢を思い切って狙うのか、確実に取れるものに回るのか。同時指名と抽選の形を残したのは、その駆け引きをお題に関係なく楽しめるようにするためです。</p>
+        <p class="text-sm md:text-base leading-relaxed mb-2">1台の端末を回して遊ぶ形にしたのも理由があります。アカウントもサーバーも使わないので、その場で誰でもすぐに始められ、入力したお題や名前がどこかに送られることもありません。そのぶん、離れた人どうしで遊ぶときは、通話で画面を共有してもらう形になります。</p>
+        <p class="text-sm md:text-base leading-relaxed mb-2">野球のテンプレートの選手は、AIドラフトのゲームに登場する現役選手の一覧（名前と球団）から読み込んでいます。ゲームに選手が加わると、テンプレートにも同じ選手が入ります。</p>
+      </section>
+
       <section>
         <h2 class="p-h2 text-lg md:text-xl mb-3">よくある質問</h2>
         <dl class="space-y-3">
@@ -255,7 +288,9 @@
   </main>
   <footer class="home-only text-center p-sub text-xs py-6 border-t border-[#CFC9BA] mt-8">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" class="hover:underline">利用規約</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 
   <!-- 全員のチーム（ドラフト中にいつでも見られる） -->

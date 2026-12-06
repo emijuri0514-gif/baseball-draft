@@ -34,6 +34,9 @@
     .ad-slot { margin: 1.5rem 0; text-align: center; }
     .hidden-screen { display: none !important; }
   </style>
+    <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "指名カードメーカー", "item": "https://dreamteam9.com/pick-card.html"}]}
+  </script>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="text-gray-100">
@@ -41,32 +44,54 @@
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2 relative">
       <h1 class="text-sm md:text-base font-black tracking-wider">🃏 指名カードメーカー</h1>
       <div class="flex items-center gap-2 flex-wrap">
-        <a href="draft-predict.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">🎯 1位指名予想</a>
+        <a href="howto.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📖 遊び方</a>
+        <a href="devblog.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">☰ メニュー</button>
-        <a href="index.html" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
+        <a href="/" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
       </div>
-      <div id="nav-menu" class="hidden absolute right-4 top-full mt-2 w-64 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 z-30 text-left">
+      <div id="nav-menu" class="hidden absolute right-4 top-full mt-2 w-64 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
             <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
-            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎲 なんでもドラフト <span class="ml-1 text-[9px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded align-middle">NEW</span></a>
+            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎲 なんでもドラフト</a>
             <a href="howto.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📖 遊び方</a>
             <a href="strategy.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎯 攻略ガイド</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">ゲームの中身</p>
+            <a href="scoring.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">💯 採点の仕組み</a>
+            <a href="ability-method.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📐 能力値の決め方</a>
+            <a href="simulation-2026.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🔁 1万回のシミュレーション</a>
+            <a href="teams.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🏟️ 球団紹介</a>
+            <a href="faq.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">❓ よくある質問</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">ドラフトを知る</p>
             <a href="draft-system.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗒️ ドラフト会議とは</a>
+            <a href="draft-2026.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📅 2026年ドラフトの結果と振り返り</a>
+            <a href="draft-legends.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📜 歴代ドラフト伝説</a>
+            <a href="mock-draft.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗳️ 模擬ドラフトのやり方</a>
+            <a href="glossary.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📚 用語集</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">2026年ドラフト特集</p>
-            <a href="draft-2026.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📅 2026ドラフト放送予定・注目選手</a>
-            <a href="draft-predict.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎯 12球団1位指名予想</a>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">プロ野球を楽しむ</p>
+            <a href="npb-broadcast-guide.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📡 中継サブスク比較</a>
+            <a href="batting-order.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">⚾ 打順の組み方</a>
+            <a href="stats-calculator.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🧮 指標の計算ツール</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">開発情報</p>
-            <a href="changelog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🛠️ 更新履歴</a>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">開発の記録</p>
+            <a href="making.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🛠️ 未経験から作ったゲームの話</a>
+            <a href="devblog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📝 開発ブログ</a>
+            <a href="changelog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗂️ 更新履歴</a>
+            <a href="about.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">運営者情報</a>
           </div>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-8 space-y-8">
+    <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
+    <nav aria-label="パンくずリスト" class="text-xs text-gray-400 mb-4"><a href="/" class="text-blue-400 hover:underline">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">指名カードメーカー</span></nav>
     <div id="ad-slot-top" class="ad-slot"></div>
 
     <section class="text-center">
@@ -124,7 +149,7 @@
       </div>
       <p id="pc-error" class="hidden text-sm font-bold text-red-400 text-center" role="alert" aria-live="assertive"></p>
       <button id="pc-make" type="button" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full shadow-lg disabled:opacity-60" disabled>選手名の確認を準備中…</button>
-      <p id="pc-load-error" class="hidden text-xs text-red-400 text-center">実在の選手名の一覧を読み込めなかったため、今はカードを作れません。<button id="pc-retry" type="button" class="underline font-bold">もう一度読み込む</button></p>
+      <p id="pc-load-error" class="hidden text-xs text-red-400 text-center"></p>
     </section>
 
     <section id="pc-result-area" class="hidden-screen space-y-3">
@@ -135,15 +160,37 @@
       </div>
       <p class="text-[11px] text-gray-400 text-center leading-relaxed">「画像を保存」で共有メニューが開いたら「写真に保存」などを選んでください。𝕏でシェアするときは、保存した画像を投稿に添えてください（シェアの文章に名前は入りません）。</p>
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <a href="index.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'game_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">⚾ ゲームでドラフトに参加する</a>
-        <a href="draft-predict.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'predict_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">🎯 12球団の1位を予想する</a>
+        <a href="/" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'game_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">⚾ ゲームでドラフトに参加する</a>
+        <a href="draft-2026.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'draft2026_from_pickcard'})" class="flex-1 block text-center border border-gray-500 hover:border-yellow-500 text-gray-100 font-bold text-sm py-2.5 rounded-full">📅 2026年ドラフトの結果を見る</a>
       </div>
     </section>
 
     <section class="space-y-3 text-sm text-gray-300 leading-relaxed">
-      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1">使えない言葉について</h3>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1">カードの作り方</h3>
+      <ol class="space-y-1.5">
+        <li>1. <strong class="text-white">名前</strong>を入れます（12文字まで）。<strong class="text-white">所属</strong>は高校・大学・草野球のチーム名など、入れたいときだけで大丈夫です（16文字まで）。</li>
+        <li>2. <strong class="text-white">指名する球団</strong>と<strong class="text-white">ポジション</strong>を選びます。カードの左の帯は、選んだ球団の色になります。</li>
+        <li>3. <strong class="text-white">巡目</strong>を選びます。1巡目のときは、単独指名か抽選か、外れ1位か、何球団が競合したかも選べます。</li>
+        <li>4. <strong class="text-white">画像の形</strong>を選んで作ると、その場で画像ができます。保存ボタンで端末に保存したり、そのままXに投稿したりできます。</li>
+      </ol>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">巡目と「1巡目の結果」の選び方</h3>
+      <p>本物のドラフト会議の中継では、1巡目の指名が重なると抽選になり、外れた球団は「外れ1位」を指名し直します。このカードでも、1巡目は「単独指名」「抽選の結果（交渉権確定）」「外れ1位 ─ 単独指名」「外れ1位 ─ 抽選の結果」の4つから選べます。抽選を選んだときは、競合した球団の数（2〜12球団）がカードに入ります。2巡目から8巡目までと、育成選手の1巡目から3巡目も選べるので、「下位指名から這い上がる」ような設定でも作れます。本物の会議で抽選や外れ1位がどう進むかは<a href="draft-system.html" class="text-blue-300 underline">ドラフト会議とは</a>に、「単独指名」「育成選手」などの言葉は<a href="glossary.html" class="text-blue-300 underline">用語集</a>に書いています。</p>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">画像の形</h3>
+      <p>𝕏用は横長（1200×675）で、タイムラインでそのまま全体が見える大きさです。ストーリー用は縦長（1080×1920）で、Instagramなどのストーリーの画面の形に合わせています。同じ内容で両方作れるので、投稿する場所に合わせて選んでください。</p>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">こんな使い方</h3>
       <ul class="space-y-1.5">
-        <li>・<strong class="text-white">実在の選手の名前</strong>（ゲームに登場する現役選手と、1位指名予想の候補選手）は使えません。実在の人が本当に指名されたように見える画像を作らないためです。</li>
+        <li>・友達どうしで模擬ドラフトをしたときの、指名の発表に（順番やくじの決め方は<a href="mock-draft.html" class="text-blue-300 underline">模擬ドラフトのやり方</a>にまとめています）</li>
+        <li>・草野球や部活のチームで、新しく入った人の紹介に</li>
+        <li>・「もし自分がプロに指名されたら」という遊びや、子どもの野球の記念に</li>
+      </ul>
+      <p>ゲームのAIドラフトで1位指名した選手を画像にしたいときは、ゲームの中の結果画面からも同じ形のカードを作れます。こちらのページは、実在の選手ではなく「自分たちのための指名カード」を作る道具として作りました。</p>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">よくある質問</h3>
+      <p><strong class="text-white">保存ボタンを押しても保存されません。</strong>iPhoneでは保存ボタンを押すと共有の画面が開くので、そこから「画像を保存」を選んでください。共有の画面が開かない端末では、画像のファイルがダウンロードされます。</p>
+      <p><strong class="text-white">名前の文字数は、絵文字も数えますか。</strong>はい。絵文字も見た目の1文字として数えます。家族の絵文字のように、いくつかの記号を組み合わせた絵文字も1文字です。</p>
+      <p><strong class="text-white">入力した名前は、どこかに送られますか。</strong>送られません。画像は使っている端末の中で作っていて、名前や所属がサーバーに届くことはありません。アクセスの集計（Googleアナリティクス）に送るのは、選んだ球団・巡目・画像の形といった項目だけです。</p>
+      <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">使えない言葉について</h3>
+      <ul class="space-y-1.5">
+        <li>・<strong class="text-white">実在の選手の名前</strong>（ゲームに登場する選手〈MLB組と、戦力外などでゲームから外した選手を含む〉と、1位指名予想の候補選手）は使えません。実在の人が本当に指名されたように見える画像を作らないためです。</li>
         <li>・人を傷つける言葉、公式の発表や速報に見える言葉、URL・メールアドレス・電話番号なども使えません。</li>
         <li>・入力した名前や所属は、この端末の中で画像を作るためだけに使い、どこにも送りません。</li>
         <li>・作った画像を投稿するときは、ほかの人の名前を勝手に使わないようにしてください。</li>
@@ -153,8 +200,8 @@
       <h3 class="text-lg font-black text-blue-400 border-b border-blue-700 pb-1 pt-2">ゲームでも指名してみませんか</h3>
       <p>AIドラフトでは、12球団のAIと現役のプロ野球選手を取り合って、自分だけのチームを作れます。1位で選んだ選手は、ゲームの中でも指名カードにできます。</p>
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <a href="index.html" class="flex-1 text-center bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">⚾ AIドラフトで遊ぶ</a>
-        <a href="draft-predict.html" class="flex-1 text-center bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full">🎯 12球団の1位指名を予想する</a>
+        <a href="/" class="flex-1 text-center bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">⚾ AIドラフトで遊ぶ</a>
+        <a href="draft-2026.html" class="flex-1 text-center bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full">📅 2026年ドラフトの結果を見る</a>
       </div>
     </section>
 
@@ -163,7 +210,9 @@
 
   <footer class="text-center text-gray-400 text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" class="hover:underline">利用規約</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 
   <script src="js/pick-card-safety.js"></script>
@@ -239,7 +288,15 @@
         if (end === -1) throw new Error('parse-failed');
         const players = new Function(html.slice(start, end + 2) + '; return initialDatabase;')();
         if (!Array.isArray(players) || !players.length) throw new Error('empty');
-        return players.map(p => p.name);
+        // ★ メジャー組モードの選手（MLB_DATABASE）も実在の選手として使えなくする。「大谷翔平（打者）」は「大谷翔平」でも止める
+        const mStart = html.indexOf('const MLB_DATABASE');
+        const mEnd = mStart === -1 ? -1 : html.indexOf('];', mStart);
+        const mlb = mEnd === -1 ? [] : new Function(html.slice(mStart, mEnd + 2) + '; return MLB_DATABASE;')();
+        // ★ 戦力外・自由契約などでゲームから外した選手（LEFT_DATABASE）も実在の選手なので止める（2026-12-01）
+        const lStart = html.indexOf('const LEFT_DATABASE');
+        const lEnd = lStart === -1 ? -1 : html.indexOf('];', lStart);
+        const left = lEnd === -1 ? [] : new Function(html.slice(lStart, lEnd + 2) + '; return LEFT_DATABASE;')();
+        return players.map(p => p.name).concat(mlb.map(p => p.name.replace(/（[^）]*）$/, '')), left.map(p => p.name));
       });
       const cand = fetch('data/draft-2026-candidates.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); })
         .then(d => (d.players || []).map(p => p.name));
@@ -250,10 +307,13 @@
       }).catch(e => {
         console.error(e);
         $('pc-make').textContent = 'カードを作れません';
-        $('pc-load-error').classList.remove('hidden');
+        // ★ 読み込みに失敗したときだけ、案内の文と「もう一度読み込む」を作る（初めから HTML に置かない。2026-11-29）
+        const errEl = $('pc-load-error');
+        errEl.innerHTML = '実在の選手名の一覧を読み込めなかったため、今はカードを作れません。<button id="pc-retry" type="button" class="underline font-bold">もう一度読み込む</button>';
+        $('pc-retry').addEventListener('click', loadRealNames);
+        errEl.classList.remove('hidden');
       });
     }
-    $('pc-retry').addEventListener('click', loadRealNames);
     loadRealNames();
 
     // ---- カードを描く（ゲーム内の1位指名カードと同じデザイン。題字と下の帯の表記だけ違う） ----

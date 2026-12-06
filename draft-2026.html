@@ -47,22 +47,8 @@
     "publisher": { "@type": "Organization", "name": "dreamteam9.com" }
   }
   </script>
-  <!-- ★ 開始時刻・会場はNPBの開催要項（2026-09-30発表）による。住所は開催要項で確認できていないため未記載
-       （Googleのイベントのリッチリザルトはlocation.addressが必要なので、確認できたら追加すること）。 -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    "name": "2026年プロ野球ドラフト会議 supported by リポビタンD",
-    "description": "NPBの新人選手選択会議（ドラフト会議）。12球団がアマチュア選手を指名する。",
-    "startDate": "2026-10-22T16:50:00+09:00",
-    "location": { "@type": "Place", "name": "グランドプリンスホテル新高輪 国際館パミール" },
-    "eventStatus": "https://schema.org/EventScheduled",
-    "organizer": { "@type": "Organization", "name": "日本野球機構（NPB）", "url": "https://npb.jp/" },
-    "image": "https://dreamteam9.com/images/ogp-top.jpg",
-    "url": "https://dreamteam9.com/draft-2026.html",
-    "inLanguage": "ja"
-  }
+    <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "ドラフトを知る", "item": "https://dreamteam9.com/guide-draft.html"}, {"@type": "ListItem", "position": 3, "name": "2026年ドラフト会議の結果と振り返り", "item": "https://dreamteam9.com/draft-2026.html"}]}
   </script>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
@@ -74,48 +60,51 @@
         <a href="howto.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📖 遊び方</a>
         <a href="devblog.html" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">📝 開発ブログ</a>
         <button onclick="document.getElementById('nav-menu').classList.toggle('hidden')" class="text-[11px] md:text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-full whitespace-nowrap">☰ メニュー</button>
-        <a href="index.html" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
+        <a href="/" class="text-[11px] md:text-xs font-bold bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-full whitespace-nowrap">ゲームに戻る</a>
       </div>
-      <div id="nav-menu" class="hidden absolute right-4 top-full mt-2 w-64 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 z-30 text-left">
+      <div id="nav-menu" class="hidden absolute right-4 top-full mt-2 w-64 bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-3 z-30 text-left max-h-[75vh] overflow-y-auto">
           <div class="mb-3 last:mb-0">
             <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
-            <a href="pick-card.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🃏 指名カードメーカー <span class="ml-1 text-[9px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded align-middle">NEW</span></a>
-            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎲 なんでもドラフト <span class="ml-1 text-[9px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded align-middle">NEW</span></a>
+            <a href="pick-card.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🃏 指名カードメーカー</a>
+            <a href="anything-draft.html" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎲 なんでもドラフト</a>
+            <a href="howto.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📖 遊び方</a>
             <a href="strategy.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎯 攻略ガイド</a>
-            <a href="glossary.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📚 用語集</a>
-            <a href="stats-calculator.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🧮 指標の計算ツール</a>
-            <a href="ability-method.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📐 能力値の決め方</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">ゲームの中身</p>
             <a href="scoring.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">💯 採点の仕組み</a>
+            <a href="ability-method.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📐 能力値の決め方</a>
             <a href="simulation-2026.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🔁 1万回のシミュレーション</a>
-            <a href="draft-system.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗒️ ドラフト会議とは</a>
-            <a href="faq.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">❓ FAQ</a>
-          </div>
-          <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">選手・球団を調べる</p>
             <a href="teams.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🏟️ 球団紹介</a>
+            <a href="faq.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">❓ よくある質問</a>
+          </div>
+          <div class="mb-3 last:mb-0">
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">ドラフトを知る</p>
+            <a href="draft-system.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗒️ ドラフト会議とは</a>
             <a href="draft-legends.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📜 歴代ドラフト伝説</a>
-            <a href="rankings.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🏆 ランキング</a>
-            <a href="players.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🧢 選手名鑑</a>
+            <a href="mock-draft.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗳️ 模擬ドラフトのやり方</a>
+            <a href="glossary.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📚 用語集</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">2026年ドラフト特集</p>
-            <a href="draft-predict.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🎯 12球団1位指名予想</a>
-          </div>
-          <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">グッズ・関連情報</p>
-            <a href="recommend.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🛍️ おすすめグッズ・コンテンツ</a>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">プロ野球を楽しむ</p>
             <a href="npb-broadcast-guide.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📡 中継サブスク比較</a>
-            <a href="postseason-broadcast.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🏆 CS・日本シリーズの見る方法</a>
+            <a href="batting-order.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">⚾ 打順の組み方</a>
+            <a href="stats-calculator.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🧮 指標の計算ツール</a>
           </div>
           <div class="mb-3 last:mb-0">
-            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">開発情報</p>
-            <a href="changelog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🛠️ 更新履歴</a>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">開発の記録</p>
+            <a href="making.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🛠️ 未経験から作ったゲームの話</a>
+            <a href="devblog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">📝 開発ブログ</a>
+            <a href="changelog.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">🗂️ 更新履歴</a>
+            <a href="about.html" class="block text-sm text-gray-200 hover:text-blue-400 py-1">運営者情報</a>
           </div>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-8 space-y-10">
+    <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
+    <nav aria-label="パンくずリスト" class="text-xs text-gray-400 mb-4"><a href="/" class="text-blue-400 hover:underline">トップ</a><span aria-hidden="true" class="mx-1">＞</span><a href="guide-draft.html" class="text-blue-400 hover:underline">ドラフトを知る</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">2026年ドラフト会議の結果と振り返り</span></nav>
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
     <div id="ad-slot-top" class="ad-slot"></div>
 
@@ -206,12 +195,6 @@
         <p><span class="font-black text-yellow-300">鈴木泰成（青学大・投手）</span>：ソフトバンクとロッテが1位で入札し、抽選の結果、ソフトバンクが交渉権を獲得しました。抽選に外れたロッテは、最終的に米沢友翔（関大・投手）を1位で指名しています。</p>
         <p>残りの8球団（巨人・阪神・DeNA・広島・ヤクルト・オリックス・日本ハム・西武）は、1位入札が他球団と重ならない単独指名でした。</p>
       </div>
-    </section>
-
-    <section class="text-center bg-gray-800 border-2 border-yellow-500 rounded-lg py-5 px-4">
-      <h3 class="text-lg font-black text-yellow-400 mb-2">🎯 1位指名を予想していた人は、答え合わせができます</h3>
-      <p class="text-sm text-gray-300 mb-4">12球団1位指名予想のページで予想を保存していた人は、この結果と照らし合わせて、何球団当たったかを確かめられます。</p>
-      <a href="draft-predict.html#answer-check-section" class="inline-block bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 px-8 rounded-full shadow-lg">答え合わせを見る</a>
     </section>
 
     <section>
@@ -320,7 +303,7 @@
         本物のドラフト会議で対象になるのは、来年のプロ入りを目指すアマチュア選手。一方、本サイトでドラフトできるのは<span class="font-black text-yellow-300">現役のNPBスター選手たち</span>です。12球団のAIとリアルタイムで指名を奪い合い、自分だけのドリームチームを作れます。本物の指名結果を見たあとは、今度は自分がGMになって好きな現役選手を指名してみませんか。
       </p>
       <div class="text-center">
-        <a href="index.html" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-8 rounded-full shadow-lg">ドリームチームを作ってみる</a>
+        <a href="/" class="inline-block bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-8 rounded-full shadow-lg">ドリームチームを作ってみる</a>
       </div>
     </section>
 
@@ -330,7 +313,6 @@
     <section class="border-t border-gray-700 pt-6 mt-8 text-center">
       <p class="text-xs text-gray-400 mb-3">こちらのページもどうぞ</p>
       <div class="flex flex-wrap justify-center gap-x-5 gap-y-2">
-        <a href="draft-predict.html#answer-check-section" class="text-sm text-blue-400 hover:underline font-bold">🎯 1位指名予想の答え合わせ</a>
         <a href="draft-system.html" class="text-sm text-blue-400 hover:underline font-bold">🗒️ ドラフト会議とは</a>
         <a href="howto.html" class="text-sm text-blue-400 hover:underline font-bold">📖 遊び方</a>
         <a href="strategy.html" class="text-sm text-blue-400 hover:underline font-bold">🎯 攻略ガイド</a>
@@ -339,7 +321,9 @@
   </main>
   <footer class="text-center text-gray-400 text-xs py-6">
     <p class="mb-2">読み物：<a href="guide-play.html" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-    <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ 本サイトはアフィリエイト広告を利用しています ｜ © 2026 dreamteam9.com
+    <p class="mb-1"><a href="about.html" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" class="hover:underline">利用規約</a></p>
+    <p>本サイトはアフィリエイト広告を利用しています</p>
+    <p>© 2026 dreamteam9.com</p>
   </footer>
 
 </body>
