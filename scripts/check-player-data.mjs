@@ -38,7 +38,17 @@ for (const p of players) {
   const statKeys = isPitcher ? ['pow', 'con', 'sta'] : ['meet', 'pow', 'run', 'def'];
   if (!stats) err(p, isPitcher ? 'pStatsがない' : 'fStatsがない');
   else {
-    if (Object.keys(stats).sort().join() !== [...statKeys].sort().join()) err(p, `能力値の項目が不正: ${Object.keys(stats).join(',')}`);
+    // ★ 2026-12 野手は守備のポジションごとの点数（defPos）を持ってよい。値は 0〜100 の整数、位置は bestPos にある位置（外野は「外」）だけ
+    const keys = Object.keys(stats).filter(k => !(k === 'defPos' && !isPitcher));
+    if (keys.sort().join() !== [...statKeys].sort().join()) err(p, `能力値の項目が不正: ${Object.keys(stats).join(',')}`);
+    if (!isPitcher && stats.defPos) {
+      const bp = (p.bestPos || []).map(x => ['左', '中', '右'].includes(x) ? '外' : x);
+      for (const [k, v] of Object.entries(stats.defPos)) {
+        if (!bp.includes(k)) err(p, `defPos に守れない位置: ${k}`);
+        if (!Number.isInteger(v) || v < 0 || v > 100) err(p, `defPos の値が不正: ${k} ${v}`);
+      }
+      if (Math.max(...Object.values(stats.defPos)) !== stats.def) err(p, 'defPos の一番高い値が守備（def）と違う');
+    }
     for (const k of statKeys) if (!statOk(stats[k])) err(p, `${k}が1〜100の整数ではない: ${stats[k]}`);
   }
   const allowed = isPitcher ? PITCH_POS : FIELD_POS;
