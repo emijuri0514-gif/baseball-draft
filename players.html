@@ -171,6 +171,13 @@
       return `<span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">${label} ${value}</span>`;
     }
 
+    // ★ 2026-12「守備位置を見る」：ポジションごとの守備の点数（index.html の fStats.defPos。値がある選手だけ）
+    function defPosDetails(p) {
+      const dp = p.fStats && p.fStats.defPos;
+      if (!dp) return '';
+      const txt = Object.entries(dp).map(([k, v]) => `${k} ${v}`).join(' ／ ');
+      return `<details class="mb-2 text-[11px] text-gray-300" ontoggle="if(this.open&&typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'defpos_players'})"><summary class="cursor-pointer text-blue-400">守備位置を見る</summary>${txt}</details>`;
+    }
     function renderCard(p) {
       const style = TEAM_STYLE[p.team] || { bg: "bg-gray-700", text: "text-white" };
       const stats = p.fStats
@@ -185,6 +192,7 @@
           <div class="p-3">
             <p class="font-black text-base mb-2 break-words">${p.name}</p>
             <div class="flex flex-wrap gap-1 mb-2">${stats.join('')}</div>
+            ${defPosDetails(p)}
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <a href="https://sp.baseball.findfriends.jp/player/${p.id}/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">📊 選手詳細を見る</a>
               ${rankingLink(p)}
