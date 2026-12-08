@@ -166,12 +166,15 @@
 
     // ★ 開始：ホストのみが呼ぶ。まだ空いている枠はAIで埋めて確定させる。
     async function startRoom(roomId) {
+      // ★ 2026-12-08 点検：読み取りと書き込みの間に参加が入っても消えないよう、joinRoom と同じく1つの操作にまとめる
       const ref = doc(db, 'rooms', roomId);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) return;
-      const data = snap.data();
-      const finalSlots = data.slots.map(s => s.control === 'open' ? { ...s, control: 'ai', teamName: null } : s);
-      await updateDoc(ref, { slots: finalSlots, status: 'drafting', updatedAt: serverTimestamp() });
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const finalSlots = data.slots.map(s => s.control === 'open' ? { ...s, control: 'ai', teamName: null } : s);
+        tx.update(ref, { slots: finalSlots, status: 'drafting', updatedAt: serverTimestamp() });
+      });
     }
 
     // ★ ゲストが自分の指名を「郵便受け」に投函する。確定はホスト側が行う（commitPick参照）。
@@ -5759,10 +5762,39 @@
       }
     };
 
+    // ★ 2026-12-08 点検（相手から届く文字の扱い）：友達対戦で Firestore から届く値は、相手の端末や第三者が書いた
+    //   ものかもしれないので、画面に入れる前に決まった値だけを通す（球団名・守備位置・数）。実況のログは決まった飾り
+    //   （strong・span・b・br と class）だけを残して、ほかのタグと属性を取り除く
+    function mpSafeTeamName(name) { return ALL_TEAMS.includes(name) ? name : null; }
+    const MP_BATTER_POS = ["捕", "一", "二", "三", "遊", "左", "中", "右", "DH"];
+    function mpSafeLogHtml(html) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = String(html == null ? '' : html);
+      const clean = (node) => {
+        [...node.childNodes].forEach(ch => {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1) { ch.remove(); return; }
+          if (['SCRIPT', 'STYLE', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED', 'NOSCRIPT', 'svg', 'SVG', 'math', 'MATH'].includes(ch.tagName)) { ch.remove(); return; }
+          clean(ch);
+          if (!['STRONG', 'SPAN', 'B', 'BR'].includes(ch.tagName)) { ch.replaceWith(...ch.childNodes); return; }
+          [...ch.attributes].forEach(a => { if (a.name !== 'class') ch.removeAttribute(a.name); });
+        });
+      };
+      clean(tpl.content);
+      const div = document.createElement('div'); div.appendChild(tpl.content);
+      return div.innerHTML;
+    }
+    function mpSafeSnap(snap) {
+      const s = snap || {};
+      return { scoreA: Number(s.scoreA) || 0, scoreB: Number(s.scoreB) || 0, inning: Number(s.inning) || 1,
+        isTop: !!s.isTop, outs: Math.max(0, Math.min(3, Number(s.outs) || 0)),
+        bases: Array.isArray(s.bases) ? [0, 1, 2].map(i => !!s.bases[i]) : [false, false, false] };
+    }
+
     function mpRenderSlotList(data) {
       const html = data.slots.map((s, i) => {
         const isMe = i === mpMySlotIndex;
-        const label = s.control === 'open' ? '空き（参加待ち）' : (s.teamName || '（未定）');
+        const label = s.control === 'open' ? '空き（参加待ち）' : (mpSafeTeamName(s.teamName) || '（未定）');
         const cls = s.control === 'open' ? 'text-gray-400' : 'text-gray-800 font-bold';
         const badge = i === 0 ? '<span class="text-[10px] text-blue-600 font-bold ml-2">ホスト</span>' : '';
         const meBadge = isMe ? '<span class="text-[10px] text-green-600 font-bold ml-2">あなた</span>' : '';
@@ -5867,13 +5899,13 @@
       const resyncBtn = document.getElementById('mp-resync-btn');
       if (resyncBtn) resyncBtn.classList.remove('hidden');
 
-      const humanNames = data.slots.filter(s => s.control === 'human').map(s => s.teamName);
+      const humanNames = data.slots.filter(s => s.control === 'human').map(s => mpSafeTeamName(s.teamName)).filter(Boolean);
       let aiPool = shuffleArray(ALL_TEAMS.filter(t => !humanNames.includes(t)));
 
       teams = data.slots.map((slot, i) => {
         const isMe = i === mpMySlotIndex;
         const isAiSlot = slot.control === 'ai';
-        const teamName = isAiSlot ? (aiPool.shift() || ALL_TEAMS[0]) : slot.teamName;
+        const teamName = isAiSlot ? (aiPool.shift() || ALL_TEAMS[0]) : (mpSafeTeamName(slot.teamName) || aiPool.shift() || ALL_TEAMS[0]);
         return {
           id: i,
           name: teamName + (isAiSlot ? '(AI)' : ''),
@@ -6243,7 +6275,7 @@
       const turn = data.turn;
       if (!turn) return;
       mpLastTurnData = data;
-      currentRound = turn.round;
+      currentRound = Number(turn.round) || currentRound;
       teams.forEach((t, i) => {
         const needs = !!turn.needsPick[i];
         if (t.needsPick !== needs) {
@@ -6339,7 +6371,7 @@
       if (opponentTeam) {
         const batters = mpOpponentLineup.batters.map(b => {
           const p = opponentTeam.roster.find(x => x.id === b.id);
-          return p ? { p, pos: b.pos, order: b.order } : null;
+          return p ? { p, pos: MP_BATTER_POS.includes(b.pos) ? b.pos : 'DH', order: Number(b.order) || 0 } : null;
         }).filter(Boolean);
         const findPitcher = (pos) => {
           const entry = mpOpponentLineup.pitchers.find(x => x.pos === pos);
@@ -6400,8 +6432,9 @@
 
       if (recording.skip) {
         const last = recording.ticks[recording.ticks.length - 1];
-        match.scoreA = last.snap.scoreA;
-        match.scoreB = last.snap.scoreB;
+        const lastSnap = mpSafeSnap(last && last.snap);
+        match.scoreA = lastSnap.scoreA;
+        match.scoreB = lastSnap.scoreB;
         match.winner = recording.winnerIsA ? match.a : match.b;
         match.tiebreak = !!recording.tiebreak;
         match.resolved = true;
@@ -7813,8 +7846,8 @@
       let idx = 0;
       const applyTick = () => {
         const tick = recording.ticks[idx++];
-        tick.logs.forEach(addLog);
-        Object.assign(matchState, tick.snap);
+        (Array.isArray(tick.logs) ? tick.logs : []).forEach(l => addLog(mpSafeLogHtml(l)));
+        Object.assign(matchState, mpSafeSnap(tick.snap));
         updateMatchUI();
         return tick.done;
       };
