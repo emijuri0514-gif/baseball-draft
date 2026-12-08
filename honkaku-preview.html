@@ -6805,7 +6805,9 @@
           comboNames.push('【安打製造機】');
           comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
         }
-        if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= 77 && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= 2) {
+        // ★ 2026-12-08 オーナー決定：本格モード（15人・投手6人）では「勝利の方程式」「ユーティリティ」がほぼ毎回出ていたので、本格だけ条件を上げる（comboRule）。手軽は今まで通り
+        const rpRule = comboRule('bullpen');
+        if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
           comboNames.push('【勝利の方程式】');
           comboBadges += `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-orange-800">勝利の方程式</span>`;
         }
@@ -6815,7 +6817,7 @@
           comboNames.push('【センターライン】');
           comboBadges += `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-emerald-800">センターライン</span>`;
         }
-        if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= 5) {
+        if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
           comboNames.push('【ユーティリティ】');
           comboBadges += `<span class="bg-teal-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-teal-800">ユーティリティ</span>`;
         }
@@ -8082,6 +8084,15 @@
     // ===== 本格モードのシリーズ（2026-11-27 オーナー決定 案A：上位8球団。1回戦2勝先取 → CS3勝先取 → 日本シリーズ4勝先取） =====
     //   CS では採点の1位に1勝のアドバンテージ（1位が1回戦で負けたときは付かない。3球団のときは1位が日本シリーズに直行するので付かない）
     //   先発は3人を順番に回す（シリーズをまたいでもつなげる。team.seriesGameNo）
+    // ★ 2026-12-08 オーナー決定：コンボの条件のうち、本格モードで変えるもの。AIだけ・各球団数600〜1,000回で、人が遊んだ球団数の割合で重みを付けた出方が手軽（平均72%・ユーティリティ80〜96%）に近いものを選んだ
+    //   勝利の方程式：手軽＝球威77以上の中継ぎ・抑えが2人以上／本格＝球威78以上が3人以上（2〜3球団ではほぼ毎回・10〜12球団では4割台と、球団数で差は残る）
+    //   ユーティリティ：手軽＝守れる位置が2つ以上の選手が5人以上／本格＝6人以上
+    function comboRule(key) {
+      const h = isHonkaku();
+      if (key === 'bullpen') return h ? { th: 78, n: 3 } : { th: 77, n: 2 };
+      if (key === 'utility') return { n: h ? 6 : 5 };
+      return null;
+    }
     const SERIES_NAME = { '準々決勝': '1回戦', '準決勝': 'CS', '決勝': '日本シリーズ' };
     const SERIES_NEED = { '準々決勝': 2, '準決勝': 3, '決勝': 4 };
     function setupSeries(br) {
