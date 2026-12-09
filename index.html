@@ -414,6 +414,8 @@
       padding: 1px 4px; border-radius: 3px; color: white;
       text-shadow: 0 1px 1px rgba(0,0,0,0.3);
     }
+    /* ★ 2026-12-09 90以上は銀（オーナー判断。今は OB の選手だけ）。灰色の val-G と見分けられるよう、明るい銀の面に濃い文字・ふち */
+    .val-S { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #1f2937; text-shadow: none; box-shadow: inset 0 0 0 1px #8b96a3; }
     .val-A { background-color: #ec4899; } /* ピンク (80~) */
     .val-B { background-color: #ef4444; } /* 赤 (70~79) */
     .val-C { background-color: #f97316; } /* オレンジ (60~69) */
@@ -3168,6 +3170,7 @@
     const DEFAULT_SCOUTING = { label: "バランス重視", pow: 1.0, meet: 1.0, run: 1.0, def: 1.0, pitcher: 1.0 };
 
     function getValClass(val) {
+      if(val >= 90) return 'val-S';
       if(val >= 80) return 'val-A';
       if(val >= 70) return 'val-B';
       if(val >= 60) return 'val-C';
