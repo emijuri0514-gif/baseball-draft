@@ -16,6 +16,8 @@ export const HASHED_NAMES = [
   'isForeignPlayer', 'foreignCount', 'FOREIGN_PLAYER_LIMIT', 'TOTAL_ROUNDS', 'LINEUP_POSITIONS', 'FIELD_POSITIONS', 'DEF_PRIORITY',
   // 指名順（N）の数え方
   'computeBoardN', 'isWaiverRound',
+  // 本格モード（15人・投手6人）の枠と役割（2026-12）
+  'setGameStyle', 'QUOTAS', 'PITCHER_SLOT_DEFS',
 ];
 
 // `function name(...) {...}` または `const name = ...;` の定義本体をソースから切り出す
