@@ -1,0 +1,14 @@
+# GitHub Pages（Jekyll）の設定。サイトの HTML はそのまま配る（前付けがないので Jekyll は手を加えない）。
+# ★ 2026-12-03：リポジトリ用の説明（CLAUDE.md・docs/ の .md）が、Jekyll の自動変換で
+#   dreamteam9.com/CLAUDE.html などの英語のページとして公開されていたので、サイトに出さないようにした。
+#   開発用のファイル（scripts・tests・設定ファイル）も、サイトでは使わないので出さない。
+exclude:
+  - CLAUDE.md
+  - docs/
+  - scripts/
+  - tests/
+  - node_modules/
+  - package.json
+  - package-lock.json
+  - tailwind.config.js
+  - postcss.config.js
