@@ -3549,16 +3549,17 @@
     //   id は週刊ベースボールONLINE の選手ページの id（11/29 オーナー）。能力値・人選が決まるまで空にしておく（空なら設定に出ない）
     // ==========================================
     // ★ 2026-12-03 オーナー決定の12人（能力値・球団の出し方）、2026-12-08 週刊ベースボールONLINE の id（オーナーから）
+    //   ★ 12/9 守備のポジションごとの点数（defPos）は付けない（OBは今の成績がないので位置ごとの値を出せない。守備は本職が def、ほかの位置は def−3）
     const OB_DATABASE = [
-      { id: 19400001, name: "王貞治", team: "巨人", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 85, pow: 91, run: 70, def: 79, defPos: {"一": 79}}, ob: {team: "巨人"} },
-      { id: 19360001, name: "長嶋茂雄", team: "巨人", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 88, pow: 85, run: 79, def: 84, defPos: {"三": 84}}, ob: {team: "巨人"} },
-      { id: 19530014, name: "落合博満", team: "ロッテ", pos: "内野手", bestPos: ["三", "一", "二"], eval: "内野手", fStats: {meet: 86, pow: 87, run: 73, def: 66, defPos: {"三": 66}}, ob: {team: "ロッテ"} },
-      { id: 19650002, name: "古田敦也", team: "ヤクルト", pos: "捕手", bestPos: ["捕"], eval: "捕手", fStats: {meet: 81, pow: 75, run: 72, def: 90, defPos: {"捕": 90}}, ob: {team: "ヤクルト"} },
-      { id: 19350001, name: "野村克也", team: "ソフトバンク", pos: "捕手", bestPos: ["捕"], eval: "捕手", fStats: {meet: 79, pow: 89, run: 73, def: 73, defPos: {"捕": 73}}, ob: {team: "南海"} },
-      { id: 19730006, name: "イチロー", team: "オリックス", pos: "外野手", bestPos: ["外"], eval: "外野手", fStats: {meet: 91, pow: 75, run: 84, def: 89, defPos: {"外": 89}}, ob: {team: "オリックス"} },
-      { id: 19740007, name: "松井秀喜", team: "巨人", pos: "外野手", bestPos: ["外"], eval: "外野手", fStats: {meet: 80, pow: 85, run: 71, def: 70, defPos: {"外": 70}}, ob: {team: "巨人"} },
-      { id: 19540044, name: "ランディ・バース", team: "阪神", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 86, pow: 86, run: 71, def: 59, defPos: {"一": 59}}, ob: {team: "阪神"} },
-      { id: 19750002, name: "松井稼頭央", team: "西武", pos: "内野手", bestPos: ["遊", "外"], eval: "内野手", fStats: {meet: 80, pow: 77, run: 87, def: 79, defPos: {"遊": 79}}, ob: {team: "西武"} },
+      { id: 19400001, name: "王貞治", team: "巨人", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 85, pow: 91, run: 70, def: 79}, ob: {team: "巨人"} },
+      { id: 19360001, name: "長嶋茂雄", team: "巨人", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 88, pow: 85, run: 79, def: 84}, ob: {team: "巨人"} },
+      { id: 19530014, name: "落合博満", team: "ロッテ", pos: "内野手", bestPos: ["三", "一", "二"], eval: "内野手", fStats: {meet: 86, pow: 87, run: 73, def: 66}, ob: {team: "ロッテ"} },
+      { id: 19650002, name: "古田敦也", team: "ヤクルト", pos: "捕手", bestPos: ["捕"], eval: "捕手", fStats: {meet: 81, pow: 75, run: 72, def: 90}, ob: {team: "ヤクルト"} },
+      { id: 19350001, name: "野村克也", team: "ソフトバンク", pos: "捕手", bestPos: ["捕"], eval: "捕手", fStats: {meet: 79, pow: 89, run: 73, def: 73}, ob: {team: "南海"} },
+      { id: 19730006, name: "イチロー", team: "オリックス", pos: "外野手", bestPos: ["外"], eval: "外野手", fStats: {meet: 91, pow: 75, run: 84, def: 89}, ob: {team: "オリックス"} },
+      { id: 19740007, name: "松井秀喜", team: "巨人", pos: "外野手", bestPos: ["外"], eval: "外野手", fStats: {meet: 80, pow: 85, run: 71, def: 70}, ob: {team: "巨人"} },
+      { id: 19540044, name: "ランディ・バース", team: "阪神", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 86, pow: 86, run: 71, def: 59}, ob: {team: "阪神"} },
+      { id: 19750002, name: "松井稼頭央", team: "西武", pos: "内野手", bestPos: ["遊", "外"], eval: "内野手", fStats: {meet: 80, pow: 77, run: 87, def: 79}, ob: {team: "西武"} },
       { id: 19330031, name: "金田正一", team: "ヤクルト", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 76, sta: 89}, ob: {team: "国鉄"} },
       { id: 19680069, name: "野茂英雄", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 55, sta: 86}, ob: {team: "近鉄"} },
       { id: 19800002, name: "松坂大輔", team: "西武", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 87, con: 75, sta: 85}, ob: {team: "西武"} },
@@ -5081,11 +5082,12 @@
             if (p.pStats && v[3] && pickedCount < 3 && p.bestPos.some(r => openRoles.includes(r))) score += AI_PICK_TUNE.flexBonus; // 3巡目までで、その投手が務められる役割の枠が空いているときだけ（球団が少ないときに、救援の枠を能力の低い投手で埋めないように）
             score += Math.min(AI_PICK_TUNE.starCap, v[1] * AI_PICK_TUNE.starW);
             score -= (1 - v[2]) * AI_PICK_TUNE.sureW;
-          } else score -= AI_PICK_TUNE.sureW;
+          } else if (!p.ob) score -= AI_PICK_TUNE.sureW; // ★ 2026-12-09 OBの選手は実績の表（今の成績から作る）がないのが当たり前なので、ないことでは下げない
         }
         // ★ 2026-11-11 年齢を少しだけ見る（オーナー指摘：宮崎敏郎が1巡目の上位10人は高い）。能力値は直近3年の成績なので、
         //   ベテランの衰えが入りきらない。35歳から1歳ごとに−1（上限−4）。生年は選手ID（週刊ベースボールONLINEのID）の先頭4桁
-        { const by = Math.floor(p.id / 10000);
+        // ★ 2026-12-09 OBの選手は引退した人なので年齢では下げない（下げると、1950年以降に生まれた落合・イチロー・松坂などだけ後回しになっていた）
+        if (!p.ob) { const by = Math.floor(p.id / 10000);
           if (by >= 1950 && by <= 2015) score -= Math.min(AI_PICK_TUNE.ageMax, Math.max(0, (2026 - by) - AI_PICK_TUNE.ageFrom + 1) * AI_PICK_TUNE.ageW); }
         // ★ 2026-11-10 1巡目（まだ誰も取っていない球団）は球団ごとの好みのばらつきを大きくし、入札が同じ選手に集まりすぎないようにする
         if (isFirstPick) score += Math.random() * AI_PICK_TUNE.r1Noise;
