@@ -683,8 +683,12 @@
       { id: 'foreigners_full', tier: '中級', emoji: '🌎', title: 'フォーリナーズ',    desc: '外国人選手を上限の3人フル指名して編成する' },
       { id: 'few_teams',      tier: '中級', emoji: '🎯', title: '一点集中',           desc: '野手9人を4球団以下の出身選手だけで編成する' },
       { id: 'total_away',     tier: '中級', emoji: '🚪', title: '完全アウェー',       desc: '担当球団の選手を1人も指名せずに編成する' },
+      // ★ 本格モードだけの実績（2026-11-26 オーナー決定）。MLB組モードと重ねても数える（ランクの実績ではないため）
+      { id: 'honkaku_champion', tier: '中級', emoji: '🏟️', title: '日本一',         desc: '本格モードで日本シリーズを制する' },
+      { id: 'honkaku_cs_sweep', tier: '上級', emoji: '🧹', title: 'CS無敗突破',     desc: '本格モードのCSを1敗もせずに突破する' },
+      { id: 'honkaku_js_sweep', tier: '上級', emoji: '🗻', title: '4連勝で日本一',  desc: '本格モードの日本シリーズを4勝0敗で制する' },
       { id: 'weeds_spirit',   tier: '上級', emoji: '🌾', title: '雑草魂',             desc: '6球団以上で遊び、打者・投手ともに能力値の平均がおよそ70以下の選手だけで編成して、Cランク以上を取る（球団数で少しだけ違う）' },
-      // ★ 期間限定（2026-10追加）：期間が終わると誰も取れなくなるので、全体の数（25個）とは別枠で数える。
+      // ★ 期間限定（2026-10追加）：期間が終わると誰も取れなくなるので、全体の数（28個。2026-12 に本格モードの3つを足した）とは別枠で数える。
       //   予想屋・名スカウト・千里眼は draft-predict.html 側で判定して、同じlocalStorageに書き込む（IDを変えるときは両方直すこと）。
       { id: 'ltd_draft2026',   tier: '期間限定', emoji: '🎊', title: '2026ドラフト記念', desc: '10/15〜10/31に、ドラフト＆スタメン編成を1回最後まで完了する' },
       { id: 'ltd_predict_all', tier: '期間限定', emoji: '📝', title: '予想屋',           desc: '12球団すべての1位指名を予想して保存する（指名開始の10/22 16:50まで）' },
@@ -1338,7 +1342,7 @@
       // 題字
       ctx.fillStyle = band.fg;
       ctx.font = '800 21px sans-serif';
-      ctx.fillText(isChampion ? 'AIドラフト プレーオフ優勝' : 'AIドラフト 採点結果', 46, 62, 420);
+      ctx.fillText(isChampion ? (isHonkaku() ? 'AIドラフト 日本一（本格モード）' : 'AIドラフト プレーオフ優勝') : 'AIドラフト 採点結果', 46, 62, 420);
 
       // 球団名（約100px。長い球団名は幅に合わせて小さくする）
       const teamName = team.name.replace('(AI)', '').trim();
@@ -1787,7 +1791,7 @@
     // まずOSの共有シート（写真に保存が選べる）を試し、使えない環境だけ従来のダウンロードにする
     // extra：結果シェア画像のときだけ、文言の番号（phrase_id）とランク（grade）を一緒に送る
     function downloadCanvasImage(dataUrl, filename, extra) {
-      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'image_save', content: filename, mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, extra || {}));
+      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'image_save', content: filename, mode: gaModeValue() }, extra || {}));
       const blob = dataURLtoBlob(dataUrl);
       const file = new File([blob], filename, { type: blob.type });
       if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
@@ -2064,7 +2068,7 @@
 
     // 文章は自動生成せず、リンクとタグだけ入れた投稿画面を新規タブで開く（画像は各自で添付）
     window.openXShare = function() {
-      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'x_share', mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, (lastShareCardState && lastShareCardState.gaParams) || {}));
+      if (typeof gtag === 'function') gtag('event', 'share_click', Object.assign({ method: 'x_share', mode: gaModeValue() }, (lastShareCardState && lastShareCardState.gaParams) || {}));
       if (typeof gtag === 'function' && lastShareCardState && lastShareCardState.kind === 'pick') {
         gtag('event', 'pick_card_share', { method: 'x_share', result: lastShareCardState.pickInfo.result });
       }
@@ -2385,6 +2389,14 @@
         <option value="waiver">完全ウェーバー（抽選なし・順番指名）</option>
       </select>
       <p id="draft-mode-desc" class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug"></p>
+
+      <!-- ★ 本格モード（2026-11-26 オーナー決定）。手軽は今までの形 -->
+      <label for="game-style" class="block font-bold mb-2 text-sm text-left text-blue-800">④ ルール</label>
+      <select id="game-style" class="w-full border-2 border-gray-300 p-3 rounded mb-2 font-bold text-sm md:text-base focus:outline-none focus:border-blue-500">
+        <option value="casual" selected>手軽：投手3人・12巡</option>
+        <option value="honkaku">本格：投手6人（先発3・中継ぎ2・抑え1）・15巡</option>
+      </select>
+      <p class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug">本格は、プレーオフが3勝・4勝先取のシリーズになります。</p>
       </div>
 
       <!-- ★ メジャー組モード（2026-11-25 から。日付になるまでは出さない） -->
@@ -2435,12 +2447,12 @@
             var el = document.getElementById(id);
             if (el && v != null && Array.prototype.some.call(el.options, function (o) { return o.value === String(v); })) el.value = String(v);
           };
-          set('user-team', saved.team); set('ai-count', saved.ai); set('draft-mode', saved.mode);
+          set('user-team', saved.team); set('ai-count', saved.ai); set('draft-mode', saved.mode); set('game-style', saved.style);
           // 「設定を変える」の後にどの項目を変えたかを比べるため、選択欄に戻した値を控えておく
-          window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked };
+          window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
-          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '');
+          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '');
           document.getElementById('quick-start').classList.remove('hidden');
           document.getElementById('setup-fields').classList.add('hidden');
           document.getElementById('start-game-btn').textContent = 'すぐに始める';
@@ -2534,7 +2546,7 @@
           <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
           <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が重なると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
           <li><span class="font-bold text-yellow-300">打順・守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。得意な守備位置に置き、打順の役割に合った選手を並べることで、同じメンバーでも採点が変わります。条件を満たすと発動する「コンボ」もあります。</li>
-          <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（25種類）もあります。</li>
+          <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（28種類）もあります。</li>
           <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手19人を指名できます。</li>
           <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
         </ul>
@@ -2934,12 +2946,24 @@
           <div class="mt-1 pt-1 border-t border-green-600"></div>
 
           <div class="flex items-center">
-            <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">先発</div>
+            <div id="lbl-p1" class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">先発</div>
             <div class="flex-1 dnd-slot h-8 rounded p-1 ml-[34px] md:ml-[42px]" id="slot-p1" data-type="pitcher"></div>
           </div>
+          <div class="flex items-center honkaku-row hidden">
+            <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">先発2</div>
+            <div class="flex-1 dnd-slot h-8 rounded p-1 ml-[34px] md:ml-[42px]" id="slot-p4" data-type="pitcher"></div>
+          </div>
+          <div class="flex items-center honkaku-row hidden">
+            <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">先発3</div>
+            <div class="flex-1 dnd-slot h-8 rounded p-1 ml-[34px] md:ml-[42px]" id="slot-p5" data-type="pitcher"></div>
+          </div>
           <div class="flex items-center">
-            <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">中継</div>
+            <div id="lbl-p2" class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">中継</div>
             <div class="flex-1 dnd-slot h-8 rounded p-1 ml-[34px] md:ml-[42px]" id="slot-p2" data-type="pitcher"></div>
+          </div>
+          <div class="flex items-center honkaku-row hidden">
+            <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">中継2</div>
+            <div class="flex-1 dnd-slot h-8 rounded p-1 ml-[34px] md:ml-[42px]" id="slot-p6" data-type="pitcher"></div>
           </div>
           <div class="flex items-center">
             <div class="w-8 md:w-12 text-white font-bold text-[10px] md:text-xs text-center shrink-0">抑え</div>
@@ -3073,7 +3097,24 @@
     }
 
     const QUOTAS = { "投手": 3, "捕手": 1, "内野手": 4, "外野手": 3 };
-    const TOTAL_ROUNDS = 12;
+    let TOTAL_ROUNDS = 12;
+    // ★ 本格モード（2026-11-26 オーナー決定。docs/HONKAKU_MODE_PLAN_2026-11-26.md）：今の形は「手軽」として残し、
+    //   投手を先発3・中継ぎ2・抑え1（野手9と合わせて15人・15巡）にした「本格」を足す。手軽のときは今までとまったく同じ動きにする
+    let gameStyle = 'casual';
+    const PITCHER_SLOT_DEFS = {
+      casual: [{ slot: 'slot-p1', role: '先発', key: 'sp' }, { slot: 'slot-p2', role: '中継', key: 'rp' }, { slot: 'slot-p3', role: '抑え', key: 'cp' }],
+      honkaku: [{ slot: 'slot-p1', role: '先発', key: 'sp' }, { slot: 'slot-p4', role: '先発', key: 'sp2' }, { slot: 'slot-p5', role: '先発', key: 'sp3' },
+                { slot: 'slot-p2', role: '中継', key: 'rp' }, { slot: 'slot-p6', role: '中継', key: 'rp2' }, { slot: 'slot-p3', role: '抑え', key: 'cp' }]
+    };
+    function isHonkaku() { return gameStyle === 'honkaku'; }
+    // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (isHonkaku() ? '_honkaku' : ''); }
+    function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
+    function setGameStyle(style) {
+      gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
+      TOTAL_ROUNDS = isHonkaku() ? 15 : 12;
+      QUOTAS['投手'] = isHonkaku() ? 6 : 3;
+    }
     // ★ 外国人枠：1球団が指名できる外国人選手は最大3人まで（実際のNPBの試合出場枠を意識した人数）。
     //   外国人選手かどうかは、フルネーム表記（例：「フランミル・レイエス」）に含まれる「・」で判定する。
     const FOREIGN_PLAYER_LIMIT = 3;
@@ -3698,7 +3739,19 @@
     // 現在のロースターでまだ担当がいない投手ロール
     function getOpenPitcherRoles(roster) {
       const pitchers = roster.filter(p => p && p.pStats);
-      return ["先発", "中継", "抑え"].filter(role => !pitchers.some(p => p.bestPos.includes(role)));
+      if (!isHonkaku()) return ["先発", "中継", "抑え"].filter(role => !pitchers.some(p => p.bestPos.includes(role)));
+      // 本格：先発3・中継2・抑え1 の枠に、守れる投手を1人ずつ割り振れるだけ割り振り、残った枠の役割を返す
+      const slots = pitcherSlotDefs().map(d => d.role), used = new Array(slots.length).fill(null);
+      const tryAssign = (pi, seen) => {
+        for (let si = 0; si < slots.length; si++) {
+          if (seen[si] || !pitchers[pi].bestPos.includes(slots[si])) continue;
+          seen[si] = true;
+          if (used[si] === null || tryAssign(used[si], seen)) { used[si] = pi; return true; }
+        }
+        return false;
+      };
+      pitchers.forEach((p, pi) => tryAssign(pi, new Array(slots.length).fill(false)));
+      return [...new Set(slots.filter((r, si) => used[si] === null))];
     }
 
     // AIの指名評価の土台となる各能力の価値観。走攻守を均等に1.0で評価すると、
@@ -3910,6 +3963,9 @@
       const draftModeSelect = document.getElementById('draft-mode').value;
       // ★ メジャー組モード：日付になっていて、チェックが入っているときだけ（友達対戦では使わない）
       const mlbSelect = mlbModeAvailable() && document.getElementById('mlb-mode').checked;
+      const styleEl = document.getElementById('game-style');
+      const styleSelect = styleEl && styleEl.value === 'honkaku' ? 'honkaku' : 'casual';
+      setGameStyle(styleSelect);
 
       // ★ 何人がドラフトを開始したかをGA4で計測する（担当球団・AI球団数・ドラフト方式も一緒に送る）
       //   start_from：quick＝「すぐに始める」（前回の設定のまま）、full＝選択欄から開始
@@ -3922,7 +3978,8 @@
         start_from: window.__quickStartShown ? 'quick' : 'full',
         has_last_setup: window.__hasLastSetup ? 1 : 0,
         // ★ 2026-11-25 MLB組モードのオン・オフ（オーナー指示。登録済みの mode を使う。game_sim_complete の mode とはイベントが別）
-        mode: mlbSelect ? 'mlb_on' : 'mlb_off'
+        //   ★ 2026-12 本格モードは、新しいカスタム定義を作らずに同じ mode の末尾に「_honkaku」を付けて数える（手軽は今までどおりの値）
+        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (styleSelect === 'honkaku' ? '_honkaku' : '')
       };
       if (window.__setupChangeOpened && window.__lastSetupValues) {
         const last = window.__lastSetupValues, changed = [];
@@ -3930,6 +3987,7 @@
         if (String(last.ai) !== String(aiCount)) changed.push('count');
         if (last.mode !== draftModeSelect) changed.push('mode');
         if (!!last.mlb !== mlbSelect) changed.push('mlb');
+        if ((last.style || 'casual') !== styleSelect) changed.push('style');
         startParams.setup_changed = changed.length ? changed.join('+') : 'none';
       }
       // teams_used：この端末で最近使った担当球団（最大5つ・重複なし・新しい順）を覚えておき、その種類の数（1〜5）を送る
@@ -3943,9 +4001,9 @@
       } catch (e) {}
       if (typeof gtag === 'function') gtag('event', 'draft_start', startParams);
       // 完走率を始め方ごとに比べるため、ドラフト完了のイベントにも同じ値を付ける
-      window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: mlbSelect ? 'mlb_on' : 'mlb_off' };
+      window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: startParams.mode };
       // 次に来たときの「すぐに始める」用に、今回の設定を覚えておく（この端末・このブラウザだけ）
-      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2 })); } catch (e) {}
+      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2 })); } catch (e) {}
 
       // 実績「方式マスター」：3つのドラフト方式をすべて使ったかどうかを記録する
       if (!achState.stats.draftModesUsed.includes(draftModeSelect)) {
@@ -4065,7 +4123,7 @@
       let surplus = Math.max(0, counts["捕手"] - 1) + Math.max(0, counts["内野手"] - 4) + Math.max(0, counts["外野手"] - 3);
 
       let missing = [];
-      if (counts["投手"] < 3) missing.push("投手");
+      if (counts["投手"] < QUOTAS["投手"]) missing.push("投手");
 
       if (surplus === 0) {
         if (counts["捕手"] < 2) missing.push("捕手");
@@ -4118,7 +4176,7 @@
     function userBatterTypeLists(roster) { return roster.filter(p => p && p.pos !== '投手').map(batterSlotTypes); }
     // 人のチームがこの選手を指名しても、枠をそろえられるか
     function userCanPickForSlots(roster, p) {
-      if (p.pos === '投手') return roster.filter(x => x && x.pos === '投手').length < 3;
+      if (p.pos === '投手') return roster.filter(x => x && x.pos === '投手').length < QUOTAS['投手'];
       return battersFitSlots([...userBatterTypeLists(roster), batterSlotTypes(p)]);
     }
     // まだ空いている枠（その位置だけを守れる打者を1人足しても割り振れる枠）
@@ -4142,7 +4200,7 @@
     function remainingNeedText(roster) {
       const parts = [];
       const pc = roster.filter(p => p && p.pos === '投手').length;
-      if (pc < 3) parts.push(`投手${3 - pc}人`);
+      if (pc < QUOTAS['投手']) parts.push(`投手${QUOTAS['投手'] - pc}人`);
       const k = 9 - roster.filter(p => p && p.pos !== '投手').length;
       if (k > 0) {
         const open = userOpenBatterSlots(roster).map(t => BAT_SLOT_LABEL[t]);
@@ -4160,7 +4218,8 @@
       // ★ 兼任の選手を毎回書き添える注記は 2026-12 に外した（数え方は遊び方の③に書いてある）
 
       let html = '';
-      html += `<span class="pos-badge ${pc>=3?'pos-ok':'pos-need'}">投: ${Math.min(pc,3)}/3</span>`;
+      const pq = QUOTAS['投手'];
+      html += `<span class="pos-badge ${pc>=pq?'pos-ok':'pos-need'}">投: ${Math.min(pc,pq)}/${pq}</span>`;
       html += `<span class="pos-badge ${counts['捕']>=1?'pos-ok':'pos-need'}">捕: ${counts['捕']}/1</span>`;
       html += `<span class="pos-badge ${counts['内']>=4?'pos-ok':'pos-need'}">内: ${counts['内']}/4</span>`;
       html += `<span class="pos-badge ${counts['外']>=3?'pos-ok':'pos-need'}">外: ${counts['外']}/3</span>`;
@@ -4184,7 +4243,7 @@
     //   Nごとの基準人数は、シミュレーションで「N回の指名で何人減ったか」の99%点を表にしたもの
     //   （scripts/build-position-thresholds.mjs で作成。選手データやAIの指名ロジックを変えたら作り直す）。
     // ==== POSITION_BOARD_THRESHOLDS:BEGIN（scripts/build-position-thresholds.mjs が自動生成。手で編集しない） ====
-    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-07","sourceHash":"1e776a7c2cae8f14","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":11780,"dangerRate":0.8,"cautionRate":1.4,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":13440,"dangerRate":0.3,"cautionRate":1.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":10452,"dangerRate":0.9,"cautionRate":1.6,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,8,8,8,9,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,15],"二":[0,1,2,2,3,3,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"三":[0,1,2,3,3,4,4,5,5,5,6,6,6,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,12,13,13,13],"遊":[0,1,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,7,7,7,7,8,8,8,8,9],"左":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"中":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"右":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"先発":[0,1,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,6,6,7,8,9,9,10,10,10,11,11,11,12,12,12,13,13,13,13,14,14,14,14,14,14,14,14,14],"抑え":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,8,9,9,9,9,9,9,9,9]}};
+    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-07","sourceHash":"968e50648d0f63e3","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":11780,"dangerRate":0.8,"cautionRate":1.4,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":13440,"dangerRate":0.3,"cautionRate":1.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":10452,"dangerRate":0.9,"cautionRate":1.6,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,8,8,8,9,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,15],"二":[0,1,2,2,3,3,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"三":[0,1,2,3,3,4,4,5,5,5,6,6,6,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,12,13,13,13],"遊":[0,1,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,7,7,7,7,8,8,8,8,9],"左":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"中":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"右":[0,1,2,3,4,5,5,6,7,8,8,9,10,10,11,11,12,13,13,14,14,15,15,16,16,17,17,18,18,18,19,19,19,20],"先発":[0,1,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,6,6,7,8,9,9,10,10,10,11,11,11,12,12,12,13,13,13,13,14,14,14,14,14,14,14,14,14],"抑え":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,8,9,9,9,9,9,9,9,9]},"honkaku":{"validation":{"npb":{"decisions":13119,"dangerRate":0.9,"cautionRate":2.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":15197,"dangerRate":0.1,"cautionRate":1.8,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":12155,"dangerRate":0.9,"cautionRate":2.4,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8,8,9],"一":[0,1,2,3,3,4,4,5,5,5,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,13,13,14,14],"二":[0,1,2,2,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9],"三":[0,1,2,2,3,3,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10],"遊":[0,1,2,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,6,6,6,6,6,6,7,7],"左":[0,1,2,3,4,4,5,6,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18,18],"中":[0,1,2,3,4,4,5,6,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18,18],"右":[0,1,2,3,4,4,5,6,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18,18],"先発":[0,1,2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,12,13,13,13,14,14,15,15,16,16,16,17],"中継":[0,1,2,3,4,5,6,6,7,8,9,9,10,11,12,12,13,14,14,15,16,16,17,17,18,19,20,20,21,22,22,23,23,24],"抑え":[0,1,2,2,3,4,4,4,5,5,6,6,6,7,7,8,8,8,9,9,10,10,11,11,11,12,12,12,12,13,13,13,14,14]}}};
     // ==== POSITION_BOARD_THRESHOLDS:END ====
     const BOARD_POSITIONS = ["捕","一","二","三","遊","左","中","右","先発","中継","抑え"];
     const BOARD_PITCHER_ROLES = ["先発","中継","抑え"];
@@ -4195,7 +4254,9 @@
     }
     // N回の指名で、そのポジションの人数が（99%の場合）最大何人減るか
     function boardThreshold(pos, N) {
-      const t = POSITION_BOARD_THRESHOLDS.table[pos];
+      // ★ 本格モード（15人・投手6人）は、同じ作り方で作った別の表を使う
+      const src = (isHonkaku() && POSITION_BOARD_THRESHOLDS.honkaku) ? POSITION_BOARD_THRESHOLDS.honkaku : POSITION_BOARD_THRESHOLDS;
+      const t = src.table[pos];
       if (!t || N == null || N <= 0) return 0;
       if (N < t.length) return t[N];
       const last = t.length - 1, tail = (t[last] - t[Math.max(0, last - 10)]) / Math.min(10, last);
@@ -4260,7 +4321,9 @@
         const players = availablePlayers.filter(p => canPlayForBoard(p, pos));
         const br = { '◎': 0, '○': 0, '△': 0 };
         players.forEach(p => { br[posMark(getPosScore(p, pos)).mark]++; });
-        const secured = !!user && user.roster.some(p => canPlayForBoard(p, pos));
+        // 本格モードの投手は、その役割の枠の数（先発3・中継2）だけそろったら確保済み
+        const need = BOARD_PITCHER_ROLES.includes(pos) ? pitcherSlotDefs().filter(d => d.role === pos).length : 1;
+        const secured = !!user && user.roster.filter(p => canPlayForBoard(p, pos)).length >= need;
         return { pos, total: players.length, br, secured, status: boardStatus(pos, players.length, secured, n) };
       });
     }
@@ -4448,7 +4511,7 @@
       const slotsReleased = !availablePlayers.some(canPick);
       if (slotsReleased) canPick = () => true;
       // ★ 2026-11-27 Xのバグ報告「定期的に選手が消える」：枠が埋まった選手を一覧から外すとき、理由とあと必要な枠を一覧の上に出す
-      const pitchersFull = user.roster.filter(p => p && p.pos === '投手').length >= 3;
+      const pitchersFull = user.roster.filter(p => p && p.pos === '投手').length >= QUOTAS['投手'];
       const openSlots = userOpenBatterSlots(user.roster);
       const closedBat = slotsReleased ? [] : ['捕', '内', '外'].filter(t => !openSlots.includes(t)).map(t => BAT_SLOT_LABEL[t]);
       const closedGroups = slotsReleased ? [] : [...(pitchersFull ? ['投手'] : []), ...closedBat];
@@ -4836,7 +4899,7 @@
       // 投手の最低数(3)をすでに満たしているなら、野手が9人揃うまでは投手を候補から外す。
       const batterCount = team.roster.filter(p => p && p.fStats).length;
       const pitcherCount = team.roster.filter(p => p && p.pStats).length;
-      if (batterCount < 9 && pitcherCount >= 3) {
+      if (batterCount < 9 && pitcherCount >= QUOTAS['投手']) {
         const battersOnly = candidates.filter(p => p.fStats);
         if (battersOnly.length > 0) candidates = battersOnly;
       }
@@ -5880,6 +5943,7 @@
     // ★ 対戦開始：Firestoreのslots情報から、ホスト・ゲストどちらのブラウザでも
     //   同じteams配列を組み立てる（team.id＝スロット番号で常に一致させる）。
     function mpBeginGame(data) {
+      setGameStyle('casual'); // 友達対戦は手軽だけ（本格モードは対象外。2026-11-26 オーナー）
       // テスト用：?mp_test_error=quota_mid のとき、対戦が始まって15秒後に上限超えのエラーが起きたことにする
       if (MP_TEST_ERROR_MODE === 'quota_mid') {
         setTimeout(() => {
@@ -5936,7 +6000,7 @@
 
       window.switchDraftView('list');
 
-      if (typeof gtag === 'function') gtag('event', 'mp_draft_start', { draft_mode: draftMode, is_host: mpIsHost, mode: mlbModeOn ? 'mlb_on' : 'mlb_off' });
+      if (typeof gtag === 'function') gtag('event', 'mp_draft_start', { draft_mode: draftMode, is_host: mpIsHost, mode: gaModeValue() });
 
       if (mpIsHost) {
         beginRound();
@@ -6487,17 +6551,24 @@
         const pool = withAptitude.length > 0 ? withAptitude : candidates;
         return pool.reduce((best, p) => getPosScore(p, role) > getPosScore(best, role) ? p : best, pool[0]);
       }
-      const sp = pickPitcherForRole("先発", []);
-      const rp = pickPitcherForRole("中継", [sp]);
-      const cp = pickPitcherForRole("抑え", [sp, rp]);
-
-      return { batters: out, sp, rp, cp };
+      // 本格モードは先発3人（先発の良い順に sp・sp2・sp3）→ 中継ぎ2人 → 抑え。手軽は今までどおり先発→中継→抑えの1人ずつ
+      const res = { batters: out }, picked = [];
+      for (const d of pitcherSlotDefs()) { const p = pickPitcherForRole(d.role, picked); res[d.key] = p; if (p) picked.push(p); }
+      return res;
     }
 
     // ==========================================
     // スタメンボード
     // ==========================================
+    // 本格モードの投手枠（先発2・先発3・中継2）を出す／隠す。手軽のときは今までと同じ3枠
+    function applyLineupStyle() {
+      document.querySelectorAll('.honkaku-row').forEach(el => el.classList.toggle('hidden', !isHonkaku()));
+      const l1 = document.getElementById('lbl-p1'), l2 = document.getElementById('lbl-p2');
+      if (l1) l1.textContent = isHonkaku() ? '先発1' : '先発';
+      if (l2) l2.textContent = isHonkaku() ? '中継1' : '中継';
+    }
     function startLineupPhase() {
+      applyLineupStyle();
       loadDragDropTouch();
       mpBroadcastTurn();
       if (!lineupPhaseInitialized) {
@@ -6576,7 +6647,7 @@
 
       // ★ ドラフト会議が終わってスタメン編成画面に進んだタイミングをGA4で計測する
       if (typeof gtag === 'function') {
-        gtag('event', 'draft_complete', Object.assign({ team_count: teams.length, draft_mode: draftMode, play_mode: mpRoomId ? 'friend' : 'solo', mode: mlbModeOn ? 'mlb_on' : 'mlb_off' }, mpRoomId ? {} : (window.__draftStartParams || {})));
+        gtag('event', 'draft_complete', Object.assign({ team_count: teams.length, draft_mode: draftMode, play_mode: mpRoomId ? 'friend' : 'solo', mode: gaModeValue() }, mpRoomId ? {} : (window.__draftStartParams || {})));
       }
 
       lineupAssignments = {};
@@ -6647,9 +6718,7 @@
           const sel = document.getElementById(`pos-b${i}`);
           if (sel) sel.value = b.pos;
         });
-        if (al.sp) lineupAssignments['slot-p1'] = al.sp.id;
-        if (al.rp) lineupAssignments['slot-p2'] = al.rp.id;
-        if (al.cp) lineupAssignments['slot-p3'] = al.cp.id;
+        for (const d of pitcherSlotDefs()) if (al[d.key]) lineupAssignments[d.slot] = al[d.key].id;
         renderLineupPhase();
         if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'auto_lineup' });
       };
@@ -6781,10 +6850,11 @@
     //   （採点自体に乱数が一切絡まないことを確認済みなので、これだけで
     //   ホスト・ゲストの点数は必ず一致する）。
     window.finishLineup = function() {
-      const slots = document.querySelectorAll('.dnd-slot');
+      const slots = [...document.querySelectorAll('.dnd-slot')].filter(s => !s.closest('.honkaku-row.hidden'));
       let filledCount = 0;
       slots.forEach(s => { if(s.dataset.filled === "true") filledCount++; });
-      if(filledCount < 12) { showAppAlert("全12枠（打者9名、投手3名）に選手を配置してください！"); return; }
+      const pn = pitcherSlotDefs().length;
+      if(filledCount < 9 + pn) { showAppAlert(`全${9 + pn}枠（打者9名、投手${pn}名）に選手を配置してください！`); return; }
 
       if (mpRoomId) { mpSubmitOwnLineup(); return; }
       localFinishLineup();
@@ -6835,7 +6905,9 @@
           comboNames.push('【安打製造機】');
           comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
         }
-        if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= 77 && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= 2) {
+        // ★ 2026-12-08 オーナー決定：本格モード（15人・投手6人）では「勝利の方程式」「ユーティリティ」がほぼ毎回出ていたので、本格だけ条件を上げる（comboRule）。手軽は今まで通り
+        const rpRule = comboRule('bullpen');
+        if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
           comboNames.push('【勝利の方程式】');
           comboBadges += `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-orange-800">勝利の方程式</span>`;
         }
@@ -6845,7 +6917,7 @@
           comboNames.push('【センターライン】');
           comboBadges += `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-emerald-800">センターライン</span>`;
         }
-        if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= 5) {
+        if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
           comboNames.push('【ユーティリティ】');
           comboBadges += `<span class="bg-teal-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-teal-800">ユーティリティ</span>`;
         }
@@ -6872,9 +6944,9 @@
                 if(p) batters.push({ p, pos, order: i });
              }
            }
-           ['p1','p2','p3'].forEach((k, idx) => {
-             const pid = lineupAssignments[`slot-${k}`];
-             const pos = ["先発","中継","抑え"][idx];
+           pitcherSlotDefs().forEach(d => {
+             const pid = lineupAssignments[d.slot];
+             const pos = d.role;
              if(pid) {
                 const p = t.roster.find(x => x.id === pid);
                 if(p) pitchers.push({ p, pos });
@@ -6887,7 +6959,7 @@
            const al = t.aiLineup || buildAILineup(t);
            t.aiLineup = al;
            batters  = al.batters;
-           pitchers = [{p:al.sp,pos:"先発"},{p:al.rp,pos:"中継"},{p:al.cp,pos:"抑え"}].filter(x => x.p);
+           pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x => x.p);
         }
 
         // --- 3. 各項目の素の平均値計算 ---
@@ -7069,15 +7141,11 @@
         }).join(' / ');
 
         const pitcherObjs = t.isUser
-          ? ['p1','p2','p3'].map((k, idx) => {
-              const p = t.roster.find(x => x && x.id == lineupAssignments[`slot-${k}`]);
-              return p ? { pos: ["先発","中継","抑え"][idx], p } : null;
+          ? pitcherSlotDefs().map(d => {
+              const p = t.roster.find(x => x && x.id == lineupAssignments[d.slot]);
+              return p ? { pos: d.role, p } : null;
             }).filter(Boolean)
-          : (t.aiLineup ? [
-              t.aiLineup.sp ? { pos: "先発", p: t.aiLineup.sp } : null,
-              t.aiLineup.rp ? { pos: "中継", p: t.aiLineup.rp } : null,
-              t.aiLineup.cp ? { pos: "抑え", p: t.aiLineup.cp } : null
-            ].filter(Boolean) : []);
+          : (t.aiLineup ? pitcherSlotDefs().map(d => t.aiLineup[d.key] ? { pos: d.role, p: t.aiLineup[d.key] } : null).filter(Boolean) : []);
         const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}）</span>` : ''));
 
         lineupStr += ` ／ (投)${pNames.join(",")}`;
@@ -7261,12 +7329,15 @@
       return { ...p, pStats, stats: { out: 0, hit: 0, hr: 0, run: 0, so: 0, bb: 0, pitches: 0 } };
     }
 
-    function extractLineup(team) {
+    // gameNo：本格モードのシリーズで何試合目か（先発3人を順番に回す。手軽では使わない）
+    function extractLineup(team, gameNo = 0) {
       const battingBuff = team.battingBuff || null;
       const pitchingBuff = team.pitchingBuff || { sp: 0, rp: 0 };
       const teamLoveBonus = team.teamLoveBonus || null;
       let batters = [];
       let pitchers = { sp: null, rp: null, cp: null };
+      const defs = pitcherSlotDefs();
+      const buffOf = d => d.role === '先発' ? pitchingBuff.sp : pitchingBuff.rp;
 
       if (team.isUser) {
         for(let i=1; i<=9; i++) {
@@ -7277,40 +7348,45 @@
             if(p) batters.push(initBatterStats(p, battingBuff, fieldPos, teamLoveBonus));
           }
         }
-        const spP = team.roster.find(p => p.id === lineupAssignments[`slot-p1`]);
-        const rpP = team.roster.find(p => p.id === lineupAssignments[`slot-p2`]);
-        const cpP = team.roster.find(p => p.id === lineupAssignments[`slot-p3`]);
-        if(spP) pitchers.sp = initPitcherStats(spP, pitchingBuff.sp, teamLoveBonus);
-        if(rpP) pitchers.rp = initPitcherStats(rpP, pitchingBuff.rp, teamLoveBonus);
-        if(cpP) pitchers.cp = initPitcherStats(cpP, pitchingBuff.rp, teamLoveBonus);
+        for (const d of defs) {
+          const pp = team.roster.find(p => p.id === lineupAssignments[d.slot]);
+          if (pp) pitchers[d.key] = initPitcherStats(pp, buffOf(d), teamLoveBonus);
+        }
       } else {
         const al = team.aiLineup || buildAILineup(team);
         batters = al.batters.map(b => initBatterStats(b.p, battingBuff, b.pos, teamLoveBonus));
-        if(al.sp) pitchers.sp = initPitcherStats(al.sp, pitchingBuff.sp, teamLoveBonus);
-        if(al.rp) pitchers.rp = initPitcherStats(al.rp, pitchingBuff.rp, teamLoveBonus);
-        if(al.cp) pitchers.cp = initPitcherStats(al.cp, pitchingBuff.rp, teamLoveBonus);
+        for (const d of defs) if (al[d.key]) pitchers[d.key] = initPitcherStats(al[d.key], buffOf(d), teamLoveBonus);
+      }
+
+      // 本格モード：その試合の先発（1試合目は先発1、2試合目は先発2…）
+      if (isHonkaku()) {
+        const rot = ['sp', 'sp2', 'sp3'].map(k => pitchers[k]).filter(Boolean);
+        if (rot.length) pitchers.sp = rot[gameNo % rot.length];
       }
 
       while(batters.length < 9) batters.push(initBatterStats({ name: "代打", bestPos: ["外"], fStats: { meet: 50, pow: 50, run: 50, def: 50 } }));
       if(!pitchers.sp) pitchers.sp = initPitcherStats({ name: "先発投手", bestPos: ["先発"], pStats: { pow: 50, con: 50, sta: 50 } });
       if(!pitchers.rp) pitchers.rp = initPitcherStats({ name: "中継ぎ投手", bestPos: ["中継"], pStats: { pow: 50, con: 50, sta: 50 } });
       if(!pitchers.cp) pitchers.cp = initPitcherStats({ name: "抑え投手", bestPos: ["抑え"], pStats: { pow: 50, con: 50, sta: 50 } });
+      if (isHonkaku() && !pitchers.rp2) pitchers.rp2 = initPitcherStats({ name: "中継ぎ投手", bestPos: ["中継"], pStats: { pow: 50, con: 50, sta: 50 } });
+      // 試合で投げる順番（手軽は 先発→中継→抑え、本格は 先発→中継1→中継2→抑え）
+      pitchers.seq = isHonkaku() ? [pitchers.sp, pitchers.rp, pitchers.rp2, pitchers.cp] : [pitchers.sp, pitchers.rp, pitchers.cp];
 
       return { batters, pitchers };
     }
 
-    function createMatchState(teamA, teamB) {
+    function createMatchState(teamA, teamB, opts = {}) {
       return {
         teamA, teamB,
         scoreA: 0, scoreB: 0,
         inning: 1, isTop: true, outs: 0,
         bases: [null, null, null], // 各塁にいる走者（打者オブジェクト）。空いていればnull
         timer: null,
-        lineupA: extractLineup(teamA),
-        lineupB: extractLineup(teamB),
+        lineupA: extractLineup(teamA, opts.gameNoA || 0),
+        lineupB: extractLineup(teamB, opts.gameNoB || 0),
         batterIdxA: 0, batterIdxB: 0,
         currentPitcherA: null, currentPitcherB: null,
-        stageA: 0, stageB: 0 // 0=先発 1=中継 2=抑え（スタミナ切れで前倒しにはなるが後戻りはしない）
+        stageA: 0, stageB: 0 // 0=先発 1=中継 2=抑え（本格は 2=中継2 3=抑え）（スタミナ切れで前倒しにはなるが後戻りはしない）
       };
     }
 
@@ -7330,8 +7406,10 @@
     // ★ 2026-11-20 オーナー指摘：抑えは「9回以降に自分のチームが勝っているとき」だけ予定どおり出す
     //   （前は点差に関係なく9回に必ず抑えに代えていたので、同点・負けの9回や延長では抑えが最後まで投げ続けていた）。
     //   同点・負けのときは中継ぎが続投し、ピンチやスタミナ切れのときだけ抑えに代える（checkPitcherChange の reliefPinch など）
-    function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true) {
-      if (currentStage >= 1 && inning >= 9 && isLeading) return 2;
+    // closerStage：抑えの段階（手軽は2、本格は中継ぎが2人いるので3）。本格は8回から2人目の中継ぎ（中継ぎ2人で7回・8回を分担）
+    function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true, closerStage = 2) {
+      if (currentStage >= 1 && inning >= 9 && isLeading) return closerStage;
+      if (closerStage >= 3 && currentStage >= 1 && inning >= 8) return 2;
       if (inning >= 7 && fatigue <= 0.9) return 1;
       return 0;
     }
@@ -7356,11 +7434,13 @@
       // 念のためここでも進める場合は必ず1段階ずつにする。
       const defScoreNow = state.isTop ? state.scoreB : state.scoreA;
       const atkScoreNow = state.isTop ? state.scoreA : state.scoreB;
-      const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow);
+      const seq = defLineup.pitchers.seq || [defLineup.pitchers.sp, defLineup.pitchers.rp, defLineup.pitchers.cp];
+      const closerStage = seq.length - 1;
+      const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow, closerStage);
       let stage = state[stageKey];
       if (scheduled > stage) stage++;
 
-      const dueToFatigue = !!current && stage < 2 && fatigue <= 0.8;
+      const dueToFatigue = !!current && stage < closerStage && fatigue <= 0.8;
       // ★ 大量失点による緊急降板：3回を投げ切らないうちに5失点以上した場合は、
       // 球数やイニングの予定に関係なく次の投手に代える。中継ぎ・抑えは1人ずつしか
       // いないため、しきい値はあくまで「明らかな大炎上」だけに絞った控えめな設定にして
@@ -7372,26 +7452,26 @@
       const defScore = state.isTop ? state.scoreB : state.scoreA;
       const atkScore = state.isTop ? state.scoreA : state.scoreB;
       const isLosing = defScore < atkScore;
-      const dueToBlowout = !!current && stage < 2 && current.stats.run >= 5 && (current.stats.out < 9 || isLosing);
+      const dueToBlowout = !!current && stage < closerStage && current.stats.run >= 5 && (current.stats.out < 9 || isLosing);
       // ★ 球数そのものによる降板：getPitcherFatigueはスタミナ比でしか球数を見ないため、
       // スタミナの高い投手だと130球を超えても「万全」判定のままになってしまい、現代野球の
       // 感覚からするとかなり引っ張りすぎに見える不具合があった。現代の先発は100〜110球が
       // 交代の目安になることが多いので、スタミナに関係なく110球を超えたら降板対象にする。
       // すでに崩れ始めている（3失点以上）か負けている場合は、その目安を100球まで早める。
       const pitches = current ? current.stats.pitches : 0;
-      const dueToPitchCount = !!current && stage < 2 && (
+      const dueToPitchCount = !!current && stage < closerStage && (
         pitches >= 110 || (pitches >= 100 && (current.stats.run >= 3 || isLosing))
       );
       // ★ 9回以降の同点・負けで中継ぎが投げているとき（2026-11-20 オーナー指摘）：
       //   ピンチ（同点で得点圏に走者）か、中継ぎとしての球数の目安（スタミナ×0.6球。60〜72で36〜43球＝およそ2〜3イニング）を
       //   超えたら抑えに代える。負けているときは、ピンチでは代えない（抑えを温存し、球数の目安だけで代える）
-      const reliefLate = !!current && stage === 1 && state[stageKey] === 1 && state.inning >= 9 && defScore <= atkScore;
+      const reliefLate = !!current && stage >= 1 && stage < closerStage && state[stageKey] === stage && state.inning >= 9 && defScore <= atkScore;
       const reliefPinch = reliefLate && defScore === atkScore && (state.bases[1] || state.bases[2]);
       const reliefTired = reliefLate && pitches >= ((current.pStats && current.pStats.sta) || 60) * 0.6;
       if (dueToFatigue || dueToBlowout || dueToPitchCount || reliefPinch || reliefTired) stage++;
 
       state[stageKey] = stage;
-      const expectedPitcher = [defLineup.pitchers.sp, defLineup.pitchers.rp, defLineup.pitchers.cp][stage];
+      const expectedPitcher = seq[stage];
 
       if (state[currentPitcherRef] !== expectedPitcher) {
         state[currentPitcherRef] = expectedPitcher;
@@ -7700,8 +7780,8 @@
     }
 
     // AI同士の試合など、ユーザーが観戦しない試合を瞬時に決着させる
-    function runInstantGame(teamA, teamB) {
-      const state = createMatchState(teamA, teamB);
+    function runInstantGame(teamA, teamB, opts) {
+      const state = createMatchState(teamA, teamB, opts);
       checkPitcherChange(state, null);
       let guard = 0;
       while (guard < 600) {
@@ -7804,8 +7884,8 @@
     }
 
     // プレーオフの1試合をライブ観戦画面で開始する（ユーザーが絡む試合用）
-    function startLiveMatch(teamA, teamB) {
-      matchState = createMatchState(teamA, teamB);
+    function startLiveMatch(teamA, teamB, opts) {
+      matchState = createMatchState(teamA, teamB, opts);
 
       document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
@@ -8096,7 +8176,89 @@
           { name: '決勝',     matches: [ makeMatch(null, null) ] }
         ];
       }
-      return { seeded, rounds, roundIdx: 0, matchIdx: 0, champion: null };
+      const br = { seeded, rounds, roundIdx: 0, matchIdx: 0, champion: null };
+      if (isHonkaku()) setupSeries(br);
+      return br;
+    }
+
+    // ===== 本格モードのシリーズ（2026-11-27 オーナー決定 案A：上位8球団。1回戦2勝先取 → CS3勝先取 → 日本シリーズ4勝先取） =====
+    //   CS では採点の1位に1勝のアドバンテージ（1位が1回戦で負けたときは付かない。3球団のときは1位が日本シリーズに直行するので付かない）
+    //   先発は3人を順番に回す（シリーズをまたいでもつなげる。team.seriesGameNo）
+    // ★ 2026-12-08 オーナー決定：コンボの条件のうち、本格モードで変えるもの。AIだけ・各球団数600〜1,000回で、人が遊んだ球団数の割合で重みを付けた出方が手軽（平均72%・ユーティリティ80〜96%）に近いものを選んだ
+    //   勝利の方程式：手軽＝球威77以上の中継ぎ・抑えが2人以上／本格＝球威78以上が3人以上（2〜3球団ではほぼ毎回・10〜12球団では4割台と、球団数で差は残る）
+    //   ユーティリティ：手軽＝守れる位置が2つ以上の選手が5人以上／本格＝6人以上
+    function comboRule(key) {
+      const h = isHonkaku();
+      if (key === 'bullpen') return h ? { th: 78, n: 3 } : { th: 77, n: 2 };
+      if (key === 'utility') return { n: h ? 6 : 5 };
+      return null;
+    }
+    const SERIES_NAME = { '準々決勝': '1回戦', '準決勝': 'CS', '決勝': '日本シリーズ' };
+    const SERIES_NEED = { '準々決勝': 2, '準決勝': 3, '決勝': 4 };
+    function setupSeries(br) {
+      br.rounds.forEach(r => {
+        r.need = SERIES_NEED[r.name] || 4; r.name = SERIES_NAME[r.name] || r.name;
+        r.matches.forEach(m => { m.need = r.need; m.winsA = 0; m.winsB = 0; m.games = []; m.adv = null; });
+      });
+      teams.forEach(t => { t.seriesGameNo = 0; });
+    }
+    function currentRoundName() { const r = playoffState && playoffState.rounds[playoffState.roundIdx]; return r ? r.name : ''; }
+    // シリーズの最初の試合の前に、CS のアドバンテージを付ける
+    function prepareSeries(match) {
+      if (!match || !match.need || match.adv !== null) return;
+      match.adv = '';
+      if (currentRoundName() !== 'CS') return;
+      const top = playoffState.seeded[0];
+      if (match.a === top) { match.winsA = 1; match.adv = 'a'; }
+      else if (match.b === top) { match.winsB = 1; match.adv = 'b'; }
+    }
+    function recordSeriesGame(match, res) {
+      const winA = res.winner === match.a;
+      match.games.push({ scoreA: res.scoreA, scoreB: res.scoreB, winA, tiebreak: !!res.tiebreak });
+      if (winA) match.winsA++; else match.winsB++;
+      match.a.seriesGameNo = (match.a.seriesGameNo || 0) + 1;
+      match.b.seriesGameNo = (match.b.seriesGameNo || 0) + 1;
+      if (match.winsA >= match.need || match.winsB >= match.need) {
+        match.resolved = true;
+        match.winner = match.winsA >= match.need ? match.a : match.b;
+        match.scoreA = match.winsA; match.scoreB = match.winsB;
+      }
+    }
+    function playSeriesGameInstant(match) {
+      prepareSeries(match);
+      const res = runInstantGame(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 });
+      recordSeriesGame(match, res);
+      if (typeof gtag === 'function') gtag('event', 'game_sim_complete', { mode: 'instant', score_a: res.scoreA, score_b: res.scoreB });
+      return res;
+    }
+    // 実績「CS無敗突破」：自分が勝ち抜けた CS で、1試合も負けていない（アドバンテージの1勝はそのまま数える）
+    function checkHonkakuCsSweep() {
+      if (!isHonkaku() || !playoffState) return;
+      for (const r of playoffState.rounds) {
+        if (r.name !== 'CS') continue;
+        for (const m of r.matches) {
+          if (!m.resolved || !m.winner || !m.winner.isUser) continue;
+          const userIsA = m.winner === m.a;
+          if (m.games.every(g => g.winA === userIsA)) unlockAchievement('honkaku_cs_sweep');
+        }
+      }
+    }
+    // そのチームが戦ったシリーズの勝敗を並べる（例：「CS 3勝1敗（アドバンテージ1勝を含む）・日本シリーズ 4勝2敗」）
+    function honkakuSeriesPath(team, short) {
+      if (!playoffState) return '';
+      const parts = [];
+      for (const r of playoffState.rounds) for (const m of r.matches) {
+        if (!m.need || (m.a !== team && m.b !== team) || !m.games.length && !m.adv) continue;
+        const isA = m.a === team, w = isA ? m.winsA : m.winsB, l = isA ? m.winsB : m.winsA;
+        const adv = m.adv === (isA ? 'a' : 'b') && !short ? '（アドバンテージ1勝を含む）' : '';
+        parts.push(`${r.name} ${w}勝${l}敗${adv}`);
+      }
+      return parts.join('・');
+    }
+    // 「1勝0敗（アドバンテージ）」のような途中経過
+    function seriesStatusText(m) {
+      const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
+      return `${m.a.name.replace('(AI)','')} ${m.winsA}勝 − ${m.winsB}勝 ${m.b.name.replace('(AI)','')}${advNote}`;
     }
 
     function getCurrentPlayoffMatch() {
@@ -8138,6 +8300,7 @@
       if (!playoffState) return;
       const match = getCurrentPlayoffMatch();
       if (!match) return;
+      if (match.need) { recordSeriesGame(match, { scoreA: state.scoreA, scoreB: state.scoreB, winner: forcedWinner || (matchWinnerIsA(state) ? match.a : match.b), tiebreak: state.scoreA === state.scoreB }); return; }
       match.scoreA = state.scoreA;
       match.scoreB = state.scoreB;
       match.winner = forcedWinner || (matchWinnerIsA(state) ? match.a : match.b);
@@ -8161,6 +8324,7 @@
     };
 
     function renderMatchCard(m) {
+      if (m.need) return renderSeriesCard(m);
       const aName = m.a ? m.a.name.replace('(AI)','') : '(未定)';
       const bName = m.b ? m.b.name.replace('(AI)','') : '(未定)';
       const aWin = m.resolved && m.winner === m.a;
@@ -8179,7 +8343,35 @@
         </div>`;
     }
 
+    // 本格モード：シリーズのカード（勝ち数と、1試合ずつの勝ち負け。アドバンテージの1勝は「◇」）
+    function renderSeriesCard(m) {
+      const aName = m.a ? m.a.name.replace('(AI)','') : '(未定)';
+      const bName = m.b ? m.b.name.replace('(AI)','') : '(未定)';
+      const aWin = m.resolved && m.winner === m.a;
+      const bWin = m.resolved && m.winner === m.b;
+      const marks = side => {
+        const out = [];
+        if (m.adv === side) out.push('<span class="text-yellow-300" title="アドバンテージ">◇</span>');
+        m.games.forEach(g => out.push((side === 'a') === g.winA ? '●' : '<span class="text-gray-500">○</span>'));
+        return out.join('');
+      };
+      const started = m.games.length > 0 || !!m.adv;
+      return `
+        <div class="bg-gray-800 rounded p-2 text-xs border border-gray-700">
+          <div class="flex justify-between items-center pl-2 border-l-4 ${m.a ? m.a.color.border : 'border-gray-700'} ${aWin ? 'text-yellow-400 font-black' : 'text-gray-300 font-bold'}">
+            <span class="truncate">${aWin ? '🏆 ' : ''}${aName}</span>
+            <span class="flex items-center gap-1"><span class="text-[10px] tracking-tight">${marks('a')}</span><span class="w-4 text-right">${started ? m.winsA : ''}</span></span>
+          </div>
+          <div class="flex justify-between items-center mt-1 pl-2 border-l-4 ${m.b ? m.b.color.border : 'border-gray-700'} ${bWin ? 'text-yellow-400 font-black' : 'text-gray-300 font-bold'}">
+            <span class="truncate">${bWin ? '🏆 ' : ''}${bName}</span>
+            <span class="flex items-center gap-1"><span class="text-[10px] tracking-tight">${marks('b')}</span><span class="w-4 text-right">${started ? m.winsB : ''}</span></span>
+          </div>
+          <p class="mt-1 text-[10px] text-gray-500">${m.need}勝先取${m.adv ? '・◇はアドバンテージの1勝' : ''}</p>
+        </div>`;
+    }
+
     function renderPlayoffScreen() {
+      checkHonkakuCsSweep();
       // ★ 参加球団が9〜12（プレーオフは最大8球団のフラットな8強トーナメント固定）の場合、
       // buildPlayoffBracket()は上位8球団だけでブラケットを組み、9位以下は静かに除外される。
       // 何の説明もないと「なぜ自分の球団がいないのか」が分からないため、最初の描画時だけ
@@ -8226,14 +8418,20 @@
           unlockAchievement('champion');
           if (userHadSRankThisRun) unlockAchievement('s_and_champion');
           if (teams.length >= 4) unlockAchievement('hardest_champion');
+          if (isHonkaku()) {
+            unlockAchievement('honkaku_champion');
+            const fin = playoffState.rounds[playoffState.rounds.length - 1].matches[0];
+            if (fin && fin.need && Math.min(fin.winsA, fin.winsB) === 0) unlockAchievement('honkaku_js_sweep');
+          }
         }
         nextPanel.innerHTML = `
           <div class="text-center py-3 px-3 rounded border-4 ${champ.color.border}">
-            <p class="text-xs text-gray-400 mb-1">🏆 プレーオフ優勝</p>
+            <p class="text-xs text-gray-400 mb-1">🏆 ${isHonkaku() ? '日本一' : 'プレーオフ優勝'}</p>
             <p class="text-2xl font-black ${champ.isUser ? 'text-yellow-400' : 'text-white'}">${champ.name.replace('(AI)','')}</p>
+            ${isHonkaku() ? `<p class="mt-1 text-xs text-gray-300">${honkakuSeriesPath(champ)}</p>` : ''}
             <p class="mt-2 font-bold ${champ.isUser ? 'text-green-400' : 'text-gray-400'}">${champ.isUser ? 'あなたのチームが頂点に立ちました！' : '健闘及ばず…来年に期待です。'}</p>
           </div>
-          <button onclick="window.showShareCard(${champ.id}, '🏆 プレーオフ優勝', '${champ.isUser ? 'あなたのチームが頂点に立ちました！' : '見事な戴冠です'}', 'champion')" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full w-full mt-3">📤 優勝シェア画像を作成</button>
+          <button onclick="window.showShareCard(${champ.id}, '${isHonkaku() ? '🏆 日本一' : '🏆 プレーオフ優勝'}', '${isHonkaku() ? honkakuSeriesPath(champ, true) : (champ.isUser ? 'あなたのチームが頂点に立ちました！' : '見事な戴冠です')}', 'champion')" class="bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-3 rounded-full w-full mt-3">📤 優勝シェア画像を作成</button>
           <button onclick="window.showLineupCard(${champ.id})" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-full w-full mt-2">📇 オーダーカードを作る</button>
           <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full w-full mt-2">トップへ戻る</button>
           <p class="text-xs text-gray-400 text-center mt-3">${champ.isUser ? 'お見事！次はパーフェクトロマンも狙ってみよう。' : '次こそ優勝を掴むなら'} <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
@@ -8243,6 +8441,7 @@
 
       const match = getCurrentPlayoffMatch();
       const involvesUser = match.a.isUser || match.b.isUser;
+      if (match.need) { renderSeriesNextPanel(nextPanel, match, involvesUser); return; }
       // ★ 対人戦では試合計算そのものが乱数まみれのため権威役（ホスト）方式にしている
       //   （mpStartPlayoffMatch()参照）。ゲスト側にボタンを出しても押しても何も計算できず
       //   混乱を招くだけなので、ホストが試合を開始するのを待つ表示に差し替える。
@@ -8265,10 +8464,56 @@
       `;
     }
 
+    // 本格モード：次のシリーズの案内とボタン（自分のシリーズは1試合ずつ観戦か結果だけ、ほかのシリーズは結果だけ）
+    function renderSeriesNextPanel(nextPanel, match, involvesUser) {
+      prepareSeries(match);
+      const gameNo = match.games.length + 1;
+      nextPanel.innerHTML = `
+        <p class="text-center text-xs text-gray-400 mb-1">${currentRoundName()}（${match.need}勝先取）</p>
+        <p class="text-center font-black text-base mb-1 flex items-center justify-center gap-2">
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.a.color.bg}"></span>${match.a.name.replace('(AI)','')}</span>
+          <span class="text-gray-500 text-sm">vs</span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.b.color.bg}"></span>${match.b.name.replace('(AI)','')}</span>
+        </p>
+        <p class="text-center text-xs text-gray-300 mb-3">${seriesStatusText(match)}</p>
+        ${involvesUser ? `
+        <button onclick="window.playNextPlayoffMatch(false)" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-full">第${gameNo}戦を観戦する</button>
+        <button onclick="window.playNextPlayoffMatch(true)" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">第${gameNo}戦の結果だけ見る</button>
+        <button onclick="window.playNextPlayoffMatch('series')" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">このシリーズを結果だけ見る</button>
+        ` : `
+        <button onclick="window.playNextPlayoffMatch('series')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-full">このシリーズの結果を見る</button>
+        `}
+        <button onclick="window.playNextPlayoffMatch('all')" class="w-full bg-transparent text-gray-400 underline font-bold py-2 mt-1 text-xs">残りを全部結果だけ見る</button>
+      `;
+    }
+
     // skip=trueなら（自分の試合でも）観戦せず結果だけ即座に反映する
+    //   本格モード：skip='series' でそのシリーズを最後まで、skip='all' でプレーオフを最後まで結果だけ
     window.playNextPlayoffMatch = function(skip) {
       const match = getCurrentPlayoffMatch();
       if (!match) return;
+      if (match.need && !mpRoomId) {
+        if (skip === 'all') {
+          for (let g = 0; g < 200 && !playoffState.champion; g++) {
+            const m = getCurrentPlayoffMatch(); if (!m) break;
+            while (!m.resolved) playSeriesGameInstant(m);
+            advancePlayoffPointer();
+          }
+        } else if (skip === 'series') {
+          while (!match.resolved) playSeriesGameInstant(match);
+          advancePlayoffPointer();
+        } else if (skip || !(match.a.isUser || match.b.isUser)) {
+          playSeriesGameInstant(match);
+          if (match.resolved) advancePlayoffPointer();
+        } else {
+          prepareSeries(match);
+          const opponent = match.a.isUser ? match.b : match.a;
+          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }));
+          return;
+        }
+        renderPlayoffScreen();
+        return;
+      }
 
       if (mpRoomId) { mpStartPlayoffMatch(skip); return; }
 

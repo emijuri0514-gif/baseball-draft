@@ -2,6 +2,7 @@
 //
 //   npm run build:position-thresholds            # 学習150回＋検証150回（3方式×12球団）→ 見逃し0件なら index.html に書き込む
 //   npm run build:position-thresholds -- --runs 40 --dry-run   # お試し（書き込まない）
+//   ★ 2026-12 本格モード（15人・投手6人）は指名の進み方が違うので、同じ手順で別の表（honkaku）も作る。手軽の表は今までどおり table。
 //
 // 流れ：
 //   1. index.html を実際にブラウザ（Chromium）で開き、ゲーム本体の getAIPick() / computeBoardN() / canPlayForBoard()
@@ -32,6 +33,7 @@ const QUANTILE = 0.99;
 const NMAX = 33;
 const MODES = ['npb', 'lottery', 'waiver'];
 const POS = ['捕', '一', '二', '三', '遊', '左', '中', '右', '先発', '中継', '抑え'];
+const STYLES = ['casual', 'honkaku'];
 
 // ---- 静的サーバー（リポジトリ直下を配信） ----
 const server = http.createServer((req, res) => {
@@ -111,7 +113,7 @@ function simulate({ RUNS, T, mode, collectTimelines }) {
   return { timelines, events };
 }
 
-async function runPhase(seed, collectTimelines) {
+async function runPhase(seed, collectTimelines, style) {
   const ctx = await browser.newContext();
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await ctx.addInitScript(s => { // 乱数を固定（同じシードなら同じ結果）
@@ -121,6 +123,7 @@ async function runPhase(seed, collectTimelines) {
   const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof computeBoardN === 'function' && typeof getAIPick === 'function');
+  await page.evaluate(s => { if (typeof setGameStyle === 'function') setGameStyle(s); }, style);
   const out = {};
   for (const mode of MODES) {
     process.stdout.write(`  ${mode}…`);
@@ -137,12 +140,13 @@ const quantile = (sorted, q) => { // numpy.quantile(linear) と同じ
   return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
 };
 
-console.log(`シミュレーション：${TEAMS}球団 × 3方式 × 学習${RUNS}回（シード${SEED}）`);
-const train = await runPhase(SEED, true);
+let totalMiss = 0;
+const results = {};
+for (const style of STYLES) {
+console.log(`【${style === 'honkaku' ? '本格モード' : '手軽モード'}】シミュレーション：${TEAMS}球団 × 3方式 × 学習${RUNS}回（シード${SEED}）`);
+const train = await runPhase(SEED, true, style);
 console.log(`検証：${TEAMS}球団 × 3方式 × ${RUNS}回（シード${SEED + 1}、学習とは別）`);
-const valid = await runPhase(SEED + 1, false);
-await browser.close(); server.close();
-
+const valid = await runPhase(SEED + 1, false, style);
 // ---- 表を作る：N回の指名での減少数の99%点（Nが増えても下がらないようにする） ----
 const table = {};
 POS.forEach((p, k) => {
@@ -159,7 +163,6 @@ POS.forEach((p, k) => {
 // ---- 検証（index.html の boardStatus() と同じ判定） ----
 const D = (p, N) => { if (N == null || N <= 0) return 0; const t = table[p]; if (N < t.length) return t[N]; const last = t.length - 1, tail = (t[last] - t[last - 10]) / 10; return t[last] + Math.ceil((N - last) * tail); };
 const validation = {};
-let totalMiss = 0;
 for (const m of MODES) {
   let n = 0, danger = 0, caution = 0, gone1 = 0, miss1 = 0, gone2 = 0, miss2 = 0;
   for (const [k, R, n1, n2, g1, g2] of valid[m].events) {
@@ -173,14 +176,18 @@ for (const m of MODES) {
   totalMiss += miss1 + miss2;
 }
 
-console.log('\n検証結果（未確保のポジションについて、自分の番ごとに判定）');
+console.log(`\n検証結果（${style}）（未確保のポジションについて、自分の番ごとに判定）`);
 for (const m of MODES) {
   const v = validation[m];
   console.log(`  ${m.padEnd(8)} 判定${v.decisions}件  危険${v.dangerRate}%  注意${v.cautionRate}%  見逃し：危険 ${v.miss1}/${v.gone1}件・注意 ${v.miss2}/${v.gone2}件`);
 }
-console.log('\n基準表（N回の指名で最大何人減るか・99%点）');
+console.log(`\n基準表（${style}・N回の指名で最大何人減るか・99%点）`);
 console.log('  N:    ' + [1, 5, 11, 22, 33].map(n => String(n).padStart(3)).join(''));
 POS.forEach(p => console.log(`  ${p.padEnd(3, '　')}  ` + [1, 5, 11, 22, 33].map(n => String(table[p][n]).padStart(3)).join('')));
+
+results[style] = { table, validation };
+}
+await browser.close(); server.close();
 
 const indexPath = path.join(ROOT, 'index.html');
 const html = fs.readFileSync(indexPath, 'utf8');
@@ -197,8 +204,9 @@ const block = {
   generatedAt: new Date().toISOString().slice(0, 10),
   sourceHash: hash,
   method: { teams: TEAMS, modes: MODES, trainRuns: RUNS, validateRuns: RUNS, seed: SEED, quantile: QUANTILE },
-  validation,
-  table,
+  validation: results.casual.validation,
+  table: results.casual.table,
+  honkaku: { validation: results.honkaku.validation, table: results.honkaku.table },
 };
 const re = /const POSITION_BOARD_THRESHOLDS = \{.*\};/;
 if (!re.test(html)) { console.error('index.html に POSITION_BOARD_THRESHOLDS が見つかりません'); process.exit(1); }
