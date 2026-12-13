@@ -5,7 +5,7 @@ GitHub Pagesでそのまま公開している。主なファイル:
 
 - `index.html` — ゲーム本体
 - `howto.html` — 遊び方・ルール説明
-- `players.html` — 選手名鑑（`index.html`の`initialDatabase`をfetchして表示するため、選手データはここには複製しない）
+- `players.html` — 選手名鑑、`rankings.html` — ポジション別ランキング（どちらも一覧は `npm run build:player-pages` が `index.html` の`initialDatabase`と`getPosScore()`から作って HTML に書き込む。手で書き写さない。2026-12-13 に検索に戻すため fetch で表示する形をやめた）
 - `changelog.html` — 更新履歴
 - `devblog.html` — 開発ブログ（連載形式）
 - 「野球くじ(β)」（`lottery.html` / `lottery-big.html` / `lottery-shop.html` と `js/lottery-core.mjs`・`js/big-lottery-core.mjs`・`js/shop-items.mjs`、
@@ -110,6 +110,8 @@ GitHub Pagesでそのまま公開している。主なファイル:
   ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_LIMITS）を変更の前後で比べ、ずれていれば合わせてから出す。
   報告には「確かめたこと」と「確かめられなかったこと」を分けて書く（手順は非公開リポジトリの release スキル）。
 - **同じ調整・同じ不具合の直しは2回で止める**。2回で決まらなければ、試したこと・結果・残っていること・選択肢をまとめて運営者の判断を待つ。
+- **選手データ（`initialDatabase`）や `getPosScore()` を変えたら、`npm run build:player-pages` で選手名鑑とポジション別ランキングも作り直す**。
+  作り直し忘れは、PRの「Player pages (meikan and rankings)」チェックが知らせる。
 - **選手データ（`initialDatabase`）を変えたら、`npm run build:anything-players` で `data/anything-draft-players.json` も作り直す**。
   なんでもドラフトのテンプレート（12球団の推し選手・応援歌）は、index.html の中身を読まずにこのJSON（名前と球団だけ）を読む。
   作り直し忘れは、PRの「Anything-draft players data」チェックが知らせる。

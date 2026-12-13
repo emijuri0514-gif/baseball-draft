@@ -1,0 +1,18 @@
+# 選手名鑑（players.html）とポジション別ランキング（rankings.html）に書き込んである一覧が、本体の選手データ（index.html）と食い違っていないかを確かめる。
+# 選手を足したり能力値を直したりしたのに npm run build:player-pages を忘れると、名鑑とランキングだけ古いままになるため。
+name: Player pages (meikan and rankings)
+
+on:
+  pull_request:
+  push:
+    branches: [claude/draft-simulator-refactor-2tl4kh]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-player-pages.mjs --check
