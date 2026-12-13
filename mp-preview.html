@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!-- ★ 確認用ページ（友達対戦にAIの球団を足す変更（PR の claude/mp-ai-fill）を、公開の前に運営者が2台で確かめるためのもの。公開したら消す）
+  <!-- ★ 確認用ページ（友達対戦の直し（AIの球団・読み込み直しからの復帰・相手の応答がないときなど。PR #318）を、公開の前に運営者が2台で確かめるためのもの。公開したら消す）
        検索に出さない・GA4に送らない（gtag は手元に貯めるだけで送らない）・広告のコードは入れない・canonical と構造化データなし -->
   <meta name="robots" content="noindex, nofollow">
   <script>
@@ -134,14 +134,18 @@
     async function joinRoom(code, teamName) {
       const clientId = getClientId();
       const ref = doc(db, 'rooms', code.toUpperCase());
-      let claimedSlotIndex = -1;
+      let claimedSlotIndex = -1, resumed = false;
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) throw new Error('ROOM_NOT_FOUND');
         const data = snap.data();
-        if (data.status !== 'waiting') throw new Error('ROOM_ALREADY_STARTED');
         // すでに自分が入っている枠があればそれを再利用（再読み込み対策）
         let idx = data.slots.findIndex(s => s.clientId === clientId);
+        // ★ 2026-12-13 始まった部屋でも、自分の枠なら書き込まずにそのまま戻る（ページを読み込み直したゲストの復帰）
+        if (idx !== -1 && data.status !== 'waiting') { claimedSlotIndex = idx; resumed = true; return; }
+        if (data.status !== 'waiting') throw new Error('ROOM_ALREADY_STARTED');
+        // ★ 2026-12-13 ほかの人と同じ担当球団では参加できない（ホストの画面に同じ球団が2行出ていた）
+        if (data.slots.some((s, i) => i !== idx && s.control === 'human' && s.teamName === teamName)) throw new Error('TEAM_TAKEN');
         // ★ 2026-12-13 人が入れるのは枠1だけ（枠2から後ろは、開始のときにAIで埋める「AI球団」の枠）
         if (idx === -1 && data.slots[1] && data.slots[1].control === 'open') idx = 1;
         if (idx === -1) throw new Error('ROOM_FULL');
@@ -149,7 +153,7 @@
         tx.update(ref, { slots: newSlots, updatedAt: serverTimestamp() });
         claimedSlotIndex = idx;
       });
-      return { roomId: code.toUpperCase(), clientId, isHost: false, slotIndex: claimedSlotIndex };
+      return { roomId: code.toUpperCase(), clientId, isHost: false, slotIndex: claimedSlotIndex, resumed };
     }
 
     // ★ 通知の失敗（無料枠の上限超え＝resource-exhausted など）も本体側の mpReportError へ渡す。
@@ -442,16 +446,17 @@
     .scorebook-table td { font-size: 0.75rem; padding: 4px; border: 1px solid #4b5563; text-align: center; }
 
     /* ★ 実績解除トースト ★ */
+    /* ★ 2026-12-13 プレイテスト：実績の知らせが画面の見出しに重なっていたので、下から出す */
     .achievement-toast {
-      position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: -120px; left: 50%; transform: translateX(-50%);
       display: flex; align-items: center; gap: 10px;
       background: linear-gradient(135deg, #1e293b, #334155);
       border: 2px solid #facc15; border-radius: 12px;
       padding: 10px 18px; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
-      color: white; z-index: 400; transition: top 0.4s ease-out;
+      color: white; z-index: 400; transition: bottom 0.4s ease-out;
       pointer-events: none; max-width: 90vw;
     }
-    .achievement-toast.show { top: 16px; }
+    .achievement-toast.show { bottom: 16px; }
 
     /* === デザイン統一パッチ：ヘッダー・検索画面・ランキング画面を革/スタジアムテイストに揃える === */
     .header-bg {
@@ -553,6 +558,23 @@
 
   <!-- 実績解除トースト -->
   <div id="achievement-toast" class="achievement-toast"></div>
+  <!-- ★ 2026-12-13 友達対戦：相手（ホスト）の応答が2分ないときの案内 -->
+  <div id="mp-noresp-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-70 z-[420] flex flex-col items-center justify-center px-4" role="alertdialog" aria-modal="true" aria-labelledby="mp-noresp-title">
+    <div class="bg-white text-gray-800 rounded-lg shadow-2xl w-full max-w-sm p-5 text-center">
+      <p id="mp-noresp-title" class="text-lg font-black mb-2">相手の応答がありません</p>
+      <p id="mp-noresp-text" class="text-sm text-gray-700 leading-relaxed mb-4"></p>
+      <button type="button" onclick="window.mpNoRespWait()" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg mb-2">もう少し待つ</button>
+      <button id="mp-noresp-ai" type="button" onclick="window.mpNoRespSwitchToAi()" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-black py-3 rounded-lg mb-2">相手をAIに切り替えて続ける</button>
+      <button type="button" onclick="window.mpNoRespQuit()" class="w-full text-sm text-gray-600 hover:underline py-2">対戦をやめてトップに戻る</button>
+    </div>
+  </div>
+  <!-- ★ 2026-12-13 ドラフト終了：指名ボードを見てから、スタメン編成へ進む -->
+  <div id="draft-end-bar" class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
+    <div class="max-w-md mx-auto flex items-center gap-3">
+      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span></p>
+      <button type="button" onclick="window.proceedToLineup()" class="btn-mvp text-white font-black py-3 px-4 rounded-full text-sm shrink-0">スタメン編成へ進む</button>
+    </div>
+  </div>
 
   <script>
     // 予期しない致命的エラー用の最終フォールバック。app-modal自体が壊れている可能性もあるため、
@@ -596,7 +618,7 @@
 
     // 「最初から」ボタン共通：進行状況が消えることを確認してからリセットする
     window.confirmReset = function() {
-      showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => location.reload(), '最初からやり直す');
+      showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} location.reload(); }, '最初からやり直す');
     };
 
     // ==========================================
@@ -1257,7 +1279,6 @@
       const ctx = canvas.getContext('2d');
       const band = shareBandStyle(team);
       const radarData = team.radarData || [50, 50, 50, 50, 50, 50];
-      const totalSum = radarData.reduce((s, v) => s + v, 0);
       const gradeInfo = getGradeInfo(team.finalScore, team.shareTeamCount);
       const isChampion = opts.kind === 'champion';
       const rank = team.shareRank || 0, count = team.shareTeamCount || 0;
@@ -1318,7 +1339,8 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = band.fg;
       ctx.font = `900 66px ${NUM_FONT}`;
-      const ptStr = String(totalSum);
+      // ★ 2026-12-13 プレイテスト：画像のptが6項目の合計（447pt）で、採点画面の点（75pt＝6項目の平均）と違っていた。採点画面と同じ点にそろえる
+      const ptStr = String(team.finalScore);
       ctx.fillText(ptStr, 262, 338);
       const ptW = ctx.measureText(ptStr).width;
       ctx.font = `800 24px ${NUM_FONT}`;
@@ -1327,7 +1349,8 @@
       // 黄色のバッジ（平行四辺形）：「12球団中 1位」／優勝は「プレーオフ優勝」
       const badgeText = isChampion ? 'プレーオフ優勝' : (count ? `${count}球団中 ${rank}位` : '');
       if (badgeText) {
-        const bx = 260, by = 352, bw = isChampion ? 204 : 190, bh = 48, sk = 8;
+        // ★ 2026-12-13 「12球団中○位」を大きく（前は25px）
+        const bx = 260, by = 352, bw = isChampion ? 230 : 236, bh = 58, sk = 9;
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.25)'; ctx.shadowOffsetY = 3; ctx.shadowBlur = 6;
         ctx.fillStyle = YELLOW;
@@ -1335,8 +1358,8 @@
         ctx.restore();
         ctx.fillStyle = '#1f2937';
         ctx.textAlign = 'center';
-        const bf = fitText(ctx, badgeText, bw - 24, s => `italic 900 ${s}px sans-serif`, 25, 16);
-        ctx.fillText(bf.text, bx + bw / 2, by + 33);
+        const bf = fitText(ctx, badgeText, bw - 24, s => `italic 900 ${s}px sans-serif`, 32, 18);
+        ctx.fillText(bf.text, bx + bw / 2, by + 41);
         ctx.textAlign = 'left';
         if (isChampion && opts.seasonRank >= 2) {
           ctx.fillStyle = band.fg;
@@ -1454,7 +1477,6 @@
 
       const radarData = team.radarData || [50, 50, 50, 50, 50, 50];
       const statLabels = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
-      const totalSum = radarData.reduce((s, v) => s + v, 0);
       const gradeInfo = getGradeInfo(team.finalScore, team.shareTeamCount);
 
       const lineupRows = team.shareLineup || [];
@@ -1520,10 +1542,12 @@
 
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 42px sans-serif';
-      ctx.fillText(`${totalSum} pt`, L.badgeCx, L.badgeCy + L.badgeR + 45);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '18px sans-serif';
-      ctx.fillText('（6項目の合計）', L.badgeCx, L.badgeCy + L.badgeR + 71);
+      ctx.fillText(`${team.finalScore} pt`, L.badgeCx, L.badgeCy + L.badgeR + 45);
+      if (team.shareRank && team.shareTeamCount) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(`${team.shareTeamCount}球団中 ${team.shareRank}位`, L.badgeCx, L.badgeCy + L.badgeR + 80);
+      }
 
       ctx.fillStyle = gradeInfo.color;
       ctx.font = 'bold 18px sans-serif';
@@ -2379,6 +2403,14 @@
         </label>
         <p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
       </div>
+      <!-- ★ 2026-12-13 友達対戦の途中で読み込み直したとき：元の対戦に戻る -->
+      <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
+        <p class="font-bold text-sm text-blue-900 mb-2">友達対戦の途中です（合言葉 <span id="mp-resume-code"></span>）</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.mpResumeRemembered()" class="flex-1 bg-blue-700 hover:bg-blue-600 text-white font-black py-2 rounded-lg text-sm">対戦に戻る</button>
+          <button type="button" onclick="window.mpForgetRemembered()" class="text-sm text-gray-600 hover:underline px-2">やめる</button>
+        </div>
+      </div>
       <button id="start-game-btn" onclick="window.startGame()" class="btn-mvp w-full text-white font-black py-4 rounded-lg text-lg">ドラフト会議を開始する</button>
       <script>
         // ★「すぐに始める」：前回の設定があれば選択欄に戻し、選択欄をたたんで要約と「すぐに始める」ボタンを見せる
@@ -2406,11 +2438,15 @@
             if (el && v != null && Array.prototype.some.call(el.options, function (o) { return o.value === String(v); })) el.value = String(v);
           };
           set('user-team', saved.team); set('ai-count', saved.ai); set('draft-mode', saved.mode); set('game-style', saved.style);
+          // ★ 2026-12-13 プレイテスト：OBのチェックだけ覚えていなかった（トップに戻ると毎回オフ）。前回の設定に ob を足して戻す
+          var obBox = document.getElementById('ob-mode');
+          if (obBox) obBox.checked = saved.ob === 1;
+          var obOnToday = today >= '2026-12-12' && saved.ob === 1; // OB の第1弾の日（OB_STAGE[1]）
           // 「設定を変える」の後にどの項目を変えたかを比べるため、選択欄に戻した値を控えておく
           window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
-          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '');
+          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '');
           document.getElementById('quick-start').classList.remove('hidden');
           document.getElementById('setup-fields').classList.add('hidden');
           document.getElementById('start-game-btn').textContent = 'すぐに始める';
@@ -2691,6 +2727,7 @@
           <div id="waiver-skip-summary" class="hidden"></div>
           <div id="status-alert" class="hidden mb-2 p-2 font-bold text-xs rounded border-l-4"></div>
           <div id="pos-status-bar" class="flex flex-wrap gap-1 mb-2"></div>
+          <p id="pos-uncovered" class="hidden" aria-live="polite"></p>
           <!-- ポジション残数ボード（初期は1行の要約。タップで開く） -->
           <div id="pos-board" class="mb-2">
             <button id="pos-board-toggle" type="button" onclick="window.togglePositionBoard()" aria-expanded="false" aria-controls="pos-board-body" class="w-full flex items-center gap-2 text-left text-[11px] font-bold text-white bg-gray-800 border border-gray-700 rounded px-2 py-1.5">
@@ -3633,6 +3670,7 @@
     let mpLotteryRevealTriggered = false; // 現在のキーについて開票済みか（ホスト/ゲスト共通ガード）
     let mpLastAnnouncedViaLottery = null;
     // ★ 2026-10-02 友達対戦の安定化
+    let mpGuestPendingPlayer = null;  // ゲスト側：送ったがまだ確定していない自分の指名（指名ボードに薄く出す）
     let mpGuestPickQueue = [];        // ゲスト側：まだ画面に反映していない確定指名（1件ずつ順番に反映する）
     let mpGuestDraining = false;      // ゲスト側：指名の反映（アナウンス表示中を含む）の途中か
     let mpLastTurnData = null;        // ゲスト側：最後に受け取った手番情報（指名を反映するたびに当て直す）
@@ -4026,7 +4064,7 @@
       // 完走率を始め方ごとに比べるため、ドラフト完了のイベントにも同じ値を付ける
       window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: startParams.mode };
       // 次に来たときの「すぐに始める」用に、今回の設定を覚えておく（この端末・このブラウザだけ）
-      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2 })); } catch (e) {}
+      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2, ob: (document.getElementById('ob-mode') || {}).checked ? 1 : 0 })); } catch (e) {}
 
       // 実績「方式マスター」：3つのドラフト方式をすべて使ったかどうかを記録する
       if (!achState.stats.draftModesUsed.includes(draftModeSelect)) {
@@ -4257,7 +4295,44 @@
       html += `<span class="pos-badge ${fCount>=FOREIGN_PLAYER_LIMIT?'pos-need':'pos-ok'}">外国人: ${fCount}/${FOREIGN_PLAYER_LIMIT}</span>`;
 
       document.getElementById('pos-status-bar').innerHTML = html;
+      renderUncoveredPositions(roster);
       renderPositionBoard();
+    }
+
+    // ★ 2026-12-13 プレイテスト：枠は「内4・外3」の大きな分け方だけなので、遊撃・三塁を守れる人がいないまま指名が終わり、
+    //   スタメン編成で初めて気づくことがあった。指名した野手の守れる位置から、捕・一・二・三・遊・外を
+    //   1人ずつ受け持たせて（同じ人が2つの位置を兼ねない）、受け持つ人がいない位置を指名画面に出す
+    const FIELD_POS = ['捕', '一', '二', '三', '遊', '左', '中', '右'];
+    function uncoveredFieldPositions(roster) {
+      const bats = roster.filter(p => p && p.pos !== '投手');
+      const can = bats.map(p => expandBestPos(p));
+      const matchOf = bats.map(() => null); // 選手 → 受け持つ位置
+      const assign = (pos, seen) => {
+        for (let i = 0; i < bats.length; i++) {
+          if (!can[i].includes(pos) || seen.has(i)) continue;
+          seen.add(i);
+          // 空いている選手か、その選手が今受け持っている位置を別の人に回せれば、この位置を受け持たせる
+          if (matchOf[i] === null || assign(matchOf[i], seen)) { matchOf[i] = pos; return true; }
+        }
+        return false;
+      };
+      FIELD_POS.forEach(pos => assign(pos, new Set()));
+      const covered = new Set(matchOf.filter(Boolean));
+      return FIELD_POS.filter(pos => !covered.has(pos));
+    }
+    function renderUncoveredPositions(roster) {
+      const el = document.getElementById('pos-uncovered');
+      if (!el) return;
+      const bats = roster.filter(p => p && p.pos !== '投手');
+      const missing = uncoveredFieldPositions(roster);
+      if (!bats.length || !missing.length) { el.className = 'hidden'; el.textContent = ''; return; }
+      const label = missing.join('・').replace('左・中・右', '外野3つ');
+      const batLeft = Math.max(0, 9 - bats.length);
+      // 赤にするのは、残りの野手の指名で全部は埋まらないとき・残りが少なく全部をその位置に使う必要があるとき（序盤は灰色）
+      const impossible = missing.length > batLeft;
+      const urgent = impossible || (missing.length === batLeft && batLeft <= 3);
+      el.textContent = `まだ守れる人がいない位置：${label}` + (impossible ? `（野手はあと${batLeft}人なので、全部は埋まりません）` : urgent ? `（残りの野手${batLeft}人で埋める必要があります）` : '');
+      el.className = `-mt-1 mb-2 text-[11px] font-bold ${urgent ? 'text-red-400' : 'text-gray-300'}`;
     }
 
     // ==========================================
@@ -4462,6 +4537,9 @@
           // ★ 大谷の2枚は「大谷翔平（投手）」だと列が広がるので、ボードでは「大谷(投)」「大谷(打)」に縮める（11/20 オーナー：ボードが変になった）
           const pickName = t.roster[i] ? shortenForeignName(t.roster[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
           const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : '';
+          // ★ 2026-12-13 友達対戦：送ったがまだ確定していない自分の指名を、自分の画面だけ薄く出す
+          const pend = mpRoomId && t.isUser && i === t.roster.length ? (mpIsHost ? t.currentPick : mpGuestPendingPlayer) : null;
+          if (pend) { rowHtml += `<td class="text-xs text-gray-400">${shortenForeignName(pend.name)}<span class="block text-[9px]">送信済み</span></td>`; return; }
           rowHtml += `<td class="font-bold text-gray-800 text-xs">${pickName}${mlbMark}</td>`;
         });
         html += `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'} h-8">${rowHtml}</tr>`;
@@ -4470,9 +4548,12 @@
       const mlbNote = document.getElementById('draft-matrix-mlb-note');
       if (mlbNote) {
         const picked = teams.flatMap(t => t.roster.filter(isMlbPlayer));
+        const pickedOb = teams.flatMap(t => t.roster.filter(p => isObPlayer(p)));
         // ★ 選手ごとの年を全部並べると長すぎるので（11/20 オーナー）、短い注記だけにする。年は選手一覧と結果の画面に出ている
-        mlbNote.textContent = picked.length ? 'M＝MLB組' : '';
-        mlbNote.classList.toggle('hidden', !picked.length);
+        // ★ 2026-12-13 プレイテスト：凡例にOBがなかった
+        const notes = [picked.length ? 'M＝MLB組' : '', pickedOb.length ? 'OB＝引退した選手' : ''].filter(Boolean);
+        mlbNote.textContent = notes.join('　');
+        mlbNote.classList.toggle('hidden', !notes.length);
       }
       renderPositionBoard(); // どの球団かが指名するたびに呼ばれるので、ボードもここで更新する
       const pickBtn = document.getElementById('pick-card-btn');
@@ -4657,7 +4738,12 @@
       syncDesc();
       // ★ メジャー組モード：今日までに出てきた人数（11/25〜29 に毎日3人ずつ増える）
       // ★ OBモード：OB の選手がいるときだけ設定に出す（作成中は空。この時点では OB_DATABASE が読めている）
-      if (obModeAvailable()) document.getElementById('ob-mode-row').classList.remove('hidden');
+      if (obModeAvailable()) {
+        document.getElementById('ob-mode-row').classList.remove('hidden');
+        // ★ 2026-12-13 プレイテスト：今日までに出てきたOBの人数を出す（日にちごとに増える。MLB組の説明と同じ作り）
+        const obDesc = document.getElementById('ob-mode-desc');
+        if (obDesc) obDesc.textContent = `引退した名選手${obPlayersOn(mlbTodayJst()).length}人も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。`;
+      }
       const mlbDesc = document.getElementById('mlb-mode-desc');
       if (mlbDesc && mlbModeAvailable()) {
         const n = mlbPlayersOn(mlbTodayJst()).length;
@@ -4697,6 +4783,9 @@
       const base = [...waiverBaseOrder];
       waiverQueue = (currentRound % 2 === 0) ? base : base.reverse();
       waiverPos = 0;
+      // ★ 2026-12-13 プレイテスト：「AIの指名をいつも飛ばす」だと表示の更新を省くので、1巡目の「他球団がハズレ指名を行っています」が
+      //   ウェーバーの巡に入っても残っていた。巡の始めに消しておく
+      document.getElementById('status-alert').className = 'hidden';
       showScreen('screen-draft');
       proceedWaiver();
     }
@@ -4800,7 +4889,7 @@
     function proceedWaiver() {
       if (waiverPos >= waiverQueue.length) {
         currentRound++;
-        if (currentRound > TOTAL_ROUNDS) { waiverSkipping = false; waiverSkipList = []; startLineupPhase(); }
+        if (currentRound > TOTAL_ROUNDS) { waiverSkipping = false; waiverSkipList = []; finishDraft(); }
         else beginRound();
         return;
       }
@@ -5197,9 +5286,16 @@
       return `<p class="stamen-row text-xs font-bold text-gray-400 pt-2 pb-0.5" style="animation-delay:${delayMs}ms">${text}</p>`;
     }
 
-    function showStartingLineupAnnouncement(team, onContinue) {
+    function showStartingLineupAnnouncement(team, onContinue, opts) {
       const batters = team.shareLineup || [];
-      const pitchers = team.sharePitchers || [];
+      let pitchers = team.sharePitchers || [];
+      // ★ 2026-12-13 プレイテスト：本格のシリーズでは先発を試合ごとに回しているのに、試合前の発表はいつも先発1から並べていて、
+      //   「同じ先発が第1〜3戦に続けて出ている」ように見えた。その試合の先発だけを先頭に出し、ほかの先発は出さない
+      if (opts && opts.gameNo != null && isHonkaku() && pitchers.filter(p => p.pos === '先発').length > 1) {
+        const todaySp = extractLineup(team, opts.gameNo).pitchers.sp;
+        const sp = pitchers.find(p => p.pos === '先発' && todaySp && p.name === todaySp.name);
+        if (sp) pitchers = [sp, ...pitchers.filter(p => p.pos !== '先発')];
+      }
       const staggerMs = 90;
 
       document.getElementById('stamen-title').textContent = `${team.name.replace('(AI)','')} スタメン発表`;
@@ -5266,6 +5362,7 @@
 
     function executeReveal() {
       revealScreenSeq++;
+      mpHideWaitBanner();
       document.getElementById('reveal-round').textContent = currentRound;
       document.getElementById('reveal-mode-label').textContent = '選択希望選手';
       const entries = teams.filter(t => t.needsPick && t.currentPick).map(t => ({ team: t, player: t.currentPick }));
@@ -5622,7 +5719,7 @@
       } else {
         isHazurePhase = false;
         currentRound++;
-        if (currentRound > TOTAL_ROUNDS) startLineupPhase();
+        if (currentRound > TOTAL_ROUNDS) finishDraft();
         else beginRound();
       }
     }
@@ -5756,6 +5853,8 @@
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null; mpLastRoomSig = null;
       mpLastRevealKey = null; mpRevealedPickIds = new Set();
       if (mpPollTimer) { clearInterval(mpPollTimer); mpPollTimer = null; }
+      if (typeof mpStopNoResponseTimer === 'function') mpStopNoResponseTimer();
+      mpResuming = false; mpResumeSkipLotteryKey = null; mpLastTurnSeq = null; mpTurnSeq = 0; mpVerWarned = false; mpGuestPendingPlayer = null;
       const resyncBtn = document.getElementById('mp-resync-btn');
       if (resyncBtn) resyncBtn.classList.add('hidden');
     }
@@ -5792,6 +5891,7 @@
 
     window.closeMpLobby = function() {
       mpTeardownRoom();
+      mpForgetRoom();
       showScreen('screen-setup');
     };
 
@@ -5804,6 +5904,157 @@
       document.getElementById('mp-join-error').classList.add('hidden');
     };
 
+    // ==========================================
+    // ★ 2026-12-13 友達対戦の途中で読み込み直したときの復帰・相手の応答がないときの知らせ（運営者のテストの指摘）
+    // ==========================================
+    // 1巡目などで指名を送った後の「相手の指名を待っています」の帯（運営者のテスト：送った後に何も出ず、自分の指名もボードに出なかった）
+    function mpShowWaitBanner(player) {
+      const el = document.getElementById('status-alert');
+      if (!el) return;
+      el.textContent = `${player ? player.name + 'を指名しました。' : ''}相手の指名を待っています…`;
+      el.className = 'mb-2 p-2 font-bold text-xs rounded border-l-4 bg-blue-50 border-blue-500 text-blue-800 block';
+      el.dataset.mpwait = '1';
+    }
+    function mpHideWaitBanner() {
+      const el = document.getElementById('status-alert');
+      if (el && el.dataset.mpwait === '1') { el.className = 'hidden'; el.textContent = ''; el.dataset.mpwait = ''; }
+    }
+    // 読み込み直して戻ったとき、もうスタメンを送ってあれば、その並びを画面に戻してから送り直す
+    function mpRestoreOwnLineup(data) {
+      mpResuming = false;
+      const raw = data && data['lineup' + mpMySlotIndex];
+      if (!raw || !Array.isArray(raw.batters)) return;
+      lineupAssignments = {};
+      raw.batters.forEach(b => {
+        const i = Number(b.order);
+        if (!(i >= 1 && i <= 9)) return;
+        lineupAssignments[`slot-b${i}`] = b.id;
+        const sel = document.getElementById(`pos-b${i}`);
+        if (sel && MP_BATTER_POS.includes(b.pos)) sel.value = b.pos;
+      });
+      const slotOf = { '先発': 'slot-p1', '中継': 'slot-p2', '抑え': 'slot-p3' };
+      (raw.pitchers || []).forEach(x => { if (slotOf[x.pos]) lineupAssignments[slotOf[x.pos]] = x.id; });
+      renderLineupPhase();
+      window.finishLineup();
+    }
+
+    // 参加中の部屋をこのタブに覚えておく（sessionStorage はタブごと。読み込み直しても残る）
+    function mpRememberRoom(code, slot) { try { sessionStorage.setItem('mp_room_v1', JSON.stringify({ code, slot })); } catch (e) {} }
+    function mpForgetRoom() { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} }
+    function mpRememberedRoom() { try { return JSON.parse(sessionStorage.getItem('mp_room_v1')); } catch (e) { return null; } }
+    let mpResuming = false;
+    // 始まった部屋へ戻る。ゲストは指名の記録から並べ直して続きから。ホストはAIの指名や抽選を決める役なので、途中からは戻れない
+    async function mpResumeInto(code, slot) {
+      if (slot === 0) {
+        mpForgetRoom();
+        showAppAlert('ホストの画面を読み込み直すと、この対戦は続けられません（AIの指名や抽選をホストの画面で決めているため）。相手にも伝えて、新しくルームを作ってください。');
+        return;
+      }
+      mpTeardownRoom();
+      mpRoomId = code; mpIsHost = false; mpMySlotIndex = slot; mpResuming = true;
+      mpRememberRoom(code, slot);
+      // 前に見た読み上げは、戻ったときにもう一度流さない
+      try {
+        const snap = await window.MP.getDoc(window.MP.doc(window.MP.db, 'rooms', code));
+        const d = snap.exists() ? snap.data() : null;
+        if (!d || d.status !== 'drafting') { mpTeardownRoom(); mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); return; }
+        if (d.reveal && d.reveal.key) mpLastRevealKey = d.reveal.key;
+        if (d.lottery && d.lottery.winnerSlot != null) mpResumeSkipLotteryKey = d.lottery.key;
+      } catch (e) {}
+      mpUnsubRoom = window.MP.subscribeRoom(code, mpOnRoomSnapshot);
+      mpStartPolling();
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_resume' });
+    }
+    let mpResumeSkipLotteryKey = null;
+    window.mpResumeRemembered = async function() {
+      const r = mpRememberedRoom();
+      document.getElementById('mp-resume-box').classList.add('hidden');
+      if (!r) return;
+      if (!(await ensureMP())) { showAppAlert('通信の準備に失敗しました。通信環境をご確認のうえ、もう一度お試しください。'); return; }
+      try {
+        const snap = await window.MP.getDoc(window.MP.doc(window.MP.db, 'rooms', r.code));
+        const d = snap.exists() ? snap.data() : null;
+        const mine = d && d.slots && d.slots[r.slot] && d.slots[r.slot].clientId === window.MP.getClientId();
+        if (d && mine && d.status === 'drafting') await mpResumeInto(r.code, r.slot);
+        else { mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); }
+      } catch (e) { mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); }
+    };
+    window.mpForgetRemembered = function() { mpForgetRoom(); document.getElementById('mp-resume-box').classList.add('hidden'); };
+    window.addEventListener('load', () => { try { mpShowResumeBoxIfAny(); } catch (e) {} });
+    function mpShowResumeBoxIfAny() {
+      const r = mpRememberedRoom();
+      const box = document.getElementById('mp-resume-box');
+      if (!box || !r || mpRoomId) return;
+      document.getElementById('mp-resume-code').textContent = r.code;
+      box.classList.remove('hidden');
+    }
+
+    // 相手の応答がないとき（2分）：ホストは「待つ／AI相手に切り替えて続ける／やめる」、ゲストは「待つ／やめる」。
+    //   生きているかを定期的に書き込む方法は無料枠を使うのでやめ、待っている時間だけで判断する
+    const MP_NO_RESPONSE_MS = window.__mpNoRespMs || 120000; // （手元の試しだけ短くできる）
+    let mpNoRespTimer = null, mpNoRespKind = null;
+    function mpStartNoResponseTimer(kind) {
+      mpStopNoResponseTimer();
+      mpNoRespKind = kind;
+      mpNoRespTimer = setTimeout(() => mpShowNoResponse(kind), MP_NO_RESPONSE_MS);
+    }
+    function mpStopNoResponseTimer() {
+      if (mpNoRespTimer) { clearTimeout(mpNoRespTimer); mpNoRespTimer = null; }
+      mpNoRespKind = null;
+      const m = document.getElementById('mp-noresp-modal');
+      if (m) m.classList.add('hidden-screen');
+    }
+    function mpShowNoResponse(kind) {
+      if (!mpRoomId) return;
+      const m = document.getElementById('mp-noresp-modal');
+      document.getElementById('mp-noresp-title').textContent = mpIsHost ? '相手の応答がありません' : 'ホストからの更新がありません';
+      document.getElementById('mp-noresp-text').textContent = mpIsHost
+        ? '2分のあいだ、相手の操作が届いていません。相手が画面を閉じたか、通信が切れたのかもしれません。'
+        : '2分のあいだ、ホストからの更新が届いていません。ホストが画面を閉じたか、通信が切れたのかもしれません。';
+      document.getElementById('mp-noresp-ai').classList.toggle('hidden', !mpIsHost);
+      m.dataset.kind = kind;
+      m.classList.remove('hidden-screen');
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_noresp_' + kind });
+    }
+    window.mpNoRespWait = function() { const k = document.getElementById('mp-noresp-modal').dataset.kind; mpStopNoResponseTimer(); mpStartNoResponseTimer(k); };
+    window.mpNoRespQuit = function() {
+      mpStopNoResponseTimer();
+      mpTeardownRoom(); mpForgetRoom();
+      showScreen('screen-setup');
+    };
+    // ホストだけ：相手の枠をAIに切り替えて、そのまま続ける（相手の画面は止まったまま）
+    window.mpNoRespSwitchToAi = function() {
+      mpStopNoResponseTimer();
+      const remote = teams.find(t => t.control === 'remote');
+      if (!remote) return;
+      remote.control = 'ai';
+      if (!remote.name.endsWith('(AI)')) remote.name = remote.name + '(AI)';
+      mpPendingRemotePick = null;
+      // 待っていた所から、AIの指名・封筒・スタメンで続ける
+      if (mpAwaitingCallback) { const cb = mpAwaitingCallback; mpAwaitingCallback = null; mpAwaitingSlot = null; cb(getAIPick(remote)); }
+      else if (remote.needsPick && !remote.currentPick && !isWaiverRound(currentRound)) { remote.currentPick = getAIPick(remote); mpMaybeExecuteReveal(); }
+      if (mpCurrentLotteryKey && mpMyLotteryChoice !== null && mpLotteryOpponentChoice === null) {
+        const n = document.querySelectorAll('#lottery-envelopes .envelope-container').length || 2;
+        let idx = Math.floor(Math.random() * n); if (idx === mpMyLotteryChoice) idx = (idx + 1) % n;
+        mpLotteryOpponentChoice = idx; mpTryRevealLottery();
+      }
+      if (mpMyLineupSubmitted && !mpLineupPhaseResolved) mpTryResolveLineups();
+      renderDraftMatrix(); renderSearchList();
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_switch_ai' });
+    };
+
+    // データの版（2台で選手データが違うと、指名や採点が食い違う。古いページを読んでいた疑いの件）。手番の知らせに入れて比べる
+    let MP_DATA_VER_CACHE = null;
+    function mpDataVer() {
+      if (MP_DATA_VER_CACHE) return MP_DATA_VER_CACHE;
+      let h = 2166136261;
+      const str = JSON.stringify([initialDatabase, MLB_DATABASE, OB_DATABASE].map(db => db.map(p => [p.id, p.team, p.bestPos, p.fStats, p.pStats])));
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      MP_DATA_VER_CACHE = (h >>> 0).toString(36);
+      return MP_DATA_VER_CACHE;
+    }
+    let mpVerWarned = false, mpLastTurnSeq = null, mpTurnSeq = 0;
+
     window.mpCreateRoom = async function() {
       if (!(await ensureMP())) { showAppAlert('通信の準備に失敗しました。通信環境をご確認のうえ、もう一度お試しください。'); return; }
       const teamName = document.getElementById('mp-create-team').value;
@@ -5814,6 +6065,7 @@
         const aiExtra = Math.max(0, Math.min(10, parseInt((document.getElementById('mp-ai-extra') || {}).value, 10) || 0));
         const { roomId } = await window.MP.createRoom({ teamName, totalSlots: 2 + aiExtra, draftMode: document.getElementById('draft-mode').value, mlb: mpMlb });
         mpRoomId = roomId; mpIsHost = true; mpMySlotIndex = 0;
+        mpRememberRoom(roomId, 0);
         mpUnsubRoom = window.MP.subscribeRoom(roomId, mpOnRoomSnapshot);
         mpStartPolling();
         document.getElementById('mp-room-code').textContent = roomId;
@@ -5838,8 +6090,10 @@
       }
       const teamName = document.getElementById('mp-join-team').value;
       try {
-        const { roomId, slotIndex } = await window.MP.joinRoom(code, teamName);
+        const { roomId, slotIndex, resumed } = await window.MP.joinRoom(code, teamName);
+        if (resumed) { await mpResumeInto(roomId, slotIndex); return; }
         mpRoomId = roomId; mpIsHost = false; mpMySlotIndex = slotIndex;
+        mpRememberRoom(roomId, slotIndex);
         mpUnsubRoom = window.MP.subscribeRoom(roomId, mpOnRoomSnapshot);
         mpStartPolling();
         document.getElementById('mp-waiting-host-only').classList.add('hidden');
@@ -5850,7 +6104,8 @@
         const msgMap = {
           ROOM_NOT_FOUND: 'その合言葉のルームが見つかりませんでした。',
           ROOM_ALREADY_STARTED: 'そのルームはすでに対戦が始まっています。',
-          ROOM_FULL: 'そのルームはすでに満員です。'
+          ROOM_FULL: 'そのルームはすでに満員です。',
+          TEAM_TAKEN: 'ホストと同じ球団は選べません。別の球団を選んでください。'
         };
         errEl.textContent = msgMap[e.message] || '参加に失敗しました。通信環境をご確認のうえ、もう一度お試しください。';
         // ★ 友達対戦は2人まで。3人目として来た人には、1台で2〜8人で遊べる「なんでもドラフト」を案内する
@@ -5979,6 +6234,15 @@
         mpBeginGame(data);
       }
 
+      // ★ 2026-12-13 ゲスト：ホストからの更新が2分ないとき（ドラフト中・スタメンを送って待っている間）に知らせる。
+      //   自分の番で考えている間は数えない
+      if (!mpIsHost && mpGameStarted) {
+        const me = teams.find(t => t.isUser);
+        const myTurn = me && me.needsPick && !mpSubmittedThisCycle && !mpLineupStarted;
+        const waitingLineup = mpLineupStarted && mpMyLineupSubmitted && !mpLineupPhaseResolved;
+        if ((!mpLineupStarted && !myTurn) || waitingLineup) mpStartNoResponseTimer('host'); else mpStopNoResponseTimer();
+      }
+
       if (mpIsHost) {
         mpHostHandlePendingPick(data);
         mpHostHandleLotteryChoice(data);
@@ -6079,6 +6343,8 @@
     //   mpHostHandlePendingPick()からの再開を待つ。
     function mpAwaitRemotePick(remoteTeam, onArrive) {
       const slot = mpSlotIndexForTeam(remoteTeam);
+      // 取っておいた指名が、もう取られた選手なら捨てて待ち直す
+      if (mpPendingRemotePick && !availablePlayers.some(p => p.id === mpPendingRemotePick.playerId)) mpPendingRemotePick = null;
       if (mpPendingRemotePick && mpPendingRemotePick.slotIndex === slot) {
         const player = mpPendingRemotePick.player;
         mpPendingRemotePick = null;
@@ -6088,6 +6354,7 @@
       } else {
         mpAwaitingSlot = slot;
         mpAwaitingCallback = onArrive;
+        mpStartNoResponseTimer('pick');
       }
     }
 
@@ -6097,6 +6364,13 @@
       if (mpPendingRemotePick && mpPendingRemotePick.slotIndex === pp.slotIndex && mpPendingRemotePick.playerId === pp.playerId) return;
       const player = availablePlayers.find(p => p.id === pp.playerId) || findAnyPlayer(pp.playerId);
       if (!player) return;
+      // ★ 2026-12-13 もう誰かが取った選手の指名は受け付けない（同じ指名が2回届いたときに、次の巡の指名として使っていた）。
+      //   郵便受けを空にして手番を送り直し、相手がもう一度選べるようにする
+      if (!availablePlayers.some(p => p.id === pp.playerId)) {
+        window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), { pendingPick: null, updatedAt: window.MP.serverTimestamp() }).catch(() => {});
+        mpBroadcastTurn();
+        return;
+      }
 
       mpPendingRemotePick = { slotIndex: pp.slotIndex, playerId: pp.playerId, player };
       // ★ Firestore側の郵便受け（pendingPick）は、指名が競合してすぐには確定しない場合
@@ -6107,6 +6381,7 @@
         pendingPick: null, updatedAt: window.MP.serverTimestamp()
       }).catch(() => {});
       if (mpAwaitingSlot !== null && mpAwaitingSlot === pp.slotIndex && mpAwaitingCallback) {
+        mpStopNoResponseTimer();
         const cb = mpAwaitingCallback;
         const arrivedPlayer = mpPendingRemotePick.player;
         mpPendingRemotePick = null;
@@ -6125,6 +6400,8 @@
       // ★ ここで一旦待ちに入る＝自分はもう指名済みなので、画面を「送信済み」表示に
       //   更新しておく（更新しないと、押しても反応がないように見えてしまう）。
       renderSearchList();
+      const me = userTeamRef();
+      if (me && me.currentPick) { mpShowWaitBanner(me.currentPick); renderDraftMatrix(); }
       mpAwaitRemotePick(remoteTeam, (player) => {
         remoteTeam.currentPick = player;
         mpMaybeExecuteReveal();
@@ -6169,7 +6446,10 @@
       if (mpOutTimer) { clearTimeout(mpOutTimer); mpOutTimer = null; }
       if (!mpRoomId || !mpIsHost || !window.MP) { mpOutbox = []; return; }
       const entries = mpOutbox; mpOutbox = [];
-      const turn = { round: currentRound, needsPick: teams.map(t => !!t.needsPick), waiver: isWaiverRound(currentRound) };
+      // ★ 2026-12-13 seq：手番の知らせの通し番号（新しい番号で自分の番なら、ゲストの「送信済み」を外す）。
+      //   held：その巡の指名をホストがもう受け取っている枠。ver：データの版（2台で違えば知らせる）
+      const turn = { round: currentRound, needsPick: teams.map(t => !!t.needsPick), waiver: isWaiverRound(currentRound),
+        seq: ++mpTurnSeq, held: teams.map(t => !!(t.needsPick && t.currentPick)), ver: mpDataVer() };
       window.MP.sendPicksAndTurn(mpRoomId, entries, turn).catch(() => {});
     }
     // ほかの書き込み（読み上げ・抽選）の前に呼ぶ。たまっている指名があれば先に送る
@@ -6191,6 +6471,7 @@
       if (instruction) instruction.textContent = "相手が封筒を選ぶのを待っています...";
 
       if (mpIsHost) {
+        if (mpLotteryOpponentChoice === null) mpStartNoResponseTimer('lottery');
         mpTryRevealLottery();
       } else {
         window.MP.submitLotteryChoice(mpRoomId, mpMySlotIndex, mpCurrentLotteryKey, selectedIdx).catch(() => {
@@ -6212,6 +6493,7 @@
     function mpHostHandleLotteryChoice(data) {
       const lc = data.lotteryChoice;
       if (!lc || lc.key !== mpCurrentLotteryKey || mpLotteryOpponentChoice !== null) return;
+      if (mpNoRespKind === 'lottery') mpStopNoResponseTimer();
       mpLotteryOpponentChoice = lc.envelopeIdx;
       mpTryRevealLottery();
     }
@@ -6234,6 +6516,7 @@
     function mpGuestHandleLottery(data) {
       const lot = data.lottery;
       if (!lot) return;
+      if (lot.key === mpResumeSkipLotteryKey) return; // 戻る前に終わっていた抽選はもう流さない
 
       if (lot.key !== mpCurrentLotteryKey) {
         mpCurrentLotteryKey = lot.key;
@@ -6312,9 +6595,14 @@
       }
 
       mpSubmittedThisCycle = true;
+      mpGuestPendingPlayer = selected;
+      mpShowWaitBanner(selected);
       renderSearchList();
+      renderDraftMatrix();
       window.MP.submitPendingPick(mpRoomId, mpMySlotIndex, selected.id).catch(() => {
         mpSubmittedThisCycle = false;
+        mpGuestPendingPlayer = null;
+        mpHideWaitBanner();
         renderSearchList();
         showAppAlert('送信に失敗しました。通信環境をご確認のうえ、もう一度お試しください。');
       });
@@ -6343,10 +6631,14 @@
     function mpDrainGuestPickQueue() {
       if (mpGuestPickQueue.length === 0) {
         mpGuestDraining = false;
-        // ★ 抽選で負けてハズレ指名になった場合など、needsPickがtrueのまま変わらないことがあり、
-        //   手番情報の変化だけでは送信済みフラグが解除されない。指名が確定した後は毎回解除しておく。
-        mpSubmittedThisCycle = false;
+        const wasResuming = mpResuming;
+        // ★ 2026-12-13 以前はここで毎回「送信済み」を外していた（抽選で負けてハズレ指名になったときのため）。
+        //   ところが、自分の指名が抽選待ちの間にほかの球団の指名が届くと、ここで印が外れて同じ選手をもう一度送れてしまい、
+        //   ホストがそれを次の巡の指名として使っていた（同じ選手が2回入る）。印を外すのは、自分の指名が反映されたとき
+        //   （下の commitPick の後）と、新しい手番の知らせで「ホストがまだ自分の指名を持っていない」と分かったとき（mpGuestApplyTurn）だけにする
         if (mpLastTurnData) mpGuestApplyTurn(mpLastTurnData);
+        // 復帰のときの並べ直しが終わったら、ふだんの表示に戻す（スタメンの段階まで進んでいたら、そちらで外す）
+        if (wasResuming && !mpLineupStarted) { mpResuming = false; renderDraftMatrix(); renderSearchList(); }
         return;
       }
       mpGuestDraining = true;
@@ -6362,7 +6654,8 @@
       if (alreadyShownViaLottery) mpLastAnnouncedViaLottery = null;
       const alreadyRevealed = mpRevealedPickIds.has(entry.playerId);
 
-      if (waiverAnnounce && !alreadyShownViaLottery && !alreadyRevealed) {
+      if (team.isUser) { mpGuestPendingPlayer = null; mpHideWaitBanner(); mpSubmittedThisCycle = false; }
+      if (waiverAnnounce && !mpResuming && !alreadyShownViaLottery && !alreadyRevealed) {
         announceWaiverPick(team, player, mpDrainGuestPickQueue);
       } else {
         mpDrainGuestPickQueue();
@@ -6375,6 +6668,7 @@
       const rv = data.reveal;
       if (!rv || rv.key === mpLastRevealKey) return;
       mpLastRevealKey = rv.key;
+      mpHideWaitBanner();
       const entries = (rv.picks || []).map(e => ({
         team: teams.find(t => t.id === e.slot),
         player: availablePlayers.find(p => p.id === e.playerId) || findAnyPlayer(e.playerId)
@@ -6430,6 +6724,17 @@
       //   指名をまとめて送るようにしたので、自分の番の知らせと、その前の指名（自分の指名も）が同じ束で届く。
       //   先に手番を当てると、まだ一覧に残っている選手（実はもう取られている）を指名できてしまい、同じ選手が2回入った
       if (mpGuestDraining || mpGuestPickQueue.length > 0) return;
+      // ★ 2026-12-13 抽選に外れた後、外れ1位の番になっても約1分「送信済み」のままだった（次の指名が届くまで印が外れなかった）。
+      //   新しい手番の知らせで、自分の番なのにホストがまだ自分の指名を受け取っていなければ、印を外して指名できるようにする
+      if (turn.seq != null && turn.seq !== mpLastTurnSeq) {
+        mpLastTurnSeq = turn.seq;
+        const me = teams.find(t => t.isUser);
+        if (me && turn.needsPick[me.id] && !(turn.held && turn.held[me.id])) { mpSubmittedThisCycle = false; mpGuestPendingPlayer = null; mpHideWaitBanner(); }
+      }
+      if (turn.ver && turn.ver !== mpDataVer() && !mpVerWarned) {
+        mpVerWarned = true;
+        showAppAlert('2台で、ゲームの選手データの版が違います（どちらかが古いページを読んでいます）。このまま続けると指名や採点が食い違うことがあります。両方の画面を読み込み直してから、新しくルームを作ってください。');
+      }
       currentRound = Number(turn.round) || currentRound;
       teams.forEach((t, i) => {
         const needs = !!turn.needsPick[i];
@@ -6440,7 +6745,7 @@
       });
 
       if (currentRound > TOTAL_ROUNDS) {
-        if (!mpLineupStarted) { mpLineupStarted = true; startLineupPhase(); }
+        if (!mpLineupStarted) { mpLineupStarted = true; mpResuming ? (startLineupPhase(), mpRestoreOwnLineup(data)) : finishDraft(); }
         return;
       }
 
@@ -6468,6 +6773,7 @@
       const raw = data['lineup' + opponentSlot];
       if (!raw) return;
       mpOpponentLineup = raw;
+      if (mpNoRespKind === 'lineup') mpStopNoResponseTimer();
       mpTryResolveLineups();
     }
 
@@ -6507,6 +6813,7 @@
       });
 
       mpTryResolveLineups();
+      if (mpIsHost && !mpLineupPhaseResolved) mpStartNoResponseTimer('lineup');
     }
 
     // ★ 自分の送信・相手のスタメン受信の両方が揃った時点で、既存のlocalFinishLineup()を
@@ -6659,7 +6966,25 @@
       if (l1) l1.textContent = isHonkaku() ? '先発1' : '先発';
       if (l2) l2.textContent = isHonkaku() ? '中継1' : '中継';
     }
+    // ★ 2026-12-13 ドラフトが終わったら、指名ボードを出したまま「ドラフト終了」を出し、ボタンでスタメン編成へ進む
+    //   （友達対戦のテストで、最後の相手の指名がボードに出る前に次の画面へ進んでいた。1人用も同じ形にする。運営者の判断）
+    function finishDraft() {
+      if (mpIsHost) mpBroadcastTurn(); // 最後の指名と「ドラフト終了」を相手にすぐ送る
+      renderDraftMatrix();
+      renderPosStatus();
+      document.getElementById('round-indicator').textContent = 'ドラフト終了';
+      showScreen('screen-draft');
+      window.switchDraftView('board');
+      document.getElementById('draft-end-bar').classList.remove('hidden');
+    }
+    window.proceedToLineup = function() {
+      document.getElementById('draft-end-bar').classList.add('hidden');
+      startLineupPhase();
+    };
+
     function startLineupPhase() {
+      // ★ 2026-12-13 プレイテスト：ヘッダーに「第12巡 ウェーバー指名」が残っていた
+      document.getElementById('round-indicator').textContent = 'スタメン編成';
       applyLineupStyle();
       loadDragDropTouch();
       mpBroadcastTurn();
@@ -6801,6 +7126,7 @@
       if (!user) return;
       const apply = () => {
         const al = buildAILineup(user);
+        adjustUserStarters(al, user);
         lineupAssignments = {};
         lineupPosTouched = {};
         selectedPoolPlayerId = null;
@@ -6817,6 +7143,27 @@
       if (Object.keys(lineupAssignments).length === 0) apply();
       else showAppConfirm('今の配置を、おまかせの並びに置き換えますか？', apply, '置き換える');
     };
+
+    // ★ 2026-12-13 プレイテスト（自分の「おまかせ」だけ。AIの球団の組み方は変えない＝採点の基準は動かない）：
+    //   先発の点（制球4割・スタミナ3割5分・球威2割5分）がほぼ同じ（1点以内）なら、3項目の平均が高い投手を先発にする
+    //   （隅田81.7とダルビッシュ81.4で、隅田が先発・ダルビッシュが中継になっていた）。本格の先発3人は、平均の高い順に並べる
+    function adjustUserStarters(al, team) {
+      const avg3 = p => (p.pStats.pow + p.pStats.con + p.pStats.sta) / 3;
+      const keys = pitcherSlotDefs().map(d => d.key);
+      const spKeys = pitcherSlotDefs().filter(d => d.role === '先発').map(d => d.key);
+      if (!al.sp) return;
+      const best = getPosScore(al.sp, '先発');
+      const rival = team.roster.filter(p => p && p.pStats && p !== al.sp && !spKeys.some(k => al[k] === p) && (p.bestPos || []).includes('先発'))
+        .filter(p => getPosScore(p, '先発') >= best - 1 && avg3(p) > avg3(al.sp))
+        .sort((a, b) => avg3(b) - avg3(a))[0];
+      if (rival) {
+        const k = keys.find(x => al[x] === rival);
+        if (k) al[k] = al.sp; // 入れ替える（中継・抑えにいた投手と）
+        al.sp = rival;
+      }
+      const starters = spKeys.map(k => al[k]).filter(Boolean).sort((a, b) => avg3(b) - avg3(a));
+      spKeys.forEach((k, i) => { if (al[k]) al[k] = starters[i]; });
+    }
 
     window.clearLineup = function() {
       if (Object.keys(lineupAssignments).length === 0) return;
@@ -7129,7 +7476,9 @@
         ];
 
         // ★ レーダーチャートの面積(平均)がそのまま総合ptになる ★
-        t.finalScore = Math.round((final_pow + final_meet + final_run + final_def + final_sp + final_rp) / 6);
+        // ★ 2026-12-13 プレイテスト：同点（整数に丸めた点）の並びが登録順のままだった。丸める前の点も持っておき、順位はそれで決める（finalScoreKey）
+        t.finalScoreExact = (final_pow + final_meet + final_run + final_def + final_sp + final_rp) / 6;
+        t.finalScore = Math.round(t.finalScoreExact);
 
         // コメント生成：コンボの発動状況ではなく、実際の打線・投手力の数値を見て分析する
         t.comment = generateTeamComment(t.radarData, orderBuffRaw, t.finalScore, teams.length);
@@ -7202,7 +7551,7 @@
       });
 
       // ★ teams本体は並べ替えず、表示用のコピーだけソートする
-      const ranked = [...teams].sort((a, b) => b.finalScore - a.finalScore);
+      const ranked = [...teams].sort(byFinalScore);
 
       const container = document.getElementById('ranking-container');
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
@@ -7210,6 +7559,10 @@
       container.innerHTML = (mlbModeOn || obModeOn)
         ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
         : '';
+      // ★ 2026-12-13 同じ点の球団があるときは、順位の決め方を書いておく（丸める前の点で決めている）
+      if (ranked.some((t, i) => i > 0 && ranked[i - 1].finalScore === t.finalScore)) {
+        container.innerHTML += `<p class="text-[11px] text-gray-400 text-center">同じ点の球団は、小数点以下の点で順位を決めています</p>`;
+      }
 
       ranked.forEach((t, index) => {
         let medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "🔹";
@@ -8083,6 +8436,9 @@
       document.getElementById('speed-btn').style.display = 'none';
 
       addLog(`<span class="text-xl text-red-600">試合終了！ ${matchState.scoreA} - ${matchState.scoreB}</span>`);
+      // ★ 2026-12-13 プレイテスト：試合が終わっても「10回表 0アウト」のままだった（最後のアウトで次の回に進んだ状態が残る）
+      document.getElementById('match-inning').textContent = '試合終了';
+      document.getElementById('match-outs').textContent = '';
       // ★ 延長規定で決まったときは、なぜ勝ったかを試合終了の行の下にも出す（2026-11-20 オーナー）
       if (matchState.scoreA === matchState.scoreB) {
         const w = matchWinnerIsA(matchState) ? matchState.teamA : matchState.teamB;
@@ -8122,7 +8478,10 @@
     function generatePitchingTable(lineup) {
       let html = `<table class="w-full scorebook-table bg-gray-900 text-gray-200">
                     <thead><tr><th class="text-left w-1/3">投手</th><th>回</th><th>球数</th><th>被安打</th><th>奪三振</th><th>与四球</th><th>失点</th></tr></thead><tbody>`;
-      const pList = [lineup.pitchers.sp, lineup.pitchers.rp, lineup.pitchers.cp];
+      // ★ 2026-12-13 プレイテスト：本格の「中継2」がスコアブックに載らず、投球回の合計が9回に満たなかった
+      //   （先発・中継・抑えの3人だけを見ていた）。試合で投げる順番（seq）どおりに全員を出す。
+      //   AIだけで本格3000試合を回すと、6000チーム分のうち5931で中継2が漏れていた（投手のアウトの合計自体は全試合で合っていた）
+      const pList = [...new Set([...(lineup.pitchers.seq || []), lineup.pitchers.sp, lineup.pitchers.rp, lineup.pitchers.cp].filter(Boolean))];
       pList.forEach(p => {
         if (p && (p.stats.out > 0 || p.stats.pitches > 0)) {
           html += `<tr>
@@ -8181,10 +8540,15 @@
 
     // finalScore順にシードし、参加チーム数（2〜8）に応じたブラケットを組む。
     // 上位シードほど不戦勝（bye）で早いラウンドを免除され、後のラウンドから登場する。
+    // 採点の順位の並べ方：丸める前の点が高い順（表示の点が同じでも、小数点以下で順位が決まる）
+    function byFinalScore(a, b) {
+      return (b.finalScoreExact != null ? b.finalScoreExact : b.finalScore) - (a.finalScoreExact != null ? a.finalScoreExact : a.finalScore);
+    }
+
     function buildPlayoffBracket() {
       // ★ 2026-12-13 友達対戦でAI球団を足したときも、試合は2人の球団（枠0と枠1）どうしだけ（オーナー判断）
       const pool = mpRoomId ? teams.filter(t => t.id <= 1) : teams;
-      const seeded = [...pool].sort((a, b) => b.finalScore - a.finalScore);
+      const seeded = [...pool].sort(byFinalScore);
       const n = seeded.length;
       let rounds;
 
@@ -8353,7 +8717,9 @@
     }
     // 「1勝0敗（アドバンテージ）」のような途中経過
     function seriesStatusText(m) {
-      const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
+      // ★ 2026-12-13 プレイテスト：どちらのアドバンテージかが分からず、勝敗の付け間違いに見えた（AIだけの2100シリーズで記録の食い違いは0）
+      const advTeam = m.adv === 'a' ? m.a : m.adv === 'b' ? m.b : null;
+      const advNote = advTeam ? `（${advTeam.name.replace('(AI)', '')}のアドバンテージ1勝を含む）` : '';
       return `${m.a.name.replace('(AI)','')} ${m.winsA}勝 − ${m.winsB}勝 ${m.b.name.replace('(AI)','')}${advNote}`;
     }
 
@@ -8405,6 +8771,7 @@
     }
 
     window.startPlayoff = function() {
+      document.getElementById('round-indicator').textContent = 'プレーオフ';
       playoffState = buildPlayoffBracket();
       const standingsNote = document.getElementById('playoff-standings-note');
       if (standingsNote) { standingsNote.dataset.rendered = ""; standingsNote.innerHTML = ""; }
@@ -8478,7 +8845,7 @@
         const advanceCount = Math.min(seeded.length, 8);
         if (mpRoomId && teams.length > 2) {
           // ★ 2026-12-13 友達対戦でAI球団を足したとき：試合は2人の球団だけなので、採点の順位を添えて説明する
-          const all = [...teams].sort((a, b) => b.finalScore - a.finalScore);
+          const all = [...teams].sort(byFinalScore);
           standingsNote.innerHTML = `
             <div class="bg-gray-800 border border-gray-600 rounded-lg p-3 text-xs">
               <p class="text-gray-300 mb-2">友達対戦では、試合は2人の球団どうしだけです。AIの球団はドラフトと採点にだけ参加しました。</p>
@@ -8521,13 +8888,15 @@
 
       if (playoffState.champion) {
         const champ = playoffState.champion;
+        if (mpRoomId) mpForgetRoom(); // 対戦が終わったので、読み込み直しても「対戦に戻る」を出さない
         registerShareTeam(champ);
         // 優勝シェア画像の「シーズン◯位から下剋上」用（AI採点の順位＝プレーオフのシード順）
         champ.shareSeasonRank = playoffState.seeded.findIndex(x => x.id === champ.id) + 1;
         if (champ.isUser) {
           unlockAchievement('champion');
           if (userHadSRankThisRun) unlockAchievement('s_and_champion');
-          if (teams.length >= 4) unlockAchievement('hardest_champion');
+          // ★ 2026-12-13 友達対戦にAI球団を足したときは、プレーオフは2球団だけなので、プレーオフの球団数で見る
+          if (playoffState.seeded.length >= 4) unlockAchievement('hardest_champion');
           if (isHonkaku()) {
             unlockAchievement('honkaku_champion');
             const fin = playoffState.rounds[playoffState.rounds.length - 1].matches[0];
@@ -8586,6 +8955,7 @@
           <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.b.color.bg}"></span>${match.b.name.replace('(AI)','')}</span>
         </p>
         <p class="text-center text-xs text-gray-300 mb-3">${seriesStatusText(match)}</p>
+        ${match.adv ? '<p class="text-center text-[10px] text-gray-400 -mt-2 mb-3">CSでは、採点1位の球団に1勝のアドバンテージが付きます</p>' : ''}
         ${involvesUser ? `
         <button onclick="window.playNextPlayoffMatch(false)" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-full">第${gameNo}戦を観戦する</button>
         <button onclick="window.playNextPlayoffMatch(true)" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">第${gameNo}戦の結果だけ見る</button>
@@ -8618,7 +8988,7 @@
         } else {
           prepareSeries(match);
           const opponent = match.a.isUser ? match.b : match.a;
-          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }));
+          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }), { gameNo: opponent.seriesGameNo || 0 });
           return;
         }
         renderPlayoffScreen();
