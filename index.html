@@ -5297,9 +5297,16 @@
       return `<p class="stamen-row text-xs font-bold text-gray-400 pt-2 pb-0.5" style="animation-delay:${delayMs}ms">${text}</p>`;
     }
 
-    function showStartingLineupAnnouncement(team, onContinue) {
+    function showStartingLineupAnnouncement(team, onContinue, opts) {
       const batters = team.shareLineup || [];
-      const pitchers = team.sharePitchers || [];
+      let pitchers = team.sharePitchers || [];
+      // ★ 2026-12-13 プレイテスト：本格のシリーズでは先発を試合ごとに回しているのに、試合前の発表はいつも先発1から並べていて、
+      //   「同じ先発が第1〜3戦に続けて出ている」ように見えた。その試合の先発だけを先頭に出し、ほかの先発は出さない
+      if (opts && opts.gameNo != null && isHonkaku() && pitchers.filter(p => p.pos === '先発').length > 1) {
+        const todaySp = extractLineup(team, opts.gameNo).pitchers.sp;
+        const sp = pitchers.find(p => p.pos === '先発' && todaySp && p.name === todaySp.name);
+        if (sp) pitchers = [sp, ...pitchers.filter(p => p.pos !== '先発')];
+      }
       const staggerMs = 90;
 
       document.getElementById('stamen-title').textContent = `${team.name.replace('(AI)','')} スタメン発表`;
@@ -8194,7 +8201,10 @@
     function generatePitchingTable(lineup) {
       let html = `<table class="w-full scorebook-table bg-gray-900 text-gray-200">
                     <thead><tr><th class="text-left w-1/3">投手</th><th>回</th><th>球数</th><th>被安打</th><th>奪三振</th><th>与四球</th><th>失点</th></tr></thead><tbody>`;
-      const pList = [lineup.pitchers.sp, lineup.pitchers.rp, lineup.pitchers.cp];
+      // ★ 2026-12-13 プレイテスト：本格の「中継2」がスコアブックに載らず、投球回の合計が9回に満たなかった
+      //   （先発・中継・抑えの3人だけを見ていた）。試合で投げる順番（seq）どおりに全員を出す。
+      //   AIだけで本格3000試合を回すと、6000チーム分のうち5931で中継2が漏れていた（投手のアウトの合計自体は全試合で合っていた）
+      const pList = [...new Set([...(lineup.pitchers.seq || []), lineup.pitchers.sp, lineup.pitchers.rp, lineup.pitchers.cp].filter(Boolean))];
       pList.forEach(p => {
         if (p && (p.stats.out > 0 || p.stats.pitches > 0)) {
           html += `<tr>
@@ -8428,7 +8438,9 @@
     }
     // 「1勝0敗（アドバンテージ）」のような途中経過
     function seriesStatusText(m) {
-      const advNote = m.adv ? '（アドバンテージ1勝を含む）' : '';
+      // ★ 2026-12-13 プレイテスト：どちらのアドバンテージかが分からず、勝敗の付け間違いに見えた（AIだけの2100シリーズで記録の食い違いは0）
+      const advTeam = m.adv === 'a' ? m.a : m.adv === 'b' ? m.b : null;
+      const advNote = advTeam ? `（${advTeam.name.replace('(AI)', '')}のアドバンテージ1勝を含む）` : '';
       return `${m.a.name.replace('(AI)','')} ${m.winsA}勝 − ${m.winsB}勝 ${m.b.name.replace('(AI)','')}${advNote}`;
     }
 
@@ -8648,6 +8660,7 @@
           <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full ${match.b.color.bg}"></span>${match.b.name.replace('(AI)','')}</span>
         </p>
         <p class="text-center text-xs text-gray-300 mb-3">${seriesStatusText(match)}</p>
+        ${match.adv ? '<p class="text-center text-[10px] text-gray-400 -mt-2 mb-3">CSでは、採点1位の球団に1勝のアドバンテージが付きます</p>' : ''}
         ${involvesUser ? `
         <button onclick="window.playNextPlayoffMatch(false)" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-full">第${gameNo}戦を観戦する</button>
         <button onclick="window.playNextPlayoffMatch(true)" class="w-full bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2.5 rounded-full mt-2 text-sm">第${gameNo}戦の結果だけ見る</button>
@@ -8680,7 +8693,7 @@
         } else {
           prepareSeries(match);
           const opponent = match.a.isUser ? match.b : match.a;
-          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }));
+          showStartingLineupAnnouncement(opponent, () => startLiveMatch(match.a, match.b, { gameNoA: match.a.seriesGameNo || 0, gameNoB: match.b.seriesGameNo || 0 }), { gameNo: opponent.seriesGameNo || 0 });
           return;
         }
         renderPlayoffScreen();
