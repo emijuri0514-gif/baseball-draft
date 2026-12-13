@@ -93,7 +93,7 @@
     <div id="ad-slot-top" class="ad-slot"></div>
 
     <section class="mb-6 text-sm text-gray-300 leading-relaxed">
-      <p class="mb-3">AIドラフトに収録している<!-- build:player-pages count -->287<!-- /build:player-pages count -->人（<!-- build:player-pages count-detail -->野手157人・投手130人<!-- /build:player-pages count-detail -->）の能力値の一覧です。名前・球団・ポジションで絞り込めます。MLB組とOBの選手は、ゲームの設定で入れたときだけ出てくるので、この一覧には入れていません。</p>
+      <p class="mb-3">AIドラフトに収録している<!-- build:player-pages count -->287<!-- /build:player-pages count -->人（<!-- build:player-pages count-detail -->野手157人・投手130人<!-- /build:player-pages count-detail -->）の能力値の一覧です。名前・球団・ポジションで絞り込めます。ページの下には、MLB組とOBの選手も載せています（ゲームでは設定で入れたときに指名できます。OBは追加された日から載ります）。</p>
       <p class="mb-3">能力値は、Wikipedia日本語版にある一軍の成績から、このサイトが計算したゲーム用の数値です。2026年の成績が載っている選手は2024〜2026年、それ以外の選手は2023〜2025年の3年分を使い、新しい年ほど重く見ています。両リーグの選手の平均からどれだけ離れているかで点数にしていて、80以上は各項目で上から数人しか届きません。</p>
       <p class="mb-3">野手はミート・パワー・走力・守備力、投手は球威・制球・スタミナの3つです。守備力は守れる位置の中でいちばん高い値で、2つ以上の位置を守れる選手は「守備位置を見る」で位置ごとの値が見られます。投手の見出しにある先発・中継ぎ・抑えは成績から決めた役割で、スタミナは先発と救援で別々に比べています。</p>
       <p>計算のくわしい中身は<a href="ability-method.html" class="text-blue-400 hover:underline">能力値の決め方</a>に、守備位置ごとの上位の選手は<a href="rankings.html" class="text-blue-400 hover:underline">ポジション別ランキング</a>にまとめています。</p>
@@ -2415,7 +2415,273 @@
 </div>
 <!-- /build:player-pages cards -->
       </div>
-      <p id="no-result" class="hidden text-center text-gray-400 py-10 text-sm">条件に一致する選手がいません。MLB組（大谷翔平など）とOBの選手は、ゲームの設定で入れたときだけ出てくるので、この一覧には入っていません。</p>
+      <p id="no-result" class="hidden text-center text-gray-400 py-10 text-sm">条件に一致する選手がいません。</p>
+
+      <section id="mlb-section" class="mt-10">
+        <h2 class="font-black text-gray-100 text-lg mb-1">MLB組（<span id="mlb-count"></span>人）</h2>
+        <p class="text-xs text-gray-400 mb-3 leading-relaxed">MLBでプレーしている日本人選手です。能力値は、日本でプレーした最後の3年の成績から出しています（出場の少なかった年は飛ばしています）。ゲームでは「MLB組も入れる」をオンにすると指名できます。</p>
+        <div id="mlb-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+<!-- build:player-pages mlb-cards -->
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="佐々木朗希" data-team="ロッテ" data-pos="投手" data-from="2026-11-25">
+<div class="bg-[#6b7280] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>ドジャース（元ロッテ）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">佐々木朗希</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2022〜2024年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 87</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 73</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 72</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/20010014/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="大谷翔平（打者）" data-team="日本ハム" data-pos="外野手" data-from="2026-11-25">
+<div class="bg-[#7dd3fc] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ドジャース（元日本ハム）</span><span>外野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">大谷翔平（打者）</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2014・2016・2017年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 77</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 78</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 72</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 56</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19940012/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="山本由伸" data-team="オリックス" data-pos="投手" data-from="2026-11-25">
+<div class="bg-[#0f172a] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>ドジャース（元オリックス）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">山本由伸</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2021〜2023年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 78</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 84</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19980024/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="岡本和真" data-team="巨人" data-pos="内野手" data-from="2026-11-26">
+<div class="bg-[#f97316] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ブルージェイズ（元巨人）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">岡本和真</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2022〜2024年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 73</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 64</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 70</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19960020/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="村上宗隆" data-team="ヤクルト" data-pos="内野手" data-from="2026-11-26">
+<div class="bg-[#22c55e] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ホワイトソックス（元ヤクルト）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">村上宗隆</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2022〜2024年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 69</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 70</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 65</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/20000004/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="鈴木誠也" data-team="広島" data-pos="外野手" data-from="2026-11-26">
+<div class="bg-[#dc2626] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>カブス（元広島）</span><span>外野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">鈴木誠也</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2019〜2021年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 81</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 70</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 76</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19940033/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="ダルビッシュ有" data-team="日本ハム" data-pos="投手" data-from="2026-11-27">
+<div class="bg-[#7dd3fc] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>パドレス（元日本ハム）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">ダルビッシュ有</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2009〜2011年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 77</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 83</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19860043/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="今永昇太" data-team="DeNA" data-pos="投手" data-from="2026-11-27">
+<div class="bg-[#0ea5e9] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>カブス（元DeNA）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">今永昇太</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2021〜2023年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 79</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 78</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 80</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19930012/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="千賀滉大" data-team="ソフトバンク" data-pos="投手" data-from="2026-11-27">
+<div class="bg-[#fde047] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>メッツ（元ソフトバンク）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">千賀滉大</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2019・2020・2022年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 69</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 82</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19930032/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="吉田正尚" data-team="オリックス" data-pos="外野手" data-from="2026-11-28">
+<div class="bg-[#0f172a] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>レッドソックス（元オリックス）</span><span>外野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">吉田正尚</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2020〜2022年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 87</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 81</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 68</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 58</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19930029/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="松井裕樹" data-team="楽天" data-pos="投手" data-from="2026-11-28">
+<div class="bg-[#9f1239] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>パドレス（元楽天）</span><span>抑え</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">松井裕樹</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2021〜2023年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 71</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（抑え） 67</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19950014/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="菊池雄星" data-team="西武" data-pos="投手" data-from="2026-11-28">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>エンゼルス（元西武）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">菊池雄星</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2016〜2018年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 83</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 74</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 83</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19910029/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="今井達也" data-team="西武" data-pos="投手" data-from="2026-11-29">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>アストロズ（元西武）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">今井達也</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2023〜2025年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 83</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 67</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 83</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19980039/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="大谷翔平（投手）" data-team="日本ハム" data-pos="投手" data-from="2026-11-29">
+<div class="bg-[#7dd3fc] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ドジャース（元日本ハム）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">大谷翔平（投手）</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2014〜2016年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 84</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 70</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 80</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19940012/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="菅野智之" data-team="巨人" data-pos="投手" data-from="2026-11-29">
+<div class="bg-[#f97316] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ロッキーズ（元巨人）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">菅野智之</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2021・2022・2024年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 77</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 79</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 75</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19890049/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="佐藤輝明" data-team="阪神" data-pos="内野手" data-from="2026-12-02">
+<div class="bg-[#eab308] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>カブス（元阪神）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">佐藤輝明</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2024〜2026年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 78</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 73</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 72</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19990126/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="伊藤大海" data-team="日本ハム" data-pos="投手" data-from="2026-12-02">
+<div class="bg-[#7dd3fc] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>カブス（元日本ハム）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">伊藤大海</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2024〜2026年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 78</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 83</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 82</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19970076/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="平良海馬" data-team="西武" data-pos="投手" data-from="2026-12-02">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ブルージェイズ（元西武）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">平良海馬</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2024〜2026年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 79</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 68</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 76</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19990045/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="高橋光成" data-team="西武" data-pos="投手" data-from="2026-12-02">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>ダイヤモンドバックス（元西武）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">高橋光成</h3>
+<p class="text-[11px] text-gray-400 mb-2">能力値は日本時代（2024〜2026年）の成績から</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 75</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 72</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 72</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19970038/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<!-- /build:player-pages mlb-cards -->
+        </div>
+      </section>
+
+      <section id="ob-section" class="mt-10">
+        <h2 class="font-black text-gray-100 text-lg mb-1">OB（<span id="ob-count"></span>人）</h2>
+        <p class="text-xs text-gray-400 mb-3 leading-relaxed">引退した名選手です。能力値は、全盛期の3年の成績をその時代の選手と比べて出しています。ゲームでは「OBも入れる」をオンにすると指名できます。追加された日から、ここにも載ります。</p>
+        <div id="ob-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+<!-- build:player-pages ob-cards -->
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="王貞治" data-team="巨人" data-pos="内野手" data-from="2026-12-12">
+<div class="bg-[#f97316] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（巨人）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">王貞治</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/12に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 91</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 70</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 79</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19400001/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="落合博満" data-team="ロッテ" data-pos="内野手" data-from="2026-12-12">
+<div class="bg-[#6b7280] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（ロッテ）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">落合博満</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/12に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 87</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 73</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 66</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19530014/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="ランディ・バース" data-team="阪神" data-pos="内野手" data-from="2026-12-12">
+<div class="bg-[#eab308] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（阪神）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">ランディ・バース</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/12に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 86</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 71</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 59</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19540044/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="長嶋茂雄" data-team="巨人" data-pos="内野手" data-from="2026-12-13">
+<div class="bg-[#f97316] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（巨人）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">長嶋茂雄</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/13に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 88</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 79</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 84</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19360001/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="野村克也" data-team="ソフトバンク" data-pos="捕手" data-from="2026-12-13">
+<div class="bg-[#fde047] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（南海）</span><span>捕手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">野村克也</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/13に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 79</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 89</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 73</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 73</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19350001/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="金田正一" data-team="ヤクルト" data-pos="投手" data-from="2026-12-13">
+<div class="bg-[#22c55e] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（国鉄）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">金田正一</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/13に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 90</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 76</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 89</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19330031/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="古田敦也" data-team="ヤクルト" data-pos="捕手" data-from="2026-12-14">
+<div class="bg-[#22c55e] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（ヤクルト）</span><span>捕手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">古田敦也</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/14に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 81</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 75</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 72</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 90</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19650002/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="松井稼頭央" data-team="西武" data-pos="内野手" data-from="2026-12-14">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（西武）</span><span>内野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">松井稼頭央</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/14に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 80</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 77</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 87</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 79</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19750002/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="野茂英雄" data-team="オリックス" data-pos="投手" data-from="2026-12-14">
+<div class="bg-[#0f172a] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（近鉄）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">野茂英雄</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/14に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 90</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 55</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 86</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19680069/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="イチロー" data-team="オリックス" data-pos="外野手" data-from="2026-12-15">
+<div class="bg-[#0f172a] text-white text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（オリックス）</span><span>外野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">イチロー</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/15に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 91</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 75</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 84</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 89</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19730006/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="松井秀喜" data-team="巨人" data-pos="外野手" data-from="2026-12-15">
+<div class="bg-[#f97316] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（巨人）</span><span>外野手</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">松井秀喜</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/15に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">ミート 80</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">パワー 85</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">走力 71</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">守備力 70</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19740007/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="松坂大輔" data-team="西武" data-pos="投手" data-from="2026-12-15">
+<div class="bg-[#06b6d4] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>OB（西武）</span><span>先発</span></div>
+<div class="p-3">
+<h3 class="font-black text-base mb-2 break-words">松坂大輔</h3>
+<p class="text-[11px] text-gray-400 mb-2">12/15に追加</p><div class="flex flex-wrap gap-1 mb-2"><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">球威 87</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">制球 75</span><span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">スタミナ（先発） 85</span></div>
+<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/19800002/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a></div>
+</div>
+</div>
+<!-- /build:player-pages ob-cards -->
+        </div>
+      </section>
     </div>
   
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
@@ -2440,16 +2706,28 @@
   <script>
     // ★ 一覧のカードは HTML に書いてある（npm run build:player-pages が index.html の選手データから作る）。
     //   ここでは絞り込みだけをする
-    const cards = [...document.querySelectorAll('#player-grid > div')];
+    // ★ 2026-12-13 MLB組とOBも載せる。追加の日（data-from）がまだ来ていない選手は出さない（日本時間で比べる。ゲームと同じ）
+    const todayJst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    const allCards = [...document.querySelectorAll('#player-grid > div, #mlb-grid > div, #ob-grid > div')];
+    const cards = allCards.filter(c => !c.dataset.from || c.dataset.from <= todayJst);
+    allCards.forEach(c => { if (!cards.includes(c)) c.remove(); });
+    document.getElementById('mlb-count').textContent = document.querySelectorAll('#mlb-grid > div').length;
+    document.getElementById('ob-count').textContent = document.querySelectorAll('#ob-grid > div').length;
     function applyFilters() {
       const q = document.getElementById('search-input').value.trim();
       const team = document.getElementById('team-filter').value;
       const pos = document.getElementById('pos-filter').value;
       let visibleCount = 0;
       cards.forEach(card => {
-        const show = (!q || card.dataset.name.includes(q)) && (!team || card.dataset.team === team) && (!pos || card.dataset.pos === pos);
+        // 名前は括弧を除いても当たるようにする（「大谷翔平」で「大谷翔平（打者）」も出す）
+        const name = card.dataset.name;
+        const show = (!q || name.includes(q) || name.replace(/（.*?）/g, '').includes(q)) && (!team || card.dataset.team === team) && (!pos || card.dataset.pos === pos);
         card.style.display = show ? '' : 'none';
         if (show) visibleCount++;
+      });
+      ['mlb', 'ob'].forEach(k => {
+        const any = [...document.querySelectorAll(`#${k}-grid > div`)].some(c => c.style.display !== 'none');
+        document.getElementById(`${k}-section`).style.display = any ? '' : 'none';
       });
       document.getElementById('result-count').textContent = `${visibleCount} / ${cards.length} 名`;
       document.getElementById('no-result').classList.toggle('hidden', visibleCount !== 0);

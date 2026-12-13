@@ -5,7 +5,7 @@ GitHub Pagesでそのまま公開している。主なファイル:
 
 - `index.html` — ゲーム本体
 - `howto.html` — 遊び方・ルール説明
-- `players.html` — 選手名鑑、`rankings.html` — ポジション別ランキング（どちらも一覧は `npm run build:player-pages` が `index.html` の`initialDatabase`と`getPosScore()`から作って HTML に書き込む。手で書き写さない。2026-12-13 に検索に戻すため fetch で表示する形をやめた）
+- `players.html` — 選手名鑑、`rankings.html` — ポジション別ランキング（どちらも一覧は `npm run build:player-pages` が `index.html` の`initialDatabase`と`getPosScore()`から作って HTML に書き込む。手で書き写さない。2026-12-13 に検索に戻すため fetch で表示する形をやめた。名鑑には `MLB_DATABASE`・`OB_DATABASE` も載せ、追加の日〔`mlb.from`・`ob.from`〕より前の選手はページの側で出さない。MLB組・OBを足したときも作り直す）
 - `changelog.html` — 更新履歴
 - `devblog.html` — 開発ブログ（連載形式）
 - 「野球くじ(β)」（`lottery.html` / `lottery-big.html` / `lottery-shop.html` と `js/lottery-core.mjs`・`js/big-lottery-core.mjs`・`js/shop-items.mjs`、
