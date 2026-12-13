@@ -16,9 +16,7 @@
     gtag("config", "G-N7NP62TTYB");
   </script>
   <script async src="js/error-tracking.js"></script>
-  <!-- ★ 2026-10から検索に出さない（noindex）。能力値が他社ゲーム由来の数値のため、AdSenseの「有用性の低いコンテンツ」対策として、
-       独自の算出方法（T0-1・11月予定）に切り替えて説明文を足すまで外しておく。戻すときはこの行を消し、sitemap.xmlにも戻すこと。 -->
-  <meta name="robots" content="noindex, follow">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8902892637129231" crossorigin="anonymous"></script>
   <title>ポジション別最強選手ランキング｜AIドラフト</title>
   <meta name="description" content="AIドラフト収録選手を、捕手・内野・外野・先発・中継ぎ・抑えなどポジション別に適性スコアでランキング。二塁手最強は誰？抑え最強は誰？">
   <meta property="og:site_name" content="AIドラフト">
@@ -94,21 +92,692 @@
     <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
     <div id="ad-slot-top" class="ad-slot"></div>
 
-    <p id="load-status" class="text-center text-sm text-gray-400 py-10">選手データを読み込み中...</p>
-    <div id="load-error" class="hidden text-center py-10">
-      <p id="load-error-msg" class="text-sm text-gray-300 mb-4"></p>
-      <button id="load-retry" type="button" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-5 py-2 rounded-full">もう一度読み込む</button>
+    <section class="mb-6 text-sm text-gray-300 leading-relaxed">
+      <p>AIドラフトに収録している<!-- build:player-pages count -->287<!-- /build:player-pages count -->人から、守備位置ごとに点数の高い選手を10人ずつ並べています。点数は、ゲームのAIがスタメンを組むときや投手を起用するときと同じ計算です。能力値そのものの一覧は<a href="players.html" class="text-blue-400 hover:underline">選手名鑑</a>にあります。</p>
+    </section>
+
+    <div id="ranking-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- build:player-pages ranking -->
+<section id="pos-catcher" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">捕手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">山本祐大</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー71 走力69 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">坂本誠志郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート62 パワー68 走力68 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">田宮裕涼</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート71 パワー72 走力74 守備62</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">石伊雄太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">ミート68 パワー70 走力65 守備65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">岸田行倫</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート72 パワー72 走力66 守備62</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">若月健矢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">ミート66 パワー66 走力69 守備66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">古賀優大</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">ミート62 パワー59 走力69 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">甲斐拓也</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート67 パワー70 走力71 守備63</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">古賀悠斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">ミート66 パワー69 走力69 守備64</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">大城卓三</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート67 パワー73 走力66 守備62</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-1b" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">一塁手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">フランミル・レイエス</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート81 パワー84 走力63 守備49</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">大山悠輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート78 パワー77 走力64 守備72</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">タイラー・ネビン</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">ミート75 パワー79 走力65 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">佐野恵太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート79 パワー75 走力61 守備64</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">清宮幸太郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー78 走力71 守備55</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">ボビー・ダルベック</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート69 パワー81 走力66 守備55</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">ホセ・オスナ</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">ミート71 パワー75 走力64 守備66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">ルーク・ボイト</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート72 パワー76 走力69 守備47</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">山川穂高</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート66 パワー79 走力64 守備50</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">鈴木大地</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート72 パワー69 走力71 守備58</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-2b" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">二塁手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">牧原大成</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー73 走力77 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中野拓夢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート79 パワー65 走力73 守備82</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">吉川尚輝</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート78 パワー69 走力75 守備78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">牧秀悟</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー82 走力69 守備65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">浦田俊輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー63 走力85 守備69</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">小深田大翔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート67 パワー66 走力87 守備72</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">小川龍成</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート71 パワー62 走力76 守備75</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">菊池涼介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">広島</span></div>
+<div class="text-[10px] text-gray-400">ミート69 パワー72 走力67 守備73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">太田椋</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">ミート78 パワー74 走力66 守備64</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">山田哲人</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">ミート66 パワー74 走力68 守備71</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-3b" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">三塁手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">栗原陵矢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート75 パワー82 走力68 守備75</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">宮崎敏郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー76 走力64 守備69</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">小園海斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー71 走力75 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">宗佑磨</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート68 パワー73 走力70 守備79</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">福永裕基</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">ミート75 パワー73 走力76 守備63</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">渡部聖弥</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー75 走力71 守備62</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">石川昂弥</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">ミート68 パワー73 走力65 守備71</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">浅村栄斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート70 パワー76 走力65 守備60</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">郡司裕也</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー73 走力64 守備54</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">筒香嘉智</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート65 パワー79 走力65 守備53</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-ss" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">遊撃手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">紅林弘太郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー75 走力65 守備83</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">泉口友汰</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">ミート79 パワー73 走力72 守備75</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">村林一輝</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー69 走力73 守備74</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">水野達稀</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート72 パワー74 走力81 守備64</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">長岡秀樹</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー72 走力69 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">宗山塁</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー73 走力74 守備66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">今宮健太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー72 走力70 守備69</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">源田壮亮</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">ミート66 パワー62 走力75 守備74</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">村松開人</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">ミート70 パワー69 走力71 守備65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">野村勇</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート65 パワー73 走力80 守備58</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-lf" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">左翼手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近藤健介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー82 走力72 守備58</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森下翔太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート82 パワー83 走力68 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近本光司</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート83 パワー72 走力78 守備71</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">周東佑京</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート77 パワー70 走力87 守備78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">辰己涼介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー74 走力79 守備80</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中島大輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー72 走力80 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">藤原恭大</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー73 走力77 守備73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">柳田悠岐</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー76 走力67 守備57</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">西川龍馬</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">ミート78 パワー74 走力73 守備59</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">西川史礁</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー73 走力68 守備65</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-cf" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">中堅手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">周東佑京</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート77 パワー70 走力87 守備78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">辰己涼介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー74 走力79 守備80</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近本光司</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート83 パワー72 走力78 守備71</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">藤原恭大</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー73 走力77 守備73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中島大輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー72 走力80 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">西川愛也</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">ミート68 パワー72 走力81 守備69</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">岩田幸宏</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">ミート72 パワー62 走力87 守備63</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">岡林勇希</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー68 走力75 守備73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森下翔太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート82 パワー83 走力68 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">高部瑛斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー64 走力83 守備60</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-rf" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">右翼手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森下翔太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート82 パワー83 走力68 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近藤健介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー82 走力72 守備58</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近本光司</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート83 パワー72 走力78 守備71</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">周東佑京</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート77 パワー70 走力87 守備78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">辰己涼介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート73 パワー74 走力79 守備80</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">藤原恭大</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート74 パワー73 走力77 守備73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">西川史礁</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー73 走力68 守備65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中島大輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">楽天</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー72 走力80 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">柳田悠岐</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー76 走力67 守備57</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中川圭太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート76 パワー74 走力74 守備63</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-dh" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">指名打者（DH）</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">近藤健介</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー82 走力72 守備58</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">フランミル・レイエス</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">ミート81 パワー84 走力63 守備49</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森下翔太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート82 パワー83 走力68 守備67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">牧秀悟</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー82 走力69 守備65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">宮崎敏郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー76 走力64 守備69</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">栗原陵矢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート75 パワー82 走力68 守備75</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">牧原大成</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー73 走力77 守備70</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">柳田悠岐</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">ミート80 パワー76 走力67 守備57</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">大山悠輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">ミート78 パワー77 走力64 守備72</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">小園海斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">ミート84 パワー71 走力75 守備70</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-sp" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">先発投手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">隅田知一郎</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球84 スタミナ81</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">東克樹</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球84 スタミナ81</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">宮城大弥</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">球威81 制球80 スタミナ80</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">村上頌樹</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球82 スタミナ79</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">髙橋遥人</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球85 スタミナ73</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">才木浩人</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">球威80 制球79 スタミナ78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">リバン・モイネロ</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">球威82 制球76 スタミナ78</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">上沢直之</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球78 スタミナ79</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">金丸夢斗</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球79 スタミナ76</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">武内夏暉</span><span class="text-[10px] text-gray-400 whitespace-nowrap">西武</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球80 スタミナ74</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-mid" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">中継ぎ投手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">工藤泰成</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">球威84 制球70 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">ショーン・レイノルズ</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">球威84 制球68 スタミナ68</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">松本裕樹</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球76 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森原康平</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球77 スタミナ66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">石井大智</span><span class="text-[10px] text-gray-400 whitespace-nowrap">阪神</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球75 スタミナ65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">中川皓太</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球78 スタミナ60</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">大勢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球74 スタミナ64</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">伊勢大夢</span><span class="text-[10px] text-gray-400 whitespace-nowrap">DeNA</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球75 スタミナ65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">岡本駿</span><span class="text-[10px] text-gray-400 whitespace-nowrap">広島</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球76 スタミナ66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">金村尚真</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">球威74 制球79 スタミナ71</div></div>
+</li>
+</ol>
+</section>
+<section id="pos-cl" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
+<h2 class="font-black text-yellow-400 mb-2">抑え投手</h2>
+<ol>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">1</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">ライデル・マルティネス</span><span class="text-[10px] text-gray-400 whitespace-nowrap">巨人</span></div>
+<div class="text-[10px] text-gray-400">球威82 制球78 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">2</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">松山晋也</span><span class="text-[10px] text-gray-400 whitespace-nowrap">中日</span></div>
+<div class="text-[10px] text-gray-400">球威82 制球73 スタミナ66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">3</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">アンドレス・マチャド</span><span class="text-[10px] text-gray-400 whitespace-nowrap">オリックス</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球77 スタミナ68</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">4</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">森浦大輔</span><span class="text-[10px] text-gray-400 whitespace-nowrap">広島</span></div>
+<div class="text-[10px] text-gray-400">球威82 制球69 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">5</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">石山泰稚</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ヤクルト</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球74 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">6</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">田中正義</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球72 スタミナ66</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">7</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">横山陸人</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ロッテ</span></div>
+<div class="text-[10px] text-gray-400">球威77 制球66 スタミナ68</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">8</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">杉山一樹</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">球威79 制球62 スタミナ67</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">9</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">柳川大晟</span><span class="text-[10px] text-gray-400 whitespace-nowrap">日本ハム</span></div>
+<div class="text-[10px] text-gray-400">球威78 制球60 スタミナ65</div></div>
+</li>
+<li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
+<span class="w-6 text-yellow-400 font-black text-sm shrink-0">10</span>
+<div class="flex-1 min-w-0"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-bold">リバン・モイネロ</span><span class="text-[10px] text-gray-400 whitespace-nowrap">ソフトバンク</span></div>
+<div class="text-[10px] text-gray-400">球威82 制球76 スタミナ78</div></div>
+</li>
+</ol>
+</section>
+<!-- /build:player-pages ranking -->
     </div>
-    <noscript><p class="text-center text-sm text-gray-300 py-4">このページの表示にはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にしてください。</p></noscript>
-    <div id="app" class="hidden">
-      <p class="text-sm text-gray-400 mb-8 text-center">
-        本サイトの実際の適性計算式（守備・打順の得意不得意を反映したスコア）で、各ポジションの上位選手をランキングしています。<br>
-        ドラフトで迷ったときの参考にどうぞ。
-      </p>
-      <div id="ranking-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-    </div>
-  
-    <!-- 広告枠（AdSense審査通過後、ここにadsbygoogleタグを追加する） -->
+
+    <section class="mt-10 text-sm text-gray-300 leading-relaxed">
+      <h2 class="font-black text-gray-100 text-base mb-3">点数の出し方</h2>
+      <p class="mb-3">野手は、ミートとパワーの平均を「打撃」として、守備位置ごとに打撃・守備・走力の重みを変えて足しています。</p>
+      <ul class="mb-4 list-disc pl-5 space-y-1">
+        <li>捕手：守備5割、打撃4割、走力1割</li>
+        <li>一塁手：打撃8割、守備1割、走力1割</li>
+        <li>二塁手・遊撃手：打撃5割、守備3割、走力2割</li>
+        <li>三塁手：打撃7割、守備2割、走力1割</li>
+        <li>左翼手：打撃7割、走力2割、守備1割</li>
+        <li>中堅手：走力4割、守備3割、打撃3割</li>
+        <li>右翼手：打撃7割、守備2割、走力1割</li>
+        <li>指名打者：打撃だけ</li>
+      </ul>
+      <p class="mb-3">守備の値は、2つ以上の位置を守れる選手ならその位置での値、1つの位置だけの選手なら守備力を使います。本職の位置なら5点足し、本職ではないけれど守れる位置なら4点引きます。守れない位置は20〜45点引くので、ほぼ守れる選手だけが上位に並びます。</p>
+      <p>投手は、先発なら制球4割・スタミナ3割5分・球威2割5分、中継ぎと抑えなら球威5割5分・制球3割・スタミナ1割5分です。本職の役割なら5点足し、ほかに担える役割なら4点引き、担えない役割は大きく下げています。</p>
+    </section>
+
     <div id="ad-slot-bottom" class="ad-slot"></div>
   
     <section class="border-t border-gray-700 pt-6 mt-8 text-center">
@@ -127,143 +796,5 @@
     <p>© 2026 dreamteam9.com</p>
   </footer>
 
-  <script>
-    // 本体(index.html)のgetPosScore()と全く同じ計算式。適性ボーナス／ペナルティも含めて実際の
-    // ゲーム内評価と一致させるため、値は決してここだけで独自に変えない。
-    function getPosScore(p, pos) {
-      let score = 50;
-      let bestPositions = Array.isArray(p.bestPos) ? p.bestPos : [p.bestPos];
-
-      if (p.pStats) {
-        if (pos === "先発") score = p.pStats.con * 0.4 + p.pStats.sta * 0.35 + p.pStats.pow * 0.25;
-        else if (pos === "中継" || pos === "抑え") score = p.pStats.pow * 0.55 + p.pStats.con * 0.30 + p.pStats.sta * 0.15;
-
-        if (bestPositions[0] === pos) score += 5;
-        else if (bestPositions.includes(pos)) score -= 4;
-        else if (pos === "先発" && !bestPositions.includes("先発")) score -= 20;
-        else if (pos !== "先発" && bestPositions[0] === "先発") score -= 12;
-      } else if (p.fStats) {
-        const s = p.fStats;
-        const bat = (s.pow + s.meet) / 2;
-        if (pos === "DH") score = bat * 1.0;
-        else if (pos === "捕") score = s.def * 0.5 + bat * 0.4 + s.run * 0.1;
-        else if (pos === "一") score = bat * 0.8 + s.def * 0.1 + s.run * 0.1;
-        else if (pos === "二" || pos === "遊") score = s.def * 0.30 + s.run * 0.20 + bat * 0.5;
-        else if (pos === "三") score = bat * 0.7 + s.def * 0.2 + s.run * 0.1;
-        else if (pos === "中") score = s.run * 0.4 + s.def * 0.3 + bat * 0.3;
-        else if (pos === "左") score = bat * 0.7 + s.run * 0.2 + s.def * 0.1;
-        else if (pos === "右") score = bat * 0.7 + s.def * 0.2 + s.run * 0.1;
-
-        if (pos !== "DH") {
-          let expandedBestPos = [];
-          bestPositions.forEach(bp => {
-            if (bp === "外") expandedBestPos.push("左", "中", "右");
-            else expandedBestPos.push(bp);
-          });
-
-          if (expandedBestPos[0] === pos || (bestPositions[0] === "外" && ["左", "中", "右"].includes(pos))) {
-            score += 5;
-          } else if (expandedBestPos.includes(pos)) {
-            score -= 4;
-          } else {
-            const isOut = ["左","中","右"].includes(pos);
-            const pIsOut = expandedBestPos.some(bp => ["左","中","右"].includes(bp));
-            const isIn = ["一","二","三","遊"].includes(pos);
-            const pIsIn = expandedBestPos.some(bp => ["一","二","三","遊"].includes(bp));
-
-            if (expandedBestPos[0] === "捕" && pos !== "捕") score -= 18;
-            else if (pos === "捕" && !expandedBestPos.includes("捕")) score -= 30;
-            else if (isOut && pIsOut) score -= 10;
-            else if (isIn && pIsIn) score -= 12;
-            else score -= 22;
-          }
-        }
-      }
-      return score;
-    }
-
-    const BATTER_POS = ["捕","一","二","三","遊","左","中","右","DH"];
-    const PITCHER_POS = ["先発","中継","抑え"];
-    const POS_SLUG = { "捕":"catcher","一":"1b","二":"2b","三":"3b","遊":"ss","左":"lf","中":"cf","右":"rf","DH":"dh","先発":"sp","中継":"mid","抑え":"cl" };
-
-    function statLine(p) {
-      if (p.fStats) return `ミート${p.fStats.meet} パワー${p.fStats.pow} 走力${p.fStats.run} 守備${p.fStats.def}`;
-      return `球威${p.pStats.pow} 制球${p.pStats.con} スタミナ${p.pStats.sta}`;
-    }
-
-    function renderPosCard(pos, players) {
-      const top5 = [...players]
-        .map(p => ({ p, score: getPosScore(p, pos) }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5);
-      const rows = top5.map((r, i) => `
-        <li class="flex items-start gap-2 py-1.5 border-b border-gray-700 last:border-0">
-          <span class="w-5 text-yellow-400 font-black text-sm shrink-0">${i + 1}</span>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-baseline gap-2 flex-wrap">
-              <span class="font-bold">${r.p.name}</span>
-              <span class="text-[10px] text-gray-400 whitespace-nowrap">${r.p.team}</span>
-            </div>
-            <div class="text-[10px] text-gray-400">${statLine(r.p)}</div>
-          </div>
-        </li>
-      `).join('');
-      return `
-        <div id="pos-${POS_SLUG[pos] || pos}" class="bg-gray-800 rounded-lg p-4 scroll-mt-20">
-          <h2 class="font-black text-yellow-400 mb-2">${pos}</h2>
-          <ul>${rows}</ul>
-        </div>
-      `;
-    }
-
-    function init(all) {
-      const batters = all.filter(p => p.fStats);
-      const pitchers = all.filter(p => p.pStats);
-      const cards = [
-        ...BATTER_POS.map(pos => renderPosCard(pos, batters)),
-        ...PITCHER_POS.map(pos => renderPosCard(pos, pitchers))
-      ];
-      document.getElementById('ranking-grid').innerHTML = cards.join('');
-      document.getElementById('load-status').classList.add('hidden');
-      document.getElementById('app').classList.remove('hidden');
-    }
-
-    // index.html本体のinitialDatabaseをfetchして常に最新の選手データと同期させる
-    // ★ 失敗の種類で案内を分ける：通信・取得の失敗は「もう一度読み込む」で再試行できるようにし、
-    //   取得できたのに表示で落ちた場合は再試行しても同じなので再読み込みを案内する。
-    function showLoadError(msg, retry) {
-      document.getElementById('load-status').classList.add('hidden');
-      document.getElementById('load-error-msg').textContent = msg;
-      document.getElementById('load-retry').onclick = retry;
-      document.getElementById('load-error').classList.remove('hidden');
-    }
-    function loadPlayers() {
-      document.getElementById('load-error').classList.add('hidden');
-      document.getElementById('load-status').classList.remove('hidden');
-      fetch('index.html')
-        .then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.text(); })
-        .then(html => {
-          const start = html.indexOf('const initialDatabase');
-          const endIdx = start === -1 ? -1 : html.indexOf('];', start);
-          if (endIdx === -1) throw new Error('parse-failed');
-          const players = new Function(html.slice(start, endIdx + 2) + '; return initialDatabase;')();
-          if (!Array.isArray(players) || players.length === 0) throw new Error('empty');
-          return players;
-        })
-        .then(players => {
-          try { init(players); }
-          catch (e) {
-            console.error(e);
-            showLoadError('ランキング用の選手データの表示中にエラーが発生しました。ページを再読み込みしてください。', () => location.reload());
-          }
-        }, e => {
-          console.error(e);
-          showLoadError(location.protocol === 'file:'
-            ? 'ランキング用の選手データを読み込めませんでした。ファイルを直接開くと読み込めないため、Webサーバー経由でアクセスしてください。'
-            : 'ランキング用の選手データを読み込めませんでした。通信状況を確認して、もう一度お試しください。', loadPlayers);
-        });
-    }
-    loadPlayers();
-  </script>
 </body>
 </html>
