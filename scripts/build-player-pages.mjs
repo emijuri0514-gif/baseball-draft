@@ -18,6 +18,18 @@ const end = start === -1 ? -1 : html.indexOf('];', start);
 if (end === -1) fail('index.html から initialDatabase を見つけられませんでした（本体の選手データの書き方が変わった？）');
 const db = new Function(html.slice(start, end + 2) + '; return initialDatabase;')();
 if (!Array.isArray(db) || db.length < 100) fail(`選手データの形がおかしい（${db && db.length}人）`);
+// ★ 2026-12-13 MLB組とOBも名鑑に載せる（運営者の判断）。OB は OB_STAGE（追加の日）を使うので一緒に取り出す
+function sliceArray(startToken) {
+  const i = html.indexOf(startToken);
+  if (i === -1) fail(`index.html から ${startToken} を見つけられませんでした`);
+  const j = html.indexOf('\n    ];', i);
+  if (j === -1) fail(`${startToken} の終わりが見つかりませんでした`);
+  return html.slice(i, j + 7);
+}
+const mlbDb = new Function(sliceArray('const MLB_DATABASE = [') + ' return MLB_DATABASE;')();
+const obStage = html.slice(html.indexOf('const OB_STAGE'), html.indexOf('\n', html.indexOf('const OB_STAGE')));
+const obDb = new Function(obStage + '\n' + sliceArray('const OB_DATABASE = [') + ' return OB_DATABASE;')();
+if (!mlbDb.every(p => p.mlb && p.mlb.from) || !obDb.every(p => p.ob && p.ob.from)) fail('MLB組・OB の選手に mlb.from / ob.from がない');
 
 function fnSource(name) {
   const i = html.indexOf(`function ${name}(`);
@@ -59,7 +71,7 @@ const POS_SLUG = { '捕': 'catcher', '一': '1b', '二': '2b', '三': '3b', '遊
 function badge(label, value) {
   return `<span class="bg-gray-900 text-gray-200 text-[10px] font-bold px-2 py-0.5 rounded">${label} ${value}</span>`;
 }
-function card(p) {
+function card(p, opt = {}) {
   const st = TEAM_STYLE[p.team];
   const stats = p.fStats
     ? [badge('ミート', p.fStats.meet), badge('パワー', p.fStats.pow), badge('走力', p.fStats.run), badge('守備力', p.fStats.def)]
@@ -70,17 +82,23 @@ function card(p) {
     : '';
   const slugPos = (p.bestPos || []).find(pos => POS_SLUG[pos]);
   const rankLink = slugPos ? `<a href="rankings.html#pos-${POS_SLUG[slugPos]}" class="text-[11px] text-blue-400 hover:underline">ランキングを見る</a>` : '';
-  return `<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="${esc(p.name)}" data-team="${esc(p.team)}" data-pos="${esc(p.pos)}">
-<div class="${st.bg} ${st.text} text-xs font-black px-3 py-1 flex justify-between items-center"><span>${esc(p.team)}</span><span>${esc(p.eval)}</span></div>
+  const from = opt.from ? ` data-from="${esc(opt.from)}"` : '';
+  const note = opt.note ? `<p class="text-[11px] text-gray-400 mb-2">${esc(opt.note)}</p>` : '';
+  return `<div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="${esc(p.name)}" data-team="${esc(p.team)}" data-pos="${esc(p.pos)}"${from}>
+<div class="${st.bg} ${st.text} text-xs font-black px-3 py-1 flex justify-between items-center"><span>${esc(opt.label || p.team)}</span><span>${esc(p.eval)}</span></div>
 <div class="p-3">
 <h3 class="font-black text-base mb-2 break-words">${esc(p.name)}</h3>
-<div class="flex flex-wrap gap-1 mb-2">${stats.join('')}</div>
-${defPos}<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/${p.id}/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a>${rankLink}</div>
+${note}<div class="flex flex-wrap gap-1 mb-2">${stats.join('')}</div>
+${defPos}<div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/${p.ffId || p.id}/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a>${opt.noRank ? '' : rankLink}</div>
 </div>
 </div>`;
 }
 const sorted = TEAMS.flatMap(t => db.filter(p => p.team === t));
-const cardsHtml = sorted.map(card).join('\n');
+const cardsHtml = sorted.map(p => card(p)).join('\n');
+// MLB組：出てきた日の順（同じ日は元の並び）。OB：追加の日の順
+const byFrom = (a, b, k) => (a[k].from < b[k].from ? -1 : a[k].from > b[k].from ? 1 : 0);
+const mlbHtml = [...mlbDb].sort((a, b) => byFrom(a, b, 'mlb')).map(p => card(p, { label: `${p.mlb.team}（元${p.team}）`, note: `能力値は日本時代（${p.mlb.years}年）の成績から`, from: p.mlb.from, noRank: true })).join('\n');
+const obHtml = [...obDb].sort((a, b) => byFrom(a, b, 'ob')).map(p => card(p, { label: `OB（${p.ob.team}）`, note: `${p.ob.from.slice(5).replace('-', '/')}に追加`, from: p.ob.from, noRank: true })).join('\n');
 const teamOptions = TEAMS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
 const nBat = db.filter(p => p.fStats).length, nPit = db.length - nBat;
 
@@ -120,7 +138,7 @@ function put(src, name, content) {
   return src.replace(re, (_, a, b) => `${a}${nl}${content}${nl}${b}`);
 }
 const targets = {
-  'players.html': s => put(put(put(put(s, 'cards', cardsHtml), 'team-options', teamOptions), 'count', `${db.length}`), 'count-detail', `野手${nBat}人・投手${nPit}人`),
+  'players.html': s => put(put(put(put(put(put(s, 'cards', cardsHtml), 'mlb-cards', mlbHtml), 'ob-cards', obHtml), 'team-options', teamOptions), 'count', `${db.length}`), 'count-detail', `野手${nBat}人・投手${nPit}人`),
   'rankings.html': s => put(put(s, 'ranking', rankingHtml), 'count', `${db.length}`),
 };
 const check = process.argv.includes('--check');
