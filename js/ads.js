@@ -20,7 +20,7 @@
     '.ad-break[hidden]{display:none;}' +
     '.ad-break-label{margin:0 0 6px;font-size:11px;line-height:1.4;letter-spacing:.08em;color:#9ca3af;text-align:left;}' +
     '.ad-break-box{min-height:280px;border-top:1px solid rgba(156,163,175,.35);}' +
-    '.ad-break-box ins.adsbygoogle{display:block;width:100%;}' +
+    '.ad-break-box ins.adsbygoogle{display:block;width:100%;height:280px;}' +
     '.ad-break:has(ins[data-ad-status="unfilled"]){display:none;}';
 
   var scriptLoaded = false;
@@ -98,8 +98,9 @@
     ins.className = 'adsbygoogle';
     ins.setAttribute('data-ad-client', CLIENT);
     ins.setAttribute('data-ad-slot', SLOTS[place]);
-    ins.setAttribute('data-ad-format', 'auto');
-    ins.setAttribute('data-full-width-responsive', 'false');
+    // ★ 2026-12-14 運営者「画面がガタッと動かないか」：高さを 280px に決めて出す（Google の「レスポンシブ広告の高さを CSS で決める」書き方。
+    //   data-ad-format・data-full-width-responsive を付けると高さを決められないので付けない）。届いた広告が枠より高くて、下の文が押し下がるのを防ぐ
+    ins.style.height = '280px';
     box.appendChild(ins);
     el.appendChild(label);
     el.appendChild(box);
