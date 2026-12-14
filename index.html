@@ -17,6 +17,7 @@
   </script>
   <!-- このページには広告の読み込み（adsbygoogle.js）を入れない -->
   <script async src="js/error-tracking.js"></script>
+  <script defer src="js/ads.js"></script>
   <title>AIドラフト｜現役NPB選手で遊ぶドラフトゲーム（無料・登録不要）</title>
   <meta name="description" content="AI球団と現役NPB選手を取り合うドラフト会議シミュレーション。指名した選手でスタメンを組み、AIの採点と試合まで遊べます。無料・登録不要で、スマホでもすぐ始められます。">
   <meta property="og:site_name" content="AIドラフト">
@@ -2623,6 +2624,8 @@
           <li><a href="glossary.html" class="text-yellow-300 hover:underline font-bold">野球・ドラフト用語集</a>：ウェーバーやクリーンアップなど、ゲームと野球中継に出てくる言葉の意味をまとめています</li>
           <li><a href="mock-draft.html" class="text-yellow-300 hover:underline font-bold">模擬ドラフトのやり方</a>：友達とドラフトごっこをするときに、順番やくじ、枠をどう決めておくと揉めないかをまとめています</li>
         </ul>
+        <!-- ★ 2026-12-14 自分で置く広告の枠（読み物の一覧の棚の間に1か所。中身は js/ads.js が作る） -->
+        <div class="ad-break" data-ad-place="top_reading" data-ad-auto hidden></div>
         <p class="font-black text-yellow-300"><a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
         <ul class="list-disc pl-5 space-y-1">
           <li><a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>：12球団のAIがどんな選手を好んで指名するか（スカウト傾向）を紹介しています</li>
@@ -3026,6 +3029,8 @@
         最初から
       </button>
     </div>
+    <!-- ★ 2026-12-14 区切りの画面の広告（ボタンの並びのさらに下。友達対戦では出さない） -->
+    <div class="ad-break" data-ad-place="ranking" hidden></div>
   </div>
 
   <!-- 画面5b: プレーオフ -->
@@ -3034,6 +3039,8 @@
     <div id="playoff-standings-note" class="w-full max-w-md mb-4"></div>
     <div id="playoff-bracket" class="w-full max-w-md space-y-4 mb-4"></div>
     <div id="playoff-next-panel" class="w-full max-w-md bg-gray-800 rounded-lg p-4 shadow-xl border border-gray-700 mb-10"></div>
+    <!-- ★ 2026-12-14 プレーオフの結果（優勝が決まった後だけ）の広告 -->
+    <div class="ad-break" data-ad-place="playoff" hidden></div>
   </div>
 
   <!-- 画面6: リアルタイム試合観戦＆勝率メーター -->
@@ -3096,10 +3103,12 @@
       <div id="scorebook-content" class="flex flex-col gap-6"></div>
     </div>
 
-    <div class="w-full max-w-sm flex flex-col gap-2 mb-10 shrink-0">
+    <div id="match-end-buttons" class="w-full max-w-sm flex flex-col gap-2 mb-10 shrink-0">
       <button onclick="window.continuePlayoffAfterLiveGame()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 px-8 rounded-full shadow-lg w-full">🏆 プレーオフに戻る</button>
       <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-8 rounded-full shadow-lg w-full text-sm">トップへ戻る（最初から）</button>
     </div>
+    <!-- ★ 2026-12-14 試合の結果（試合が終わった後だけ）の広告 -->
+    <div class="ad-break shrink-0" data-ad-place="match" hidden></div>
   </div>
   </template>
   <script>(function () { var t = document.getElementById('game-screens'); t.replaceWith(t.content.cloneNode(true)); })();</script>
@@ -5256,6 +5265,10 @@
       'screen-playoff': 'プレーオフ'
     };
 
+    // ★ 2026-12-14 区切りの画面の広告（js/ads.js）。友達対戦（部屋に入っている間）では出さない
+    function showAdBreak(place) { if (mpRoomId) return; if (window.dtAds) window.dtAds.show(place); }
+    function hideAdBreak(place) { if (window.dtAds) window.dtAds.hide(place); }
+
     function showScreen(screenId) {
       ['screen-setup', 'screen-mp-lobby', 'screen-draft', 'screen-reveal', 'screen-lottery', 'screen-lineup', 'screen-stamen', 'screen-ranking', 'screen-playoff', 'screen-match'].forEach(id => {
         const el = document.getElementById(id);
@@ -7374,6 +7387,7 @@
       const userTeam = teams.find(t => t.isUser);
       showStartingLineupAnnouncement(userTeam, () => {
         showScreen('screen-ranking');
+        showAdBreak('ranking');
 
         // ★ AI採点の結果画面が実際に表示されたタイミングをGA4で計測する（自分の順位・参加球団数も一緒に送る）
         // ★ 2026-10-09 シェア率（share_click÷result_view）を文言別・ランク別に出せるよう、自分のチームの
@@ -8062,6 +8076,7 @@
       document.getElementById('match-log').innerHTML = '<p class="text-blue-600 border-b pb-1">プレイボール！</p>';
 
       document.getElementById('match-scorebook').classList.add('hidden');
+      hideAdBreak('match');
       document.getElementById('speed-btn').style.display = '';
 
       showScreen('screen-match');
@@ -8088,6 +8103,7 @@
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
       document.getElementById('match-log').innerHTML = '<p class="text-blue-600 border-b pb-1">プレイボール！</p>';
       document.getElementById('match-scorebook').classList.add('hidden');
+      hideAdBreak('match');
       document.getElementById('speed-btn').style.display = 'none';
 
       showScreen('screen-match');
@@ -8243,10 +8259,12 @@
       `;
 
       document.getElementById('match-scorebook').classList.remove('hidden');
+      showAdBreak('match');
 
+      // ★ 2026-12-14 下に広告の枠を置いたので、いちばん下ではなく「プレーオフに戻る」のボタンが見える所まで動かす（広告の上で止めない）
       setTimeout(() => {
-        const screen = document.getElementById('screen-match');
-        screen.scrollTo({ top: screen.scrollHeight, behavior: 'smooth' });
+        const btns = document.getElementById('match-end-buttons');
+        if (btns) btns.scrollIntoView({ block: 'end', behavior: 'smooth' });
       }, 100);
     }
 
@@ -8620,6 +8638,7 @@
           <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full w-full mt-2">トップへ戻る</button>
           <p class="text-xs text-gray-400 text-center mt-3">${champ.isUser ? 'お見事！次はパーフェクトロマンも狙ってみよう。' : '次こそ優勝を掴むなら'} <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
         `;
+        showAdBreak('playoff');
         return;
       }
 
