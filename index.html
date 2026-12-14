@@ -2635,6 +2635,8 @@
         </ul>
         <p class="text-blue-200 text-xs md:text-sm">※選手の能力値は、プロ野球の成績をもとに当サイトが独自に計算したゲーム用の数値です。実際の実力や評価を正確に表すものではありません。詳しくは<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>をご覧ください。</p>
       </section>
+      <!-- ★ 2026-12-14 夜 トップの2か所目（運営者「迷うくらいなら全部やって」。設定のボタンからは離れた、文章の節の間。12/28 に残すか決める） -->
+      <div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
       <!-- ★ 2026-12-03 トップの短いFAQ（AdSense 再申請の前。くわしい質問は faq.html）。下の FAQPage の構造化データは、ここに見えている質問と答えと同じ文にそろえる -->
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">よくある質問</h2>
@@ -2780,6 +2782,8 @@
 
       </div>
     </div>
+    <!-- ★ 2026-12-14 夜 友達対戦の待つ画面の広告（カードの外の下。合言葉の入力やボタンからは離す。部屋を作る・入る画面では出さない） -->
+    <div class="ad-break" data-ad-place="mp_lobby" style="margin-top:72px !important" hidden></div>
     </div>
   </div>
 
@@ -5340,7 +5344,8 @@
     };
 
     // ★ 2026-12-14 区切りの画面の広告（js/ads.js）。友達対戦（部屋に入っている間）では出さない
-    function showAdBreak(place) { if (mpRoomId) return; if (window.dtAds) window.dtAds.show(place); }
+    // ★ 2026-12-14 夜 運営者「迷うくらいなら全部やって」：友達対戦の結果の画面（ドラフト結果・試合の結果・プレーオフの結果）にも出す（1人用と同じ場所・同じ決まり）
+    function showAdBreak(place) { if (window.dtAds) window.dtAds.show(place); }
     function hideAdBreak(place) { if (window.dtAds) window.dtAds.hide(place); }
 
     function showScreen(screenId) {
@@ -6006,6 +6011,8 @@
         document.getElementById('mp-panel-' + n).classList.toggle('hidden', n !== name);
       });
       document.getElementById('mp-join-error').classList.add('hidden');
+      // 待つ画面のときだけ広告の枠を出す（部屋を作る・入る画面は合言葉の入力やボタンがあるので出さない）
+      if (name === 'waiting') showAdBreak('mp_lobby'); else hideAdBreak('mp_lobby');
     };
 
     // ==========================================

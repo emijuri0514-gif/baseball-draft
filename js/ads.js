@@ -1,6 +1,8 @@
-// ★ ゲームのページ（index.html）に自分で置く広告の枠（2026-12-14。運営者の決定は非公開リポジトリの ADSENSE_PLACEMENT_PLAN_2026-12-09.md）
-//   ・置く場所はトップの読み物の一覧と、区切りの画面3か所（ドラフト結果・試合の結果・プレーオフの結果）だけ。ボタンのすぐ下には置かない
-//   ・本番の index.html（dreamteam9.com の / と /index.html）でだけ出す。確認用ページ・ほかのホスト・友達対戦では出さない
+// ★ 自分で置く広告の枠（2026-12-14。運営者の決定は非公開リポジトリの ADSENSE_PLACEMENT_PLAN_2026-12-09.md）
+//   ・最初はゲームのページ（トップの読み物の一覧と、区切りの画面3か所）だけ。ボタンのすぐ下には置かない
+//   ・★ 2026-12-14 夜 運営者「迷うくらいなら全部やって、後で集計して続けるか引くか決める」：記事の終わり・長い記事の途中・名鑑・
+//     計算ツール・なんでもドラフト・指名カードメーカー・トップの2か所目・友達対戦（待つ画面・結果）にも置く。12/28 の振り返りで残すか外すかを決める
+//   ・本番（dreamteam9.com）でだけ出す。確認用ページ（*preview*）・ほかのホストでは出さない。ドラフト中・試合中・入力欄やボタンのすぐ近くには置かない
 //   ・枠の高さは先に取る（下の CSS）。枠が画面に近づいてから adsbygoogle.js を1回だけ読み込む
 //   ・adsbygoogle.js は ?client= を付けずに読む（自動広告はゲームのページに出さない決まり。管理画面の除外と二重にしておく）
 (function () {
@@ -9,9 +11,18 @@
   var CLIENT = 'ca-pub-8902892637129231';
   var SLOTS = {
     top_reading: '8649808210', // トップの読み物
-    ranking: '2912451712',     // ドラフトの後（AI採点の結果）
-    match: '9438652417',       // 試合の結果
-    playoff: '6291238185'      // プレーオフの結果
+    ranking: '2912451712',     // ドラフトの後（AI採点の結果）。友達対戦でも同じ
+    match: '9438652417',       // 試合の結果。友達対戦でも同じ
+    playoff: '6291238185',     // プレーオフの結果。友達対戦でも同じ
+    // ★ 2026-12-14 夜に足した場所。広告ユニットは運営者がまだ作っていないので、近い役割のものを仮に使う（ページごとの数字は GA4 で分けて見られる）。
+    //   運営者が場所ごとのユニットを作ったら、ここの番号を差し替えるだけでよい
+    top_second: '8649808210',  // トップの2か所目（「こんな人におすすめ」の後）
+    article_end: '8649808210', // 文章のページの記事の終わり
+    article_mid: '8649808210', // 長い記事の途中（見出しの間に1か所）
+    list_mid: '8649808210',    // 選手名鑑（12球団の一覧の後）
+    anything: '8649808210',    // なんでもドラフト（遊ぶ前の説明の節の間）
+    pickcard: '8649808210',    // 指名カードメーカー（説明の節の間）
+    mp_lobby: '2912451712'     // 友達対戦の待つ画面（カードの外の下）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
@@ -53,7 +64,7 @@
     var host = location.hostname;
     var path = location.pathname;
     if (host !== 'dreamteam9.com' && host !== 'www.dreamteam9.com') return false;
-    return path === '/' || path === '/index.html';
+    return path.indexOf('preview') === -1 && path.indexOf('404') === -1;
   }
 
   function injectCss() {
@@ -67,6 +78,8 @@
   function loadScript() {
     if (scriptLoaded || dryRun()) return;
     scriptLoaded = true;
+    // 文章のページは、自動広告のために adsbygoogle.js をもう読み込んでいる。2回読み込まない
+    if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
     var s = document.createElement('script');
     s.async = true;
     s.src = SCRIPT_SRC;
