@@ -138,21 +138,26 @@
     async function joinRoom(code, teamName) {
       const clientId = getClientId();
       const ref = doc(db, 'rooms', code.toUpperCase());
-      let claimedSlotIndex = -1;
+      let claimedSlotIndex = -1, resumed = false;
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) throw new Error('ROOM_NOT_FOUND');
         const data = snap.data();
-        if (data.status !== 'waiting') throw new Error('ROOM_ALREADY_STARTED');
         // すでに自分が入っている枠があればそれを再利用（再読み込み対策）
         let idx = data.slots.findIndex(s => s.clientId === clientId);
-        if (idx === -1) idx = data.slots.findIndex(s => s.control === 'open');
+        // ★ 2026-12-13 始まった部屋でも、自分の枠なら書き込まずにそのまま戻る（ページを読み込み直したゲストの復帰）
+        if (idx !== -1 && data.status !== 'waiting') { claimedSlotIndex = idx; resumed = true; return; }
+        if (data.status !== 'waiting') throw new Error('ROOM_ALREADY_STARTED');
+        // ★ 2026-12-13 ほかの人と同じ担当球団では参加できない（ホストの画面に同じ球団が2行出ていた）
+        if (data.slots.some((s, i) => i !== idx && s.control === 'human' && s.teamName === teamName)) throw new Error('TEAM_TAKEN');
+        // ★ 2026-12-13 人が入れるのは枠1だけ（枠2から後ろは、開始のときにAIで埋める「AI球団」の枠）
+        if (idx === -1 && data.slots[1] && data.slots[1].control === 'open') idx = 1;
         if (idx === -1) throw new Error('ROOM_FULL');
         const newSlots = data.slots.map((s, i) => i === idx ? { teamName, control: 'human', clientId, ready: true } : s);
         tx.update(ref, { slots: newSlots, updatedAt: serverTimestamp() });
         claimedSlotIndex = idx;
       });
-      return { roomId: code.toUpperCase(), clientId, isHost: false, slotIndex: claimedSlotIndex };
+      return { roomId: code.toUpperCase(), clientId, isHost: false, slotIndex: claimedSlotIndex, resumed };
     }
 
     // ★ 通知の失敗（無料枠の上限超え＝resource-exhausted など）も本体側の mpReportError へ渡す。
@@ -166,14 +171,19 @@
     }
 
     // ★ 開始：ホストのみが呼ぶ。まだ空いている枠はAIで埋めて確定させる。
-    async function startRoom(roomId) {
+    async function startRoom(roomId, allTeams) {
       // ★ 2026-12-08 点検：読み取りと書き込みの間に参加が入っても消えないよう、joinRoom と同じく1つの操作にまとめる
       const ref = doc(db, 'rooms', roomId);
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) return;
         const data = snap.data();
-        const finalSlots = data.slots.map(s => s.control === 'open' ? { ...s, control: 'ai', teamName: null } : s);
+        // ★ 2026-12-13 AIの球団名はここで1回だけ決めて部屋に書く（以前は端末ごとにくじで決めていたので、
+        //   AI球団が2つ以上になると、ホストとゲストでAIの球団名が食い違ってしまう）
+        const humanNames = data.slots.filter(s => s.control === 'human').map(s => s.teamName);
+        const pool = (allTeams || []).filter(t => !humanNames.includes(t));
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        const finalSlots = data.slots.map(s => s.control === 'open' ? { ...s, control: 'ai', teamName: pool.shift() || null } : s);
         tx.update(ref, { slots: finalSlots, status: 'drafting', updatedAt: serverTimestamp() });
       });
     }
@@ -190,6 +200,13 @@
       await updateDoc(doc(db, 'rooms', roomId), {
         picks: arrayUnion(entry), pendingPick: null, updatedAt: serverTimestamp()
       });
+    }
+
+    // ★ 2026-12-13 指名の記録と手番の配信を1回の書き込みにまとめる（AIの指名はまとめて送る。mpFlushOutbox 参照）
+    async function sendPicksAndTurn(roomId, entries, turn) {
+      const data = { turn, updatedAt: serverTimestamp() };
+      if (entries.length) { data.picks = arrayUnion(...entries); data.pendingPick = null; }
+      await updateDoc(doc(db, 'rooms', roomId), data);
     }
 
     // ★ 競合抽選の結果を全員に配信する（封筒の見た目はローカルでそれぞれ再生するだけで、
@@ -213,7 +230,7 @@
     // ★ window.MP: 本体の非モジュールスクリプトからFirestoreを叩くための橋渡し。
     window.MP = {
       db, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, arrayUnion,
-      getClientId, createRoom, joinRoom, subscribeRoom, startRoom, submitPendingPick, commitPick,
+      getClientId, createRoom, joinRoom, subscribeRoom, startRoom, submitPendingPick, commitPick, sendPicksAndTurn,
       postLotteryResult, clearLotteryResult, submitLotteryChoice
     };
     // ★ 2026-10 ドラフト当日の備え：読み書きの失敗をすべて本体の mpReportError に知らせてから、
@@ -222,7 +239,7 @@
     //   テスト用：?mp_test_error=quota で、すべての読み書きを上限超えのエラーにする（本番のデータには触れない）
     const MP_TEST_ERROR = new URLSearchParams(location.search).get('mp_test_error');
     ['getDoc', 'setDoc', 'updateDoc', 'deleteDoc', 'runTransaction', 'createRoom', 'joinRoom', 'startRoom',
-     'submitPendingPick', 'commitPick', 'postLotteryResult', 'clearLotteryResult', 'submitLotteryChoice'].forEach(name => {
+     'submitPendingPick', 'commitPick', 'sendPicksAndTurn', 'postLotteryResult', 'clearLotteryResult', 'submitLotteryChoice'].forEach(name => {
       const orig = window.MP[name];
       window.MP[name] = async (...args) => {
         try {
@@ -611,6 +628,23 @@
 
   <!-- 実績解除トースト -->
   <div id="achievement-toast" class="achievement-toast"></div>
+  <!-- ★ 2026-12-13 友達対戦：相手（ホスト）の応答が2分ないときの案内 -->
+  <div id="mp-noresp-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-70 z-[420] flex flex-col items-center justify-center px-4" role="alertdialog" aria-modal="true" aria-labelledby="mp-noresp-title">
+    <div class="bg-white text-gray-800 rounded-lg shadow-2xl w-full max-w-sm p-5 text-center">
+      <p id="mp-noresp-title" class="text-lg font-black mb-2">相手の応答がありません</p>
+      <p id="mp-noresp-text" class="text-sm text-gray-700 leading-relaxed mb-4"></p>
+      <button type="button" onclick="window.mpNoRespWait()" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg mb-2">もう少し待つ</button>
+      <button id="mp-noresp-ai" type="button" onclick="window.mpNoRespSwitchToAi()" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-black py-3 rounded-lg mb-2">相手をAIに切り替えて続ける</button>
+      <button type="button" onclick="window.mpNoRespQuit()" class="w-full text-sm text-gray-600 hover:underline py-2">対戦をやめてトップに戻る</button>
+    </div>
+  </div>
+  <!-- ★ 2026-12-13 ドラフト終了：指名ボードを見てから、スタメン編成へ進む -->
+  <div id="draft-end-bar" class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
+    <div class="max-w-md mx-auto flex items-center gap-3">
+      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span><span id="draft-end-code" class="hidden block text-[10px] font-bold text-gray-400"></span></p>
+      <button type="button" onclick="window.proceedToLineup()" class="btn-mvp text-white font-black py-3 px-4 rounded-full text-sm shrink-0">スタメン編成へ進む</button>
+    </div>
+  </div>
 
   <script>
     // 予期しない致命的エラー用の最終フォールバック。app-modal自体が壊れている可能性もあるため、
@@ -654,7 +688,7 @@
 
     // 「最初から」ボタン共通：進行状況が消えることを確認してからリセットする
     window.confirmReset = function() {
-      showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => location.reload(), '最初からやり直す');
+      showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} location.reload(); }, '最初からやり直す');
     };
 
     // ==========================================
@@ -756,6 +790,16 @@
       el.classList.add('show');
       clearTimeout(window.__achToastTimer);
       window.__achToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // 画面の下に短い知らせを出す（実績の知らせと同じ場所。文字だけ）
+    function showAchievementToastText(text) {
+      const el = document.getElementById('achievement-toast');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(window.__achToastTimer);
+      window.__achToastTimer = setTimeout(() => el.classList.remove('show'), 6000);
     }
 
     // 実績「雑草魂」の条件（遊ぶ球団の数ごと。打者・投手それぞれ「能力値の平均がこの値未満」）。2026-11-03 オーナー判断：
@@ -2439,6 +2483,14 @@
         </label>
         <p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
       </div>
+      <!-- ★ 2026-12-13 友達対戦の途中で読み込み直したとき：元の対戦に戻る -->
+      <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
+        <p class="font-bold text-sm text-blue-900 mb-2">友達対戦の途中です（合言葉 <span id="mp-resume-code"></span>）</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.mpResumeRemembered()" class="flex-1 bg-blue-700 hover:bg-blue-600 text-white font-black py-2 rounded-lg text-sm">対戦に戻る</button>
+          <button type="button" onclick="window.mpForgetRemembered()" class="text-sm text-gray-600 hover:underline px-2">やめる</button>
+        </div>
+      </div>
       <button id="start-game-btn" onclick="window.startGame()" class="btn-mvp w-full text-white font-black py-4 rounded-lg text-lg">ドラフト会議を開始する</button>
       <script>
         // ★「すぐに始める」：前回の設定があれば選択欄に戻し、選択欄をたたんで要約と「すぐに始める」ボタンを見せる
@@ -2665,7 +2717,7 @@
       <!-- 選択パネル：作る/参加する -->
       <div id="mp-panel-choice">
         <h2 class="text-lg font-bold mb-1 border-b pb-2">🤝 友達と対戦（β版）</h2>
-        <p class="text-xs text-gray-600 mb-4 leading-snug text-left">合言葉が同じ人と1対1で対戦します。</p>
+        <p class="text-xs text-gray-600 mb-4 leading-snug text-left">合言葉が同じ人と1対1で対戦します。AIの球団を足して、最大12球団でドラフトすることもできます。</p>
         <button onclick="window.mpShowPanel('create')" class="btn-mvp w-full text-white font-black py-3 rounded-lg mb-2">ルームを作る（ホスト）</button>
         <button onclick="window.mpShowPanel('join')" class="w-full bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg">合言葉で参加する</button>
         <button onclick="window.closeMpLobby()" class="w-full mt-4 text-sm text-gray-600 hover:underline">戻る</button>
@@ -2684,6 +2736,17 @@
           </label>
           <p class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手19人も指名できます（参加する人も同じ顔ぶれです）。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
         </div>
+        <p class="font-bold mb-2 text-sm text-left text-blue-800">AIの球団も入れる</p>
+        <select id="mp-ai-extra" aria-label="AIの球団の数" class="w-full border-2 border-gray-300 p-3 rounded mb-1 font-bold text-base focus:outline-none focus:border-blue-500">
+          <option value="0">入れない（2球団）</option>
+          <option value="1">1球団（全部で3球団）</option>
+          <option value="2">2球団（全部で4球団）</option>
+          <option value="4">4球団（全部で6球団）</option>
+          <option value="6">6球団（全部で8球団）</option>
+          <option value="8">8球団（全部で10球団）</option>
+          <option value="10">10球団（全部で12球団）</option>
+        </select>
+        <p class="text-[11px] text-gray-600 mb-4 leading-snug text-left">AIの球団はドラフトと採点にだけ参加します。プレーオフの試合は、2人の球団どうしで行います。</p>
         <button onclick="window.mpCreateRoom()" class="btn-mvp w-full text-white font-black py-3 rounded-lg">この設定でルームを作る</button>
         <button onclick="window.mpShowPanel('choice')" class="w-full mt-3 text-sm text-gray-600 hover:underline">戻る</button>
       </div>
@@ -2708,6 +2771,7 @@
           <p id="mp-room-code" class="text-3xl font-black tracking-[0.3em] text-blue-800 mb-1"></p>
         </div>
         <p id="mp-room-mlb" class="hidden text-xs font-bold text-indigo-700 mb-2">この部屋は MLB組あり です</p>
+        <p id="mp-room-ai" class="hidden text-xs font-bold text-gray-700 mb-2 text-left"></p>
         <div id="mp-slot-list" class="text-left space-y-2 mb-4"></div>
         <button id="mp-start-btn" onclick="window.mpStartRoom()" class="hidden btn-mvp w-full text-white font-black py-3 rounded-lg mb-2">対戦を開始する</button>
         <p id="mp-waiting-guest-msg" class="hidden text-sm text-gray-600 mb-2">⏳ ホストが開始するのを待っています...</p>
@@ -3694,6 +3758,7 @@
     let mpLotteryRevealTriggered = false; // 現在のキーについて開票済みか（ホスト/ゲスト共通ガード）
     let mpLastAnnouncedViaLottery = null;
     // ★ 2026-10-02 友達対戦の安定化
+    let mpGuestPendingPlayer = null;  // ゲスト側：送ったがまだ確定していない自分の指名（指名ボードに薄く出す）
     let mpGuestPickQueue = [];        // ゲスト側：まだ画面に反映していない確定指名（1件ずつ順番に反映する）
     let mpGuestDraining = false;      // ゲスト側：指名の反映（アナウンス表示中を含む）の途中か
     let mpLastTurnData = null;        // ゲスト側：最後に受け取った手番情報（指名を反映するたびに当て直す）
@@ -4560,6 +4625,9 @@
           // ★ 大谷の2枚は「大谷翔平（投手）」だと列が広がるので、ボードでは「大谷(投)」「大谷(打)」に縮める（11/20 オーナー：ボードが変になった）
           const pickName = t.roster[i] ? shortenForeignName(t.roster[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
           const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : '';
+          // ★ 2026-12-13 友達対戦：送ったがまだ確定していない自分の指名を、自分の画面だけ薄く出す
+          const pend = mpRoomId && t.isUser && i === t.roster.length ? (mpIsHost ? t.currentPick : mpGuestPendingPlayer) : null;
+          if (pend) { rowHtml += `<td class="text-xs text-gray-400">${shortenForeignName(pend.name)}<span class="block text-[9px]">送信済み</span></td>`; return; }
           rowHtml += `<td class="font-bold text-gray-800 text-xs">${pickName}${mlbMark}</td>`;
         });
         html += `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'} h-8">${rowHtml}</tr>`;
@@ -4810,8 +4878,11 @@
       proceedWaiver();
     }
 
+    let mpGuestApplying = false;
     function commitPick(team, player) {
       if (!player) return;
+      // ★ 2026-12-14 ゲストの画面で指名が確定するのは、ホストの記録（picks）を当てるときだけ。それ以外の道を通ったら止めて記録する
+      if (mpRoomId && !mpIsHost && !mpGuestApplying) { console.warn('[mp] ゲストの画面で指名を確定しようとしたので止めました'); return; }
       team.roster.push(player);
       team.needsPick = false;
       availablePlayers = availablePlayers.filter(p => p.id !== player.id);
@@ -4909,7 +4980,7 @@
     function proceedWaiver() {
       if (waiverPos >= waiverQueue.length) {
         currentRound++;
-        if (currentRound > TOTAL_ROUNDS) { waiverSkipping = false; waiverSkipList = []; startLineupPhase(); }
+        if (currentRound > TOTAL_ROUNDS) { waiverSkipping = false; waiverSkipList = []; finishDraft(); }
         else beginRound();
         return;
       }
@@ -4970,8 +5041,11 @@
         return `<span ${now ? 'data-now="1" ' : ''}class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-black ${cls}">${t.name.replace('(AI)','')}</span>`;
       }).join('');
 
+      // ★ 2026-12-14 運営者の2台の確認：友達対戦で指名を送った後も「あなたの指名です」のままだった。送った後は待っている表示にする
+      const mpSent = activeTeam && activeTeam.isUser && mpRoomId && !mpIsHost && mpSubmittedThisCycle;
       const msg = activeTeam
-        ? (activeTeam.isUser ? '<span class="text-yellow-300">▶ あなたの指名です</span>'
+        ? (mpSent ? '<span class="text-blue-200">送信済み・確定を待っています</span>'
+          : activeTeam.isUser ? '<span class="text-yellow-300">▶ あなたの指名です</span>'
                              : `${activeTeam.name.replace('(AI)','')} が検討中...`)
         : '';
 
@@ -5010,7 +5084,7 @@
         alertBox.textContent = "⏳ 他球団がハズレ指名を行っています...";
         alertBox.className = "mb-2 p-2 font-bold text-xs rounded border-l-4 bg-yellow-100 border-yellow-500 text-yellow-700 block";
 
-        setTimeout(() => {
+        if (!(mpRoomId && !mpIsHost)) setTimeout(() => { // ゲストはAIのハズレ指名を作らない（ホストが作って届く）
           teams.forEach(t => { if (!t.isUser && t.needsPick && t.control !== 'remote') t.currentPick = getAIPick(t); });
           mpMaybeExecuteReveal();
         }, 1500);
@@ -5385,7 +5459,9 @@
     }
 
     function executeReveal() {
+      if (mpRoomId && !mpIsHost) return; // ゲストは指名を確定させない（ホストの picks を当てるだけ）
       revealScreenSeq++;
+      mpHideWaitBanner();
       document.getElementById('reveal-round').textContent = currentRound;
       document.getElementById('reveal-mode-label').textContent = '選択希望選手';
       const entries = teams.filter(t => t.needsPick && t.currentPick).map(t => ({ team: t, player: t.currentPick }));
@@ -5394,6 +5470,7 @@
       // ★ 対人戦：ゲストにも同じ読み上げ画面を見せるため、読み上げる指名の一覧を配信する
       //   （以前はホストの画面だけで読み上げていて、ゲストは1位指名の読み上げを見られなかった）。
       if (mpRoomId && mpIsHost && window.MP) {
+        mpFlushBeforeWrite();
         window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
           reveal: { key: 'R' + currentRound + '-' + Date.now(), round: currentRound, picks: entries.map(e => ({ slot: e.team.id, playerId: e.player.id })) },
           updatedAt: window.MP.serverTimestamp()
@@ -5509,6 +5586,7 @@
         mpMyLotteryChoice = null;
         mpLotteryOpponentChoice = null;
         mpLotteryRevealTriggered = false;
+        mpFlushBeforeWrite();
         window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
           lottery: { key: mpCurrentLotteryKey, playerId: player.id, teamSlots: cTeams.map(t => t.id) },
           updatedAt: window.MP.serverTimestamp()
@@ -5543,6 +5621,7 @@
     }
 
     window.skipAILottery = function() {
+      if (mpRoomId && !mpIsHost) return; // ゲストはくじを引かない
       if(autoLotteryTimer) clearTimeout(autoLotteryTimer);
       if(isDrawingLottery) return;
       isDrawingLottery = true;
@@ -5569,7 +5648,10 @@
     window.drawLottery = function(selectedIdx) {
       if (isDrawingLottery) return;
       const cTeams = currentLotteryContext.teams;
-      const remoteInvolved = mpRoomId && cTeams.some(t => t.control === 'remote');
+      // ★ 2026-12-14 運営者の2台の確認（合言葉 H8DMM）：ゲストがAIの球団とだけ競合したくじを、ゲストの画面が自分で引いていた
+      //   （「相手（ホスト）が絡むくじ」だけをホストに任せる判定だったため）。続けてAIのハズレ指名までゲストの画面で作り、
+      //   どの球団も指名していない選手がゲストのボードに入っていた。ゲストのくじは、相手がだれでも全部ホストが引く
+      const remoteInvolved = mpRoomId && (!mpIsHost || cTeams.some(t => t.control === 'remote'));
       if (remoteInvolved) {
         mpHandleMyLotteryClick(selectedIdx);
         return;
@@ -5671,6 +5753,7 @@
     }
 
     function performLotteryReveal(selectedIdx) {
+      if (mpRoomId && !mpIsHost) return; // ゲストはくじを引かない（当たりはホストが決めて届く。mpGuestRevealLottery）
       isDrawingLottery = true;
       if(autoLotteryTimer) clearTimeout(autoLotteryTimer);
 
@@ -5740,7 +5823,7 @@
       } else {
         isHazurePhase = false;
         currentRound++;
-        if (currentRound > TOTAL_ROUNDS) startLineupPhase();
+        if (currentRound > TOTAL_ROUNDS) finishDraft();
         else beginRound();
       }
     }
@@ -5759,6 +5842,16 @@
     // ※ このバージョンはホスト1人＋ゲスト1人（1対1）専用。3人以上・AI混在の対戦は
     //   スロット数を増やす形で将来拡張できるよう、Firestore側のslots配列は
     //   可変長で設計してあるが、ここでの進行ロジックは1対1のみを前提にしている。
+
+    // 合言葉（文字列）から、0〜n-1 を並べ替えた順番を決める（同じ合言葉ならどの端末でも同じ順番）
+    function mpSeededOrder(n, seedStr) {
+      let h = 2166136261;
+      for (const c of String(seedStr)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+      const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+      const order = Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      return order;
+    }
 
     function mpSlotIndexForTeam(team) {
       return team.id; // teams[].idは常にFirestoreのslots配列の添字と一致させている
@@ -5859,11 +5952,13 @@
       mpAppliedPickCount = 0; mpSubmittedThisCycle = false;
       mpCurrentLotteryKey = null; mpMyLotteryChoice = null; mpLotteryOpponentChoice = null; mpLotteryRevealTriggered = false;
       mpLastAnnouncedViaLottery = null;
-      mpMyLineupSubmitted = false; mpOpponentLineup = null; mpLineupPhaseResolved = false;
+      mpMyLineupSubmitted = false; mpOpponentLineup = null; mpLineupPhaseResolved = false; mpMyLineupPayload = null; mpFinAligned = false;
       mpAppliedMatchRecording = false; mpPendingMatchRecording = null;
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null; mpLastRoomSig = null;
       mpLastRevealKey = null; mpRevealedPickIds = new Set();
       if (mpPollTimer) { clearInterval(mpPollTimer); mpPollTimer = null; }
+      if (typeof mpStopNoResponseTimer === 'function') mpStopNoResponseTimer();
+      mpResuming = false; mpResumeSkipLotteryKey = null; mpLastTurnSeq = null; mpTurnSeq = 0; mpVerWarned = false; mpGuestPendingPlayer = null;
       const resyncBtn = document.getElementById('mp-resync-btn');
       if (resyncBtn) resyncBtn.classList.add('hidden');
     }
@@ -5900,6 +5995,7 @@
 
     window.closeMpLobby = function() {
       mpTeardownRoom();
+      mpForgetRoom();
       showScreen('screen-setup');
     };
 
@@ -5912,13 +6008,181 @@
       document.getElementById('mp-join-error').classList.add('hidden');
     };
 
+    // ==========================================
+    // ★ 2026-12-13 友達対戦の途中で読み込み直したときの復帰・相手の応答がないときの知らせ（運営者のテストの指摘）
+    // ==========================================
+    // 1巡目などで指名を送った後の「相手の指名を待っています」の帯（運営者のテスト：送った後に何も出ず、自分の指名もボードに出なかった）
+    function mpShowWaitBanner(player) {
+      const el = document.getElementById('status-alert');
+      if (!el) return;
+      el.textContent = `${player ? player.name + 'を指名しました。' : ''}相手の指名を待っています…`;
+      el.className = 'mb-2 p-2 font-bold text-xs rounded border-l-4 bg-blue-50 border-blue-500 text-blue-800 block';
+      el.dataset.mpwait = '1';
+    }
+    function mpHideWaitBanner() {
+      const el = document.getElementById('status-alert');
+      if (el && el.dataset.mpwait === '1') { el.className = 'hidden'; el.textContent = ''; el.dataset.mpwait = ''; }
+    }
+    // 読み込み直して戻ったとき、もうスタメンを送ってあれば、その並びを画面に戻してから送り直す
+    let mpMyLineupPayload = null;
+    function mpApplyOwnLineupToScreen(raw) {
+      lineupAssignments = {};
+      raw.batters.forEach(b => {
+        const i = Number(b.order);
+        if (!(i >= 1 && i <= 9)) return;
+        lineupAssignments[`slot-b${i}`] = b.id;
+        const sel = document.getElementById(`pos-b${i}`);
+        if (sel && MP_BATTER_POS.includes(b.pos)) sel.value = b.pos;
+      });
+      const slotOf = { '先発': 'slot-p1', '中継': 'slot-p2', '抑え': 'slot-p3' };
+      (raw.pitchers || []).forEach(x => { if (slotOf[x.pos]) lineupAssignments[slotOf[x.pos]] = x.id; });
+    }
+    function mpRestoreOwnLineup(data) {
+      mpResuming = false;
+      const raw = data && data['lineup' + mpMySlotIndex];
+      if (!raw || !Array.isArray(raw.batters)) return;
+      lineupAssignments = {};
+      raw.batters.forEach(b => {
+        const i = Number(b.order);
+        if (!(i >= 1 && i <= 9)) return;
+        lineupAssignments[`slot-b${i}`] = b.id;
+        const sel = document.getElementById(`pos-b${i}`);
+        if (sel && MP_BATTER_POS.includes(b.pos)) sel.value = b.pos;
+      });
+      const slotOf = { '先発': 'slot-p1', '中継': 'slot-p2', '抑え': 'slot-p3' };
+      (raw.pitchers || []).forEach(x => { if (slotOf[x.pos]) lineupAssignments[slotOf[x.pos]] = x.id; });
+      renderLineupPhase();
+      window.finishLineup();
+    }
+
+    // 参加中の部屋をこのタブに覚えておく（sessionStorage はタブごと。読み込み直しても残る）
+    function mpRememberRoom(code, slot) { try { sessionStorage.setItem('mp_room_v1', JSON.stringify({ code, slot })); } catch (e) {} }
+    function mpForgetRoom() { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} }
+    function mpRememberedRoom() { try { return JSON.parse(sessionStorage.getItem('mp_room_v1')); } catch (e) { return null; } }
+    let mpResuming = false;
+    // 始まった部屋へ戻る。ゲストは指名の記録から並べ直して続きから。ホストはAIの指名や抽選を決める役なので、途中からは戻れない
+    async function mpResumeInto(code, slot) {
+      if (slot === 0) {
+        mpForgetRoom();
+        showAppAlert('ホストの画面を読み込み直すと、この対戦は続けられません（AIの指名や抽選をホストの画面で決めているため）。相手にも伝えて、新しくルームを作ってください。');
+        return;
+      }
+      mpTeardownRoom();
+      mpRoomId = code; mpIsHost = false; mpMySlotIndex = slot; mpResuming = true;
+      mpRememberRoom(code, slot);
+      // 前に見た読み上げは、戻ったときにもう一度流さない
+      try {
+        const snap = await window.MP.getDoc(window.MP.doc(window.MP.db, 'rooms', code));
+        const d = snap.exists() ? snap.data() : null;
+        if (!d || d.status !== 'drafting') { mpTeardownRoom(); mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); return; }
+        if (d.reveal && d.reveal.key) mpLastRevealKey = d.reveal.key;
+        if (d.lottery && d.lottery.winnerSlot != null) mpResumeSkipLotteryKey = d.lottery.key;
+      } catch (e) {}
+      mpUnsubRoom = window.MP.subscribeRoom(code, mpOnRoomSnapshot);
+      mpStartPolling();
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_resume' });
+    }
+    let mpResumeSkipLotteryKey = null;
+    window.mpResumeRemembered = async function() {
+      const r = mpRememberedRoom();
+      document.getElementById('mp-resume-box').classList.add('hidden');
+      if (!r) return;
+      if (!(await ensureMP())) { showAppAlert('通信の準備に失敗しました。通信環境をご確認のうえ、もう一度お試しください。'); return; }
+      try {
+        const snap = await window.MP.getDoc(window.MP.doc(window.MP.db, 'rooms', r.code));
+        const d = snap.exists() ? snap.data() : null;
+        const mine = d && d.slots && d.slots[r.slot] && d.slots[r.slot].clientId === window.MP.getClientId();
+        if (d && mine && d.status === 'drafting') await mpResumeInto(r.code, r.slot);
+        else { mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); }
+      } catch (e) { mpForgetRoom(); showAppAlert('この対戦はもう続けられません。新しくルームを作ってください。'); }
+    };
+    window.mpForgetRemembered = function() { mpForgetRoom(); document.getElementById('mp-resume-box').classList.add('hidden'); };
+    window.addEventListener('load', () => { try { mpShowResumeBoxIfAny(); } catch (e) {} });
+    function mpShowResumeBoxIfAny() {
+      const r = mpRememberedRoom();
+      const box = document.getElementById('mp-resume-box');
+      if (!box || !r || mpRoomId) return;
+      document.getElementById('mp-resume-code').textContent = r.code;
+      box.classList.remove('hidden');
+    }
+
+    // 相手の応答がないとき（2分）：ホストは「待つ／AI相手に切り替えて続ける／やめる」、ゲストは「待つ／やめる」。
+    //   生きているかを定期的に書き込む方法は無料枠を使うのでやめ、待っている時間だけで判断する
+    const MP_NO_RESPONSE_MS = window.__mpNoRespMs || 120000; // （手元の試しだけ短くできる）
+    let mpNoRespTimer = null, mpNoRespKind = null;
+    function mpStartNoResponseTimer(kind) {
+      mpStopNoResponseTimer();
+      mpNoRespKind = kind;
+      mpNoRespTimer = setTimeout(() => mpShowNoResponse(kind), MP_NO_RESPONSE_MS);
+    }
+    function mpStopNoResponseTimer() {
+      if (mpNoRespTimer) { clearTimeout(mpNoRespTimer); mpNoRespTimer = null; }
+      mpNoRespKind = null;
+      const m = document.getElementById('mp-noresp-modal');
+      if (m) m.classList.add('hidden-screen');
+    }
+    function mpShowNoResponse(kind) {
+      if (!mpRoomId) return;
+      const m = document.getElementById('mp-noresp-modal');
+      document.getElementById('mp-noresp-title').textContent = mpIsHost ? '相手の応答がありません' : 'ホストからの更新がありません';
+      document.getElementById('mp-noresp-text').textContent = mpIsHost
+        ? '2分のあいだ、相手の操作が届いていません。相手が画面を閉じたか、通信が切れたのかもしれません。'
+        : '2分のあいだ、ホストからの更新が届いていません。ホストが画面を閉じたか、通信が切れたのかもしれません。';
+      document.getElementById('mp-noresp-ai').classList.toggle('hidden', !mpIsHost);
+      m.dataset.kind = kind;
+      m.classList.remove('hidden-screen');
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_noresp_' + kind });
+    }
+    window.mpNoRespWait = function() { const k = document.getElementById('mp-noresp-modal').dataset.kind; mpStopNoResponseTimer(); mpStartNoResponseTimer(k); };
+    window.mpNoRespQuit = function() {
+      mpStopNoResponseTimer();
+      mpTeardownRoom(); mpForgetRoom();
+      showScreen('screen-setup');
+    };
+    // ホストだけ：相手の枠をAIに切り替えて、そのまま続ける（相手の画面は止まったまま）
+    window.mpNoRespSwitchToAi = function() {
+      mpStopNoResponseTimer();
+      const remote = teams.find(t => t.control === 'remote');
+      if (!remote) return;
+      remote.control = 'ai';
+      if (!remote.name.endsWith('(AI)')) remote.name = remote.name + '(AI)';
+      mpPendingRemotePick = null;
+      // 待っていた所から、AIの指名・封筒・スタメンで続ける
+      if (mpAwaitingCallback) { const cb = mpAwaitingCallback; mpAwaitingCallback = null; mpAwaitingSlot = null; cb(getAIPick(remote)); }
+      else if (remote.needsPick && !remote.currentPick && !isWaiverRound(currentRound)) { remote.currentPick = getAIPick(remote); mpMaybeExecuteReveal(); }
+      if (mpCurrentLotteryKey && mpMyLotteryChoice !== null && mpLotteryOpponentChoice === null) {
+        const n = document.querySelectorAll('#lottery-envelopes .envelope-container').length || 2;
+        let idx = Math.floor(Math.random() * n); if (idx === mpMyLotteryChoice) idx = (idx + 1) % n;
+        mpLotteryOpponentChoice = idx; mpTryRevealLottery();
+      }
+      if (mpMyLineupSubmitted && !mpLineupPhaseResolved) mpTryResolveLineups();
+      renderDraftMatrix(); renderSearchList();
+      if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_switch_ai' });
+    };
+
+    // データの版（2台で選手データが違うと、指名や採点が食い違う。古いページを読んでいた疑いの件）。手番の知らせに入れて比べる
+    let MP_DATA_VER_CACHE = null;
+    function mpDataVer() {
+      if (MP_DATA_VER_CACHE) return MP_DATA_VER_CACHE;
+      let h = 2166136261;
+      const str = JSON.stringify([initialDatabase, MLB_DATABASE, OB_DATABASE].map(db => db.map(p => [p.id, p.team, p.bestPos, p.fStats, p.pStats])));
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      MP_DATA_VER_CACHE = (h >>> 0).toString(36);
+      return MP_DATA_VER_CACHE;
+    }
+    let mpVerWarned = false, mpLastTurnSeq = null, mpTurnSeq = 0;
+
     window.mpCreateRoom = async function() {
       if (!(await ensureMP())) { showAppAlert('通信の準備に失敗しました。通信環境をご確認のうえ、もう一度お試しください。'); return; }
       const teamName = document.getElementById('mp-create-team').value;
       try {
         const mpMlb = mpMlbAvailable() && !!(document.getElementById('mp-mlb-mode') && document.getElementById('mp-mlb-mode').checked);
-        const { roomId } = await window.MP.createRoom({ teamName, totalSlots: 2, draftMode: document.getElementById('draft-mode').value, mlb: mpMlb });
+        // ★ 2026-12-13 AI球団を足せる（Xの要望「友達とやるとき、足りない球団をAIで補充してほしい」）。
+        //   枠0＝ホスト・枠1＝友達・枠2から後ろ＝AI球団（ドラフトと採点だけ。試合は枠0と枠1だけ）
+        const aiExtra = Math.max(0, Math.min(10, parseInt((document.getElementById('mp-ai-extra') || {}).value, 10) || 0));
+        const { roomId } = await window.MP.createRoom({ teamName, totalSlots: 2 + aiExtra, draftMode: document.getElementById('draft-mode').value, mlb: mpMlb });
         mpRoomId = roomId; mpIsHost = true; mpMySlotIndex = 0;
+        mpRememberRoom(roomId, 0);
         mpUnsubRoom = window.MP.subscribeRoom(roomId, mpOnRoomSnapshot);
         mpStartPolling();
         document.getElementById('mp-room-code').textContent = roomId;
@@ -5943,8 +6207,10 @@
       }
       const teamName = document.getElementById('mp-join-team').value;
       try {
-        const { roomId, slotIndex } = await window.MP.joinRoom(code, teamName);
+        const { roomId, slotIndex, resumed } = await window.MP.joinRoom(code, teamName);
+        if (resumed) { await mpResumeInto(roomId, slotIndex); return; }
         mpRoomId = roomId; mpIsHost = false; mpMySlotIndex = slotIndex;
+        mpRememberRoom(roomId, slotIndex);
         mpUnsubRoom = window.MP.subscribeRoom(roomId, mpOnRoomSnapshot);
         mpStartPolling();
         document.getElementById('mp-waiting-host-only').classList.add('hidden');
@@ -5955,7 +6221,8 @@
         const msgMap = {
           ROOM_NOT_FOUND: 'その合言葉のルームが見つかりませんでした。',
           ROOM_ALREADY_STARTED: 'そのルームはすでに対戦が始まっています。',
-          ROOM_FULL: 'そのルームはすでに満員です。'
+          ROOM_FULL: 'そのルームはすでに満員です。',
+          TEAM_TAKEN: 'ホストと同じ球団は選べません。別の球団を選んでください。'
         };
         errEl.textContent = msgMap[e.message] || '参加に失敗しました。通信環境をご確認のうえ、もう一度お試しください。';
         // ★ 友達対戦は2人まで。3人目として来た人には、1台で2〜8人で遊べる「なんでもドラフト」を案内する
@@ -5969,7 +6236,7 @@
     window.mpStartRoom = async function() {
       if (!mpRoomId || !mpIsHost) return;
       try {
-        await window.MP.startRoom(mpRoomId);
+        await window.MP.startRoom(mpRoomId, ALL_TEAMS);
       } catch (e) {
         showAppAlert('開始に失敗しました。もう一度お試しください。');
       }
@@ -6007,13 +6274,21 @@
     function mpRenderSlotList(data) {
       const html = data.slots.map((s, i) => {
         const isMe = i === mpMySlotIndex;
-        const label = s.control === 'open' ? '空き（参加待ち）' : (mpSafeTeamName(s.teamName) || '（未定）');
+        const aiSlot = i >= 2;
+        const label = aiSlot ? (s.control === 'open' ? 'AIの球団（始めるときに決まります）' : `${mpSafeTeamName(s.teamName) || 'AIの球団'}（AI）`)
+          : (s.control === 'open' ? '空き（参加待ち）' : (mpSafeTeamName(s.teamName) || '（未定）'));
         const cls = s.control === 'open' ? 'text-gray-400' : 'text-gray-800 font-bold';
         const badge = i === 0 ? '<span class="text-[10px] text-blue-600 font-bold ml-2">ホスト</span>' : '';
         const meBadge = isMe ? '<span class="text-[10px] text-green-600 font-bold ml-2">あなた</span>' : '';
         return `<div class="flex justify-between items-center px-3 py-2 bg-white border border-gray-200 rounded"><span class="${cls}">${label}</span><span>${badge}${meBadge}</span></div>`;
       }).join('');
       document.getElementById('mp-slot-list').innerHTML = html;
+      const aiNote = document.getElementById('mp-room-ai');
+      if (aiNote) {
+        const nAi = Math.max(0, data.slots.length - 2);
+        aiNote.textContent = nAi ? `AIの球団が${nAi}球団入ります（全部で${data.slots.length}球団のドラフト）。試合は2人の球団どうしだけです` : '';
+        aiNote.classList.toggle('hidden', !nAi);
+      }
 
       const startBtn = document.getElementById('mp-start-btn');
       if (mpIsHost) {
@@ -6076,6 +6351,15 @@
         mpBeginGame(data);
       }
 
+      // ★ 2026-12-13 ゲスト：ホストからの更新が2分ないとき（ドラフト中・スタメンを送って待っている間）に知らせる。
+      //   自分の番で考えている間は数えない
+      if (!mpIsHost && mpGameStarted) {
+        const me = teams.find(t => t.isUser);
+        const myTurn = me && me.needsPick && !mpSubmittedThisCycle && !mpLineupStarted;
+        const waitingLineup = mpLineupStarted && mpMyLineupSubmitted && !mpLineupPhaseResolved;
+        if ((!mpLineupStarted && !myTurn) || waitingLineup) mpStartNoResponseTimer('host'); else mpStopNoResponseTimer();
+      }
+
       if (mpIsHost) {
         mpHostHandlePendingPick(data);
         mpHostHandleLotteryChoice(data);
@@ -6115,12 +6399,18 @@
       if (resyncBtn) resyncBtn.classList.remove('hidden');
 
       const humanNames = data.slots.filter(s => s.control === 'human').map(s => mpSafeTeamName(s.teamName)).filter(Boolean);
-      let aiPool = shuffleArray(ALL_TEAMS.filter(t => !humanNames.includes(t)));
+      // ★ 2026-12-13 AIの球団名は、ホストが開始のときに部屋に書いた名前を使う（両方の端末で同じになる）。
+      //   名前がない部屋（前の版で作った部屋）のときだけ、前と同じく残りの球団から選ぶ
+      const roomAiNames = data.slots.filter(s => s.control === 'ai').map(s => mpSafeTeamName(s.teamName)).filter(Boolean);
+      let aiPool = shuffleArray(ALL_TEAMS.filter(t => !humanNames.includes(t) && !roomAiNames.includes(t)));
+      const usedNames = new Set(humanNames);
 
       teams = data.slots.map((slot, i) => {
         const isMe = i === mpMySlotIndex;
         const isAiSlot = slot.control === 'ai';
-        const teamName = isAiSlot ? (aiPool.shift() || ALL_TEAMS[0]) : (mpSafeTeamName(slot.teamName) || aiPool.shift() || ALL_TEAMS[0]);
+        const roomName = isAiSlot ? mpSafeTeamName(slot.teamName) : null;
+        const teamName = isAiSlot ? ((roomName && !usedNames.has(roomName) ? roomName : aiPool.shift()) || ALL_TEAMS[0]) : (mpSafeTeamName(slot.teamName) || aiPool.shift() || ALL_TEAMS[0]);
+        usedNames.add(teamName);
         return {
           id: i,
           name: teamName + (isAiSlot ? '(AI)' : ''),
@@ -6139,15 +6429,20 @@
 
       draftMode = data.draftMode;
       document.getElementById('draft-mode').value = draftMode;
-      // ★ ウェーバー順を毎回ランダムにするとホスト/ゲストの計算がズレてしまうため、
-      //   スロット順（＝team.id順）で固定する。1対1のみなのでこれで公平性は保てる。
-      waiverBaseOrder = teams.map(t => t.id);
+      // ★ ウェーバー順を端末ごとのくじで決めるとホスト/ゲストの計算がズレてしまうため、
+      //   1対1はスロット順（＝team.id順）で固定する（2球団なので折り返しで公平）。
+      // ★ 2026-12-13 AI球団を足した部屋は、合言葉から決まる順番にする（どちらの端末でも同じ順番になり、
+      //   ホストがいつも先に指名する不公平もなくなる）
+      waiverBaseOrder = teams.length > 2 ? mpSeededOrder(teams.length, mpRoomId || '') : teams.map(t => t.id);
       waiverLog = [];
       currentRound = 1;
       mpAppliedPickCount = 0;
       mpSubmittedThisCycle = false;
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null;
-      mpLastRevealKey = null; mpRevealedPickIds = new Set();
+      // ★ 2026-12-14 運営者の2台の確認：読み込み直して戻ると、1巡目の読み上げがもう一度流れていた。戻るときに覚えた
+      //   「最後に見た読み上げ」を、ここで消していたため。戻るときは残す
+      mpLastRevealKey = mpResuming ? mpLastRevealKey : null; mpRevealedPickIds = new Set();
+      mpFinAligned = false; mpMyLineupPayload = null; mpHostLog = []; mpMismatchNoted = false;
 
       window.switchDraftView('list');
 
@@ -6168,6 +6463,8 @@
     //   mpHostHandlePendingPick()からの再開を待つ。
     function mpAwaitRemotePick(remoteTeam, onArrive) {
       const slot = mpSlotIndexForTeam(remoteTeam);
+      // 取っておいた指名が、もう取られた選手なら捨てて待ち直す
+      if (mpPendingRemotePick && !availablePlayers.some(p => p.id === mpPendingRemotePick.playerId)) mpPendingRemotePick = null;
       if (mpPendingRemotePick && mpPendingRemotePick.slotIndex === slot) {
         const player = mpPendingRemotePick.player;
         mpPendingRemotePick = null;
@@ -6177,6 +6474,7 @@
       } else {
         mpAwaitingSlot = slot;
         mpAwaitingCallback = onArrive;
+        mpStartNoResponseTimer('pick');
       }
     }
 
@@ -6186,6 +6484,13 @@
       if (mpPendingRemotePick && mpPendingRemotePick.slotIndex === pp.slotIndex && mpPendingRemotePick.playerId === pp.playerId) return;
       const player = availablePlayers.find(p => p.id === pp.playerId) || findAnyPlayer(pp.playerId);
       if (!player) return;
+      // ★ 2026-12-13 もう誰かが取った選手の指名は受け付けない（同じ指名が2回届いたときに、次の巡の指名として使っていた）。
+      //   郵便受けを空にして手番を送り直し、相手がもう一度選べるようにする
+      if (!availablePlayers.some(p => p.id === pp.playerId)) {
+        window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), { pendingPick: null, updatedAt: window.MP.serverTimestamp() }).catch(() => {});
+        mpBroadcastTurn();
+        return;
+      }
 
       mpPendingRemotePick = { slotIndex: pp.slotIndex, playerId: pp.playerId, player };
       // ★ Firestore側の郵便受け（pendingPick）は、指名が競合してすぐには確定しない場合
@@ -6196,6 +6501,7 @@
         pendingPick: null, updatedAt: window.MP.serverTimestamp()
       }).catch(() => {});
       if (mpAwaitingSlot !== null && mpAwaitingSlot === pp.slotIndex && mpAwaitingCallback) {
+        mpStopNoResponseTimer();
         const cb = mpAwaitingCallback;
         const arrivedPlayer = mpPendingRemotePick.player;
         mpPendingRemotePick = null;
@@ -6214,6 +6520,8 @@
       // ★ ここで一旦待ちに入る＝自分はもう指名済みなので、画面を「送信済み」表示に
       //   更新しておく（更新しないと、押しても反応がないように見えてしまう）。
       renderSearchList();
+      const me = userTeamRef();
+      if (me && me.currentPick) { mpShowWaitBanner(me.currentPick); renderDraftMatrix(); }
       mpAwaitRemotePick(remoteTeam, (player) => {
         remoteTeam.currentPick = player;
         mpMaybeExecuteReveal();
@@ -6223,22 +6531,66 @@
     // ★ ホスト側：指名が確定した瞬間に必ず呼ばれる（commitPick/resolveDraftPicks/
     //   抽選の当選判定の4箇所すべてから）。picksログに1件追記し、続けて現在の
     //   手番状況をゲストへ配信する。ゲスト・シングルプレイ時は何もしない。
+    // ★ 2026-12-13 書き込みをまとめる（AI球団を足せるようにしたため。Firestore の無料枠は1日2万回の書き込み）：
+    //   以前は指名1件ごとに「指名の記録」と「手番の配信」で2〜3回書いていた。指名と手番は送り箱（mpOutbox）に
+    //   ためて、人（自分か相手）の番になったとき・ドラフトが終わったときはすぐ、AIの番が続く間は
+    //   MP_FLUSH_MS ごとに1回だけ書く。抽選や読み上げなどほかの書き込みの前には、必ず先に送り箱を空にする（順番を守るため）
+    const MP_FLUSH_MS = 3000;
+    let mpOutbox = [], mpOutTimer = null, mpOutQueued = false;
     function mpHostRecordPick(team, player) {
       if (!mpRoomId || !mpIsHost || !window.MP) return;
-      const slotIndex = mpSlotIndexForTeam(team);
-      window.MP.commitPick(mpRoomId, { round: currentRound, slotIndex, playerId: player.id })
-        .then(() => mpBroadcastTurn())
-        .catch(() => {});
+      const entry = { round: currentRound, slotIndex: mpSlotIndexForTeam(team), playerId: player.id };
+      mpOutbox.push(entry);
+      mpHostLog.push(entry);
+      mpScheduleFlush();
     }
 
     // ★ ホスト側：現在どの枠が指名待ちか／何巡目か／ウェーバー中かをFirestoreへ
-    //   書き込み、ゲスト画面の「指名」「待機中」表示や巡目表示に反映させる。
+    //   書き込み、ゲスト画面の「指名」「待機中」表示や巡目表示に反映させる（送り箱に入れて、まとめて書く）。
     function mpBroadcastTurn() {
       if (!mpRoomId || !mpIsHost || !window.MP) return;
-      window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
-        turn: { round: currentRound, needsPick: teams.map(t => !!t.needsPick), waiver: isWaiverRound(currentRound) },
-        updatedAt: window.MP.serverTimestamp()
-      }).catch(() => {});
+      mpScheduleFlush();
+    }
+    function mpFlushUrgent() {
+      return currentRound > TOTAL_ROUNDS || teams.some(t => t.needsPick && t.control !== 'ai');
+    }
+    function mpScheduleFlush() {
+      if (mpOutQueued) return;
+      mpOutQueued = true;
+      // 同じ流れの中で続けて起きた指名・手番の変化を1回にまとめるため、今の処理が終わってから決める
+      Promise.resolve().then(() => {
+        mpOutQueued = false;
+        if (mpFlushUrgent()) mpFlushOutbox();
+        else if (!mpOutTimer) mpOutTimer = setTimeout(mpFlushOutbox, MP_FLUSH_MS);
+      });
+    }
+    function mpFlushOutbox() {
+      if (mpOutTimer) { clearTimeout(mpOutTimer); mpOutTimer = null; }
+      if (!mpRoomId || !mpIsHost || !window.MP) { mpOutbox = []; return; }
+      const entries = mpOutbox; mpOutbox = [];
+      // ★ 2026-12-13 seq：手番の知らせの通し番号（新しい番号で自分の番なら、ゲストの「送信済み」を外す）。
+      //   held：その巡の指名をホストがもう受け取っている枠。ver：データの版（2台で違えば知らせる）
+      const turn = { round: currentRound, needsPick: teams.map(t => !!t.needsPick), waiver: isWaiverRound(currentRound),
+        seq: ++mpTurnSeq, held: teams.map(t => !!(t.needsPick && t.currentPick)), ver: mpDataVer() };
+      // ★ 2026-12-14 運営者の2台の確認：指名ボード・AI採点が2台で食い違った（手元では再現できなかった）。ドラフトが終わったら、
+      //   ホストの全球団の指名を一緒に送り、ゲストはそれと照らし合わせて、違えばホストの並びに合わせる（mpGuestAlignFinal）
+      // ★ 2026-12-14 運営者の2台の確認（合言葉 TDTMV）：fin を「配列の中の配列」で送っていて、本物の Firestore が書き込みごと拒んでいた
+      //   （最後の指名と「ドラフト終了」が届かず、ゲストが12巡目で止まった）。球団ごとに「,」でつないだ文字にする
+      if (currentRound > TOTAL_ROUNDS) turn.fin = teams.map(t => t.roster.map(p => p.id).join(','));
+      // 毎回の知らせに、全球団の指名の並びの要約（rh）と、ここまでの指名の数（pc）を付ける。ゲストは同じ数まで反映したときに照らし合わせる
+      turn.rh = mpRosterHash(); turn.pc = mpHostLog.length;
+      mpHostSelfCheck();
+      // ★ 2026-12-14 書き込みに失敗しても黙って捨てない（前は .catch で何もせず、指名と手番が消えてゲストが止まった）。
+      //   送れなかった指名を送り箱に戻して、3秒後にもう一度送る（3回まで）。失敗は mp_error として知らせる
+      window.MP.sendPicksAndTurn(mpRoomId, entries, turn).then(() => { mpFlushRetry = 0; }).catch((e) => {
+        mpOutbox = entries.concat(mpOutbox);
+        if (typeof window.mpReportError === 'function') window.mpReportError(e, 'picks');
+        if (mpFlushRetry++ < 3 && !mpOutTimer) mpOutTimer = setTimeout(mpFlushOutbox, 3000);
+      });
+    }
+    // ほかの書き込み（読み上げ・抽選）の前に呼ぶ。たまっている指名があれば先に送る
+    function mpFlushBeforeWrite() {
+      if (mpOutbox.length || mpOutTimer) mpFlushOutbox();
     }
 
     // ★ 対人戦の封筒くじ：自分が封筒をクリックした瞬間に呼ばれる（ホスト・ゲスト共通）。
@@ -6255,6 +6607,7 @@
       if (instruction) instruction.textContent = "相手が封筒を選ぶのを待っています...";
 
       if (mpIsHost) {
+        if (mpLotteryOpponentChoice === null) mpStartNoResponseTimer('lottery');
         mpTryRevealLottery();
       } else {
         window.MP.submitLotteryChoice(mpRoomId, mpMySlotIndex, mpCurrentLotteryKey, selectedIdx).catch(() => {
@@ -6276,6 +6629,7 @@
     function mpHostHandleLotteryChoice(data) {
       const lc = data.lotteryChoice;
       if (!lc || lc.key !== mpCurrentLotteryKey || mpLotteryOpponentChoice !== null) return;
+      if (mpNoRespKind === 'lottery') mpStopNoResponseTimer();
       mpLotteryOpponentChoice = lc.envelopeIdx;
       mpTryRevealLottery();
     }
@@ -6285,6 +6639,7 @@
     //   単独プレイと同じで、ここは結果の共有だけを行う。
     function mpBroadcastLotteryWinner(cTeams, winnerTeam) {
       if (!mpRoomId || !mpIsHost || !cTeams.some(t => t.control === 'remote')) return;
+      mpFlushBeforeWrite();
       window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
         lottery: { key: mpCurrentLotteryKey, winnerSlot: winnerTeam.id },
         updatedAt: window.MP.serverTimestamp()
@@ -6297,6 +6652,7 @@
     function mpGuestHandleLottery(data) {
       const lot = data.lottery;
       if (!lot) return;
+      if (lot.key === mpResumeSkipLotteryKey) return; // 戻る前に終わっていた抽選はもう流さない
 
       if (lot.key !== mpCurrentLotteryKey) {
         mpCurrentLotteryKey = lot.key;
@@ -6375,9 +6731,15 @@
       }
 
       mpSubmittedThisCycle = true;
+      mpGuestPendingPlayer = selected;
+      mpShowWaitBanner(selected);
       renderSearchList();
+      renderDraftMatrix();
+      if (isWaiverRound(currentRound)) renderTurnBar(user);
       window.MP.submitPendingPick(mpRoomId, mpMySlotIndex, selected.id).catch(() => {
         mpSubmittedThisCycle = false;
+        mpGuestPendingPlayer = null;
+        mpHideWaitBanner();
         renderSearchList();
         showAppAlert('送信に失敗しました。通信環境をご確認のうえ、もう一度お試しください。');
       });
@@ -6406,10 +6768,14 @@
     function mpDrainGuestPickQueue() {
       if (mpGuestPickQueue.length === 0) {
         mpGuestDraining = false;
-        // ★ 抽選で負けてハズレ指名になった場合など、needsPickがtrueのまま変わらないことがあり、
-        //   手番情報の変化だけでは送信済みフラグが解除されない。指名が確定した後は毎回解除しておく。
-        mpSubmittedThisCycle = false;
+        const wasResuming = mpResuming;
+        // ★ 2026-12-13 以前はここで毎回「送信済み」を外していた（抽選で負けてハズレ指名になったときのため）。
+        //   ところが、自分の指名が抽選待ちの間にほかの球団の指名が届くと、ここで印が外れて同じ選手をもう一度送れてしまい、
+        //   ホストがそれを次の巡の指名として使っていた（同じ選手が2回入る）。印を外すのは、自分の指名が反映されたとき
+        //   （下の commitPick の後）と、新しい手番の知らせで「ホストがまだ自分の指名を持っていない」と分かったとき（mpGuestApplyTurn）だけにする
         if (mpLastTurnData) mpGuestApplyTurn(mpLastTurnData);
+        // 復帰のときの並べ直しが終わったら、ふだんの表示に戻す（スタメンの段階まで進んでいたら、そちらで外す）
+        if (wasResuming && !mpLineupStarted) { mpResuming = false; renderDraftMatrix(); renderSearchList(); }
         return;
       }
       mpGuestDraining = true;
@@ -6418,15 +6784,19 @@
       const player = availablePlayers.find(p => p.id === entry.playerId) || findAnyPlayer(entry.playerId);
       if (!team || !player || team.roster.some(p => p.id === player.id)) { mpDrainGuestPickQueue(); return; }
 
-      commitPick(team, player);
-      if (mpLastTurnData) mpGuestApplyTurn(mpLastTurnData);
+      // ★ 2026-12-14 運営者：奇数巡の始めに、阪神の欄へ前の巡の選手名と「送信済み」が出ていた。commitPick がボードを描く前に
+      //   「送った指名」の印を外す（前は描いた後に外していたので、次の行に同じ選手が「送信済み」で残った）
+      if (team.isUser) mpGuestPendingPlayer = null;
+      mpGuestApplying = true;
+      try { commitPick(team, player); } finally { mpGuestApplying = false; }
 
       // ★ 抽選の開票演出や「指名読み上げ」ですでに見せた指名は、ここで二重にアナウンスしない
       const alreadyShownViaLottery = entry.playerId === mpLastAnnouncedViaLottery;
       if (alreadyShownViaLottery) mpLastAnnouncedViaLottery = null;
       const alreadyRevealed = mpRevealedPickIds.has(entry.playerId);
 
-      if (waiverAnnounce && !alreadyShownViaLottery && !alreadyRevealed) {
+      if (team.isUser) { mpGuestPendingPlayer = null; mpHideWaitBanner(); mpSubmittedThisCycle = false; }
+      if (waiverAnnounce && !mpResuming && !alreadyShownViaLottery && !alreadyRevealed) {
         announceWaiverPick(team, player, mpDrainGuestPickQueue);
       } else {
         mpDrainGuestPickQueue();
@@ -6439,6 +6809,7 @@
       const rv = data.reveal;
       if (!rv || rv.key === mpLastRevealKey) return;
       mpLastRevealKey = rv.key;
+      mpHideWaitBanner();
       const entries = (rv.picks || []).map(e => ({
         team: teams.find(t => t.id === e.slot),
         player: availablePlayers.find(p => p.id === e.playerId) || findAnyPlayer(e.playerId)
@@ -6486,10 +6857,89 @@
 
     // ★ ゲスト側：ホストが配信したturn状態（何巡目か／どの枠が指名待ちか）を
     //   自分のteams/画面に反映する。ドラフト終了後は自分でスタメン編成を進める。
+    // ゲスト：ドラフトが終わったとき、ホストの全球団の指名（turn.fin）と自分の画面を照らし合わせ、違えばホストに合わせる
+    let mpFinAligned = false;
+    function mpGuestAlignFinal(fin, hostVer) {
+      if (mpFinAligned || mpIsHost || fin.length !== teams.length) return;
+      fin = fin.map(x => Array.isArray(x) ? x : String(x || '').split(',').filter(Boolean).map(Number));
+      const same = teams.every((t, i) => fin[i].join(',') === t.roster.map(p => p.id).join(','));
+      mpFinAligned = true;
+      if (same) return;
+      mpRecordMismatch(fin, hostVer, 'final');
+      const rosters = fin.map(ids => (ids || []).map(id => findAnyPlayer(id)).filter(Boolean));
+      if (rosters.some((r, i) => r.length !== (fin[i] || []).length)) return; // 知らない選手がいる（データの版の違い。そちらは別に知らせている）
+      console.warn('[mp] ドラフトの結果がホストと違ったので、ホストに合わせました');
+      teams.forEach((t, i) => { t.roster = rosters[i]; });
+      const taken = new Set(rosters.flat().map(p => p.id));
+      availablePlayers = (mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase]).filter(p => !taken.has(p.id));
+      renderDraftMatrix();
+      renderPosStatus();
+    }
+    // ★ 2026-12-14 運営者「原因を探すために、食い違いを見つけたときに記録を残す（何巡目か、ホストかゲストか、データの版）。
+    //   選手名や入力した文字は記録しない。GA4 に送るなら新しいカスタム定義は増やさない」：
+    //   GA4 には登録済みの round・is_host・reason・team_count・result だけで送る。この端末の localStorage にも最後の10件を残す
+    let mpHostLog = [], mpMismatchNoted = false, mpFlushRetry = 0;
+    function mpRosterHash() {
+      let h = 2166136261; const str = teams.map(t => t.roster.map(p => p.id).join('.')).join('|');
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36);
+    }
+    // ホスト：自分の画面の指名と、送った記録（picks）が同じかを確かめる（違えば記録だけ残す）
+    function mpHostSelfCheck() {
+      if (mpMismatchNoted) return;
+      const fin = teams.map(t => mpHostLog.filter(e => e.slotIndex === t.id).map(e => e.playerId));
+      if (teams.every((t, i) => fin[i].join(',') === t.roster.map(p => p.id).join(','))) return;
+      mpRecordMismatch(fin, mpDataVer(), 'host_log');
+    }
+    // ゲスト：ホストと同じ数の指名まで反映したところで、並びの要約を比べる（違えば記録を残す。最後に mpGuestAlignFinal でそろえる）
+    function mpGuestCheckHash(turn) {
+      if (mpMismatchNoted || mpIsHost || turn.rh == null || turn.pc == null) return;
+      if (mpAppliedPickCount !== Number(turn.pc) || mpGuestPickQueue.length || mpGuestDraining) return;
+      if (turn.rh === mpRosterHash()) return;
+      mpRecordMismatch(null, turn.ver, 'round');
+    }
+    function mpRecordMismatch(fin, hostVer, where) {
+      let firstIdx = Infinity, nTeams = 0;
+      if (!fin) { firstIdx = currentRound - 1; nTeams = -1; }
+      else teams.forEach((t, i) => {
+        const a = (fin[i] || []).map(String), b = t.roster.map(p => String(p.id));
+        if (a.join(',') === b.join(',')) return;
+        nTeams++;
+        let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
+        firstIdx = Math.min(firstIdx, k);
+      });
+      mpMismatchNoted = true;
+      const rec = { at: new Date().toISOString(), round: Number.isFinite(firstIdx) ? firstIdx + 1 : 0, role: mpIsHost ? 'host' : 'guest', where: where || '',
+        ver: mpDataVer(), hostVer: String(hostVer || ''), teams: teams.length, differ: nTeams };
+      // 確かめる人に見えるよう、画面の下に短く出す（選手名は出さない）
+      try { showAchievementToastText && showAchievementToastText(`指名の食い違いを見つけました（${rec.round}巡目・${rec.role === 'host' ? 'ホスト' : 'ゲスト'}・${where}）。最後にホストの指名にそろえます`); } catch (e) {}
+      console.warn('[mp] 指名の食い違い', JSON.stringify(rec));
+      try {
+        const k = 'dt9_mp_mismatch_v1', list = JSON.parse(localStorage.getItem(k) || '[]');
+        list.push(rec); localStorage.setItem(k, JSON.stringify(list.slice(-10)));
+      } catch (e) {}
+      if (typeof gtag === 'function') gtag('event', 'mp_mismatch', { round: rec.round, is_host: mpIsHost, reason: (rec.where + '_v' + rec.ver + (rec.hostVer && rec.hostVer !== rec.ver ? '_host' + rec.hostVer : '')).slice(0, 90), team_count: rec.teams, result: rec.differ });
+    }
     function mpGuestApplyTurn(data) {
       const turn = data.turn;
       if (!turn) return;
       mpLastTurnData = data;
+      // ★ 2026-12-13 まだ反映していない指名が残っているうちは手番を当てない（反映し終えたら mpDrainGuestPickQueue が当て直す）。
+      //   指名をまとめて送るようにしたので、自分の番の知らせと、その前の指名（自分の指名も）が同じ束で届く。
+      //   先に手番を当てると、まだ一覧に残っている選手（実はもう取られている）を指名できてしまい、同じ選手が2回入った
+      if (mpGuestDraining || mpGuestPickQueue.length > 0) return;
+      mpGuestCheckHash(turn);
+      // ★ 2026-12-13 抽選に外れた後、外れ1位の番になっても約1分「送信済み」のままだった（次の指名が届くまで印が外れなかった）。
+      //   新しい手番の知らせで、自分の番なのにホストがまだ自分の指名を受け取っていなければ、印を外して指名できるようにする
+      if (turn.seq != null && turn.seq !== mpLastTurnSeq) {
+        mpLastTurnSeq = turn.seq;
+        const me = teams.find(t => t.isUser);
+        if (me && turn.needsPick[me.id] && !(turn.held && turn.held[me.id])) { mpSubmittedThisCycle = false; mpGuestPendingPlayer = null; mpHideWaitBanner(); }
+      }
+      if (turn.ver && turn.ver !== mpDataVer() && !mpVerWarned) {
+        mpVerWarned = true;
+        showAppAlert('2台で、ゲームの選手データの版が違います（どちらかが古いページを読んでいます）。このまま続けると指名や採点が食い違うことがあります。両方の画面を読み込み直してから、新しくルームを作ってください。');
+      }
       currentRound = Number(turn.round) || currentRound;
       teams.forEach((t, i) => {
         const needs = !!turn.needsPick[i];
@@ -6500,9 +6950,8 @@
       });
 
       if (currentRound > TOTAL_ROUNDS) {
-        // まだ反映していない指名が残っているうちはスタメン編成に進まない（反映し終えたら当て直される）
-        if (mpGuestDraining || mpGuestPickQueue.length > 0) return;
-        if (!mpLineupStarted) { mpLineupStarted = true; startLineupPhase(); }
+        if (Array.isArray(turn.fin)) mpGuestAlignFinal(turn.fin, turn.ver);
+        if (!mpLineupStarted) { mpLineupStarted = true; mpResuming ? (startLineupPhase(), mpRestoreOwnLineup(data)) : finishDraft(); }
         return;
       }
 
@@ -6530,6 +6979,7 @@
       const raw = data['lineup' + opponentSlot];
       if (!raw) return;
       mpOpponentLineup = raw;
+      if (mpNoRespKind === 'lineup') mpStopNoResponseTimer();
       mpTryResolveLineups();
     }
 
@@ -6552,6 +7002,7 @@
       });
 
       mpMyLineupSubmitted = true;
+      mpMyLineupPayload = { batters, pitchers };
       const btn = document.getElementById('finish-lineup-btn');
       btn.disabled = true;
       btn.classList.add('opacity-50');
@@ -6569,6 +7020,7 @@
       });
 
       mpTryResolveLineups();
+      if (mpIsHost && !mpLineupPhaseResolved) mpStartNoResponseTimer('lineup');
     }
 
     // ★ 自分の送信・相手のスタメン受信の両方が揃った時点で、既存のlocalFinishLineup()を
@@ -6578,12 +7030,17 @@
     //   仕向けている。採点ロジック自体に乱数が一切ないため、これでホスト・ゲストの
     //   点数は必ず一致する。
     function mpTryResolveLineups() {
-      if (mpLineupPhaseResolved || !mpMyLineupSubmitted || !mpOpponentLineup) return;
-      mpLineupPhaseResolved = true;
-
       const opponentSlot = mpMySlotIndex === 0 ? 1 : 0;
       const opponentTeam = teams.find(t => t.id === opponentSlot);
-      if (opponentTeam) {
+      // ★ 2026-12-13 相手の枠がAI（友達が来ないまま「AI相手に開始する」）なら、相手のスタメンは届かないので待たない
+      //   （以前はここで止まって、採点に進めなかった）。AIのスタメンは localFinishLineup() が組む
+      const opponentIsAi = !!(opponentTeam && opponentTeam.control === 'ai');
+      if (mpLineupPhaseResolved || !mpMyLineupSubmitted || (!mpOpponentLineup && !opponentIsAi)) return;
+      mpLineupPhaseResolved = true;
+      // ★ 2026-12-14 送った後に画面の並びを動かしても、採点は相手に送った並びでする（相手の画面と同じ点にするため）
+      if (mpMyLineupPayload) mpApplyOwnLineupToScreen(mpMyLineupPayload);
+
+      if (opponentTeam && mpOpponentLineup) {
         const batters = mpOpponentLineup.batters.map(b => {
           const p = opponentTeam.roster.find(x => x.id === b.id);
           return p ? { p, pos: MP_BATTER_POS.includes(b.pos) ? b.pos : 'DH', order: Number(b.order) || 0 } : null;
@@ -6718,6 +7175,35 @@
       if (l1) l1.textContent = isHonkaku() ? '先発1' : '先発';
       if (l2) l2.textContent = isHonkaku() ? '中継1' : '中継';
     }
+    // ★ 2026-12-13 ドラフトが終わったら、指名ボードを出したまま「ドラフト終了」を出し、ボタンでスタメン編成へ進む
+    //   （友達対戦のテストで、最後の相手の指名がボードに出る前に次の画面へ進んでいた。1人用も同じ形にする。運営者の判断）
+    function finishDraft() {
+      if (mpIsHost) mpBroadcastTurn(); // 最後の指名と「ドラフト終了」を相手にすぐ送る
+      renderDraftMatrix();
+      renderPosStatus();
+      renderSearchList(); // ★ 2026-12-14 運営者：全枠そろっているのに「あと必要：野手1人」が残っていた（最後の指名の前の一覧のままだった）
+      document.getElementById('round-indicator').textContent = 'ドラフト終了';
+      // ★ 2026-12-14 運営者の2台の確認：ドラフト終了の後も、上の帯に「第12巡 … 検討中」が残っていた
+      document.getElementById('turn-bar').className = 'hidden';
+      showScreen('screen-draft');
+      window.switchDraftView('board');
+      document.getElementById('draft-end-bar').classList.remove('hidden');
+      // ★ 2026-12-14 友達対戦の確かめ用：2台で「データ」と「画面のボード」の照合コードを並べる（同じなら、指名も表示も同じ）
+      const codeEl = document.getElementById('draft-end-code');
+      if (codeEl) {
+        if (mpRoomId) {
+          let h = 2166136261; const str = document.getElementById('draft-matrix-body').innerText;
+          for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+          codeEl.textContent = `照合コード　データ ${mpRosterHash()}／表示 ${(h >>> 0).toString(36)}`;
+          codeEl.classList.remove('hidden');
+        } else codeEl.classList.add('hidden');
+      }
+    }
+    window.proceedToLineup = function() {
+      document.getElementById('draft-end-bar').classList.add('hidden');
+      startLineupPhase();
+    };
+
     function startLineupPhase() {
       // ★ 2026-12-13 プレイテスト：ヘッダーに「第12巡 ウェーバー指名」が残っていた
       document.getElementById('round-indicator').textContent = 'スタメン編成';
@@ -8287,7 +8773,9 @@
     }
 
     function buildPlayoffBracket() {
-      const seeded = [...teams].sort(byFinalScore);
+      // ★ 2026-12-13 友達対戦でAI球団を足したときも、試合は2人の球団（枠0と枠1）どうしだけ（オーナー判断）
+      const pool = mpRoomId ? teams.filter(t => t.id <= 1) : teams;
+      const seeded = [...pool].sort(byFinalScore);
       const n = seeded.length;
       let rounds;
 
@@ -8582,7 +9070,21 @@
       if (standingsNote && !standingsNote.dataset.rendered) {
         const seeded = playoffState.seeded;
         const advanceCount = Math.min(seeded.length, 8);
-        if (seeded.length > advanceCount) {
+        if (mpRoomId && teams.length > 2) {
+          // ★ 2026-12-13 友達対戦でAI球団を足したとき：試合は2人の球団だけなので、採点の順位を添えて説明する
+          const all = [...teams].sort(byFinalScore);
+          standingsNote.innerHTML = `
+            <div class="bg-gray-800 border border-gray-600 rounded-lg p-3 text-xs">
+              <p class="text-gray-300 mb-2">友達対戦では、試合は2人の球団どうしだけです。AIの球団はドラフトと採点にだけ参加しました。</p>
+              <ol class="space-y-1">
+                ${all.map((t, i) => `
+                  <li class="flex items-center justify-between ${t.id <= 1 ? '' : 'opacity-50'}">
+                    <span>${i + 1}位　${t.name.replace('(AI)', '')}${t.id <= 1 ? '' : '（AI）'}</span>
+                    <span>${t.finalScore}pt</span>
+                  </li>`).join('')}
+              </ol>
+            </div>`;
+        } else if (seeded.length > advanceCount) {
           standingsNote.innerHTML = `
             <div class="bg-gray-800 border border-yellow-600/40 rounded-lg p-3 text-xs">
               <p class="text-yellow-400 font-black mb-2">📋 レギュラーシーズン成績（AI採点）順位</p>
@@ -8613,13 +9115,15 @@
 
       if (playoffState.champion) {
         const champ = playoffState.champion;
+        if (mpRoomId) mpForgetRoom(); // 対戦が終わったので、読み込み直しても「対戦に戻る」を出さない
         registerShareTeam(champ);
         // 優勝シェア画像の「シーズン◯位から下剋上」用（AI採点の順位＝プレーオフのシード順）
         champ.shareSeasonRank = playoffState.seeded.findIndex(x => x.id === champ.id) + 1;
         if (champ.isUser) {
           unlockAchievement('champion');
           if (userHadSRankThisRun) unlockAchievement('s_and_champion');
-          if (teams.length >= 4) unlockAchievement('hardest_champion');
+          // ★ 2026-12-13 友達対戦にAI球団を足したときは、プレーオフは2球団だけなので、プレーオフの球団数で見る
+          if (playoffState.seeded.length >= 4) unlockAchievement('hardest_champion');
           if (isHonkaku()) {
             unlockAchievement('honkaku_champion');
             const fin = playoffState.rounds[playoffState.rounds.length - 1].matches[0];
