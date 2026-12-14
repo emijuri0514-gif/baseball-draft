@@ -6823,11 +6823,12 @@
     //   自分のteams/画面に反映する。ドラフト終了後は自分でスタメン編成を進める。
     // ゲスト：ドラフトが終わったとき、ホストの全球団の指名（turn.fin）と自分の画面を照らし合わせ、違えばホストに合わせる
     let mpFinAligned = false;
-    function mpGuestAlignFinal(fin) {
+    function mpGuestAlignFinal(fin, hostVer) {
       if (mpFinAligned || mpIsHost || fin.length !== teams.length) return;
       const same = teams.every((t, i) => Array.isArray(fin[i]) && fin[i].join(',') === t.roster.map(p => p.id).join(','));
       mpFinAligned = true;
       if (same) return;
+      mpRecordMismatch(fin, hostVer);
       const rosters = fin.map(ids => (ids || []).map(id => findAnyPlayer(id)).filter(Boolean));
       if (rosters.some((r, i) => r.length !== (fin[i] || []).length)) return; // 知らない選手がいる（データの版の違い。そちらは別に知らせている）
       console.warn('[mp] ドラフトの結果がホストと違ったので、ホストに合わせました');
@@ -6836,6 +6837,27 @@
       availablePlayers = (mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase]).filter(p => !taken.has(p.id));
       renderDraftMatrix();
       renderPosStatus();
+    }
+    // ★ 2026-12-14 運営者「原因を探すために、食い違いを見つけたときに記録を残す（何巡目か、ホストかゲストか、データの版）。
+    //   選手名や入力した文字は記録しない。GA4 に送るなら新しいカスタム定義は増やさない」：
+    //   GA4 には登録済みの round・is_host・reason・team_count・result だけで送る。この端末の localStorage にも最後の10件を残す
+    function mpRecordMismatch(fin, hostVer) {
+      let firstIdx = Infinity, nTeams = 0;
+      teams.forEach((t, i) => {
+        const a = (fin[i] || []).map(String), b = t.roster.map(p => String(p.id));
+        if (a.join(',') === b.join(',')) return;
+        nTeams++;
+        let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
+        firstIdx = Math.min(firstIdx, k);
+      });
+      const rec = { at: new Date().toISOString(), round: Number.isFinite(firstIdx) ? firstIdx + 1 : 0, role: mpIsHost ? 'host' : 'guest',
+        ver: mpDataVer(), hostVer: String(hostVer || ''), teams: teams.length, differ: nTeams };
+      console.warn('[mp] 指名の食い違い', JSON.stringify(rec));
+      try {
+        const k = 'dt9_mp_mismatch_v1', list = JSON.parse(localStorage.getItem(k) || '[]');
+        list.push(rec); localStorage.setItem(k, JSON.stringify(list.slice(-10)));
+      } catch (e) {}
+      if (typeof gtag === 'function') gtag('event', 'mp_mismatch', { round: rec.round, is_host: mpIsHost, reason: ('v' + rec.ver + (rec.hostVer && rec.hostVer !== rec.ver ? '_host' + rec.hostVer : '')).slice(0, 90), team_count: rec.teams, result: rec.differ });
     }
     function mpGuestApplyTurn(data) {
       const turn = data.turn;
@@ -6866,7 +6888,7 @@
       });
 
       if (currentRound > TOTAL_ROUNDS) {
-        if (Array.isArray(turn.fin)) mpGuestAlignFinal(turn.fin);
+        if (Array.isArray(turn.fin)) mpGuestAlignFinal(turn.fin, turn.ver);
         if (!mpLineupStarted) { mpLineupStarted = true; mpResuming ? (startLineupPhase(), mpRestoreOwnLineup(data)) : finishDraft(); }
         return;
       }
