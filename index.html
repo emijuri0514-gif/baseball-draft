@@ -792,6 +792,16 @@
       window.__achToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
     }
 
+    // 画面の下に短い知らせを出す（実績の知らせと同じ場所。文字だけ）
+    function showAchievementToastText(text) {
+      const el = document.getElementById('achievement-toast');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(window.__achToastTimer);
+      window.__achToastTimer = setTimeout(() => el.classList.remove('show'), 6000);
+    }
+
     // 実績「雑草魂」の条件（遊ぶ球団の数ごと。打者・投手それぞれ「能力値の平均がこの値未満」）。2026-11-03 オーナー判断：
     //   低い選手だけを狙って集めたときに、Cランク以上を取れる割合が約1〜5%になる値（AIだけの1万回で確かめた）。
     //   能力値の平均は打者が0.25刻み・投手が1/3刻みで、70前後にちょうどの選手が数人いるため、数字を少し動かすだけで
@@ -6423,7 +6433,7 @@
       // ★ 2026-12-14 運営者の2台の確認：読み込み直して戻ると、1巡目の読み上げがもう一度流れていた。戻るときに覚えた
       //   「最後に見た読み上げ」を、ここで消していたため。戻るときは残す
       mpLastRevealKey = mpResuming ? mpLastRevealKey : null; mpRevealedPickIds = new Set();
-      mpFinAligned = false; mpMyLineupPayload = null;
+      mpFinAligned = false; mpMyLineupPayload = null; mpHostLog = []; mpMismatchNoted = false;
 
       window.switchDraftView('list');
 
@@ -6520,7 +6530,9 @@
     let mpOutbox = [], mpOutTimer = null, mpOutQueued = false;
     function mpHostRecordPick(team, player) {
       if (!mpRoomId || !mpIsHost || !window.MP) return;
-      mpOutbox.push({ round: currentRound, slotIndex: mpSlotIndexForTeam(team), playerId: player.id });
+      const entry = { round: currentRound, slotIndex: mpSlotIndexForTeam(team), playerId: player.id };
+      mpOutbox.push(entry);
+      mpHostLog.push(entry);
       mpScheduleFlush();
     }
 
@@ -6553,8 +6565,19 @@
         seq: ++mpTurnSeq, held: teams.map(t => !!(t.needsPick && t.currentPick)), ver: mpDataVer() };
       // ★ 2026-12-14 運営者の2台の確認：指名ボード・AI採点が2台で食い違った（手元では再現できなかった）。ドラフトが終わったら、
       //   ホストの全球団の指名を一緒に送り、ゲストはそれと照らし合わせて、違えばホストの並びに合わせる（mpGuestAlignFinal）
-      if (currentRound > TOTAL_ROUNDS) turn.fin = teams.map(t => t.roster.map(p => p.id));
-      window.MP.sendPicksAndTurn(mpRoomId, entries, turn).catch(() => {});
+      // ★ 2026-12-14 運営者の2台の確認（合言葉 TDTMV）：fin を「配列の中の配列」で送っていて、本物の Firestore が書き込みごと拒んでいた
+      //   （最後の指名と「ドラフト終了」が届かず、ゲストが12巡目で止まった）。球団ごとに「,」でつないだ文字にする
+      if (currentRound > TOTAL_ROUNDS) turn.fin = teams.map(t => t.roster.map(p => p.id).join(','));
+      // 毎回の知らせに、全球団の指名の並びの要約（rh）と、ここまでの指名の数（pc）を付ける。ゲストは同じ数まで反映したときに照らし合わせる
+      turn.rh = mpRosterHash(); turn.pc = mpHostLog.length;
+      mpHostSelfCheck();
+      // ★ 2026-12-14 書き込みに失敗しても黙って捨てない（前は .catch で何もせず、指名と手番が消えてゲストが止まった）。
+      //   送れなかった指名を送り箱に戻して、3秒後にもう一度送る（3回まで）。失敗は mp_error として知らせる
+      window.MP.sendPicksAndTurn(mpRoomId, entries, turn).then(() => { mpFlushRetry = 0; }).catch((e) => {
+        mpOutbox = entries.concat(mpOutbox);
+        if (typeof window.mpReportError === 'function') window.mpReportError(e, 'picks');
+        if (mpFlushRetry++ < 3 && !mpOutTimer) mpOutTimer = setTimeout(mpFlushOutbox, 3000);
+      });
     }
     // ほかの書き込み（読み上げ・抽選）の前に呼ぶ。たまっている指名があれば先に送る
     function mpFlushBeforeWrite() {
@@ -6825,10 +6848,11 @@
     let mpFinAligned = false;
     function mpGuestAlignFinal(fin, hostVer) {
       if (mpFinAligned || mpIsHost || fin.length !== teams.length) return;
-      const same = teams.every((t, i) => Array.isArray(fin[i]) && fin[i].join(',') === t.roster.map(p => p.id).join(','));
+      fin = fin.map(x => Array.isArray(x) ? x : String(x || '').split(',').filter(Boolean).map(Number));
+      const same = teams.every((t, i) => fin[i].join(',') === t.roster.map(p => p.id).join(','));
       mpFinAligned = true;
       if (same) return;
-      mpRecordMismatch(fin, hostVer);
+      mpRecordMismatch(fin, hostVer, 'final');
       const rosters = fin.map(ids => (ids || []).map(id => findAnyPlayer(id)).filter(Boolean));
       if (rosters.some((r, i) => r.length !== (fin[i] || []).length)) return; // 知らない選手がいる（データの版の違い。そちらは別に知らせている）
       console.warn('[mp] ドラフトの結果がホストと違ったので、ホストに合わせました');
@@ -6841,23 +6865,47 @@
     // ★ 2026-12-14 運営者「原因を探すために、食い違いを見つけたときに記録を残す（何巡目か、ホストかゲストか、データの版）。
     //   選手名や入力した文字は記録しない。GA4 に送るなら新しいカスタム定義は増やさない」：
     //   GA4 には登録済みの round・is_host・reason・team_count・result だけで送る。この端末の localStorage にも最後の10件を残す
-    function mpRecordMismatch(fin, hostVer) {
+    let mpHostLog = [], mpMismatchNoted = false, mpFlushRetry = 0;
+    function mpRosterHash() {
+      let h = 2166136261; const str = teams.map(t => t.roster.map(p => p.id).join('.')).join('|');
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36);
+    }
+    // ホスト：自分の画面の指名と、送った記録（picks）が同じかを確かめる（違えば記録だけ残す）
+    function mpHostSelfCheck() {
+      if (mpMismatchNoted) return;
+      const fin = teams.map(t => mpHostLog.filter(e => e.slotIndex === t.id).map(e => e.playerId));
+      if (teams.every((t, i) => fin[i].join(',') === t.roster.map(p => p.id).join(','))) return;
+      mpRecordMismatch(fin, mpDataVer(), 'host_log');
+    }
+    // ゲスト：ホストと同じ数の指名まで反映したところで、並びの要約を比べる（違えば記録を残す。最後に mpGuestAlignFinal でそろえる）
+    function mpGuestCheckHash(turn) {
+      if (mpMismatchNoted || mpIsHost || turn.rh == null || turn.pc == null) return;
+      if (mpAppliedPickCount !== Number(turn.pc) || mpGuestPickQueue.length || mpGuestDraining) return;
+      if (turn.rh === mpRosterHash()) return;
+      mpRecordMismatch(null, turn.ver, 'round');
+    }
+    function mpRecordMismatch(fin, hostVer, where) {
       let firstIdx = Infinity, nTeams = 0;
-      teams.forEach((t, i) => {
+      if (!fin) { firstIdx = currentRound - 1; nTeams = -1; }
+      else teams.forEach((t, i) => {
         const a = (fin[i] || []).map(String), b = t.roster.map(p => String(p.id));
         if (a.join(',') === b.join(',')) return;
         nTeams++;
         let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
         firstIdx = Math.min(firstIdx, k);
       });
-      const rec = { at: new Date().toISOString(), round: Number.isFinite(firstIdx) ? firstIdx + 1 : 0, role: mpIsHost ? 'host' : 'guest',
+      mpMismatchNoted = true;
+      const rec = { at: new Date().toISOString(), round: Number.isFinite(firstIdx) ? firstIdx + 1 : 0, role: mpIsHost ? 'host' : 'guest', where: where || '',
         ver: mpDataVer(), hostVer: String(hostVer || ''), teams: teams.length, differ: nTeams };
+      // 確かめる人に見えるよう、画面の下に短く出す（選手名は出さない）
+      try { showAchievementToastText && showAchievementToastText(`指名の食い違いを見つけました（${rec.round}巡目・${rec.role === 'host' ? 'ホスト' : 'ゲスト'}・${where}）。最後にホストの指名にそろえます`); } catch (e) {}
       console.warn('[mp] 指名の食い違い', JSON.stringify(rec));
       try {
         const k = 'dt9_mp_mismatch_v1', list = JSON.parse(localStorage.getItem(k) || '[]');
         list.push(rec); localStorage.setItem(k, JSON.stringify(list.slice(-10)));
       } catch (e) {}
-      if (typeof gtag === 'function') gtag('event', 'mp_mismatch', { round: rec.round, is_host: mpIsHost, reason: ('v' + rec.ver + (rec.hostVer && rec.hostVer !== rec.ver ? '_host' + rec.hostVer : '')).slice(0, 90), team_count: rec.teams, result: rec.differ });
+      if (typeof gtag === 'function') gtag('event', 'mp_mismatch', { round: rec.round, is_host: mpIsHost, reason: (rec.where + '_v' + rec.ver + (rec.hostVer && rec.hostVer !== rec.ver ? '_host' + rec.hostVer : '')).slice(0, 90), team_count: rec.teams, result: rec.differ });
     }
     function mpGuestApplyTurn(data) {
       const turn = data.turn;
@@ -6867,6 +6915,7 @@
       //   指名をまとめて送るようにしたので、自分の番の知らせと、その前の指名（自分の指名も）が同じ束で届く。
       //   先に手番を当てると、まだ一覧に残っている選手（実はもう取られている）を指名できてしまい、同じ選手が2回入った
       if (mpGuestDraining || mpGuestPickQueue.length > 0) return;
+      mpGuestCheckHash(turn);
       // ★ 2026-12-13 抽選に外れた後、外れ1位の番になっても約1分「送信済み」のままだった（次の指名が届くまで印が外れなかった）。
       //   新しい手番の知らせで、自分の番なのにホストがまだ自分の指名を受け取っていなければ、印を外して指名できるようにする
       if (turn.seq != null && turn.seq !== mpLastTurnSeq) {
