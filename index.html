@@ -5019,8 +5019,11 @@
         return `<span ${now ? 'data-now="1" ' : ''}class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-black ${cls}">${t.name.replace('(AI)','')}</span>`;
       }).join('');
 
+      // ★ 2026-12-14 運営者の2台の確認：友達対戦で指名を送った後も「あなたの指名です」のままだった。送った後は待っている表示にする
+      const mpSent = activeTeam && activeTeam.isUser && mpRoomId && !mpIsHost && mpSubmittedThisCycle;
       const msg = activeTeam
-        ? (activeTeam.isUser ? '<span class="text-yellow-300">▶ あなたの指名です</span>'
+        ? (mpSent ? '<span class="text-blue-200">送信済み・確定を待っています</span>'
+          : activeTeam.isUser ? '<span class="text-yellow-300">▶ あなたの指名です</span>'
                              : `${activeTeam.name.replace('(AI)','')} が検討中...`)
         : '';
 
@@ -5917,7 +5920,7 @@
       mpAppliedPickCount = 0; mpSubmittedThisCycle = false;
       mpCurrentLotteryKey = null; mpMyLotteryChoice = null; mpLotteryOpponentChoice = null; mpLotteryRevealTriggered = false;
       mpLastAnnouncedViaLottery = null;
-      mpMyLineupSubmitted = false; mpOpponentLineup = null; mpLineupPhaseResolved = false;
+      mpMyLineupSubmitted = false; mpOpponentLineup = null; mpLineupPhaseResolved = false; mpMyLineupPayload = null; mpFinAligned = false;
       mpAppliedMatchRecording = false; mpPendingMatchRecording = null;
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null; mpLastRoomSig = null;
       mpLastRevealKey = null; mpRevealedPickIds = new Set();
@@ -5989,6 +5992,19 @@
       if (el && el.dataset.mpwait === '1') { el.className = 'hidden'; el.textContent = ''; el.dataset.mpwait = ''; }
     }
     // 読み込み直して戻ったとき、もうスタメンを送ってあれば、その並びを画面に戻してから送り直す
+    let mpMyLineupPayload = null;
+    function mpApplyOwnLineupToScreen(raw) {
+      lineupAssignments = {};
+      raw.batters.forEach(b => {
+        const i = Number(b.order);
+        if (!(i >= 1 && i <= 9)) return;
+        lineupAssignments[`slot-b${i}`] = b.id;
+        const sel = document.getElementById(`pos-b${i}`);
+        if (sel && MP_BATTER_POS.includes(b.pos)) sel.value = b.pos;
+      });
+      const slotOf = { '先発': 'slot-p1', '中継': 'slot-p2', '抑え': 'slot-p3' };
+      (raw.pitchers || []).forEach(x => { if (slotOf[x.pos]) lineupAssignments[slotOf[x.pos]] = x.id; });
+    }
     function mpRestoreOwnLineup(data) {
       mpResuming = false;
       const raw = data && data['lineup' + mpMySlotIndex];
@@ -6391,7 +6407,10 @@
       mpAppliedPickCount = 0;
       mpSubmittedThisCycle = false;
       mpGuestPickQueue = []; mpGuestDraining = false; mpLastTurnData = null;
-      mpLastRevealKey = null; mpRevealedPickIds = new Set();
+      // ★ 2026-12-14 運営者の2台の確認：読み込み直して戻ると、1巡目の読み上げがもう一度流れていた。戻るときに覚えた
+      //   「最後に見た読み上げ」を、ここで消していたため。戻るときは残す
+      mpLastRevealKey = mpResuming ? mpLastRevealKey : null; mpRevealedPickIds = new Set();
+      mpFinAligned = false; mpMyLineupPayload = null;
 
       window.switchDraftView('list');
 
@@ -6519,6 +6538,9 @@
       //   held：その巡の指名をホストがもう受け取っている枠。ver：データの版（2台で違えば知らせる）
       const turn = { round: currentRound, needsPick: teams.map(t => !!t.needsPick), waiver: isWaiverRound(currentRound),
         seq: ++mpTurnSeq, held: teams.map(t => !!(t.needsPick && t.currentPick)), ver: mpDataVer() };
+      // ★ 2026-12-14 運営者の2台の確認：指名ボード・AI採点が2台で食い違った（手元では再現できなかった）。ドラフトが終わったら、
+      //   ホストの全球団の指名を一緒に送り、ゲストはそれと照らし合わせて、違えばホストの並びに合わせる（mpGuestAlignFinal）
+      if (currentRound > TOTAL_ROUNDS) turn.fin = teams.map(t => t.roster.map(p => p.id));
       window.MP.sendPicksAndTurn(mpRoomId, entries, turn).catch(() => {});
     }
     // ほかの書き込み（読み上げ・抽選）の前に呼ぶ。たまっている指名があれば先に送る
@@ -6668,6 +6690,7 @@
       mpShowWaitBanner(selected);
       renderSearchList();
       renderDraftMatrix();
+      if (isWaiverRound(currentRound)) renderTurnBar(user);
       window.MP.submitPendingPick(mpRoomId, mpMySlotIndex, selected.id).catch(() => {
         mpSubmittedThisCycle = false;
         mpGuestPendingPlayer = null;
@@ -6785,6 +6808,22 @@
 
     // ★ ゲスト側：ホストが配信したturn状態（何巡目か／どの枠が指名待ちか）を
     //   自分のteams/画面に反映する。ドラフト終了後は自分でスタメン編成を進める。
+    // ゲスト：ドラフトが終わったとき、ホストの全球団の指名（turn.fin）と自分の画面を照らし合わせ、違えばホストに合わせる
+    let mpFinAligned = false;
+    function mpGuestAlignFinal(fin) {
+      if (mpFinAligned || mpIsHost || fin.length !== teams.length) return;
+      const same = teams.every((t, i) => Array.isArray(fin[i]) && fin[i].join(',') === t.roster.map(p => p.id).join(','));
+      mpFinAligned = true;
+      if (same) return;
+      const rosters = fin.map(ids => (ids || []).map(id => findAnyPlayer(id)).filter(Boolean));
+      if (rosters.some((r, i) => r.length !== (fin[i] || []).length)) return; // 知らない選手がいる（データの版の違い。そちらは別に知らせている）
+      console.warn('[mp] ドラフトの結果がホストと違ったので、ホストに合わせました');
+      teams.forEach((t, i) => { t.roster = rosters[i]; });
+      const taken = new Set(rosters.flat().map(p => p.id));
+      availablePlayers = (mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase]).filter(p => !taken.has(p.id));
+      renderDraftMatrix();
+      renderPosStatus();
+    }
     function mpGuestApplyTurn(data) {
       const turn = data.turn;
       if (!turn) return;
@@ -6814,6 +6853,7 @@
       });
 
       if (currentRound > TOTAL_ROUNDS) {
+        if (Array.isArray(turn.fin)) mpGuestAlignFinal(turn.fin);
         if (!mpLineupStarted) { mpLineupStarted = true; mpResuming ? (startLineupPhase(), mpRestoreOwnLineup(data)) : finishDraft(); }
         return;
       }
@@ -6865,6 +6905,7 @@
       });
 
       mpMyLineupSubmitted = true;
+      mpMyLineupPayload = { batters, pitchers };
       const btn = document.getElementById('finish-lineup-btn');
       btn.disabled = true;
       btn.classList.add('opacity-50');
@@ -6899,6 +6940,8 @@
       const opponentIsAi = !!(opponentTeam && opponentTeam.control === 'ai');
       if (mpLineupPhaseResolved || !mpMyLineupSubmitted || (!mpOpponentLineup && !opponentIsAi)) return;
       mpLineupPhaseResolved = true;
+      // ★ 2026-12-14 送った後に画面の並びを動かしても、採点は相手に送った並びでする（相手の画面と同じ点にするため）
+      if (mpMyLineupPayload) mpApplyOwnLineupToScreen(mpMyLineupPayload);
 
       if (opponentTeam && mpOpponentLineup) {
         const batters = mpOpponentLineup.batters.map(b => {
@@ -7042,6 +7085,8 @@
       renderDraftMatrix();
       renderPosStatus();
       document.getElementById('round-indicator').textContent = 'ドラフト終了';
+      // ★ 2026-12-14 運営者の2台の確認：ドラフト終了の後も、上の帯に「第12巡 … 検討中」が残っていた
+      document.getElementById('turn-bar').className = 'hidden';
       showScreen('screen-draft');
       window.switchDraftView('board');
       document.getElementById('draft-end-bar').classList.remove('hidden');
