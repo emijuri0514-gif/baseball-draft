@@ -20,11 +20,30 @@
     '.ad-break[hidden]{display:none;}' +
     '.ad-break-label{margin:0 0 6px;font-size:11px;line-height:1.4;letter-spacing:.08em;color:#9ca3af;text-align:left;}' +
     '.ad-break-box{min-height:280px;border-top:1px solid rgba(156,163,175,.35);}' +
-    '.ad-break-box ins.adsbygoogle{display:block;width:100%;}' +
+    '.ad-break-box ins.adsbygoogle{display:block;width:100%;height:280px;}' +
     '.ad-break:has(ins[data-ad-status="unfilled"]){display:none;}';
 
-  var scriptLoaded = false;
+  var scriptLoaded = false, scriptFailed = false;
   var observer = null;
+
+  // ★ 2026-12-14 運営者「広告が届かなかったとき（枠が空のまま）は、『広告』の見出しごと枠を隠す」：
+  //   ①AdSense が「埋まらなかった」（data-ad-status="unfilled"）と書いたら隠す（:has が使えない古いブラウザのために JS でも見る）
+  //   ②adsbygoogle.js が読めなかった（広告を止める設定・通信の失敗）ら、出した枠を全部隠す
+  //   ③15秒たっても AdSense が枠を処理していない（data-adsbygoogle-status がない）ときも隠す
+  function collapse(el) {
+    el.setAttribute('data-ad-empty', '1');
+    el.hidden = true;
+  }
+  function watch(el) {
+    var ins = el.querySelector('ins.adsbygoogle');
+    if (!ins) return;
+    var check = function () { if (ins.getAttribute('data-ad-status') === 'unfilled') collapse(el); };
+    if ('MutationObserver' in window) new MutationObserver(check).observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
+    setTimeout(function () {
+      check();
+      if (!dryRun() && (scriptFailed || !ins.getAttribute('data-adsbygoogle-status'))) collapse(el);
+    }, 15000);
+  }
 
   function dryRun() { return !!window.__adsDryRun; }
 
@@ -52,6 +71,11 @@
     s.async = true;
     s.src = SCRIPT_SRC;
     s.crossOrigin = 'anonymous';
+    s.onerror = function () {
+      scriptFailed = true;
+      var list = document.querySelectorAll('.ad-break[data-ad-filled]');
+      for (var i = 0; i < list.length; i++) collapse(list[i]);
+    };
     document.head.appendChild(s);
   }
 
@@ -65,8 +89,12 @@
       ph.style.color = '#9ca3af'; ph.style.fontSize = '12px';
       ph.querySelector('ins').style.display = 'none';
       ph.insertAdjacentText('afterbegin', '（確かめ用）ここに広告が入る（高さ280pxを先に取る）');
+      if (window.__adsDryUnfilled) setTimeout(function () { ph.querySelector('ins').setAttribute('data-ad-status', 'unfilled'); }, 300);
+      watch(el);
       return;
     }
+    if (scriptFailed) { collapse(el); return; }
+    watch(el);
     loadScript();
     try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 広告が出なくてもゲームは止めない */ }
   }
@@ -98,8 +126,9 @@
     ins.className = 'adsbygoogle';
     ins.setAttribute('data-ad-client', CLIENT);
     ins.setAttribute('data-ad-slot', SLOTS[place]);
-    ins.setAttribute('data-ad-format', 'auto');
-    ins.setAttribute('data-full-width-responsive', 'false');
+    // ★ 2026-12-14 運営者「画面がガタッと動かないか」：高さを 280px に決めて出す（Google の「レスポンシブ広告の高さを CSS で決める」書き方。
+    //   data-ad-format・data-full-width-responsive を付けると高さを決められないので付けない）。届いた広告が枠より高くて、下の文が押し下がるのを防ぐ
+    ins.style.height = '280px';
     box.appendChild(ins);
     el.appendChild(label);
     el.appendChild(box);
@@ -109,7 +138,7 @@
 
   function show(place) {
     var el = find(place);
-    if (!el || !SLOTS[place] || !allowed()) return;
+    if (!el || !SLOTS[place] || !allowed() || el.getAttribute('data-ad-empty')) return;
     injectCss();
     build(el, place);
     el.hidden = false;
