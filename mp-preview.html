@@ -4808,8 +4808,11 @@
       proceedWaiver();
     }
 
+    let mpGuestApplying = false;
     function commitPick(team, player) {
       if (!player) return;
+      // ★ 2026-12-14 ゲストの画面で指名が確定するのは、ホストの記録（picks）を当てるときだけ。それ以外の道を通ったら止めて記録する
+      if (mpRoomId && !mpIsHost && !mpGuestApplying) { console.warn('[mp] ゲストの画面で指名を確定しようとしたので止めました'); return; }
       team.roster.push(player);
       team.needsPick = false;
       availablePlayers = availablePlayers.filter(p => p.id !== player.id);
@@ -5011,7 +5014,7 @@
         alertBox.textContent = "⏳ 他球団がハズレ指名を行っています...";
         alertBox.className = "mb-2 p-2 font-bold text-xs rounded border-l-4 bg-yellow-100 border-yellow-500 text-yellow-700 block";
 
-        setTimeout(() => {
+        if (!(mpRoomId && !mpIsHost)) setTimeout(() => { // ゲストはAIのハズレ指名を作らない（ホストが作って届く）
           teams.forEach(t => { if (!t.isUser && t.needsPick && t.control !== 'remote') t.currentPick = getAIPick(t); });
           mpMaybeExecuteReveal();
         }, 1500);
@@ -5386,6 +5389,7 @@
     }
 
     function executeReveal() {
+      if (mpRoomId && !mpIsHost) return; // ゲストは指名を確定させない（ホストの picks を当てるだけ）
       revealScreenSeq++;
       mpHideWaitBanner();
       document.getElementById('reveal-round').textContent = currentRound;
@@ -5547,6 +5551,7 @@
     }
 
     window.skipAILottery = function() {
+      if (mpRoomId && !mpIsHost) return; // ゲストはくじを引かない
       if(autoLotteryTimer) clearTimeout(autoLotteryTimer);
       if(isDrawingLottery) return;
       isDrawingLottery = true;
@@ -5573,7 +5578,10 @@
     window.drawLottery = function(selectedIdx) {
       if (isDrawingLottery) return;
       const cTeams = currentLotteryContext.teams;
-      const remoteInvolved = mpRoomId && cTeams.some(t => t.control === 'remote');
+      // ★ 2026-12-14 運営者の2台の確認（合言葉 H8DMM）：ゲストがAIの球団とだけ競合したくじを、ゲストの画面が自分で引いていた
+      //   （「相手（ホスト）が絡むくじ」だけをホストに任せる判定だったため）。続けてAIのハズレ指名までゲストの画面で作り、
+      //   どの球団も指名していない選手がゲストのボードに入っていた。ゲストのくじは、相手がだれでも全部ホストが引く
+      const remoteInvolved = mpRoomId && (!mpIsHost || cTeams.some(t => t.control === 'remote'));
       if (remoteInvolved) {
         mpHandleMyLotteryClick(selectedIdx);
         return;
@@ -5675,6 +5683,7 @@
     }
 
     function performLotteryReveal(selectedIdx) {
+      if (mpRoomId && !mpIsHost) return; // ゲストはくじを引かない（当たりはホストが決めて届く。mpGuestRevealLottery）
       isDrawingLottery = true;
       if(autoLotteryTimer) clearTimeout(autoLotteryTimer);
 
@@ -6705,7 +6714,11 @@
       const player = availablePlayers.find(p => p.id === entry.playerId) || findAnyPlayer(entry.playerId);
       if (!team || !player || team.roster.some(p => p.id === player.id)) { mpDrainGuestPickQueue(); return; }
 
-      commitPick(team, player);
+      // ★ 2026-12-14 運営者：奇数巡の始めに、阪神の欄へ前の巡の選手名と「送信済み」が出ていた。commitPick がボードを描く前に
+      //   「送った指名」の印を外す（前は描いた後に外していたので、次の行に同じ選手が「送信済み」で残った）
+      if (team.isUser) mpGuestPendingPlayer = null;
+      mpGuestApplying = true;
+      try { commitPick(team, player); } finally { mpGuestApplying = false; }
 
       // ★ 抽選の開票演出や「指名読み上げ」ですでに見せた指名は、ここで二重にアナウンスしない
       const alreadyShownViaLottery = entry.playerId === mpLastAnnouncedViaLottery;
@@ -7098,6 +7111,7 @@
       if (mpIsHost) mpBroadcastTurn(); // 最後の指名と「ドラフト終了」を相手にすぐ送る
       renderDraftMatrix();
       renderPosStatus();
+      renderSearchList(); // ★ 2026-12-14 運営者：全枠そろっているのに「あと必要：野手1人」が残っていた（最後の指名の前の一覧のままだった）
       document.getElementById('round-indicator').textContent = 'ドラフト終了';
       // ★ 2026-12-14 運営者の2台の確認：ドラフト終了の後も、上の帯に「第12巡 … 検討中」が残っていた
       document.getElementById('turn-bar').className = 'hidden';
