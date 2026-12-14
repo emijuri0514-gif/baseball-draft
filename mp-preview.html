@@ -571,7 +571,7 @@
   <!-- ★ 2026-12-13 ドラフト終了：指名ボードを見てから、スタメン編成へ進む -->
   <div id="draft-end-bar" class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
     <div class="max-w-md mx-auto flex items-center gap-3">
-      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span></p>
+      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span><span id="draft-end-code" class="hidden block text-[10px] font-bold text-gray-400"></span></p>
       <button type="button" onclick="window.proceedToLineup()" class="btn-mvp text-white font-black py-3 px-4 rounded-full text-sm shrink-0">スタメン編成へ進む</button>
     </div>
   </div>
@@ -7118,6 +7118,16 @@
       showScreen('screen-draft');
       window.switchDraftView('board');
       document.getElementById('draft-end-bar').classList.remove('hidden');
+      // ★ 2026-12-14 友達対戦の確かめ用：2台で「データ」と「画面のボード」の照合コードを並べる（同じなら、指名も表示も同じ）
+      const codeEl = document.getElementById('draft-end-code');
+      if (codeEl) {
+        if (mpRoomId) {
+          let h = 2166136261; const str = document.getElementById('draft-matrix-body').innerText;
+          for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+          codeEl.textContent = `照合コード　データ ${mpRosterHash()}／表示 ${(h >>> 0).toString(36)}`;
+          codeEl.classList.remove('hidden');
+        } else codeEl.classList.add('hidden');
+      }
     }
     window.proceedToLineup = function() {
       document.getElementById('draft-end-bar').classList.add('hidden');
