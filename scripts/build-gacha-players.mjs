@@ -5,6 +5,7 @@
 //   同じ野手たちのミートの並びに当てはめて 0〜100 の目盛りにしたもの（倍率の順位が同じなら値も同じ順位）。成績の計算には倍率をそのまま使う
 // ・投手：球威・制球・スタミナと、本職（先発・中継・抑え）
 // ・realNames：名前の欄で止める実在の選手の名前（現役・MLB組・OB・ゲームから外した選手）
+// ・選手名（n）は、外国人選手はゲームと同じく名字だけ（同じ名字がいれば頭文字つき）
 // ・大谷のように投手と打者で2枚ある選手は、それぞれ別の1人として入る
 import fs from 'fs';
 
@@ -37,11 +38,25 @@ function eyeValue(m) {
   return meets[Math.round(rank * (meets.length - 1))];
 }
 const short = n => n.replace(/（[^）]*）$/, '');
+// 外国人選手の表示名はゲームと同じ決まり（index.html の shortenForeignName）：名字だけ。同じ名字が2人以上いれば名前の頭文字を付ける
+const KANA_INITIAL = grab('const KANA_INITIAL', '})();', 'KANA_INITIAL');
+const FOREIGN_INITIAL_OVERRIDE = grab('const FOREIGN_INITIAL_OVERRIDE', '};', 'FOREIGN_INITIAL_OVERRIDE');
+const surCount = {};
+[...db, ...mlb].forEach(p => { const i = p.name.lastIndexOf('・'); if (i !== -1) { const k = p.name.slice(i + 1); surCount[k] = (surCount[k] || 0) + 1; } });
+function display(name) {
+  name = short(name);
+  const idx = name.lastIndexOf('・');
+  if (idx === -1) return name;
+  const surname = name.slice(idx + 1);
+  if (!(surCount[surname] > 1)) return surname;
+  const given = name.slice(0, name.indexOf('・'));
+  return `${FOREIGN_INITIAL_OVERRIDE[given] || KANA_INITIAL[given[0]] || given[0]}.${surname}`;
+}
 const batters = bats.map(p => {
   const em = eye[p.id] ?? 1;
-  return { n: short(p.name), t: p.mlb ? 'MLB組' : p.team, meet: p.fStats.meet, pow: p.fStats.pow, run: p.fStats.run, def: p.fStats.def, eye: eyeValue(em), em };
+  return { n: display(p.name), t: p.mlb ? 'MLB組' : p.team, meet: p.fStats.meet, pow: p.fStats.pow, run: p.fStats.run, def: p.fStats.def, eye: eyeValue(em), em };
 });
-const pitchers = pits.map(p => ({ n: short(p.name), t: p.mlb ? 'MLB組' : p.team, r: (Array.isArray(p.bestPos) ? p.bestPos[0] : p.bestPos) || '先発', pow: p.pStats.pow, con: p.pStats.con, sta: p.pStats.sta }));
+const pitchers = pits.map(p => ({ n: display(p.name), t: p.mlb ? 'MLB組' : p.team, r: (Array.isArray(p.bestPos) ? p.bestPos[0] : p.bestPos) || '先発', pow: p.pStats.pow, con: p.pStats.con, sta: p.pStats.sta }));
 const bad = [...batters, ...pitchers].filter(p => !p.n || Object.entries(p).some(([k, v]) => typeof v === 'number' && !(v > 0 && v < 130)));
 if (bad.length || batters.length < 100 || pitchers.length < 100) { console.error(`形がおかしい（野手${batters.length}・投手${pitchers.length}・不正${bad.length}）`); process.exit(1); }
 

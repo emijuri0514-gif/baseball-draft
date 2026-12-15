@@ -113,10 +113,14 @@
   <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base sm:text-lg font-black text-white">シェア用の画像（1200×675）</h3>
+        <div class="flex items-center gap-2">
+          <h3 class="text-base sm:text-lg font-black text-white">シェア用の画像</h3>
+          <button type="button" data-format="landscape" class="share-format-btn px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950">横長（X）</button>
+          <button type="button" data-format="portrait" class="share-format-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-800 text-slate-300">縦長（ストーリー）</button>
+        </div>
         <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
       </div>
-      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-4">
+      <div id="sharePreviewWrap" class="mx-auto rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-4 max-h-[60vh] overflow-y-auto">
         <img id="sharePreviewImg" alt="シェア用選手カード" class="w-full h-auto block" />
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1824,63 +1828,933 @@
       }
     }
 
-    // シェアの画像（1200×675）。X で流れてきても読めるように、名前・称号・数字を大きく
-    function fitText(ctx, text, x, y, maxW) { ctx.fillText(text, x, y, maxW); }
-    function openShareModal() {
-      const p = state.currentPlayer, s = state.lastStats;
-      if (!p || !s) return;
-      const cv = document.getElementById('shareCanvas');
-      const ctx = cv.getContext('2d');
-      const font = '"Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", "Meiryo", sans-serif';
-      ctx.fillStyle = '#0a1122'; ctx.fillRect(0, 0, 1200, 675);
-      const edge = { UR: '#f472b6', SSR: '#fbbf24', SR: '#cbd5e1', R: '#38bdf8', N: '#64748b' }[p.finalPlay.code];
-      ctx.fillStyle = edge; ctx.fillRect(0, 0, 1200, 14); ctx.fillRect(0, 661, 1200, 14);
+    /* ---------- シェアの画像（Gemini の案の描き方。横長 1200×675 と縦長 1080×1920） ---------- */
+    // NPB 12球団 ＋ MLB組 チームカラー定義
+    const NPB_TEAM_COLORS = {
+      '巨人': '#f97316',
+      '阪神': '#facc15',
+      'DeNA': '#38bdf8',
+      '広島': '#ef4444',
+      'ヤクルト': '#84cc16',
+      '中日': '#3b82f6',
+      'ソフトバンク': '#fde047',
+      '福岡SB': '#fde047',
+      '日本ハム': '#0ea5e9',
+      'ロッテ': '#cbd5e1',
+      '楽天': '#e11d48',
+      'オリックス': '#eab308',
+      '西武': '#60a5fa',
+      'MLB組': '#a855f7'
+    };
 
-      // 左：称号・名前・能力
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = edge; ctx.fillRect(48, 50, 300, 64);
-      ctx.fillStyle = p.finalPlay.code === 'N' ? '#ffffff' : '#0a1122'; ctx.font = `900 40px Oswald, ${font}`;
-      fitText(ctx, p.finalPlay.label, 66, 96, 264);
-      ctx.fillStyle = '#facc15'; ctx.font = `bold 26px ${font}`;
-      fitText(ctx, p.epithet, 370, 94, 400);
-      ctx.fillStyle = '#ffffff'; ctx.font = `900 72px ${font}`;
-      fitText(ctx, p.name, 48, 196, 700);
-      ctx.fillStyle = '#94a3b8'; ctx.font = `bold 24px ${font}`;
-      fitText(ctx, `${p.mode === 'batter' ? '野手' : '投手'}・${p.position}　点 ${p.finalAvg}`, 48, 238, 700);
-
-      const rowH = p.finalParts.length > 3 ? 70 : 92;
-      p.finalParts.forEach((pt, i) => {
-        const y = 300 + i * rowH, rk = getLetterRank(pt.val);
-        ctx.fillStyle = rk.hex; ctx.fillRect(48, y - 34, 10, 46);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = `bold 26px ${font}`; fitText(ctx, pt.label, 74, y, 110);
-        ctx.fillStyle = '#ffffff'; ctx.font = `bold 30px ${font}`; fitText(ctx, pt.name, 190, y, 300);
-        ctx.fillStyle = pt.val >= 80 ? '#facc15' : '#ffffff'; ctx.font = `bold 52px Oswald, ${font}`;
-        ctx.textAlign = 'right'; ctx.fillText(String(pt.val), 640, y + 6); ctx.textAlign = 'left';
-      });
-
-      // 右：成績
-      ctx.fillStyle = '#111a2e'; ctx.fillRect(680, 50, 472, 560);
-      ctx.fillStyle = '#facc15'; ctx.font = `900 28px ${font}`;
-      fitText(ctx, `143試合の成績（${state.currentYear}年目）`, 708, 100, 420);
-      const mets = s.metrics.slice(0, 6);
-      mets.forEach((m, idx) => {
-        const bx = 708 + (idx % 2) * 216, by = 128 + Math.floor(idx / 2) * 118;
-        ctx.fillStyle = m.hi ? 'rgba(250,204,21,0.16)' : '#1a2540'; ctx.fillRect(bx, by, 200, 102);
-        ctx.fillStyle = '#94a3b8'; ctx.font = `bold 22px ${font}`; fitText(ctx, m.label, bx + 16, by + 32, 170);
-        ctx.fillStyle = m.hi ? '#facc15' : '#ffffff'; ctx.font = `bold 50px Oswald, ${font}`; fitText(ctx, m.value, bx + 16, by + 88, 172);
-      });
-      ctx.fillStyle = '#34d399'; ctx.font = `900 30px ${font}`;
-      fitText(ctx, `AI査定 推定年俸 ${s.salary}`, 708, 506, 420);
-      if (s.titles.length) {
-        ctx.fillStyle = '#facc15'; ctx.font = `900 24px ${font}`;
-        fitText(ctx, s.titles.slice(0, 3).map(t => t.replace(/^[^ ]+ /, '')).join('・'), 708, 548, 420);
+    // レア度別ビジュアルテーマ定義
+    const RARITY_THEMES = {
+      UR: {
+        badgeLabel: 'UR LEGEND',
+        primary: '#f43f5e',
+        secondary: '#38bdf8',
+        gold: '#fde047',
+        borderStops: ['#fde047', '#f43f5e', '#a855f7', '#38bdf8', '#34d399', '#fde047'],
+        radarFill: 'rgba(244, 63, 94, 0.28)',
+        radarStroke: '#fde047',
+        glowLeft: 'rgba(244, 63, 94, 0.24)',
+        glowRight: 'rgba(56, 189, 248, 0.24)'
+      },
+      SSR: {
+        badgeLabel: 'SSR',
+        primary: '#fbbf24',
+        secondary: '#fef08a',
+        gold: '#fde047',
+        borderStops: ['#fef08a', '#f59e0b', '#fde047', '#b45309', '#fef08a'],
+        radarFill: 'rgba(251, 191, 36, 0.28)',
+        radarStroke: '#fde047',
+        glowLeft: 'rgba(251, 191, 36, 0.25)',
+        glowRight: 'rgba(217, 119, 6, 0.18)'
+      },
+      SR: {
+        badgeLabel: 'SR',
+        primary: '#fb7185',
+        secondary: '#fda4af',
+        gold: '#fecdd3',
+        borderStops: ['#fda4af', '#e11d48', '#fb7185', '#9f1239', '#fda4af'],
+        radarFill: 'rgba(251, 113, 133, 0.26)',
+        radarStroke: '#fda4af',
+        glowLeft: 'rgba(225, 29, 72, 0.22)',
+        glowRight: 'rgba(56, 189, 248, 0.12)'
+      },
+      R: {
+        badgeLabel: 'R',
+        primary: '#38bdf8',
+        secondary: '#34d399',
+        gold: '#7dd3fc',
+        borderStops: ['#7dd3fc', '#0284c7', '#34d399', '#0369a1', '#7dd3fc'],
+        radarFill: 'rgba(56, 189, 248, 0.25)',
+        radarStroke: '#38bdf8',
+        glowLeft: 'rgba(14, 165, 233, 0.20)',
+        glowRight: 'rgba(16, 185, 129, 0.16)'
+      },
+      N: {
+        badgeLabel: 'N',
+        primary: '#94a3b8',
+        secondary: '#cbd5e1',
+        gold: '#e2e8f0',
+        borderStops: ['#94a3b8', '#475569', '#cbd5e1', '#334155', '#94a3b8'],
+        radarFill: 'rgba(148, 163, 184, 0.22)',
+        radarStroke: '#cbd5e1',
+        glowLeft: 'rgba(100, 116, 139, 0.18)',
+        glowRight: 'rgba(71, 85, 105, 0.15)'
       }
-      ctx.fillStyle = '#64748b'; ctx.font = `bold 22px ${font}`;
-      fitText(ctx, 'AIドラフト 能力値ガチャ　dreamteam9.com', 708, 594, 420);
+    };
 
+    // 能力値からランク文字と配色を取得
+    function getAbilityRankStyle(val) {
+      if (val >= 90) return { rank: 'SS', bg1: '#ec4899', bg2: '#8b5cf6', text: '#ffffff', bar: '#f472b6' };
+      if (val >= 85) return { rank: 'S',  bg1: '#fde047', bg2: '#d97706', text: '#0f172a', bar: '#fbbf24' };
+      if (val >= 80) return { rank: 'A',  bg1: '#fb7185', bg2: '#e11d48', text: '#ffffff', bar: '#fb7185' };
+      if (val >= 70) return { rank: 'B',  bg1: '#38bdf8', bg2: '#0284c7', text: '#0f172a', bar: '#38bdf8' };
+      if (val >= 60) return { rank: 'C',  bg1: '#34d399', bg2: '#059669', text: '#0f172a', bar: '#34d399' };
+      return                { rank: 'D',  bg1: '#64748b', bg2: '#334155', text: '#f8fafc', bar: '#94a3b8' };
+    }
+
+    // 角丸矩形パス
+    function pathRoundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    // 面取り（チャンファー）SF・トレカ風フレームパス
+    function pathChamferRect(ctx, x, y, w, h, cut) {
+      ctx.beginPath();
+      ctx.moveTo(x + cut, y);
+      ctx.lineTo(x + w - cut, y);
+      ctx.lineTo(x + w, y + cut);
+      ctx.lineTo(x + w, y + h - cut);
+      ctx.lineTo(x + w - cut, y + h);
+      ctx.lineTo(x + cut, y + h);
+      ctx.lineTo(x, y + h - cut);
+      ctx.lineTo(x, y + cut);
+      ctx.closePath();
+    }
+
+    // 長い選手名でも絶対に「…」で切れず枠内に収める自動フォント縮小描画
+    function drawFittedText(ctx, text, x, y, maxWidth, initialSize, weight = '900', family = '"Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif', minSize = 11) {
+      let size = initialSize;
+      ctx.font = `${weight} ${size}px ${family}`;
+      while (ctx.measureText(text).width > maxWidth && size > minSize) {
+        size -= 0.5;
+        ctx.font = `${weight} ${size}px ${family}`;
+      }
+      ctx.fillText(text, x, y);
+      return { width: ctx.measureText(text).width, size };
+    }
+
+    // 背景スタジアムワイヤーフレーム＆ナイター照明エフェクト描画
+    function drawStadiumBackdrop(ctx, W, H, theme, isUR) {
+      // 1. ベース濃紺グラデーション
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#050914');
+      bg.addColorStop(0.5, '#0a1122');
+      bg.addColorStop(1, '#06151c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. レア度連動アンビエントスポットライト
+      const spot1 = ctx.createRadialGradient(W * 0.16, H * 0.12, 10, W * 0.16, H * 0.12, W * 0.55);
+      spot1.addColorStop(0, theme.glowLeft);
+      spot1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spot1;
+      ctx.fillRect(0, 0, W, H);
+
+      const spot2 = ctx.createRadialGradient(W * 0.85, H * 0.86, 10, W * 0.85, H * 0.86, W * 0.52);
+      spot2.addColorStop(0, theme.glowRight);
+      spot2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spot2;
+      ctx.fillRect(0, 0, W, H);
+
+      // 3. ナイター照明の斜光ビーム
+      ctx.save();
+      const beamL = ctx.createLinearGradient(0, 0, W * 0.45, H * 0.55);
+      beamL.addColorStop(0, 'rgba(255,255,255,0.065)');
+      beamL.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = beamL;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(W * 0.26, 0);
+      ctx.lineTo(W * 0.55, H);
+      ctx.lineTo(W * 0.12, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 4. 野球ダイヤモンド幾何学ワイヤーフレーム（背景装飾）
+      ctx.save();
+      ctx.translate(W * 0.22, H * 0.92);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1.5;
+      for (let r = 140; r <= 560; r += 140) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -Math.PI * 0.82, -Math.PI * 0.18);
+        ctx.stroke();
+      }
+      // ファウルライン＆ダイヤモンド
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-420, -420);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(420, -420);
+      ctx.stroke();
+
+      ctx.rotate(-Math.PI / 4);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.06)';
+      ctx.strokeRect(0, -180, 180, 180);
+      ctx.restore();
+
+      // 5. 微細LEDドットメッシュ
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+      const step = 18;
+      for (let y = 16; y < H; y += step) {
+        for (let x = 16; x < W; x += step) {
+          ctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+
+      // 6. 外周メタリック・ホログラム二重フレーム
+      const pad = 16;
+      const borderGrad = ctx.createLinearGradient(0, 0, W, H);
+      theme.borderStops.forEach((col, i) => {
+        borderGrad.addColorStop(i / (theme.borderStops.length - 1), col);
+      });
+
+      ctx.save();
+      pathChamferRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = isUR ? 4.5 : 3.5;
+      ctx.shadowColor = theme.primary;
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+      ctx.restore();
+
+      pathChamferRect(ctx, pad + 7, pad + 7, W - (pad + 7) * 2, H - (pad + 7) * 2, 17);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // 六角形RATING総合スコアエンブレム描画
+    function drawHexScoreEmblem(ctx, cx, cy, radius, scoreNum, theme) {
+      ctx.save();
+      const drawHex = (r) => {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 3;
+          const px = cx + Math.cos(ang) * r;
+          const py = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+
+      const ringGrad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+      theme.borderStops.forEach((c, idx) => ringGrad.addColorStop(idx / (theme.borderStops.length - 1), c));
+
+      drawHex(radius);
+      ctx.fillStyle = '#090f1d';
+      ctx.shadowColor = theme.primary;
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = ringGrad;
+      ctx.stroke();
+
+      drawHex(radius - 6);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 10px Oswald, sans-serif';
+      ctx.fillText('OVERALL', cx, cy - radius * 0.36);
+
+      ctx.fillStyle = theme.gold;
+      const formatted = Number(scoreNum).toFixed(1);
+      ctx.font = `700 ${Math.round(radius * 0.62)}px Oswald, sans-serif`;
+      ctx.fillText(formatted, cx, cy + radius * 0.24);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 10px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('総合点', cx, cy + radius * 0.58);
+      ctx.restore();
+    }
+
+    // 五角形（5軸）能力レーダーチャート描画
+    function drawPentagonRadar(ctx, cx, cy, radius, parts, theme) {
+      ctx.save();
+      const count = Math.min(5, parts.length);
+      const levels = [0.4, 0.6, 0.8, 1.0];
+
+      // 同心五角形グリッド
+      levels.forEach((lv, idx) => {
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI * 2) / count;
+          const r = radius * lv;
+          const px = cx + Math.cos(ang) * r;
+          const py = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        if (idx === levels.length - 1) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.fill();
+        }
+        ctx.strokeStyle = idx === levels.length - 1 ? 'rgba(148, 163, 184, 0.38)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = idx === levels.length - 1 ? 1.5 : 1;
+        ctx.stroke();
+      });
+
+      // 中心からの軸線
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI * 2) / count;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // 能力値ポリゴン塗りつぶし＋発光ライン
+      const pts = parts.slice(0, 5).map((p, i) => {
+        const ang = -Math.PI / 2 + (i * Math.PI * 2) / count;
+        const norm = Math.max(0.22, Math.min(1.0, p.val / 100));
+        return {
+          x: cx + Math.cos(ang) * (radius * norm),
+          y: cy + Math.sin(ang) * (radius * norm),
+          lx: cx + Math.cos(ang) * (radius + 22),
+          ly: cy + Math.sin(ang) * (radius + 18),
+          label: p.catLabel,
+          val: p.val
+        };
+      });
+
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = theme.radarFill;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = theme.radarStroke;
+      ctx.shadowColor = theme.primary;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 頂点ノードと軸ラベル
+      pts.forEach((pt) => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = theme.primary;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 12px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+        ctx.fillText(pt.label, pt.lx, pt.ly);
+      });
+
+      ctx.restore();
+    }
+
+    // 斜めカットのメタリックレア度プレート描画
+    function drawSkewedRarityPlaque(ctx, x, y, w, h, theme) {
+      ctx.save();
+      const skew = 12;
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      theme.borderStops.forEach((c, idx) => grad.addColorStop(idx / (theme.borderStops.length - 1), c));
+
+      ctx.beginPath();
+      ctx.moveTo(x + skew, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w - skew, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.shadowColor = theme.primary;
+      ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // 光沢斜線
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.55, y);
+      ctx.lineTo(x + w * 0.68, y);
+      ctx.lineTo(x + w * 0.58 - skew, y + h);
+      ctx.lineTo(x + w * 0.45 - skew, y + h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#090d16';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 20px Oswald, sans-serif';
+      ctx.fillText(theme.badgeLabel, x + w / 2, y + h / 2 + 1);
+      ctx.restore();
+    }
+
+    // ピル型タグバッジ描画（描画幅を返す）
+    function drawPillTag(ctx, x, y, h, text, bgStyle, borderStyle, textStyle) {
+      ctx.save();
+      ctx.font = '900 13px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const w = tw + 24;
+      pathRoundRect(ctx, x, y, w, h, h / 2);
+      ctx.fillStyle = bgStyle;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = borderStyle;
+      ctx.stroke();
+
+      ctx.fillStyle = textStyle;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+      ctx.restore();
+      return w;
+    }
+
+    // 継承パーツ1行カード描画（長い外国人選手名やリクエストバッジが絶対に重ならない2段構造）
+    function drawInheritedPartCard(ctx, x, y, w, h, part) {
+      ctx.save();
+      const teamColor = NPB_TEAM_COLORS[part.team] || '#64748b';
+      const rk = getAbilityRankStyle(part.val);
+
+      // カード背景
+      pathRoundRect(ctx, x, y, w, h, 12);
+      ctx.fillStyle = part.upgraded ? 'rgba(30, 27, 46, 0.92)' : 'rgba(13, 20, 36, 0.9)';
+      ctx.fill();
+      ctx.lineWidth = part.upgraded ? 1.6 : 1;
+      ctx.strokeStyle = part.upgraded ? 'rgba(251, 191, 36, 0.65)' : 'rgba(148, 163, 184, 0.18)';
+      ctx.stroke();
+
+      // 左端の球団カラー発光ストリップ
+      ctx.save();
+      pathRoundRect(ctx, x + 8, y + 10, 5, h - 20, 3);
+      ctx.fillStyle = teamColor;
+      ctx.shadowColor = teamColor;
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.restore();
+
+      // 右側：ランクバッジ ＋ 大きな能力数値
+      const scoreRightX = x + w - 14;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = part.val >= 85 ? '#fde047' : '#ffffff';
+      ctx.font = '700 32px Oswald, sans-serif';
+      ctx.fillText(String(part.val), scoreRightX, y + h / 2 + 2);
+
+      const rankBoxSize = 28;
+      const rankBoxX = scoreRightX - 48 - rankBoxSize;
+      const rankBoxY = y + (h - rankBoxSize) / 2;
+      const rGrad = ctx.createLinearGradient(rankBoxX, rankBoxY, rankBoxX, rankBoxY + rankBoxSize);
+      rGrad.addColorStop(0, rk.bg1);
+      rGrad.addColorStop(1, rk.bg2);
+      pathRoundRect(ctx, rankBoxX, rankBoxY, rankBoxSize, rankBoxSize, 6);
+      ctx.fillStyle = rGrad;
+      ctx.fill();
+
+      ctx.fillStyle = rk.text;
+      ctx.textAlign = 'center';
+      ctx.font = '700 15px Oswald, sans-serif';
+      ctx.fillText(rk.rank, rankBoxX + rankBoxSize / 2, rankBoxY + rankBoxSize / 2 + 1);
+
+      // 上段：能力名 ｜ 引き継ぎ選手フルネーム（自動縮小） ＋ 球団タグ
+      const contentLeftX = x + 22;
+      const contentMaxRight = rankBoxX - 12;
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 13px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(part.catLabel, contentLeftX, y + 27);
+
+      ctx.font = '700 13px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      const nameStartX = contentLeftX + Math.max(54, ctx.measureText(part.catLabel).width + 12);
+      // 球団タグと覚醒タグに必要な幅を先に計算
+      let tagReserve = 0;
+      ctx.font = '700 11px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      const teamTagW = ctx.measureText(part.team).width + 14;
+      tagReserve += teamTagW + 6;
+      const awakeTagW = part.upgraded ? 56 : 0;
+      if (part.upgraded) tagReserve += awakeTagW + 5;
+
+      const availableNameW = Math.max(85, contentMaxRight - nameStartX - tagReserve);
+      ctx.fillStyle = '#f8fafc';
+      const drawnName = drawFittedText(ctx, part.name, nameStartX, y + 28, availableNameW, 17, '900', '"Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif', 11.5);
+
+      // 球団ピル
+      const teamPillX = nameStartX + Math.min(drawnName.width, availableNameW) + 7;
+      pathRoundRect(ctx, teamPillX, y + 13, teamTagW, 18, 5);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.95)';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = teamColor;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.font = '700 10.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(part.team, teamPillX + teamTagW / 2, y + 25.5);
+
+      // リクエスト覚醒バッジ
+      if (part.upgraded) {
+        const awX = teamPillX + teamTagW + 5;
+        pathRoundRect(ctx, awX, y + 13, awakeTagW, 18, 5);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 10px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+        ctx.fillText('⚡覚醒', awX + awakeTagW / 2, y + 25.5);
+      }
+
+      // 下段：20セグメント発光パワーゲージバー
+      const barX = contentLeftX;
+      const barY = y + h - 21;
+      const barW = contentMaxRight - barX;
+      const barH = 8;
+      pathRoundRect(ctx, barX, barY, barW, barH, 4);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.95)';
+      ctx.fill();
+
+      const fillW = Math.max(8, barW * Math.min(1, part.val / 100));
+      const bGrad = ctx.createLinearGradient(barX, barY, barX + fillW, barY);
+      bGrad.addColorStop(0, teamColor);
+      bGrad.addColorStop(1, rk.bar);
+      pathRoundRect(ctx, barX, barY, fillW, barH, 4);
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+
+      // セグメント目盛り線
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.55)';
+      for (let s = 1; s < 10; s++) {
+        ctx.fillRect(barX + (barW / 10) * s, barY, 1.5, barH);
+      }
+
+      ctx.restore();
+    }
+
+    // メイン公開関数：横長(1200×675) / 縦長(1080×1920) 両対応のシェア画像レンダラー
+    function drawGachaShareCard(canvas, data, format = 'landscape') {
+      const ctx = canvas.getContext('2d');
+      const theme = RARITY_THEMES[data.rarity] || RARITY_THEMES.SSR;
+      const isUR = data.rarity === 'UR';
+
+      if (format === 'portrait') {
+        canvas.width = 1080;
+        canvas.height = 1920;
+        renderPortrait1080x1920(ctx, data, theme, isUR);
+      } else {
+        canvas.width = 1200;
+        canvas.height = 675;
+        renderLandscape1200x675(ctx, data, theme, isUR);
+      }
+    }
+
+    // ==================== 1. 𝕏用 横長 (1200×675) 3カラムBentoレイアウト ====================
+    function renderLandscape1200x675(ctx, data, theme, isUR) {
+      const W = 1200, H = 675;
+      drawStadiumBackdrop(ctx, W, H, theme, isUR);
+
+      // --- 上部ブロードキャストヘッダー (y: 34..78) ---
+      drawSkewedRarityPlaque(ctx, 38, 36, 152, 40, theme);
+
+      let curTagX = 202;
+      if (data.replayed) {
+        curTagX += drawPillTag(ctx, curTagX, 40, 32, '🚨 リクエスト覚醒', 'rgba(220, 38, 38, 0.28)', '#ef4444', '#fecaca') + 8;
+      }
+      if (data.playResult) {
+        curTagX += drawPillTag(ctx, curTagX, 40, 32, `⚾ ${data.playResult}`, 'rgba(15, 23, 42, 0.9)', 'rgba(251, 191, 36, 0.55)', '#fde047') + 8;
+      }
+      if (data.timingLabel) {
+        drawPillTag(ctx, curTagX, 40, 32, `🎯 ${data.timingLabel}`, 'rgba(15, 23, 42, 0.9)', 'rgba(56, 189, 248, 0.5)', '#bae6fd');
+      }
+
+      // 右上サイトブランドロゴ
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 18px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('⚾ AIドラフト｜能力値ガチャ', W - 42, 54);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 13px Oswald, sans-serif';
+      ctx.fillText('dreamteam9.com  #AIドラフト #能力値ガチャ', W - 42, 74);
+
+      // ヘッダー区切りライン
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(40, 90);
+      ctx.lineTo(W - 40, 90);
+      ctx.stroke();
+
+      // --- 左カラム (x: 40, y: 104, w: 358, h: 534)：選手プロフィール＋六角形総合点＋五角形レーダー＋推定年俸 ---
+      const col1X = 40, col1Y = 104, col1W = 358, col1H = 534;
+      pathRoundRect(ctx, col1X, col1Y, col1W, col1H, 16);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // 二つ名・選手名・ポジション（右上の六角形エンブレムと絶対に干渉しない幅制限）
+      ctx.textAlign = 'left';
+      ctx.fillStyle = theme.gold;
+      drawFittedText(ctx, data.catchphrase, col1X + 20, col1Y + 34, 218, 14, '900');
+
+      ctx.fillStyle = '#ffffff';
+      drawFittedText(ctx, data.name, col1X + 20, col1Y + 80, 218, 38, '900');
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 14px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`${data.roleLabel} ｜ ${data.handedness}`, col1X + 20, col1Y + 106);
+
+      // 六角形RATING総合スコア
+      drawHexScoreEmblem(ctx, col1X + col1W - 60, col1Y + 64, 45, data.overallScore, theme);
+
+      // 五角形能力レーダーチャート
+      drawPentagonRadar(ctx, col1X + col1W / 2, col1Y + 278, 102, data.parts, theme);
+
+      // 左カラム下部：AI査定 推定年俸ゴールドプレート
+      const salX = col1X + 16, salY = col1Y + col1H - 96, salW = col1W - 32, salH = 80;
+      const salGrad = ctx.createLinearGradient(salX, salY, salX + salW, salY + salH);
+      salGrad.addColorStop(0, 'rgba(16, 185, 129, 0.16)');
+      salGrad.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+      pathRoundRect(ctx, salX, salY, salW, salH, 12);
+      ctx.fillStyle = salGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.48)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 12px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('AI査定 推定年俸', salX + 16, salY + 24);
+
+      ctx.fillStyle = '#34d399';
+      drawFittedText(ctx, data.salary, salX + 16, salY + 62, salW - 32, 30, '900', 'Oswald, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif');
+
+      // --- 中央カラム (x: 412, y: 104, w: 392, h: 534)：引き継いだ5つの選手能力カード ---
+      const col2X = 412, col2Y = 104, col2W = 392, col2H = 534;
+      pathRoundRect(ctx, col2X, col2Y, col2W, col2H, 16);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '900 15px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`🧬 引き継いだ選手能力パーツ（${data.parts.length}部門）`, col2X + 18, col2Y + 30);
+
+      // 能力が3つ（投手）のときは行を少し高くして、上下のまん中にそろえる
+      const fewL = data.parts.length < 5, stepL = fewL ? 128 : 95, hL = fewL ? 112 : 86;
+      const topL = col2Y + 46 + (fewL ? Math.floor((col2H - 56 - data.parts.length * stepL) / 2) : 0);
+      data.parts.slice(0, 5).forEach((part, idx) => {
+        drawInheritedPartCard(ctx, col2X + 14, topL + idx * stepL, col2W - 28, hL, part);
+      });
+
+      // --- 右カラム (x: 818, y: 104, w: 342, h: 534)：143試合シーズン成績 ＆ 獲得タイトル ---
+      const col3X = 818, col3Y = 104, col3W = 342, col3H = 534;
+      pathRoundRect(ctx, col3X, col3Y, col3W, col3H, 16);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.86)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 15px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`📊 143試合の成績（${data.seasonYear}年目）`, col3X + 18, col3Y + 30);
+
+      // 2×3 成績タイル
+      const tileGap = 10;
+      const tileW = (col3W - 32 - tileGap) / 2;
+      const tileH = 88;
+      data.stats.slice(0, 6).forEach((st, idx) => {
+        const c = idx % 2;
+        const r = Math.floor(idx / 2);
+        const tx = col3X + 16 + c * (tileW + tileGap);
+        const ty = col3Y + 46 + r * (tileH + tileGap);
+
+        pathRoundRect(ctx, tx, ty, tileW, tileH, 11);
+        ctx.fillStyle = st.hi ? 'rgba(251, 191, 36, 0.13)' : 'rgba(17, 24, 39, 0.92)';
+        ctx.fill();
+        ctx.lineWidth = st.hi ? 1.6 : 1;
+        ctx.strokeStyle = st.hi ? 'rgba(251, 191, 36, 0.65)' : 'rgba(71, 85, 105, 0.45)';
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = st.hi ? '#fde047' : '#94a3b8';
+        ctx.font = '700 12.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+        ctx.fillText(st.label, tx + 14, ty + 25);
+
+        ctx.fillStyle = st.hi ? '#fef08a' : '#ffffff';
+        drawFittedText(ctx, st.value, tx + 14, ty + 68, tileW - 24, 31, '700', 'Oswald, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif');
+      });
+
+      // 右下：獲得タイトル＆AIスカウト総評ボックス
+      const honX = col3X + 16, honY = col3Y + 344, honW = col3W - 32, honH = 174;
+      pathRoundRect(ctx, honX, honY, honW, honH, 12);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = data.titles.length > 0 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '900 12.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('🏆 獲得タイトル・シーズン表彰', honX + 14, honY + 24);
+
+      // タイトルピル折り返し描画
+      const badges = data.titles.length > 0 ? data.titles : ['タイトル獲得なし'];
+      let bx = honX + 14, by = honY + 36;
+      badges.forEach((t) => {
+        const label = data.titles.length > 0 ? `👑 ${t}` : t;
+        ctx.font = '900 12px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+        const bw = Math.min(honW - 28, ctx.measureText(label).width + 20);
+        if (bx + bw > honX + honW - 12) {
+          bx = honX + 14;
+          by += 30;
+        }
+        if (by <= honY + 72) {
+          pathRoundRect(ctx, bx, by, bw, 24, 6);
+          ctx.fillStyle = data.titles.length > 0 ? 'rgba(251, 191, 36, 0.2)' : 'rgba(51, 65, 85, 0.7)';
+          ctx.fill();
+          ctx.strokeStyle = data.titles.length > 0 ? '#fbbf24' : '#64748b';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = data.titles.length > 0 ? '#fde047' : '#e2e8f0';
+          drawFittedText(ctx, label, bx + 9, by + 16.5, bw - 18, 12, '900');
+          bx += bw + 6;
+        }
+      });
+
+      // スカウト寸評（2行折り返し）
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 12px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      const commentY = honY + 118;
+      wrapJapaneseText(ctx, `📋 ${data.scoutNote}`, honX + 14, commentY, honW - 28, 18, 2);
+    }
+
+    // ==================== 2. ストーリー用 縦長 (1080×1920) スタックレイアウト ====================
+    function renderPortrait1080x1920(ctx, data, theme, isUR) {
+      const W = 1080, H = 1920;
+      drawStadiumBackdrop(ctx, W, H, theme, isUR);
+
+      // ヘッダー
+      drawSkewedRarityPlaque(ctx, 54, 52, 200, 52, theme);
+      let tx = 270;
+      if (data.replayed) tx += drawPillTag(ctx, tx, 58, 40, '🚨 リクエスト覚醒', 'rgba(220,38,38,0.3)', '#ef4444', '#fecaca') + 10;
+      if (data.playResult) drawPillTag(ctx, tx, 58, 40, `⚾ ${data.playResult}`, 'rgba(15,23,42,0.9)', '#fbbf24', '#fde047');
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 24px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('⚾ AIドラフト 能力値ガチャ', W - 56, 78);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 17px Oswald, sans-serif';
+      ctx.fillText('dreamteam9.com', W - 56, 104);
+
+      // 上段：選手名＆六角形スコア＆レーダーチャート (y: 132..670)
+      const p1X = 54, p1Y = 132, p1W = W - 108, p1H = 520;
+      pathRoundRect(ctx, p1X, p1Y, p1W, p1H, 22);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = theme.gold;
+      drawFittedText(ctx, data.catchphrase, p1X + 36, p1Y + 54, 560, 22, '900');
+
+      ctx.fillStyle = '#ffffff';
+      drawFittedText(ctx, data.name, p1X + 36, p1Y + 124, 560, 62, '900');
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 22px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`${data.roleLabel} ｜ ${data.handedness}`, p1X + 36, p1Y + 166);
+
+      // 年俸ボックス（左下）
+      pathRoundRect(ctx, p1X + 36, p1Y + 215, 430, 120, 16);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 17px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('AI査定 推定年俸', p1X + 60, p1Y + 252);
+      ctx.fillStyle = '#34d399';
+      drawFittedText(ctx, data.salary, p1X + 60, p1Y + 308, 382, 44, '900', 'Oswald, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif');
+
+      // スカウト寸評
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 18px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      wrapJapaneseText(ctx, `📋 ${data.scoutNote}`, p1X + 36, p1Y + 382, 440, 28, 3);
+
+      // 右側に六角形スコアと五角形レーダー
+      drawHexScoreEmblem(ctx, p1X + p1W - 110, p1Y + 96, 62, data.overallScore, theme);
+      drawPentagonRadar(ctx, p1X + p1W - 235, p1Y + 335, 132, data.parts, theme);
+
+      // 中段：5つの引き継ぎ能力カード (y: 676..1260)
+      const p2X = 54, p2Y = 676, p2W = W - 108, p2H = 584;
+      pathRoundRect(ctx, p2X, p2Y, p2W, p2H, 22);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '900 22px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`🧬 引き継いだ選手能力パーツ（${data.parts.length}部門）`, p2X + 32, p2Y + 46);
+
+      const fewP = data.parts.length < 5, stepP = fewP ? 140 : 98, hP = fewP ? 120 : 88;
+      const topP = p2Y + 68 + (fewP ? Math.floor((p2H - 80 - data.parts.length * stepP) / 2) : 0);
+      data.parts.slice(0, 5).forEach((part, idx) => {
+        drawInheritedPartCard(ctx, p2X + 28, topP + idx * stepP, p2W - 56, hP, part);
+      });
+
+      // 下段：143試合シーズン成績＆獲得タイトル (y: 1284..1850)
+      const p3X = 54, p3Y = 1284, p3W = W - 108, p3H = 566;
+      pathRoundRect(ctx, p3X, p3Y, p3W, p3H, 22);
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 22px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText(`📊 143試合フルシーズン成績（${data.seasonYear}年目）`, p3X + 32, p3Y + 46);
+
+      // 3×2 大型成績タイル
+      const tw = (p3W - 64 - 28) / 3;
+      const th = 148;
+      data.stats.slice(0, 6).forEach((st, idx) => {
+        const c = idx % 3;
+        const r = Math.floor(idx / 3);
+        const sx = p3X + 32 + c * (tw + 14);
+        const sy = p3Y + 70 + r * (th + 14);
+
+        pathRoundRect(ctx, sx, sy, tw, th, 16);
+        ctx.fillStyle = st.hi ? 'rgba(251, 191, 36, 0.14)' : 'rgba(17, 24, 39, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = st.hi ? '#fbbf24' : 'rgba(71, 85, 105, 0.5)';
+        ctx.lineWidth = st.hi ? 2 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = st.hi ? '#fde047' : '#94a3b8';
+        ctx.font = '700 19px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+        ctx.fillText(st.label, sx + 22, sy + 42);
+
+        ctx.fillStyle = st.hi ? '#fef08a' : '#ffffff';
+        drawFittedText(ctx, st.value, sx + 22, sy + 114, tw - 40, 50, '700', 'Oswald, "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif');
+      });
+
+      // 獲得タイトル横並びバー
+      const tStr = data.titles.length > 0
+        ? `🏆 獲得タイトル：${data.titles.map(t => '👑' + t).join('  ')}`
+        : 'タイトル獲得なし';
+      pathRoundRect(ctx, p3X + 32, p3Y + 412, p3W - 64, 72, 14);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      drawFittedText(ctx, tStr, p3X + 54, p3Y + 456, p3W - 108, 23, '900');
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 18px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
+      ctx.fillText('#AIドラフト  #プロ野球能力値ガチャ  ｜  dreamteam9.com で無料プレイ', W / 2, p3Y + 530);
+    }
+
+    // 日本語テキスト折り返しヘルパー
+    function wrapJapaneseText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      let line = '';
+      let lineIdx = 0;
+      for (let i = 0; i < text.length; i++) {
+        const testLine = line + text[i];
+        if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+          lineIdx++;
+          if (lineIdx >= maxLines) {
+            ctx.fillText(line.slice(0, -1) + '…', x, y + (lineIdx - 1) * lineHeight);
+            return;
+          }
+          ctx.fillText(line, x, y + (lineIdx - 1) * lineHeight);
+          line = text[i];
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, y + lineIdx * lineHeight);
+      }
+    }
+
+    let shareFormat = 'landscape';
+    function shareData() {
+      const p = state.currentPlayer, s = state.lastStats;
+      return {
+        rarity: p.finalPlay.code, replayed: p.upgraded, playResult: p.finalPlay.short, timingLabel: p.tap.rule.short,
+        catchphrase: p.epithet, name: p.name, roleLabel: `${p.mode === 'batter' ? '野手' : '投手'}・${p.position}`, handedness: p.handedness,
+        overallScore: p.finalAvg, salary: s.salary, seasonYear: state.currentYear,
+        parts: p.finalParts.map((x, i) => ({ catLabel: x.label, name: x.name, team: x.team, val: x.val, upgraded: p.upgradedIdx.includes(i) })),
+        stats: s.metrics.slice(0, 6), titles: s.titles.map(t => t.replace(/^\S+\s/, '')), scoutNote: s.comment
+      };
+    }
+    function renderShare() {
+      const cv = document.getElementById('shareCanvas');
+      drawGachaShareCard(cv, shareData(), shareFormat);
       const url = cv.toDataURL('image/png');
       document.getElementById('sharePreviewImg').src = url;
       document.getElementById('downloadCardLink').href = url;
+      document.getElementById('downloadCardLink').download = shareFormat === 'portrait' ? 'dreamteam9-gacha-tate.png' : 'dreamteam9-gacha.png';
+      document.querySelectorAll('.share-format-btn').forEach(b => {
+        b.className = `share-format-btn px-3 py-1.5 rounded-lg text-xs font-black ${b.dataset.format === shareFormat ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+      });
+      document.getElementById('sharePreviewWrap').style.maxWidth = shareFormat === 'portrait' ? '320px' : '100%';
+    }
+    function openShareModal() {
+      if (!state.currentPlayer || !state.lastStats) return;
+      renderShare();
       const modal = document.getElementById('shareModal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
     }
@@ -1970,6 +2844,7 @@
       });
 
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
+      document.querySelectorAll('.share-format-btn').forEach(b => b.addEventListener('click', () => { shareFormat = b.dataset.format; renderShare(); }));
       document.getElementById('closeModalBtn').addEventListener('click', () => {
         const m = document.getElementById('shareModal');
         m.classList.add('hidden'); m.classList.remove('flex');

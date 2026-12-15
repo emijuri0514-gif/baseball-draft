@@ -85,7 +85,7 @@
     const r = RARITY[i];
     return { code: r[0], label: r[1], tier: r[2], level: i };
   }
-  // AI査定の推定年俸（万円）。ゲームの中で成績から出す目安で、実在の年俸とは関係ない（野手は OPS・本塁打・盗塁・守備・タイトル、投手は防御率×投球回・勝利・奪三振・セーブ・ホールド・タイトル。上限6.5億円）
+  // AI査定の推定年俸（万円）。ゲームの中で成績から出す目安で、実在の年俸とは関係ない（野手は OPS・本塁打・盗塁・守備・タイトル、投手は防御率×投球回・勝利・奪三振・セーブ・ホールド・タイトル。上限10億円）
   function yen(man) { man = Math.round(man / 100) * 100; return man >= 10000 ? `${Math.floor(man / 10000)}億${man % 10000 ? (man % 10000).toLocaleString() + '万' : ''}円` : `${man.toLocaleString()}万円`; }
   function epithet(mode, parts, role) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; });
@@ -213,7 +213,7 @@
         { label: 'OPS', value: ops.toFixed(3), hi: ops >= 0.9 },
         { label: '四死球', value: `${st.bb}`, hi: st.bb >= 75 }
       ],
-      salary: yen(Math.min(65000, 1500 + Math.max(0, ops - 0.6) * 30000 + st.hr * 200 + st.sb * 60 + Math.max(0, m.def - 60) * 100 + titles.length * 3000)),
+      salary: yen(Math.min(100000, 1500 + Math.max(0, ops - 0.6) * 45000 + st.hr * 350 + st.sb * 100 + Math.max(0, m.def - 60) * 150 + titles.length * 5000)),
       titles, comment, raw: { ...st, avg, obp, slg, ops, teamRunsPerGame: teamRuns / 143 },
       summary: `打率${f3(avg)} ${st.hr}本 ${st.rbi}打点 ${st.sb}盗塁 OPS${ops.toFixed(3)}`
     };
@@ -312,7 +312,7 @@
         { label: '奪三振', value: `${so}`, hi: so >= 150 || (role !== '先発' && so >= 65) },
         { label: 'WHIP', value: whip.toFixed(2), hi: whip <= 1.0 }
       ],
-      salary: yen(Math.min(65000, 1500 + Math.max(0, 4 - era) * 4000 * (role === '先発' ? ip / 150 : ip / 120) + w * 300 + so * 15 + sv * 120 + hld * 80 + titles.length * 3000)),
+      salary: yen(Math.min(100000, 1500 + Math.max(0, 4 - era) * 6500 * (role === '先発' ? ip / 150 : ip / 120) + w * 500 + so * 25 + sv * 200 + hld * 120 + titles.length * 5000)),
       titles, comment, raw: { g, gs, ip, er, so, bb, h, hr, w, l, sv, hld, era, whip },
       summary: `防御率${era.toFixed(2)} ${w}勝${l}敗${role === '抑え' ? ` ${sv}S` : role === '中継ぎ' ? ` ${hld}H` : ''} ${ipStr}回 ${so}奪三振`
     };
