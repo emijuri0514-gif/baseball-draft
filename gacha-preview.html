@@ -191,7 +191,7 @@
         </div>
       </div>
 
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
+      <div id="setupForm" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5 scroll-mt-20">
         <div class="grid grid-cols-2 gap-2.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
           <button id="tabBatter" type="button" data-mode="batter" class="mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition bg-yellow-400 text-slate-950">野手をつくる</button>
           <button id="tabPitcher" type="button" data-mode="pitcher" class="mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition text-slate-400 hover:text-white">投手をつくる</button>
@@ -2869,8 +2869,9 @@
       });
 
       document.getElementById('retryGachaBtn').addEventListener('click', () => {
+        // 2回目からは説明を読み終えているので、選手名などを決めるところを画面のいちばん上に出す
         showScreen('screenSetup');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.getElementById('setupForm').scrollIntoView({ block: 'start' });
       });
     });
   </script>
