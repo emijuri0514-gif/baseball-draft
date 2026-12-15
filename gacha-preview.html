@@ -324,9 +324,9 @@
           </div>
         </div>
         <div id="slotsContainer" class="space-y-2.5"></div>
-        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span id="boardFooterMsg" class="text-slate-300 font-bold"></span>
-          <span id="boardAvgPreview" class="font-led text-base font-black text-yellow-300">点 --</span>
+          <span id="boardAvgPreview" class="font-led text-base font-black text-yellow-300 whitespace-nowrap ml-auto">点 --</span>
         </div>
       </div>
     </section>
@@ -591,6 +591,9 @@
       const r = G.rarityOf(mode, score);
       return { tier: r.tier, level: r.level, code: r.code, label: r.label, ...RARITY_STYLE[r.code] };
     }
+
+    // 選手名は「・」のところだけで折り返す（文字の途中で切らない）
+    function nameHTML(n) { return String(n).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/・/g, '・<wbr>'); }
 
     function poolOf(mode) { return mode === 'batter' ? state.data.batters : state.data.pitchers; }
 
@@ -1524,9 +1527,9 @@
               <div class="text-sm font-black text-white">${p.label}</div>
             </div>
           </div>
-          <div class="flex-1 truncate">
-            <span id="sTeam-${i}" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 mr-1.5">---</span>
-            <span id="sName-${i}" class="text-xs sm:text-sm font-bold text-slate-300">抽選中</span>
+          <div class="flex-1 min-w-0">
+            <div id="sName-${i}" class="text-sm font-bold text-slate-300 leading-snug break-keep">抽選中</div>
+            <div id="sTeam-${i}" class="text-[10px] font-bold text-slate-400 leading-snug">---</div>
           </div>
           <div class="flex items-center gap-2">
             <span id="sRank-${i}" class="font-led min-w-[28px] h-7 px-1 rounded-md flex items-center justify-center font-black text-xs bg-slate-800 text-slate-400">-</span>
@@ -1544,7 +1547,7 @@
             spin = true;
             const r = pool[Math.floor(Math.random() * pool.length)];
             document.getElementById(`sTeam-${i}`).textContent = r.t;
-            document.getElementById(`sName-${i}`).textContent = r.n;
+            document.getElementById(`sName-${i}`).innerHTML = nameHTML(r.n);
             document.getElementById(`sVal-${i}`).textContent = r[p.key];
           }
         });
@@ -1593,8 +1596,8 @@
       document.getElementById(`sBar-${i}`).style.backgroundColor = rk.hex;
       document.getElementById(`sTeam-${i}`).textContent = part.team;
       const nEl = document.getElementById(`sName-${i}`);
-      nEl.textContent = part.name;
-      nEl.className = part.val >= 80 ? 'text-xs sm:text-sm font-black text-yellow-300' : 'text-xs sm:text-sm font-bold text-white';
+      nEl.innerHTML = nameHTML(part.name);
+      nEl.className = part.val >= 80 ? 'text-sm font-black text-yellow-300 leading-snug break-keep' : 'text-sm font-bold text-white leading-snug break-keep';
       const rEl = document.getElementById(`sRank-${i}`);
       rEl.textContent = rk.rank;
       rEl.className = `font-led min-w-[28px] h-7 px-1 rounded-md flex items-center justify-center font-black text-xs ${rk.bg}`;
@@ -1676,14 +1679,15 @@
         const rk = getLetterRank(p.val);
         const up = player.upgradedIdx.includes(idx);
         const d = document.createElement('div');
-        d.className = 'flex items-center justify-between text-xs sm:text-sm py-1 border-b border-white/5 last:border-none';
+        d.className = 'flex items-center justify-between text-sm py-1.5 border-b border-white/5 last:border-none';
         d.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-1.5 h-4 rounded-full shrink-0" style="background:${rk.hex}"></span>
+            <span class="w-1.5 h-8 rounded-full shrink-0" style="background:${rk.hex}"></span>
             <span class="text-slate-300 font-bold w-14 shrink-0">${p.label}</span>
-            <span class="text-white font-bold truncate">${p.name}</span>
-            <span class="text-[10px] text-slate-400 shrink-0">${p.team}</span>
-            ${up ? '<span class="text-[10px] font-black text-yellow-300 shrink-0">リクエスト</span>' : ''}
+            <div class="min-w-0">
+              <div class="text-white font-bold leading-snug break-keep">${nameHTML(p.name)}</div>
+              <div class="text-[10px] text-slate-400 leading-snug">${p.team}${up ? '<span class="ml-1.5 font-black text-yellow-300">リクエスト</span>' : ''}</div>
+            </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ml-2">
             <span class="font-led px-1.5 py-0.5 rounded text-[11px] font-black ${rk.bg}">${rk.rank}</span>
