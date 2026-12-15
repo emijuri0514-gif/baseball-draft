@@ -158,13 +158,13 @@
           現役・MLB組・OBの選手から<br><span class="text-yellow-300">能力を1つずつ受け継いだ</span>1人をつくる
         </h2>
         <p class="text-sm text-slate-300 mt-3 max-w-xl mx-auto leading-relaxed">
-          <span id="partsCountText">ミート・パワー・走力・守備・選球眼の5つ</span>を、それぞれ別の選手から1人ずつ抽選します。能力は始める前に決まっていて、タップでは変わりません。タップがうまいほど、低い能力を上げてもらえる「リクエスト」が通りやすくなります。できた選手で143試合の成績も出します。
+          <span id="partsCountText">ミート・パワー・走力・守備・選球眼の5つ</span>を、それぞれ別の選手から1人ずつ抽選します。能力は始める前に決まっていて、タップでは変わりません。タップがうまいほど打球（投手なら投球）が派手になり、低い能力を上げてもらえる「リクエスト」も通りやすくなります。できた選手で143試合の成績も出します。
         </p>
       </div>
 
       <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
         <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
-          <h3 class="text-xs sm:text-sm font-black text-amber-300">🎯 タップの精度で変わるのは「監督リクエスト昇格率」と「方向・コース」だけ</h3>
+          <h3 class="text-xs sm:text-sm font-black text-amber-300">🎯 タップの精度で「打球（投球）」と「監督リクエスト昇格率」が変わる</h3>
           <span class="text-[11px] text-emerald-300 font-bold">早すぎ・遅すぎはファウルでもう1球</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -249,7 +249,7 @@
           </div>
           <div class="flex flex-col items-end gap-1">
             <div class="px-3 py-1 rounded-full bg-slate-950/90 border border-yellow-400/60 text-[10px] sm:text-[11px] font-black text-yellow-100">
-              能力は抽選ずみ。タップがうまいほどリクエストが通りやすい
+              能力は抽選ずみ。タップの精度で結果とリクエストが変わる
             </div>
             <div id="hudGuideText" class="px-3 py-1 rounded-full bg-slate-900/95 border border-slate-500 text-[10px] sm:text-[11px] font-black text-slate-200">
               右打席：早め＝レフト ／ 真芯＝センター ／ 遅め＝ライト
@@ -300,7 +300,7 @@
         <div id="playTelopOverlay" class="hidden absolute bottom-20 inset-x-3 z-30 text-center pointer-events-none">
           <div id="playTelopBox" class="inline-block px-5 sm:px-6 py-3.5 rounded-2xl border-2 bg-slate-950/92 backdrop-blur-md shadow-2xl">
             <div id="playSubTelop" class="font-led text-xs font-black tracking-widest text-yellow-300"></div>
-            <div id="playMainTelop" class="text-lg sm:text-2xl font-black text-white mt-0.5"></div>
+            <div id="playMainTelop" class="text-lg sm:text-2xl font-black text-white mt-0.5 break-keep"></div>
           </div>
         </div>
 
@@ -599,6 +599,9 @@
     // 選手名は「・」のところだけで折り返す（文字の途中で切らない）
     function nameHTML(n) { return String(n).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/・/g, '・<wbr>'); }
 
+    // 実況の文は「！」「・」「へ」の後でだけ改行する（言葉の途中で折り返さない）
+    function telopHTML(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/([！、・へ]+)/g, '$1<wbr>'); }
+
     function poolOf(mode) { return mode === 'batter' ? state.data.batters : state.data.pitchers; }
 
     function preRollRandomParts(mode) {
@@ -613,22 +616,27 @@
       return { parts, avg, baseRarity, pitchSpeed };
     }
 
+    // 3D の打球・投球はタップの判定で決まる（PERFECT：場外ホームラン、GREAT：ホームラン、GOOD：フェンス直撃、MISS：ヒット。
+    // 投手は PERFECT：バット粉砕三振、GREAT：見逃し三振、GOOD：空振り三振、MISS：内野ゴロ）。レア度は能力の点で決まり、別のもの
+    const PLAY_TIER = { PERFECT: 4, GREAT: 3, GOOD: 2, MISS: 1 };
     function describeVisualPlay(mode, rarity, tapInfo, speed) {
+      const pt = PLAY_TIER[tapInfo.rule.code] || 1;
+      const R = { ...rarity, playTier: pt };
       if (mode === 'batter') {
         const d = tapInfo.dir || FAIR_DIRS.CF;
-        if (rarity.tier === 4) {
+        if (pt === 4) {
           const bName = d.board === 'CF' ? 'バックスクリーン看板' : (d.board === 'LF' ? 'レフト大看板' : 'ライト大看板');
-          return { ...rarity, short: `${d.name}看板粉砕HR`, sub: `ESTIMATED 160m!! ${d.board} SCOREBOARD SMASH!!`, main: `推定160m！！${bName}粉砕・場外ホームラン！！！` };
+          return { ...R, short: `${d.name}看板粉砕HR`, sub: `ESTIMATED 160m!! ${d.board} SCOREBOARD SMASH!!`, main: `推定160m！！${bName}粉砕・場外ホームラン！！！` };
         }
-        if (rarity.tier === 3) return { ...rarity, short: `${d.name}確信HR`, sub: `NO DOUBT HOME RUN TO ${d.key}!!`, main: `${d.name}スタンドへ確信ホームラン！！` };
-        if (rarity.tier === 2) return { ...rarity, short: `${d.name}フェンス直撃`, sub: `OFF THE ${d.key} WALL!!`, main: `${d.name}フェンス直撃ツーベース！` };
-        return { ...rarity, short: `${d.name}前ヒット`, sub: `CLEAN SINGLE TO ${d.key}!`, main: `しぶとく抜けた！${d.name}前ヒット！` };
+        if (pt === 3) return { ...R, short: `${d.name}確信HR`, sub: `NO DOUBT HOME RUN TO ${d.key}!!`, main: `${d.name}スタンドへ確信ホームラン！！` };
+        if (pt === 2) return { ...R, short: `${d.name}フェンス直撃`, sub: `OFF THE ${d.key} WALL!!`, main: `${d.name}フェンス直撃ツーベース！` };
+        return { ...R, short: `${d.name}前ヒット`, sub: `CLEAN SINGLE TO ${d.key}!`, main: `しぶとく抜けた！${d.name}前ヒット！` };
       } else {
         const c = tapInfo.course || PITCH_COURSES.OUT_LOW;
-        if (rarity.tier === 4) return { ...rarity, short: `${speed}km/h バット粉砕三振`, sub: `${speed}km/h!! WOODEN BAT SHATTERED!!`, main: `${speed}km/h！！バット粉砕・圧巻の奪三振！！！` };
-        if (rarity.tier === 3) return { ...rarity, short: `見逃し三振`, sub: `${speed}km/h FROZEN STRIKEOUT!!`, main: `${c.name}！一歩も動けず！！見逃し三振！！` };
-        if (rarity.tier === 2) return { ...rarity, short: `空振り三振`, sub: `${speed}km/h SWING & MISS!!`, main: `キレ味抜群！空振り三振！！` };
-        return { ...rarity, short: `内野ゴロ`, sub: `${speed}km/h WEAK GROUNDER!`, main: `打たせて取った！内野ゴロ！` };
+        if (pt === 4) return { ...R, short: `${speed}km/h バット粉砕三振`, sub: `${speed}km/h!! WOODEN BAT SHATTERED!!`, main: `${speed}km/h！！バット粉砕・圧巻の奪三振！！！` };
+        if (pt === 3) return { ...R, short: `見逃し三振`, sub: `${speed}km/h FROZEN STRIKEOUT!!`, main: `${c.name}！一歩も動けず！！見逃し三振！！` };
+        if (pt === 2) return { ...R, short: `空振り三振`, sub: `${speed}km/h SWING & MISS!!`, main: `キレ味抜群！空振り三振！！` };
+        return { ...R, short: `内野ゴロ`, sub: `${speed}km/h WEAK GROUNDER!`, main: `打たせて取った！内野ゴロ！` };
       }
     }
 
@@ -1802,16 +1810,16 @@
           const showTelop = () => {
             document.getElementById('timingJudgePopup').classList.add('hidden');
             document.getElementById('playSubTelop').textContent = initPlay.sub;
-            document.getElementById('playMainTelop').textContent = initPlay.main;
+            document.getElementById('playMainTelop').innerHTML = telopHTML(initPlay.main);
             document.getElementById('playTelopBox').className = `inline-block px-5 sm:px-6 py-3.5 rounded-2xl border-2 ${initPlay.border} bg-slate-950/92 slot-locked`;
             document.getElementById('playTelopOverlay').classList.remove('hidden');
           };
 
           if (state.mode === 'batter') {
-            sfx.batHit(tap.rule.code, initPlay.tier);
-            await stadium.playBatterFlight(initPlay.tier, tap.dir, showTelop);
+            sfx.batHit(tap.rule.code, initPlay.playTier);
+            await stadium.playBatterFlight(initPlay.playTier, tap.dir, showTelop);
           } else {
-            await stadium.playPitcherDelivery(initPlay.tier, tap.course, showTelop);
+            await stadium.playPitcherDelivery(initPlay.playTier, tap.course, showTelop);
           }
           await sleep(360);
         }
@@ -2776,10 +2784,10 @@
       document.getElementById('posLabel').textContent = isB ? 'ポジション' : '起用（先発・中継ぎ・抑え）';
       const opts = isB ? BATTER_POS : PITCHER_ROLES;
       document.getElementById('positionSelect').innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
-      document.getElementById('notePerfect').textContent = isB ? '真芯センター返し' : '外角低めいっぱい';
-      document.getElementById('noteGreat').textContent = isB ? '左中間 / 右中間' : 'コーナー制球';
-      document.getElementById('noteGood').textContent = isB ? '引っ張り / 逆方向' : '内角 / 外角勝負';
-      document.getElementById('noteMiss').textContent = isB ? '詰まり / 見逃し' : '甘めのコース';
+      document.getElementById('notePerfect').textContent = isB ? '場外ホームラン' : 'バット粉砕三振';
+      document.getElementById('noteGreat').textContent = isB ? 'ホームラン' : '見逃し三振';
+      document.getElementById('noteGood').textContent = isB ? 'フェンス直撃' : '空振り三振';
+      document.getElementById('noteMiss').textContent = isB ? 'ヒット' : '内野ゴロ';
       document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナの3つ';
     }
 
