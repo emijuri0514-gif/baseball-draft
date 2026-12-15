@@ -1,0 +1,59 @@
+// 能力値ガチャの選手一覧（能力値つき）を、ゲーム本体の選手データ（index.html の initialDatabase・MLB_DATABASE・BATTER_EYE）から作る。手で書き写さない。
+// usage: node scripts/build-gacha-players.mjs           … data/gacha-players.json を書き出す
+//        node scripts/build-gacha-players.mjs --check   … 書き出し済みのファイルが最新か確かめる
+// ・野手：ミート・パワー・走力・守備・選球眼。選球眼は本体の BATTER_EYE（四球の出やすさの倍率）を、
+//   同じ野手たちのミートの並びに当てはめて 0〜100 の目盛りにしたもの（倍率の順位が同じなら値も同じ順位）。成績の計算には倍率をそのまま使う
+// ・投手：球威・制球・スタミナと、本職（先発・中継・抑え）
+// ・realNames：名前の欄で止める実在の選手の名前（現役・MLB組・OB・ゲームから外した選手）
+// ・大谷のように投手と打者で2枚ある選手は、それぞれ別の1人として入る
+import fs from 'fs';
+
+const OUT = new URL('../data/gacha-players.json', import.meta.url);
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+function grab(startText, endText, ret) {
+  const s = html.indexOf(startText);
+  const e = s === -1 ? -1 : html.indexOf(endText, s);
+  if (e === -1) { console.error(`index.html から ${ret} を見つけられませんでした`); process.exit(1); }
+  return new Function(html.slice(s, e + endText.length) + `; return ${ret};`)();
+}
+const db = grab('const initialDatabase = [', '];', 'initialDatabase');
+const mlb = grab('const MLB_DATABASE', '];', 'MLB_DATABASE');
+const eye = grab('const BATTER_EYE = {', '};', 'BATTER_EYE');
+const ob = grab('const OB_STAGE', '];', 'OB_DATABASE');
+const left = grab('const LEFT_DATABASE', '];', 'LEFT_DATABASE');
+
+const all = [...db.map(p => ({ ...p, mlb: false })), ...mlb.map(p => ({ ...p, mlb: true }))];
+const bats = all.filter(p => p.fStats);
+const pits = all.filter(p => p.pStats);
+
+// 選球眼の目盛り：倍率の順位を、ミートの値の並びに当てはめる
+const meets = bats.map(p => p.fStats.meet).sort((a, b) => a - b);
+const mults = bats.map(p => eye[p.id] ?? 1).sort((a, b) => a - b);
+function eyeValue(m) {
+  let lo = 0, hi = 0;
+  while (lo < mults.length && mults[lo] < m) lo++;
+  hi = lo; while (hi < mults.length && mults[hi] === m) hi++;
+  const rank = (lo + Math.max(lo, hi - 1)) / 2 / Math.max(1, mults.length - 1);
+  return meets[Math.round(rank * (meets.length - 1))];
+}
+const short = n => n.replace(/（[^）]*）$/, '');
+const batters = bats.map(p => {
+  const em = eye[p.id] ?? 1;
+  return { n: short(p.name), t: p.mlb ? 'MLB組' : p.team, meet: p.fStats.meet, pow: p.fStats.pow, run: p.fStats.run, def: p.fStats.def, eye: eyeValue(em), em };
+});
+const pitchers = pits.map(p => ({ n: short(p.name), t: p.mlb ? 'MLB組' : p.team, r: (Array.isArray(p.bestPos) ? p.bestPos[0] : p.bestPos) || '先発', pow: p.pStats.pow, con: p.pStats.con, sta: p.pStats.sta }));
+const bad = [...batters, ...pitchers].filter(p => !p.n || Object.entries(p).some(([k, v]) => typeof v === 'number' && !(v > 0 && v < 130)));
+if (bad.length || batters.length < 100 || pitchers.length < 100) { console.error(`形がおかしい（野手${batters.length}・投手${pitchers.length}・不正${bad.length}）`); process.exit(1); }
+
+// 名前の欄で止める実在の選手の名前（現役・MLB組・OB・ゲームから外した選手）。止め方は指名カードメーカーと同じ（js/pick-card-safety.js）
+const realNames = [...new Set([...db, ...mlb, ...ob, ...left].map(p => short(p.name)))];
+const json = JSON.stringify({ about: '能力値ガチャ用。index.html の選手データから node scripts/build-gacha-players.mjs で作る。手で直さない', batters, pitchers, realNames })
+  .replace(/},{/g, '},\n{') + '\n';
+if (process.argv.includes('--check')) {
+  const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+  if (cur !== json) { console.error('data/gacha-players.json が最新ではありません。node scripts/build-gacha-players.mjs を実行してコミットしてください'); process.exit(1); }
+  console.log(`✓ data/gacha-players.json は最新です（野手${batters.length}・投手${pitchers.length}）`);
+} else {
+  fs.writeFileSync(OUT, json);
+  console.log(`data/gacha-players.json を書き出しました（野手${batters.length}・投手${pitchers.length}）`);
+}

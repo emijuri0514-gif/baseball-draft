@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 確かめ用のページ。検索に出さない・広告なし・GA4 なし・どこからもリンクしない。公開版ができたら消す -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>能力値ガチャ（試し版）｜AIドラフト</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif;
+      background-color: #0a1122;
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    .font-led { font-family: 'Oswald', "Hiragino Sans", "Noto Sans CJK JP", "Meiryo", sans-serif; letter-spacing: .02em; }
+    .led-board {
+      background-color: #070b14;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 4px 4px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.92);
+    }
+    /* 見せ場（打った瞬間・リクエストが通った瞬間）だけ揺らす */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-7px, -5px) rotate(-0.7deg); }
+      45% { transform: translate(7px, 5px) rotate(0.7deg); }
+      70% { transform: translate(-4px, 3px) rotate(-0.3deg); }
+    }
+    @keyframes megaShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-15px, -11px) rotate(-1.6deg); }
+      35% { transform: translate(15px, 10px) rotate(1.6deg); }
+      55% { transform: translate(-11px, 10px) rotate(-1.2deg); }
+      75% { transform: translate(9px, -8px) rotate(0.9deg); }
+    }
+    .shake-active { animation: screenShake 0.4s ease-out both; }
+    .mega-shake-active { animation: megaShake 0.68s ease-out both; }
+    @keyframes slotLock { 0% { transform: scale(1.04); filter: brightness(1.45); } 100% { transform: scale(1); filter: brightness(1); } }
+    .slot-locked { animation: slotLock 0.24s ease-out forwards; }
+    @keyframes shatterUpgrade {
+      0% { transform: scale(1); filter: brightness(1); }
+      28% { transform: scale(1.08) rotate(-1.3deg); filter: brightness(2.2); }
+      60% { transform: scale(0.97) rotate(1deg); filter: brightness(1.5); }
+      100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+    }
+    .slot-shatter-upgrade { animation: shatterUpgrade 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    /* 称号が出る瞬間 */
+    @keyframes titleIn { 0% { transform: scale(2.2); opacity: 0; } 60% { transform: scale(0.94); opacity: 1; } 100% { transform: scale(1); } }
+    .title-in { animation: titleIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .card-perspective { perspective: 1150px; }
+    .holo-card { position: relative; transform-style: preserve-3d; transition: transform 0.12s ease-out; overflow: hidden; touch-action: none; }
+    /* カードを傾けたときの光。色は白と金だけ。いちばん上の称号（伝説）だけ銀の箔 */
+    .holo-glare {
+      position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: 0; transition: opacity 0.25s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.85) 0%, rgba(250, 204, 21, 0.35) 30%, transparent 70%);
+    }
+    .holo-foil-pattern {
+      position: absolute; inset: -40%; pointer-events: none; mix-blend-mode: overlay; opacity: 0;
+      background: repeating-linear-gradient(125deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 6%, rgba(255,255,255,0) 12%);
+      transform: translateX(var(--foil-x, 0%)) translateY(var(--foil-y, 0%));
+    }
+    .tier-4 .holo-foil-pattern { opacity: 0.55; }
+    .tier-3 .holo-foil-pattern { opacity: 0.25; }
+    .tier-4 { border: 3px solid #c9d1da; background: linear-gradient(145deg, #1b2230 0%, #0a1122 55%, #242c3a 100%); box-shadow: 0 0 36px rgba(201, 209, 218, 0.45); }
+    .tier-3 { border: 3px solid #facc15; background: linear-gradient(145deg, #1d1a0c 0%, #0a1122 60%, #1d1a0c 100%); box-shadow: 0 0 26px rgba(250, 204, 21, 0.35); }
+    .tier-2 { border: 2px solid #dc2626; background: #0d1528; }
+    .tier-1 { border: 2px solid #475569; background: #0d1528; }
+    .rank-S { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #1f2937; box-shadow: inset 0 0 0 1px #8b96a3; }
+    .title-silver { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #111827; }
+    .tv-scanlines { background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, transparent 2px, transparent 4px); }
+    #actionTapZone { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  </style>
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body class="selection:bg-yellow-400 selection:text-slate-950">
+
+  <!-- 画面フラッシュ -->
+  <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 transition-opacity duration-150 z-50"></div>
+
+  <!-- 監督リクエスト判定（逆転昇格）モニター -->
+  <div id="replayOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/92 backdrop-blur-md tv-scanlines p-4">
+    <div class="w-full max-w-lg rounded-2xl border-2 border-red-500 bg-slate-900/95 p-5 sm:p-6 text-center shadow-[0_0_40px_rgba(239,68,68,0.65)]">
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/25 border border-red-500 text-red-300 text-xs font-black tracking-widest">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+          監督リクエスト　映像を確かめています
+        </span>
+        <span id="replayTimingBonusBadge" class="px-2.5 py-1 rounded-full bg-yellow-400/20 border border-yellow-400 text-yellow-200 text-[11px] font-black">
+          PERFECT（45%）
+        </span>
+      </div>
+      <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-3 h-32 flex items-center justify-center">
+        <canvas id="replayMonitorCanvas" width="440" height="128" class="w-full h-full block"></canvas>
+        <div id="replayCamLabel" class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-red-600 text-white font-led text-[10px] font-bold tracking-widest">
+          REPLAY // VERIFY
+        </div>
+      </div>
+      <p id="replaySubDesc" class="text-yellow-100 font-bold text-xs sm:text-sm mb-3">きわどい判定をスローで確かめています</p>
+      <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden mb-3">
+        <div id="replayProgress" class="h-full bg-gradient-to-r from-red-600 to-yellow-400 w-0 transition-all duration-1000 ease-linear"></div>
+      </div>
+      <div id="replayVerdict" class="hidden mt-3 py-3 px-4 rounded-xl bg-yellow-400/20 border-2 border-yellow-300">
+        <div class="text-[11px] font-black text-yellow-200 tracking-widest">DECISION OVERTURNED!!</div>
+        <div id="replayVerdictHeadline" class="text-2xl sm:text-3xl font-black text-yellow-200 mt-0.5">判定が覆った！能力アップ</div>
+        <div id="replayUpgradeDetail" class="text-sm sm:text-base font-black text-white mt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SNSシェア画像（1200×675）モーダル -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base sm:text-lg font-black text-white">シェア用の画像（1200×675）</h3>
+        <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-4">
+        <img id="sharePreviewImg" alt="シェア用選手カード" class="w-full h-auto block" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <a id="downloadCardLink" download="dreamteam9-gacha.png" class="py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm text-center transition">画像を保存</a>
+        <button id="postToXBtn" type="button" class="py-3 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition">X に投稿する</button>
+        <button id="copyShareTextBtn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">投稿の文をコピー</button>
+      </div>
+      <p id="copyFeedback" class="text-center text-xs text-yellow-300 font-bold mt-2 hidden">投稿の文をコピーしました</p>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-[#0a1122]/95 border-b border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <a href="/" class="text-[11px] text-red-400 font-bold tracking-wider leading-none font-led">AI DRAFT</a>
+        <h1 class="text-base font-black tracking-tight text-white">能力値ガチャ<span class="ml-2 text-[11px] font-bold text-slate-400">試し版</span></h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="skipAnimBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">演出を飛ばす</button>
+        <button id="soundToggleBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold transition">
+          <span id="soundLabel">効果音 オン</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appStage" class="max-w-3xl mx-auto px-4 pt-5 pb-24">
+
+    <!-- ==================== 画面1：スタート設定画面 ==================== -->
+    <section id="screenSetup" class="space-y-5">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-7 text-center">
+        <div class="font-led text-xs tracking-[0.3em] text-red-400 mb-2">ABILITY GACHA</div>
+        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+          現役とMLB組の選手から<br><span class="text-yellow-300">能力を1つずつ受け継いだ</span>1人をつくる
+        </h2>
+        <p class="text-sm text-slate-300 mt-3 max-w-xl mx-auto leading-relaxed">
+          <span id="partsCountText">ミート・パワー・走力・守備・選球眼の5つ</span>を、それぞれ別の選手から1人ずつ抽選します。能力は始める前に決まっていて、タップでは変わりません。タップがうまいほど、低い能力を上げてもらえる「リクエスト」が通りやすくなります。できた選手で143試合の成績も出します。
+        </p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+          <h3 class="text-sm font-black text-yellow-300">タップの判定と、リクエストが通る確率</h3>
+          <span class="text-[11px] text-slate-400 font-bold">早すぎ・遅すぎはファウルでもう1球（1回だけ）</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="rounded-xl bg-yellow-500/15 border border-yellow-400/60 p-2.5">
+            <div class="text-xs font-black text-yellow-300 font-led">PERFECT</div>
+            <div class="font-led text-2xl font-black text-white">45%</div>
+            <div id="notePerfect" class="text-[11px] text-slate-300"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-red-500/50 p-2.5">
+            <div class="text-xs font-black text-red-400 font-led">GREAT</div>
+            <div class="font-led text-2xl font-black text-white">25%</div>
+            <div id="noteGreat" class="text-[11px] text-slate-400"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-slate-600 p-2.5">
+            <div class="text-xs font-black text-slate-200 font-led">GOOD</div>
+            <div class="font-led text-2xl font-black text-white">12%</div>
+            <div id="noteGood" class="text-[11px] text-slate-400"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-slate-700 p-2.5">
+            <div class="text-xs font-black text-slate-400 font-led">MISS</div>
+            <div class="font-led text-2xl font-black text-slate-300">5%</div>
+            <div id="noteMiss" class="text-[11px] text-slate-500"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-5">
+        <div class="grid grid-cols-2 gap-2.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+          <button id="tabBatter" type="button" data-mode="batter" class="mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition bg-yellow-400 text-slate-950">野手をつくる</button>
+          <button id="tabPitcher" type="button" data-mode="pitcher" class="mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition text-slate-400 hover:text-white">投手をつくる</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="playerNameInput" class="flex justify-between text-xs font-bold text-slate-400 mb-1.5"><span>選手名（空けると自動）</span><span id="nameCount">0/12</span></label>
+            <div class="flex gap-1.5">
+              <input id="playerNameInput" type="text" autocomplete="off" placeholder="例：神宮 太郎"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400" />
+              <button id="randomNameBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap">おまかせ</button>
+            </div>
+            <p id="nameError" class="hidden text-xs font-bold text-red-400 mt-1"></p>
+          </div>
+          <div>
+            <label id="posLabel" for="positionSelect" class="block text-xs font-bold text-slate-400 mb-1.5">ポジション</label>
+            <select id="positionSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400"></select>
+          </div>
+          <div>
+            <label for="handednessSelect" class="block text-xs font-bold text-slate-400 mb-1.5">投打（3D の向きだけ）</label>
+            <select id="handednessSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400">
+              <option value="右投右打">右投右打</option>
+              <option value="右投左打">右投左打</option>
+              <option value="左投左打">左投左打</option>
+              <option value="左投右打">左投右打</option>
+              <option value="右投両打">右投両打</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="playBallBtn" type="button" class="w-full py-5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-60 text-slate-950 font-black text-2xl tracking-wider active:scale-[0.99] transition cursor-pointer">
+          プレイボール
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
+    <section id="screen3D" class="hidden space-y-3">
+      <div id="actionTapZone" role="button" tabindex="0"
+           class="relative rounded-2xl overflow-hidden border-2 border-slate-700 bg-slate-950 shadow-2xl select-none cursor-pointer h-[460px] sm:h-[510px]">
+        <div id="threeContainer" class="absolute inset-0 z-0 pointer-events-none"></div>
+
+        <!-- 上部HUD -->
+        <div class="absolute top-3 inset-x-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+          <div class="flex items-center gap-2">
+            <div class="led-board px-3.5 py-1.5 rounded-xl border border-slate-700">
+              <div id="hudSpeedLabel" class="text-[9px] text-slate-400 font-bold tracking-widest">PITCH SPEED</div>
+              <div id="hudSpeedVal" class="font-led text-xl sm:text-2xl font-black text-yellow-300">--- km/h</div>
+            </div>
+            <div class="led-board px-3 py-1.5 rounded-xl border border-slate-700">
+              <div class="text-[9px] text-slate-400 font-bold tracking-widest">PITCH</div>
+              <div id="hudPitchNum" class="font-led text-sm sm:text-base font-black text-white">1球目</div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-1">
+            <div class="px-3 py-1 rounded-full bg-slate-950/90 border border-yellow-400/60 text-[10px] sm:text-[11px] font-black text-yellow-100">
+              能力は抽選ずみ。タップがうまいほどリクエストが通りやすい
+            </div>
+            <div id="hudGuideText" class="px-3 py-1 rounded-full bg-slate-900/95 border border-slate-500 text-[10px] sm:text-[11px] font-black text-slate-200">
+              右打席：早め＝レフト ／ 真芯＝センター ／ 遅め＝ライト
+            </div>
+          </div>
+        </div>
+
+        <!-- 1:1 SVG 真円収縮タイミングリング -->
+        <div id="timingHudLayer" class="absolute inset-0 z-10 flex flex-col items-center justify-center pointer-events-none">
+          <svg viewBox="0 0 260 260" class="w-56 h-56 sm:w-64 sm:h-64 overflow-visible">
+            <rect x="72" y="56" width="116" height="140" rx="8" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.8" stroke-dasharray="6 5" />
+            <circle id="sweetSpotCircle" cx="130" cy="132" r="42" fill="rgba(250,204,21,0.10)" stroke="#facc15" stroke-width="3.5" />
+            <line x1="114" y1="132" x2="146" y2="132" stroke="rgba(251,191,36,0.85)" stroke-width="2" />
+            <line x1="130" y1="116" x2="130" y2="148" stroke="rgba(251,191,36,0.85)" stroke-width="2" />
+            <circle id="approachRingCircle" cx="130" cy="132" r="118" fill="none" stroke="#e2e8f0" stroke-width="4.5" />
+          </svg>
+          <div class="w-64 sm:w-72 bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 -mt-2 shadow-lg">
+            <div class="flex items-center justify-between text-[10px] font-black mb-1">
+              <span id="gaugeLeftText" class="text-slate-300">◀ 早め:引張</span>
+              <span id="gaugeMidText" class="text-yellow-300">PERFECT</span>
+              <span id="gaugeRightText" class="text-slate-300">遅め:流し ▶</span>
+            </div>
+            <div class="relative h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="absolute inset-y-0 left-[41%] right-[41%] bg-yellow-400/70"></div>
+              <div id="timingCursorDot" class="absolute top-0 bottom-0 w-2.5 -ml-1.5 rounded-full bg-white shadow" style="left: 5%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タップタイミング判定ポップアップ -->
+        <div id="timingJudgePopup" class="hidden absolute top-20 inset-x-2 z-30 text-center pointer-events-none">
+          <div id="timingJudgeBadge" class="inline-block px-5 py-2 rounded-2xl border-2 font-black text-base sm:text-2xl shadow-2xl"></div>
+          <div class="mt-1.5">
+            <span id="timingUpgradeChip" class="inline-block px-3.5 py-1 rounded-full bg-slate-950/92 border border-yellow-400 text-yellow-200 text-xs font-black"></span>
+          </div>
+        </div>
+
+        <!-- ファウル！！もう1球！ポップアップ -->
+        <div id="foulPopup" class="hidden absolute inset-x-3 top-24 z-30 text-center pointer-events-none">
+          <div class="inline-block px-6 py-4 rounded-2xl border-2 border-yellow-400 bg-slate-950/95 slot-locked">
+            <div class="font-led text-xs font-black tracking-widest text-red-400">FOUL BALL</div>
+            <div class="text-2xl sm:text-3xl font-black text-yellow-300 mt-0.5">ファウル！もう1球</div>
+            <div id="foulDescText" class="text-xs sm:text-sm font-bold text-slate-200 mt-1"></div>
+          </div>
+        </div>
+
+        <!-- 3D実況テロップ -->
+        <div id="playTelopOverlay" class="hidden absolute bottom-20 inset-x-3 z-30 text-center pointer-events-none">
+          <div id="playTelopBox" class="inline-block px-5 sm:px-6 py-3.5 rounded-2xl border-2 bg-slate-950/92 backdrop-blur-md shadow-2xl">
+            <div id="playSubTelop" class="font-led text-xs font-black tracking-widest text-yellow-300"></div>
+            <div id="playMainTelop" class="text-lg sm:text-2xl font-black text-white mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="absolute bottom-3.5 inset-x-4 z-30 flex justify-center">
+          <button id="actionTriggerBtn" type="button"
+                  class="w-full max-w-md py-4 px-6 rounded-xl bg-red-600 text-white font-black text-lg tracking-wider active:scale-95 transition cursor-pointer">
+            タップでスイング
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 画面3：電光掲示板ルーレット ＆ リクエスト昇格 ==================== -->
+    <section id="screenBoard" class="hidden space-y-4">
+      <div class="led-board rounded-2xl border-2 border-slate-700 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
+          <div>
+            <span class="text-[10px] font-bold text-red-400 tracking-widest block">SCOREBOARD</span>
+            <h2 class="text-xl font-black text-white">能力の抽選</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="boardTimingBadge" class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-200 text-xs font-black"></span>
+            <span id="boardPlayBadge" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold"></span>
+          </div>
+        </div>
+        <div id="slotsContainer" class="space-y-2.5"></div>
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+          <span id="boardFooterMsg" class="text-slate-300 font-bold"></span>
+          <span id="boardAvgPreview" class="font-led text-base font-black text-yellow-300">点 --</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 画面4：3Dホロカード ＆ 143試合シーズン成績 ==================== -->
+    <section id="screenResult" class="hidden space-y-6">
+      <div class="card-perspective flex justify-center">
+        <div id="holoCard" class="holo-card w-full max-w-md rounded-3xl p-5 sm:p-6 select-none cursor-grab active:cursor-grabbing">
+          <div class="holo-foil-pattern"></div>
+          <div id="holoGlare" class="holo-glare"></div>
+
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="cardRarityBadge" class="px-3 py-1 rounded-md text-base font-black">称号</span>
+              <span id="cardPlayBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-yellow-200 border border-yellow-400/40"></span>
+              <span id="cardTimingBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-slate-200 border border-slate-500"></span>
+            </div>
+            <span id="cardReplayedStamp" class="hidden px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">リクエスト成功</span>
+          </div>
+
+          <div class="relative z-10 flex items-end justify-between gap-2 mb-3">
+            <div>
+              <div id="cardEpithet" class="text-sm font-bold text-yellow-300"></div>
+              <h2 id="cardPlayerName" class="text-3xl sm:text-4xl font-black text-white tracking-tight mt-0.5"></h2>
+              <div id="cardPosText" class="text-xs font-bold text-slate-300 mt-0.5"></div>
+            </div>
+            <div class="text-right led-board px-3.5 py-2 rounded-xl border border-slate-700/90">
+              <div class="text-[10px] text-slate-400 font-bold tracking-wider">点</div>
+              <div id="cardAvgScore" class="font-led text-3xl sm:text-4xl font-black text-yellow-300 leading-none mt-0.5">--</div>
+            </div>
+          </div>
+
+          <div id="cardPartsList" class="relative z-10 space-y-2 my-3.5 bg-slate-950/75 rounded-2xl p-3.5 border border-white/10"></div>
+
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-400">カードを指で傾けると光ります</p>
+
+      <!-- 143試合年間成績ボード -->
+      <div class="led-board rounded-2xl border border-slate-700 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="seasonYearBadge" class="px-2.5 py-1 rounded bg-red-600 text-white font-led text-xs font-bold">1年目</span>
+            <h3 class="text-lg font-black text-white">143試合の成績</h3>
+          </div>
+          
+        </div>
+
+        <div id="statsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <div>
+          <div class="text-xs font-bold text-slate-400 mb-2">タイトルの目安</div>
+          <div id="titlesList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5">
+          <div class="text-[11px] font-bold text-yellow-300 mb-1">ひとこと</div>
+          <p id="scoutComment" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="simNextYearBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm transition">
+          <span id="nextYearBtnText">2年目を回す</span>
+        </button>
+        <button id="openShareCardBtn" type="button" class="py-3.5 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition">
+          シェア用の画像をつくる
+        </button>
+      </div>
+
+      <div class="pt-6 mt-4 border-t border-slate-800">
+        <button id="retryGachaBtn" type="button" class="w-full py-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-lg transition">
+          もう一度ガチャを回す
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <section id="gachaAbout" class="max-w-3xl mx-auto px-4 pb-16 text-sm text-slate-300 leading-relaxed space-y-6">
+    <div>
+      <h2 class="text-lg font-black text-white mb-2">能力と成績の出し方</h2>
+      <p>能力は、ゲームの選手データ（現役とMLB組）から、項目ごとに1人を同じ確率で選びます。選球眼は、四球の選びやすさをミートと同じ目盛りにしたものです。</p>
+      <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
+      <p class="mt-2">タイトルは「級」です。その年の1位になったかではなく、2024〜2026年の上位の選手の数字に届いたかで出しています。</p>
+    </div>
+    <p class="text-xs text-slate-500">確かめ用の試し版です。数字や見た目はこれから変わります。</p>
+  </section>
+
+  <canvas id="shareCanvas" width="1200" height="675" class="hidden"></canvas>
+
+  <script src="js/vendor/three-r128.min.js"></script>
+  <script src="js/pick-card-safety.js"></script>
+  <script src="js/gacha-core.js"></script>
+  <script>
+    /* =========================================================================
+       1. Web Audio API 効果音エンジン（全メソッド完全try/catch保護）
+       ========================================================================= */
+    class SoundEngine {
+      constructor() { this.enabled = true; this.ctx = null; }
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        } catch (e) {}
+      }
+      tone(freq, endFreq, dur, type = 'triangle', vol = 0.25, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t);
+          if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+      noise(dur, filterFreq = 1000, vol = 0.22, filterType = 'bandpass') {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const f = this.ctx.createBiquadFilter();
+          f.type = filterType;
+          f.frequency.setValueAtTime(filterFreq, now);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(f).connect(g).connect(this.ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      }
+      whoosh(fast = false) { this.tone(fast ? 210 : 145, fast ? 640 : 440, 0.75, 'sine', 0.09); }
+      whiff() { this.noise(0.22, 480, 0.34); }
+      foul() { this.tone(1800, 360, 0.1, 'triangle', 0.38); this.noise(0.5, 800, 0.12); }
+      batHit(grade, tier) {
+        if (tier === 1 && grade === 'MISS') { this.tone(320, 95, 0.12, 'sawtooth', 0.28); return; }
+        this.tone(grade === 'PERFECT' ? 1720 : 1280, 175, 0.19, 'triangle', 0.55);
+        if (tier >= 3) this.tone(2450, 1720, 0.45, 'sine', 0.22);
+        this.noise(tier >= 3 ? 1.4 : 0.7, 960, tier >= 3 ? 0.24 : 0.11);
+      }
+      mittPop(tier) {
+        this.tone(tier >= 3 ? 195 : 145, 42, 0.16, 'triangle', tier >= 3 ? 0.65 : 0.42);
+        this.noise(0.14, 1550, tier >= 3 ? 0.5 : 0.32);
+        this.noise(tier >= 3 ? 1.35 : 0.65, 950, tier >= 3 ? 0.22 : 0.10);
+      }
+      batShatter() {
+        this.tone(920, 110, 0.13, 'sawtooth', 0.45, 0);
+        this.tone(740, 105, 0.13, 'sawtooth', 0.42, 0.035);
+        this.mittPop(4);
+      }
+      fenceClang() {
+        this.tone(430, 260, 0.34, 'triangle', 0.22);
+        this.tone(710, 440, 0.32, 'square', 0.12);
+        this.noise(0.28, 1200, 0.26);
+      }
+      boardSmash() {
+        this.noise(0.68, 1900, 0.5, 'highshelf');
+        [2150, 2820, 3400].forEach((f, i) => this.tone(f, f * 0.7, 0.22, 'sine', 0.13, i * 0.045));
+      }
+      firework() { this.noise(0.4, 580, 0.3, 'lowpass'); this.slotLock(true); }
+      tick() { this.tone(750, 320, 0.032, 'triangle', 0.08); }
+      slotLock(high = false) {
+        (high ? [659, 987, 1318] : [440, 587]).forEach((f, i) => this.tone(f, null, 0.22, 'triangle', 0.16, i * 0.045));
+      }
+      siren() {
+        this.tone(2800, 2920, 0.12, 'sine', 0.2, 0);
+        this.tone(2800, 2920, 0.24, 'sine', 0.2, 0.17);
+        this.tone(440, 860, 0.55, 'sawtooth', 0.12, 0.42);
+      }
+      fanfare() {
+        [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, null, 0.48, 'triangle', 0.2, i * 0.075));
+      }
+    }
+    const sfx = new SoundEngine();
+
+    /* =========================================================================
+       2. 選手データ（data/gacha-players.json）と、能力の抽選・称号（js/gacha-core.js）
+       ========================================================================= */
+    const G = window.GachaCore;
+    const TIMING_RULES = {
+      PERFECT: { code: 'PERFECT', short: 'PERFECT', upgradeRate: G.TAP.PERFECT.upgradeRate, cls: 'border-yellow-300 bg-yellow-500/25 text-yellow-100' },
+      GREAT: { code: 'GREAT', short: 'GREAT', upgradeRate: G.TAP.GREAT.upgradeRate, cls: 'border-red-400 bg-red-600/25 text-red-100' },
+      GOOD: { code: 'GOOD', short: 'GOOD', upgradeRate: G.TAP.GOOD.upgradeRate, cls: 'border-slate-300 bg-slate-600/40 text-slate-100' },
+      MISS: { code: 'MISS', short: 'MISS', upgradeRate: G.TAP.MISS.upgradeRate, cls: 'border-slate-500 bg-slate-800/90 text-slate-300' }
+    };
+
+    const FAIR_DIRS = {
+      LF:  { key: 'LF',  name: 'レフト',   angle: -0.52, board: 'LF' },
+      LCF: { key: 'LCF', name: '左中間',   angle: -0.26, board: 'LF' },
+      CF:  { key: 'CF',  name: 'センター', angle:  0.00, board: 'CF' },
+      RCF: { key: 'RCF', name: '右中間',   angle:  0.26, board: 'RF' },
+      RF:  { key: 'RF',  name: 'ライト',   angle:  0.52, board: 'RF' }
+    };
+
+    const PITCH_COURSES = {
+      OUT_LOW:  { name: '外角低めいっぱい', x:  0.21, y: 0.76 },
+      OUT_HIGH: { name: '外角いっぱい',     x:  0.23, y: 1.02 },
+      IN_CORNER:{ name: '内角ズバッと',     x: -0.21, y: 0.96 },
+      HIGH_BALL:{ name: '高めのつり球',     x:  0.05, y: 1.18 }
+    };
+
+    // 名前を空けたときの自動の名前（実在の選手名と重ならない、球場や球団にちなんだ架空の名前）
+    const LAST_NAMES = ['神宮', '甲子園', '鷹野', '鯉城', '星野', '竜崎', '鷲宮', '獅子丸', '鴎崎', '猛牛', '燕山', '一条', '轟'];
+    const FIRST_NAMES = ['太郎', '翔', '大和', '颯太', '蓮', '剛志', '一輝', '龍馬', '拓真', '武蔵', '昴'];
+    const BATTER_POS = ['捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼', 'DH'];
+    const PITCHER_ROLES = ['先発', '中継ぎ', '抑え'];
+
+    const state = {
+      mode: 'batter',
+      data: null,
+      realNameSet: null,
+      skipRequested: false,
+      activeRAF: null,
+      currentPlayer: null,
+      currentYear: 1,
+      lastStats: null
+    };
+
+    // 能力値の色はゲーム本編と同じ（90以上は銀・80以上はピンク・70以上は赤…）
+    function getLetterRank(v) {
+      if (v >= 90) return { rank: 'S', bg: 'rank-S', hex: '#c9d1da' };
+      if (v >= 80) return { rank: 'A', bg: 'bg-pink-500 text-white', hex: '#ec4899' };
+      if (v >= 70) return { rank: 'B', bg: 'bg-red-500 text-white', hex: '#ef4444' };
+      if (v >= 60) return { rank: 'C', bg: 'bg-orange-500 text-white', hex: '#f97316' };
+      if (v >= 50) return { rank: 'D', bg: 'bg-yellow-500 text-slate-950', hex: '#eab308' };
+      if (v >= 40) return { rank: 'E', bg: 'bg-green-500 text-slate-950', hex: '#22c55e' };
+      return { rank: 'F', bg: 'bg-blue-500 text-white', hex: '#3b82f6' };
+    }
+
+    // 称号。tier は 3D の演出の強さ（4：看板直撃・バット粉砕、3：確信の一発・見逃し三振、2：フェンス直撃・空振り三振、1：ヒット・内野ゴロ）
+    function titleInfo(mode, score) {
+      const t = G.titleOf(mode, score);
+      const badge = t.tier === 4 ? 'title-silver' : t.tier === 3 ? 'bg-yellow-400 text-slate-950' : t.tier === 2 ? 'bg-red-600 text-white' : 'bg-slate-600 text-white';
+      const border = t.tier === 4 ? 'border-slate-200' : t.tier === 3 ? 'border-yellow-300' : t.tier === 2 ? 'border-red-500' : 'border-slate-500';
+      return { tier: t.tier, level: t.level, code: t.name, label: t.name, badge, border };
+    }
+
+    function poolOf(mode) { return mode === 'batter' ? state.data.batters : state.data.pitchers; }
+
+    function preRollRandomParts(mode) {
+      const parts = G.rollParts(mode, state.data);
+      const avg = G.scoreOf(parts);
+      const baseRarity = titleInfo(mode, avg);
+      const pw = mode === 'pitcher' ? parts.find(p => p.key === 'pow').val : 75;
+      // 投手の球速は、球威の値と称号の段階から決める演出の数字（成績の計算には使わない）
+      const pitchSpeed = mode === 'pitcher'
+        ? Math.round(138 + (pw - 60) * 0.55 + baseRarity.tier * 2 + Math.random() * 3)
+        : 146 + Math.floor(Math.random() * 10);
+      return { parts, avg, baseRarity, pitchSpeed };
+    }
+
+    function describeVisualPlay(mode, rarity, tapInfo, speed) {
+      if (mode === 'batter') {
+        const d = tapInfo.dir || FAIR_DIRS.CF;
+        if (rarity.tier === 4) {
+          const bName = d.board === 'CF' ? 'バックスクリーン看板' : (d.board === 'LF' ? 'レフト大看板' : 'ライト大看板');
+          return { ...rarity, short: `${d.name}看板粉砕HR`, sub: `ESTIMATED 160m!! ${d.board} SCOREBOARD SMASH!!`, main: `推定160m！！${bName}粉砕・場外ホームラン！！！` };
+        }
+        if (rarity.tier === 3) return { ...rarity, short: `${d.name}確信HR`, sub: `NO DOUBT HOME RUN TO ${d.key}!!`, main: `${d.name}スタンドへ確信ホームラン！！` };
+        if (rarity.tier === 2) return { ...rarity, short: `${d.name}フェンス直撃`, sub: `OFF THE ${d.key} WALL!!`, main: `${d.name}フェンス直撃ツーベース！` };
+        return { ...rarity, short: `${d.name}前ヒット`, sub: `CLEAN SINGLE TO ${d.key}!`, main: `しぶとく抜けた！${d.name}前ヒット！` };
+      } else {
+        const c = tapInfo.course || PITCH_COURSES.OUT_LOW;
+        if (rarity.tier === 4) return { ...rarity, short: `${speed}km/h バット粉砕三振`, sub: `${speed}km/h!! WOODEN BAT SHATTERED!!`, main: `${speed}km/h！！バット粉砕・圧巻の奪三振！！！` };
+        if (rarity.tier === 3) return { ...rarity, short: `見逃し三振`, sub: `${speed}km/h FROZEN STRIKEOUT!!`, main: `${c.name}！一歩も動けず！！見逃し三振！！` };
+        if (rarity.tier === 2) return { ...rarity, short: `空振り三振`, sub: `${speed}km/h SWING & MISS!!`, main: `キレ味抜群！空振り三振！！` };
+        return { ...rarity, short: `内野ゴロ`, sub: `${speed}km/h WEAK GROUNDER!`, main: `打たせて取った！内野ゴロ！` };
+      }
+    }
+
+    /* =========================================================================
+       4. Three.js r128 デュアル3Dスタジアムエンジン（野手打撃視点 ＆ 投手マウンド視点）
+       ========================================================================= */
+    class DualStadium3D {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        this.ok = true;
+        this.inited = false;
+        this.particles = [];
+        this.rings = [];
+        this.shards = [];
+        this.splinters = [];
+        this.signboards = {};
+        this.trailPts = [];
+        this.maxTrail = 20;
+      }
+
+      init() {
+        if (this.inited) { this.resize(); return; }
+        try {
+          if (typeof THREE === 'undefined') { this.ok = false; return; }
+          const w = Math.max(300, this.container.clientWidth || 720);
+          const h = Math.max(300, this.container.clientHeight || 480);
+
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x040814);
+          this.scene.fog = new THREE.FogExp2(0x060d1f, 0.0022);
+          this.camera = new THREE.PerspectiveCamera(48, w / h, 0.08, 600);
+
+          this.renderer = new THREE.WebGLRenderer({ antialias: true });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.setSize(w, h, false);
+          this.container.innerHTML = '';
+          this.container.appendChild(this.renderer.domElement);
+
+          if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => this.resize()).observe(this.container);
+          }
+          window.addEventListener('resize', () => this.resize());
+
+          this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x064e3b, 0.8));
+          const dl = new THREE.DirectionalLight(0xfffbeb, 0.95);
+          dl.position.set(-45, 65, -40);
+          this.scene.add(dl);
+
+          this.buildStadiumBase();
+          this.buildSignboards();
+          this.buildBatterModeActors();
+          this.buildPitcherModeHomeActors();
+          this.buildBallAndTrail();
+
+          this.inited = true;
+          this.resize();
+        } catch (e) {
+          console.warn('WebGL fallback:', e);
+          this.ok = false;
+        }
+      }
+
+      resize() {
+        if (!this.ok || !this.renderer || !this.container) return;
+        const w = this.container.clientWidth, h = this.container.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+        this.renderer.domElement.style.width = '100%';
+        this.renderer.domElement.style.height = '100%';
+      }
+
+      buildStadiumBase() {
+        // 刈り込みストライプ芝生
+        const tc = document.createElement('canvas');
+        tc.width = 256; tc.height = 256;
+        const tctx = tc.getContext('2d');
+        for (let y = 0; y < 256; y += 32) {
+          for (let x = 0; x < 256; x += 32) {
+            tctx.fillStyle = (((x + y) / 32) % 2 === 0) ? '#0d6e47' : '#0a5838';
+            tctx.fillRect(x, y, 32, 32);
+          }
+        }
+        const turfTex = new THREE.CanvasTexture(tc);
+        turfTex.wrapS = turfTex.wrapT = THREE.RepeatWrapping;
+        turfTex.repeat.set(18, 18);
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), new THREE.MeshLambertMaterial({ map: turfTex }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.z = -55;
+        this.scene.add(ground);
+
+        // 内野土・マウンド・プレート・白線・ホームベース
+        const dirtMat = new THREE.MeshLambertMaterial({ color: 0x8b4c2b, side: THREE.DoubleSide });
+        const infield = new THREE.Mesh(new THREE.RingGeometry(0.05, 29, 40, 1, Math.PI * 0.24, Math.PI * 0.52), dirtMat);
+        infield.rotation.x = -Math.PI / 2;
+        infield.position.set(0, 0.02, 1.5);
+        this.scene.add(infield);
+
+        const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.8, 0.28, 28), dirtMat);
+        mound.position.set(0, 0.14, -18.44);
+        this.scene.add(mound);
+
+        const chalkMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+        const rubber = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.16), chalkMat);
+        rubber.position.set(0, 0.29, -18.44);
+        this.scene.add(rubber);
+
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.42), chalkMat);
+        plate.position.set(0, 0.04, 0);
+        this.scene.add(plate);
+
+        [-0.92, 0.92].forEach(bx => {
+          const box = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.57, 4), chalkMat);
+          box.rotation.x = -Math.PI / 2;
+          box.rotation.z = Math.PI / 4;
+          box.scale.set(0.85, 1.5, 1);
+          box.position.set(bx, 0.045, 0);
+          this.scene.add(box);
+        });
+
+        [-1, 1].forEach(d => {
+          const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 120), chalkMat);
+          line.rotation.x = -Math.PI / 2;
+          line.rotation.z = -d * Math.PI / 4;
+          line.position.set(d * 42.4, 0.04, -42.4);
+          this.scene.add(line);
+        });
+
+        // 湾曲外野フェンス (100m / 122m / 100m)
+        const fc = document.createElement('canvas');
+        fc.width = 1024; fc.height = 128;
+        const fctx = fc.getContext('2d');
+        fctx.fillStyle = '#0c2461'; fctx.fillRect(0, 0, 1024, 128);
+        fctx.fillStyle = '#facc15'; fctx.fillRect(0, 0, 1024, 16);
+        fctx.fillStyle = '#ffffff'; fctx.font = '900 48px sans-serif'; fctx.textAlign = 'center';
+        fctx.fillText('100m', 120, 86); fctx.fillText('122m', 512, 86); fctx.fillText('100m', 904, 86);
+        const fence = new THREE.Mesh(
+          new THREE.CylinderGeometry(122, 122, 4.2, 56, 1, true, Math.PI * 0.72, Math.PI * 0.56),
+          new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fc), side: THREE.DoubleSide })
+        );
+        fence.position.y = 2.1;
+        this.scene.add(fence);
+
+        // 外野観客席＆ペンライト＋照明塔
+        const stand = new THREE.Mesh(
+          new THREE.CylinderGeometry(148, 125, 16, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+          new THREE.MeshLambertMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
+        );
+        stand.position.y = 11;
+        this.scene.add(stand);
+
+        const cGeo = new THREE.BufferGeometry();
+        const pts = new Float32Array(1200 * 3);
+        for (let i = 0; i < 1200; i++) {
+          const a = Math.PI * 0.63 + Math.random() * Math.PI * 0.74;
+          const r = 127 + Math.random() * 19;
+          pts[i * 3] = Math.sin(a) * r;
+          pts[i * 3 + 1] = 5 + Math.random() * 13;
+          pts[i * 3 + 2] = Math.cos(a) * r;
+        }
+        cGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+        this.scene.add(new THREE.Points(cGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.95, transparent: true, opacity: 0.8 })));
+
+        [[-88, -108], [-38, -138], [38, -138], [88, -108]].forEach(([tx, tz]) => {
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.2, 44, 8), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+          mast.position.set(tx, 22, tz);
+          this.scene.add(mast);
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 1.2), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+          lamp.position.set(tx, 45, tz);
+          lamp.lookAt(0, 0, -30);
+          this.scene.add(lamp);
+        });
+      }
+
+      makeBoardTex(title, colorHex, broken) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 220;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = broken ? '#19050a' : '#07152e';
+        ctx.fillRect(0, 0, 512, 220);
+        ctx.strokeStyle = broken ? '#f43f5e' : colorHex;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, 496, 204);
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 38px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(broken ? 'SMASHED!! 160m!!' : title, 256, 125);
+        return new THREE.CanvasTexture(c);
+      }
+
+      buildSignboards() {
+        [
+          { key: 'LF', angle: -0.44, w: 26, h: 12, title: 'AI DRAFT', col: '#f43f5e' },
+          { key: 'CF', angle:  0.00, w: 34, h: 14, title: 'DREAMTEAM9.COM', col: '#38bdf8' },
+          { key: 'RF', angle:  0.44, w: 26, h: 12, title: 'PLAY BALL', col: '#fbbf24' }
+        ].forEach(cfg => {
+          const px = Math.sin(cfg.angle) * 134, pz = -Math.cos(cfg.angle) * 134;
+          const g = new THREE.Group();
+          g.position.set(px, 22, pz);
+          g.lookAt(0, 10, 0);
+          g.add(new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 1.6, cfg.h + 1.6, 1.8), new THREE.MeshLambertMaterial({ color: 0x0f172a })));
+          const nTex = this.makeBoardTex(cfg.title, cfg.col, false);
+          const bTex = this.makeBoardTex(cfg.title, cfg.col, true);
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(cfg.w, cfg.h), new THREE.MeshBasicMaterial({ map: nTex }));
+          scr.position.z = 1.0;
+          g.add(scr);
+          this.scene.add(g);
+          this.signboards[cfg.key] = { cfg, group: g, scr, nTex, bTex, pos: new THREE.Vector3(px, 22, pz) };
+        });
+      }
+
+      buildBatterModeActors() {
+        // マウンド上のAI投手
+        this.moundPitcher = new THREE.Group();
+        this.moundPitcher.position.set(0, 0.28, -18.35);
+        const uMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.35, 10), uMat);
+        body.position.y = 0.75;
+        this.moundPitcher.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), uMat);
+        head.position.y = 1.58;
+        this.moundPitcher.add(head);
+        this.scene.add(this.moundPitcher);
+
+        // プレイヤー操作バット
+        this.playerBatPivot = new THREE.Group();
+        const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.022, 1.02, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }));
+        bat.position.x = 0.52;
+        bat.rotation.z = -Math.PI / 2;
+        this.playerBatPivot.add(bat);
+        this.scene.add(this.playerBatPivot);
+      }
+
+      buildPitcherModeHomeActors() {
+        // 投手ガチャ専用：ホームベース上のライバル打者・2分割粉砕対応バット・3Dミット・バックネットスタンド
+        this.pitcherHomeGroup = new THREE.Group();
+
+        const backWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(16, 16, 7.5, 28, 1, true, -Math.PI * 0.35, Math.PI * 0.70),
+          new THREE.MeshLambertMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
+        );
+        backWall.position.set(0, 3.8, -2);
+        this.pitcherHomeGroup.add(backWall);
+
+        // ストライクゾーンフレーム
+        const sz = new THREE.Mesh(
+          new THREE.RingGeometry(0.32, 0.345, 4),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+        );
+        sz.rotation.z = Math.PI / 4;
+        sz.scale.set(0.95, 1.32, 1);
+        sz.position.set(0, 0.94, 0.02);
+        this.pitcherHomeGroup.add(sz);
+
+        // 3Dキャッチャーミット
+        this.mittGroup = new THREE.Group();
+        const mitt = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.5 }));
+        mitt.scale.set(1.05, 1.15, 0.45);
+        this.mittGroup.add(mitt);
+        const mRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.18, 20), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide }));
+        mRing.position.z = -0.1;
+        this.mittGroup.add(mRing);
+        this.mittGroup.position.set(0.18, 0.86, 0.58);
+        this.pitcherHomeGroup.add(this.mittGroup);
+
+        // ライバル打者＋粉砕対応木製バット
+        const rival = new THREE.Group();
+        rival.position.set(-0.85, 0, 0.04);
+        const rBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.38, 12), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+        rBody.position.y = 0.74;
+        rival.add(rBody);
+        const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+        rHead.position.y = 1.58;
+        rival.add(rHead);
+
+        this.rivalBatPivot = new THREE.Group();
+        this.rivalBatPivot.position.set(0.24, 1.14, -0.04);
+
+        const hMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.020, 0.46, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        hMesh.position.x = 0.23;
+        hMesh.rotation.z = -Math.PI / 2;
+        this.rivalBatPivot.add(hMesh);
+
+        this.rivalBatBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.024, 0.56, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+        this.rivalBatBarrel.position.x = 0.74;
+        this.rivalBatBarrel.rotation.z = -Math.PI / 2;
+        this.rivalBatPivot.add(this.rivalBatBarrel);
+
+        rival.add(this.rivalBatPivot);
+        this.pitcherHomeGroup.add(rival);
+        this.scene.add(this.pitcherHomeGroup);
+      }
+
+      buildBallAndTrail() {
+        const bc = document.createElement('canvas');
+        bc.width = 512; bc.height = 256;
+        const bctx = bc.getContext('2d');
+        bctx.fillStyle = '#ffffff'; bctx.fillRect(0, 0, 512, 256);
+        bctx.strokeStyle = '#dc2626'; bctx.lineWidth = 6;
+        bctx.beginPath();
+        for (let x = 0; x <= 512; x += 8) {
+          const y = 128 + Math.sin((x / 512) * Math.PI * 4) * 58;
+          if (x === 0) bctx.moveTo(x, y); else bctx.lineTo(x, y);
+        }
+        bctx.stroke();
+
+        this.ballGroup = new THREE.Group();
+        this.ballMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.15, 32, 32),
+          new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(bc), roughness: 0.35 })
+        );
+        this.ballGroup.add(this.ballMesh);
+        this.scene.add(this.ballGroup);
+
+        const tGeo = new THREE.BufferGeometry();
+        tGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.maxTrail * 6), 3));
+        this.trailMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+        this.trailMesh = new THREE.Mesh(tGeo, this.trailMat);
+        this.trailMesh.frustumCulled = false;
+        this.scene.add(this.trailMesh);
+      }
+
+      clearFX() {
+        this.trailPts = [];
+        if (this.trailMesh) {
+          this.trailMesh.geometry.attributes.position.array.fill(0);
+          this.trailMesh.geometry.attributes.position.needsUpdate = true;
+        }
+        [...this.particles, ...this.rings, ...this.shards, ...this.splinters].forEach(o => this.scene.remove(o.mesh));
+        this.particles = []; this.rings = []; this.shards = []; this.splinters = [];
+        Object.values(this.signboards).forEach(sb => { sb.scr.material.map = sb.nTex; sb.scr.material.needsUpdate = true; });
+      }
+
+      pushTrail(pos, width = 0.12, hex = 0x38bdf8) {
+        if (!this.trailMesh) return;
+        this.trailMat.color.setHex(hex);
+        this.trailPts.unshift(pos.clone());
+        if (this.trailPts.length > this.maxTrail) this.trailPts.pop();
+        if (this.trailPts.length < 2) return;
+        const arr = this.trailMesh.geometry.attributes.position.array;
+        for (let i = 0; i < this.maxTrail; i++) {
+          const p = this.trailPts[Math.min(i, this.trailPts.length - 1)];
+          const w = (1 - i / this.maxTrail) * width;
+          const idx = i * 6;
+          arr[idx] = p.x - w; arr[idx + 1] = p.y; arr[idx + 2] = p.z;
+          arr[idx + 3] = p.x + w; arr[idx + 4] = p.y; arr[idx + 5] = p.z;
+        }
+        this.trailMesh.geometry.attributes.position.needsUpdate = true;
+      }
+
+      burst(origin, hex, count = 24, spd = 9, size = 0.22) {
+        const geo = new THREE.SphereGeometry(size, 6, 6);
+        const mat = new THREE.MeshBasicMaterial({ color: hex });
+        for (let i = 0; i < count; i++) {
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(origin);
+          const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * spd;
+          const vel = new THREE.Vector3(Math.cos(a) * s, 2 + Math.random() * s, Math.sin(a) * s);
+          this.scene.add(mesh);
+          this.particles.push({ mesh, vel, life: 1.0 });
+        }
+      }
+
+      shockwave(origin, hex, maxS = 9) {
+        const mat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.62, 28), mat);
+        mesh.position.copy(origin);
+        mesh.lookAt(this.camera.position);
+        this.scene.add(mesh);
+        this.rings.push({ mesh, mat, maxS, life: 1.0 });
+      }
+
+      stepFX(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.vel.y -= 12 * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.life -= dt * 1.1;
+          p.mesh.scale.setScalar(Math.max(0.01, p.life));
+          if (p.life <= 0) { this.scene.remove(p.mesh); this.particles.splice(i, 1); }
+        }
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+          const r = this.rings[i];
+          r.life -= dt * 2.0;
+          r.mesh.scale.setScalar(0.5 + (1 - r.life) * r.maxS);
+          r.mat.opacity = Math.max(0, r.life);
+          if (r.life <= 0) { this.scene.remove(r.mesh); this.rings.splice(i, 1); }
+        }
+        this.shards.forEach(s => {
+          s.vel.y -= 22 * dt;
+          s.mesh.position.addScaledVector(s.vel, dt);
+          s.mesh.rotation.x += 6 * dt; s.mesh.rotation.y += 5 * dt;
+        });
+        this.splinters.forEach(w => {
+          w.vel.y -= 13 * dt;
+          w.mesh.position.addScaledVector(w.vel, dt);
+          w.mesh.rotation.x += 12 * dt; w.mesh.rotation.z -= 14 * dt;
+        });
+      }
+
+      setupBatterScene(batterSide) {
+        if (!this.ok) return;
+        this.clearFX();
+        this.batterSide = batterSide;
+        this.pitcherHomeGroup.visible = false;
+        this.moundPitcher.visible = true;
+        this.playerBatPivot.visible = true;
+        if (batterSide === 'R') {
+          this.playerBatPivot.position.set(-0.72, 1.12, 0.15);
+          this.playerBatPivot.rotation.set(0.28, -2.1, 0.35);
+        } else {
+          this.playerBatPivot.position.set(0.72, 1.12, 0.15);
+          this.playerBatPivot.rotation.set(0.28, -1.04, -0.35);
+        }
+        this.camera.position.set(0, 1.38, 3.1);
+        this.camera.lookAt(0, 1.2, -18.44);
+        this.ballGroup.position.set(-0.2, 1.85, -17.9);
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      setupPitcherScene(throwHand) {
+        if (!this.ok) return;
+        this.clearFX();
+        this.throwHand = throwHand;
+        this.moundPitcher.visible = false;
+        this.playerBatPivot.visible = false;
+        this.pitcherHomeGroup.visible = true;
+        this.rivalBatBarrel.visible = true;
+        this.rivalBatPivot.rotation.set(0.2, -1.95, 0.5);
+
+        const hx = throwHand === 'R' ? -0.36 : 0.36;
+        this.camera.position.set(hx * 0.6, 1.98, -21.3);
+        this.camera.lookAt(0, 0.96, 0.6);
+        this.ballGroup.position.set(hx, 1.76, -18.4);
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      renderApproach(isBatter, progress) {
+        if (!this.ok) return;
+        this.resize();
+        const p = Math.max(0, Math.min(1.35, progress));
+        if (isBatter) {
+          const pos = new THREE.Vector3(-0.2 * (1 - Math.min(1, p)), 1.85 - 0.73 * p + Math.sin(Math.min(1, p) * Math.PI) * 0.2, -17.9 + 17.9 * p);
+          this.ballGroup.position.copy(pos);
+          this.ballMesh.rotation.x -= 0.55;
+          this.pushTrail(pos, 0.08, 0x38bdf8);
+        } else {
+          const hx = this.throwHand === 'R' ? -0.36 : 0.36;
+          const dip = Math.sin(Math.min(1, p) * Math.PI) * 0.18;
+          this.camera.position.set(hx * 0.55, 1.98 - dip * 0.4, -21.3 + Math.min(1, p) * 0.8);
+          this.camera.lookAt(0, 0.96, 0.6);
+          this.ballGroup.position.set(hx, 1.65 + dip, -18.6 + Math.min(1, p) * 0.8);
+          this.ballMesh.rotation.x += 0.25;
+        }
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      async playFoul3D(isBatter, sideSign) {
+        if (!this.ok) { await sleep(700); return; }
+        this.trailPts = [];
+        const start = performance.now();
+        await new Promise(res => {
+          const step = (now) => {
+            const t = Math.min(1, (now - start) / 850);
+            if (isBatter) {
+              this.playerBatPivot.rotation.y = this.batterSide === 'R' ? -2.1 + Math.min(1, t * 4) * 3.6 : -1.04 - Math.min(1, t * 4) * 3.6;
+              const ang = sideSign * (0.88 + t * 0.2);
+              const pos = new THREE.Vector3(Math.sin(ang) * 75 * t, 1.1 + 16 * Math.sin(t * Math.PI), -Math.cos(ang) * 75 * t);
+              this.ballGroup.position.copy(pos);
+              this.camera.lookAt(pos);
+              this.pushTrail(pos, 0.1, 0xf59e0b);
+            } else {
+              const p1 = Math.min(1, t * 2.2);
+              if (t < 0.45) {
+                const pos = new THREE.Vector3(0, 1.7 - 0.75 * p1, -17.8 + 17.8 * p1);
+                this.ballGroup.position.copy(pos);
+                this.rivalBatPivot.rotation.y = -1.95 + p1 * 2.0;
+              } else {
+                const u = (t - 0.45) / 0.55;
+                this.ballGroup.position.set(sideSign * 4.5 * u, 0.95 + 4.5 * u, 11 * u);
+              }
+            }
+            this.renderer.render(this.scene, this.camera);
+            if (t < 1 && !state.skipRequested) requestAnimationFrame(step); else res();
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      async playBatterFlight(tier, dir, onTelop) {
+        if (!this.ok) { if (onTelop) onTelop(); await sleep(900); return; }
+        // スイング
+        const sw0 = performance.now();
+        await new Promise(r => {
+          const s = (now) => {
+            const p = Math.min(1, (now - sw0) / 170);
+            this.playerBatPivot.rotation.y = this.batterSide === 'R' ? -2.1 + p * 3.7 : -1.04 - p * 3.7;
+            this.renderer.render(this.scene, this.camera);
+            if (p < 1) requestAnimationFrame(s); else r();
+          };
+          requestAnimationFrame(s);
+        });
+
+        this.playerBatPivot.visible = false;
+        this.trailPts = [];
+        const col = tier === 4 ? 0xf43f5e : (tier === 3 ? 0xfbbf24 : (tier === 2 ? 0x38bdf8 : 0x34d399));
+        this.burst(new THREE.Vector3(0, 1.1, 0), col, 18, 7, 0.1);
+
+        const sb = this.signboards[dir.board] || this.signboards.CF;
+        const ang = tier === 4 ? sb.cfg.angle : dir.angle;
+        const sinA = Math.sin(ang), cosA = Math.cos(ang);
+        const dur = tier >= 3 ? 2250 : 1750;
+        const t0 = performance.now();
+        let prev = t0, hitEvt = false, telopDone = false;
+
+        await new Promise(res => {
+          const loop = (now) => {
+            if (state.skipRequested) { res(); return; }
+            const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+            const t = Math.min(1, (now - t0) / dur);
+            const pos = new THREE.Vector3();
+
+            if (tier === 1) {
+              const d = 72 * t;
+              const y = t < 0.58 ? 1.1 * (1 - t / 0.58) + Math.sin((t / 0.58) * Math.PI) * 3.4 : 0.16 + Math.abs(Math.sin(t * 14)) * (1 - t) * 1.4;
+              pos.set(sinA * d, y, -cosA * d);
+              this.camera.position.lerp(new THREE.Vector3(sinA * d * 0.35, 2.5 + t * 2.5, -cosA * d * 0.35 + 8), 0.14);
+              this.camera.lookAt(pos);
+            } else if (tier === 2) {
+              if (t <= 0.72) {
+                const u = t / 0.72;
+                pos.set(sinA * 121 * u, 1.1 + 2.8 * u + Math.sin(u * Math.PI) * 17, -cosA * 121 * u);
+                this.camera.position.lerp(new THREE.Vector3(pos.x * 0.72, Math.max(3, pos.y * 0.75 + 2), pos.z * 0.72 + 16), 0.14);
+                this.camera.lookAt(pos);
+              } else {
+                if (!hitEvt) {
+                  hitEvt = true;
+                  sfx.fenceClang(); triggerShake(false);
+                  const wp = new THREE.Vector3(sinA * 121, 3.9, -cosA * 121);
+                  this.shockwave(wp, 0x38bdf8, 8);
+                  this.burst(wp, 0xfde047, 28, 11, 0.2);
+                }
+                const u = (t - 0.72) / 0.28;
+                const d = 121 - u * 13;
+                pos.set(sinA * d, Math.max(0.18, 3.9 * (1 - u * 1.3) + Math.abs(Math.sin(u * 6)) * 0.8), -cosA * d);
+                this.camera.lookAt(pos);
+              }
+            } else if (tier === 3) {
+              pos.set(sinA * 146 * t, 1.1 + 16 * t + Math.sin(t * Math.PI) * 31, -cosA * 146 * t);
+              this.camera.position.lerp(new THREE.Vector3(pos.x * 0.56, Math.max(2.6, pos.y * 0.52 + 2), pos.z * 0.56 + 22), 0.12);
+              this.camera.lookAt(pos);
+              if (t >= 0.66 && !hitEvt) {
+                hitEvt = true; sfx.firework();
+                this.burst(new THREE.Vector3(sinA * 140 - 15, 42, -cosA * 140), 0xfbbf24, 40, 18, 0.5);
+                this.burst(new THREE.Vector3(sinA * 140 + 15, 45, -cosA * 140), 0xf43f5e, 40, 18, 0.5);
+              }
+            } else {
+              const smashT = 0.72;
+              const d = (134 / smashT) * t;
+              pos.set(sinA * d, 1.1 + ((22 - 1.1) / smashT) * t + Math.max(0, Math.sin((t / smashT) * Math.PI) * 13), -cosA * d);
+              if (t < smashT) {
+                this.camera.position.lerp(new THREE.Vector3(pos.x * 0.76, Math.max(3, pos.y * 0.75), pos.z * 0.76 + 18), 0.18);
+                this.camera.lookAt(sb.pos);
+              } else {
+                if (!hitEvt) {
+                  hitEvt = true;
+                  sfx.boardSmash(); sfx.firework(); triggerFlash('bg-white'); triggerShake(true);
+                  sb.scr.material.map = sb.bTex; sb.scr.material.needsUpdate = true;
+                  this.shockwave(sb.pos, 0xf43f5e, 22);
+                  this.burst(sb.pos, 0xfde047, 45, 22, 0.45);
+                  for (let i = 0; i < 28; i++) {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 0.2), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x38bdf8 : 0xfde047 }));
+                    m.position.copy(sb.pos).add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 7, 1));
+                    this.scene.add(m);
+                    this.shards.push({ mesh: m, vel: new THREE.Vector3((Math.random() - 0.5) * 24, 5 + Math.random() * 14, 8 + Math.random() * 16) });
+                  }
+                }
+                this.camera.lookAt(pos);
+              }
+            }
+
+            if (t >= 0.52 && !telopDone) { telopDone = true; if (onTelop) onTelop(); }
+            this.ballGroup.position.copy(pos);
+            this.ballMesh.rotation.x -= 0.6;
+            this.pushTrail(pos, tier >= 3 ? 0.2 : 0.12, col);
+            this.stepFX(dt);
+            this.renderer.render(this.scene, this.camera);
+            if (t < 1) requestAnimationFrame(loop); else res();
+          };
+          requestAnimationFrame(loop);
+        });
+      }
+
+      async playPitcherDelivery(tier, course, onTelop) {
+        if (!this.ok) { if (onTelop) onTelop(); await sleep(900); return; }
+        const hx = this.throwHand === 'R' ? -0.36 : 0.36;
+        const startPos = new THREE.Vector3(hx, 1.74, -17.8);
+        const mittPos = new THREE.Vector3(course.x, course.y, 0.55);
+        this.mittGroup.position.set(course.x, course.y, 0.58);
+        this.trailPts = [];
+        sfx.whoosh(tier >= 3);
+
+        const col = tier === 4 ? 0xf43f5e : (tier === 3 ? 0xfbbf24 : (tier === 2 ? 0x38bdf8 : 0x34d399));
+        const pDur = tier === 4 ? 520 : (tier === 3 ? 600 : 680);
+        const t0 = performance.now();
+
+        await new Promise(res => {
+          const step = (now) => {
+            if (state.skipRequested) { res(); return; }
+            const u = Math.min(1, (now - t0) / pDur);
+            const pos = new THREE.Vector3().lerpVectors(startPos, mittPos, u);
+            if (tier === 2) pos.x += Math.sin(u * Math.PI) * (this.throwHand === 'R' ? -0.35 : 0.35);
+            pos.y += Math.sin(u * Math.PI) * (tier >= 3 ? 0.15 : 0.28);
+
+            this.ballGroup.position.copy(pos);
+            this.ballMesh.rotation.x += 0.8;
+            this.pushTrail(pos, tier >= 3 ? 0.14 : 0.09, col);
+
+            this.camera.position.set(hx * 0.3 * (1 - u), 1.9 - u * 0.46, -20.5 + u * 15.2);
+            this.camera.lookAt(course.x * 0.4, 0.96, 0.55);
+
+            // SSR見逃し三振以外ではライバル打者がスイング始動
+            if (tier !== 3 && u > 0.6) {
+              this.rivalBatPivot.rotation.y = -1.95 + ((u - 0.6) / 0.4) * 1.85;
+            }
+            this.renderer.render(this.scene, this.camera);
+            if (u < 1) requestAnimationFrame(step); else res();
+          };
+          requestAnimationFrame(step);
+        });
+
+        if (state.skipRequested) return;
+
+        // ミット到達後の4段階演出
+        if (tier === 1) {
+          sfx.batHit('MISS', 1);
+          if (onTelop) onTelop();
+          const r0 = performance.now();
+          await new Promise(res => {
+            const s = (now) => {
+              const t = Math.min(1, (now - r0) / 1150);
+              const gx = 3.0 * t, gz = -13 * t, gy = 0.16 + Math.abs(Math.sin(t * 14)) * (1 - t) * 0.5;
+              this.ballGroup.position.set(gx, gy, gz);
+              this.camera.lookAt(gx, 0.4, gz);
+              this.renderer.render(this.scene, this.camera);
+              if (t < 1 && !state.skipRequested) requestAnimationFrame(s); else res();
+            };
+            requestAnimationFrame(s);
+          });
+        } else if (tier === 2) {
+          sfx.whiff();
+          setTimeout(() => sfx.mittPop(2), 50);
+          triggerShake(false);
+          this.shockwave(mittPos, 0x38bdf8, 4.5);
+          this.burst(mittPos, 0x38bdf8, 20, 7, 0.08);
+          if (onTelop) onTelop();
+        } else if (tier === 3) {
+          sfx.mittPop(3); sfx.firework();
+          triggerFlash('bg-yellow-200'); triggerShake(false);
+          this.shockwave(mittPos, 0xfbbf24, 8);
+          this.burst(mittPos, 0xfde047, 32, 9, 0.1);
+          this.burst(new THREE.Vector3(-5, 9, 13), 0xfbbf24, 34, 11, 0.22);
+          this.burst(new THREE.Vector3(5, 9, 13), 0x38bdf8, 34, 11, 0.22);
+          if (onTelop) onTelop();
+        } else {
+          // UR：165km/h ライバル木製バット粉砕＆木片飛散！
+          sfx.batShatter(); sfx.firework();
+          triggerFlash('bg-white'); triggerShake(true);
+          this.rivalBatBarrel.visible = false;
+          const bp = new THREE.Vector3(-0.12, 1.08, 0.02);
+          const barrelChunk = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.024, 0.54, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+          barrelChunk.position.copy(bp);
+          this.scene.add(barrelChunk);
+          this.splinters.push({ mesh: barrelChunk, vel: new THREE.Vector3(2.6, 5.2, -2.5) });
+          for (let i = 0; i < 22; i++) {
+            const sp = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.025), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf59e0b : 0xfef3c7 }));
+            sp.position.copy(bp);
+            this.scene.add(sp);
+            this.splinters.push({ mesh: sp, vel: new THREE.Vector3((Math.random() - 0.3) * 7, 2 + Math.random() * 6, (Math.random() - 0.5) * 6) });
+          }
+          this.shockwave(mittPos, 0x38bdf8, 11);
+          this.shockwave(bp, 0xf43f5e, 7);
+          this.burst(mittPos, 0x38bdf8, 38, 11, 0.11);
+          this.burst(new THREE.Vector3(0, 10, 14), 0xfde047, 42, 13, 0.25);
+          if (onTelop) onTelop();
+        }
+
+        if (tier >= 2) {
+          const a0 = performance.now();
+          let prev = a0;
+          await new Promise(res => {
+            const after = (now) => {
+              if (state.skipRequested) { res(); return; }
+              const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+              const t = Math.min(1, (now - a0) / 1350);
+              if (tier !== 3) this.rivalBatPivot.rotation.y = Math.min(1.65, 0.1 + t * 3.8);
+              this.ballGroup.position.copy(mittPos);
+              this.stepFX(dt);
+              this.renderer.render(this.scene, this.camera);
+              if (t < 1) requestAnimationFrame(after); else res();
+            };
+            requestAnimationFrame(after);
+          });
+        }
+      }
+    }
+
+    let stadium = null;
+
+    /* =========================================================================
+       5. タイミング判定・ファウル粘り・ルーレット・143試合シミュレーション
+       ========================================================================= */
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    function showScreen(id) {
+      ['screenSetup', 'screen3D', 'screenBoard', 'screenResult'].forEach(s => {
+        const el = document.getElementById(s);
+        if (el) el.classList.toggle('hidden', s !== id);
+      });
+      // 演出の間は説明の文を出さず、画面のいちばん上から見せる
+      const about = document.getElementById('gachaAbout');
+      if (about) about.classList.toggle('hidden', id === 'screen3D' || id === 'screenBoard');
+      window.scrollTo(0, 0);
+    }
+
+    function triggerFlash(cls = 'bg-white') {
+      const el = document.getElementById('flashOverlay');
+      el.className = `fixed inset-0 ${cls} pointer-events-none opacity-80 transition-opacity duration-200 z-50`;
+      setTimeout(() => el.classList.replace('opacity-80', 'opacity-0'), 65);
+    }
+
+    function triggerShake(mega = false) {
+      const st = document.getElementById('appStage');
+      st.classList.remove('shake-active', 'mega-shake-active');
+      void st.offsetWidth;
+      st.classList.add(mega ? 'mega-shake-active' : 'shake-active');
+    }
+
+    function evaluateTap(isBatter, delta, handSide, canFoul, isTimeout) {
+      if (isTimeout) {
+        return isBatter
+          ? { foul: false, rule: TIMING_RULES.MISS, dir: handSide === 'R' ? FAIR_DIRS.RF : FAIR_DIRS.LF, label: 'MISS（振り遅れ）' }
+          : { foul: false, rule: TIMING_RULES.MISS, course: PITCH_COURSES.HIGH_BALL, label: 'MISS（高めに浮いた）' };
+      }
+
+      // 極端な早遅タップ時は1回だけドラマチックなファウル打ち直し！
+      if (canFoul && (delta < -0.33 || delta > 0.31)) {
+        const early = delta < 0;
+        const sign = handSide === 'R' ? (early ? -1 : 1) : (early ? 1 : -1);
+        return {
+          foul: true,
+          sign,
+          desc: isBatter
+            ? (early ? '引っ張りすぎてファウルゾーンへ切れた！仕切り直してもう1球！' : '食らいついてファウルカット！粘って次の球へ！')
+            : '相手打者がファウルチップで粘った！勝負のもう1球！'
+        };
+      }
+
+      const ad = Math.abs(delta);
+      const rule = ad <= 0.085 ? TIMING_RULES.PERFECT : (ad <= 0.19 ? TIMING_RULES.GREAT : (ad <= 0.31 ? TIMING_RULES.GOOD : TIMING_RULES.MISS));
+
+      if (isBatter) {
+        let z = delta < -0.19 ? 0 : (delta < -0.065 ? 1 : (delta <= 0.065 ? 2 : (delta <= 0.19 ? 3 : 4)));
+        const mapR = [FAIR_DIRS.LF, FAIR_DIRS.LCF, FAIR_DIRS.CF, FAIR_DIRS.RCF, FAIR_DIRS.RF];
+        const mapL = [FAIR_DIRS.RF, FAIR_DIRS.RCF, FAIR_DIRS.CF, FAIR_DIRS.LCF, FAIR_DIRS.LF];
+        const dir = handSide === 'R' ? mapR[z] : mapL[z];
+        return { foul: false, rule, dir, label: `${rule.short} ｜ ${dir.name}方向` };
+      } else {
+        const flip = handSide === 'L' ? -1 : 1;
+        const base = ad <= 0.085 ? PITCH_COURSES.OUT_LOW : (delta < 0 ? PITCH_COURSES.OUT_HIGH : (delta <= 0.22 ? PITCH_COURSES.IN_CORNER : PITCH_COURSES.HIGH_BALL));
+        const course = { name: base.name, x: base.x * flip, y: base.y };
+        return { foul: false, rule, course, label: `${rule.short} ｜ ${course.name}` };
+      }
+    }
+
+    async function run3DInteractivePhase(preRoll, handInfo) {
+      showScreen('screen3D');
+      await sleep(25);
+      if (!stadium) stadium = new DualStadium3D('threeContainer');
+      stadium.init();
+
+      const isBatter = state.mode === 'batter';
+      const handSide = isBatter ? handInfo.batterSide : handInfo.throwHand;
+
+      document.getElementById('hudSpeedLabel').textContent = isBatter ? 'PITCH SPEED' : 'MAX VELOCITY';
+      document.getElementById('actionTriggerBtn').textContent = isBatter ? 'タップでスイング' : 'タップで投げる';
+      document.getElementById('hudGuideText').textContent = isBatter
+        ? (handSide === 'R' ? '右打席：早め＝レフト ／ 真芯＝センター ／ 遅め＝ライト' : '左打席：早め＝ライト ／ 真芯＝センター ／ 遅め＝レフト')
+        : (handSide === 'R' ? '右投げ：早め＝外角 ／ ジャスト＝外角低めビタビタ ／ 遅め＝内角' : '左投げ：早め＝外角 ／ ジャスト＝外角低めビタビタ ／ 遅め＝内角');
+
+      document.getElementById('gaugeLeftText').textContent = isBatter ? '◀ 早め:引張' : '◀ 早め:外角';
+      document.getElementById('gaugeRightText').textContent = isBatter ? '遅め:流し ▶' : '遅め:内角 ▶';
+
+      let fouledOnce = false;
+      while (true) {
+        document.getElementById('hudPitchNum').textContent = fouledOnce ? '2球目 (粘り)' : '1球目';
+        const res = await runSingleAttempt(isBatter, handSide, preRoll.pitchSpeed, !fouledOnce);
+        if (state.skipRequested || !res.foul) return res;
+
+        fouledOnce = true;
+        document.getElementById('foulDescText').textContent = res.desc;
+        document.getElementById('foulPopup').classList.remove('hidden');
+        document.getElementById('actionTriggerBtn').classList.add('hidden');
+        sfx.foul();
+        await stadium.playFoul3D(isBatter, res.sign);
+        await sleep(450);
+        document.getElementById('foulPopup').classList.add('hidden');
+      }
+    }
+
+    function runSingleAttempt(isBatter, handSide, speed, canFoul) {
+      if (isBatter) { stadium.setupBatterScene(handSide); sfx.whoosh(false); }
+      else { stadium.setupPitcherScene(handSide); }
+
+      const tapZone = document.getElementById('actionTapZone');
+      const btn = document.getElementById('actionTriggerBtn');
+      const hudLayer = document.getElementById('timingHudLayer');
+      const ring = document.getElementById('approachRingCircle');
+      const dot = document.getElementById('timingCursorDot');
+      const speedVal = document.getElementById('hudSpeedVal');
+
+      document.getElementById('timingJudgePopup').classList.add('hidden');
+      document.getElementById('playTelopOverlay').classList.add('hidden');
+      hudLayer.classList.remove('hidden');
+      btn.classList.remove('hidden');
+      speedVal.textContent = '--- km/h';
+
+      const t0 = performance.now();
+      const sweetMs = 1320, limitMs = 1820;
+
+      return new Promise(resolve => {
+        let done = false;
+        const cleanup = () => {
+          if (state.activeRAF) cancelAnimationFrame(state.activeRAF);
+          tapZone.removeEventListener('pointerdown', onTap);
+          btn.removeEventListener('pointerdown', onBtn);
+          window.removeEventListener('keydown', onKey);
+        };
+        const finish = (timeout = false) => {
+          if (done) return;
+          done = true; cleanup();
+          const p = state.skipRequested ? 1.0 : ((performance.now() - t0) / sweetMs);
+          speedVal.textContent = `${speed} km/h`;
+          hudLayer.classList.add('hidden');
+          resolve(evaluateTap(isBatter, p - 1.0, handSide, canFoul, timeout));
+        };
+        const onTap = (e) => { e.preventDefault(); finish(false); };
+        const onBtn = (e) => { e.preventDefault(); e.stopPropagation(); finish(false); };
+        const onKey = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); finish(false); } };
+
+        tapZone.addEventListener('pointerdown', onTap);
+        btn.addEventListener('pointerdown', onBtn);
+        window.addEventListener('keydown', onKey);
+
+        const tick = (now) => {
+          if (done) return;
+          if (state.skipRequested) { finish(false); return; }
+          const el = now - t0;
+          if (el >= limitMs) { finish(true); return; }
+          if (isBatter && el > 380) speedVal.textContent = `${speed} km/h`;
+
+          const p = el / sweetMs, d = p - 1.0;
+          const r = p <= 1 ? 118 - 76 * p : Math.max(16, 42 - (p - 1) * 70);
+          const sweet = Math.abs(d) <= 0.085;
+          ring.setAttribute('r', r.toFixed(1));
+          ring.setAttribute('stroke', sweet ? '#facc15' : (d < 0 ? '#e2e8f0' : '#ef4444'));
+          ring.setAttribute('stroke-width', sweet ? '7' : '4.5');
+          dot.style.left = `${Math.max(4, Math.min(96, 50 + (d / 0.45) * 46)).toFixed(1)}%`;
+
+          stadium.renderApproach(isBatter, p);
+          state.activeRAF = requestAnimationFrame(tick);
+        };
+        state.activeRAF = requestAnimationFrame(tick);
+      });
+    }
+
+    async function runScoreboardAndUpgrade(player) {
+      showScreen('screenBoard');
+      const box = document.getElementById('slotsContainer');
+      const pct = Math.round(player.tap.rule.upgradeRate * 100);
+      document.getElementById('boardTimingBadge').textContent = `${player.tap.rule.short}（リクエストが通る確率 ${pct}%）`;
+      document.getElementById('boardPlayBadge').textContent = player.initPlay.short;
+      document.getElementById('boardAvgPreview').textContent = '点 --';
+      document.getElementById('boardFooterMsg').textContent = `抽選ずみの${player.initialParts.length}つの能力を開けていく`;
+      box.innerHTML = '';
+
+      const pool = poolOf(player.mode);
+      const n = player.initialParts.length;
+
+      player.initialParts.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.id = `sRow-${i}`;
+        row.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-[92px]">
+            <span id="sBar-${i}" class="w-1.5 h-8 rounded-full bg-slate-600"></span>
+            <div>
+              <div class="text-[10px] font-led text-slate-400">${p.en}</div>
+              <div class="text-sm font-black text-white">${p.label}</div>
+            </div>
+          </div>
+          <div class="flex-1 truncate">
+            <span id="sTeam-${i}" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 mr-1.5">---</span>
+            <span id="sName-${i}" class="text-xs sm:text-sm font-bold text-slate-300">抽選中</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="sRank-${i}" class="font-led min-w-[28px] h-7 px-1 rounded-md flex items-center justify-center font-black text-xs bg-slate-800 text-slate-400">-</span>
+            <span id="sVal-${i}" class="font-led text-2xl font-black text-slate-300 w-10 text-right">--</span>
+          </div>`;
+        box.appendChild(row);
+      });
+
+      const locked = new Array(n).fill(false);
+      const timer = setInterval(() => {
+        if (state.skipRequested) return;
+        let spin = false;
+        player.initialParts.forEach((p, i) => {
+          if (!locked[i]) {
+            spin = true;
+            const r = pool[Math.floor(Math.random() * pool.length)];
+            document.getElementById(`sTeam-${i}`).textContent = r.t;
+            document.getElementById(`sName-${i}`).textContent = r.n;
+            document.getElementById(`sVal-${i}`).textContent = r[p.key];
+          }
+        });
+        if (spin) sfx.tick();
+      }, 70);
+
+      for (let i = 0; i < n; i++) {
+        await sleep(i === n - 1 ? 700 : 420);
+        if (state.skipRequested) break;
+        locked[i] = true;
+        applySlotUI(i, player.initialParts[i], false);
+        sfx.slotLock(player.initialParts[i].val >= 80);
+        if (player.initialParts[i].val >= 80) triggerFlash('bg-yellow-200');
+      }
+      clearInterval(timer);
+      if (state.skipRequested) return;
+
+      document.getElementById('boardAvgPreview').textContent = `点 ${player.initialAvg}（${player.initPlay.label}）`;
+
+      if (player.upgraded) {
+        document.getElementById('boardFooterMsg').textContent = 'ベンチから監督が出てきた。リクエストだ';
+        await sleep(600);
+        if (state.skipRequested) return;
+
+        await showReplayModal(player);
+        sfx.fanfare();
+        triggerFlash('bg-yellow-200');
+        triggerShake(player.finalPlay.tier >= 3);
+
+        for (const idx of player.upgradedIdx) {
+          applySlotUI(idx, player.finalParts[idx], true);
+          await sleep(260);
+        }
+        document.getElementById('boardAvgPreview').textContent = `点 ${player.initialAvg} → ${player.finalAvg}（${player.finalPlay.label}）`;
+        document.getElementById('boardFooterMsg').textContent = '判定が覆った。能力が上がった';
+        await sleep(900);
+      } else {
+        await sleep(420);
+      }
+    }
+
+    function applySlotUI(i, part, awake) {
+      const row = document.getElementById(`sRow-${i}`);
+      if (!row) return;
+      const rk = getLetterRank(part.val);
+      document.getElementById(`sBar-${i}`).style.backgroundColor = rk.hex;
+      document.getElementById(`sTeam-${i}`).textContent = part.team;
+      const nEl = document.getElementById(`sName-${i}`);
+      nEl.textContent = part.name;
+      nEl.className = part.val >= 80 ? 'text-xs sm:text-sm font-black text-yellow-300' : 'text-xs sm:text-sm font-bold text-white';
+      const rEl = document.getElementById(`sRank-${i}`);
+      rEl.textContent = rk.rank;
+      rEl.className = `font-led min-w-[28px] h-7 px-1 rounded-md flex items-center justify-center font-black text-xs ${rk.bg}`;
+      const vEl = document.getElementById(`sVal-${i}`);
+      vEl.textContent = part.val;
+      vEl.className = `font-led text-2xl font-black w-10 text-right ${part.val >= 80 ? 'text-yellow-300' : 'text-white'}`;
+      row.className = awake
+        ? 'flex items-center justify-between gap-2 p-3 rounded-xl bg-yellow-500/20 border-2 border-yellow-300 slot-shatter-upgrade'
+        : 'flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-700 slot-locked';
+    }
+
+    async function showReplayModal(player) {
+      const ov = document.getElementById('replayOverlay');
+      const prog = document.getElementById('replayProgress');
+      const verd = document.getElementById('replayVerdict');
+      const pct = Math.round(player.tap.rule.upgradeRate * 100);
+
+      document.getElementById('replayTimingBonusBadge').textContent = `${player.tap.rule.short}（${pct}%の確率で当たり）`;
+      document.getElementById('replayCamLabel').textContent = player.mode === 'pitcher' ? 'PITCH TRACKING // VERIFY' : 'REPLAY // VERIFY';
+      verd.classList.add('hidden');
+      prog.style.width = '0%';
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+      sfx.siren();
+
+      const mc = document.getElementById('replayMonitorCanvas');
+      const ctx = mc.getContext('2d');
+      let anim = true;
+      const m0 = performance.now();
+      const draw = (now) => {
+        if (!anim) return;
+        const p = Math.min(1, (now - m0) / 1000);
+        ctx.fillStyle = '#06101d'; ctx.fillRect(0, 0, 440, 128);
+        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 78, 440, 50);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 74, 440, 5);
+        const bx = 70 + p * 280, by = 92 - Math.sin(p * Math.PI) * 52 - p * 28;
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444'; ctx.strokeRect(bx - 16, by - 16, 32, 32);
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
+
+      await sleep(40);
+      prog.style.width = '100%';
+      await sleep(1050);
+      anim = false;
+      if (state.skipRequested) { ov.classList.add('hidden'); ov.classList.remove('flex'); return; }
+
+      const upText = player.upgradedIdx.map(i => `${player.finalParts[i].label}：${player.finalParts[i].name}（${player.finalParts[i].val}）`).join('／');
+      document.getElementById('replayUpgradeDetail').textContent = upText;
+      verd.classList.remove('hidden');
+      triggerFlash('bg-yellow-300');
+      await sleep(1300);
+      ov.classList.add('hidden'); ov.classList.remove('flex');
+    }
+
+    async function showResultScreen(player) {
+      showScreen('screenResult');
+      window.scrollTo({ top: 0 });
+      const card = document.getElementById('holoCard');
+      card.className = `holo-card w-full max-w-md rounded-3xl p-5 sm:p-6 select-none cursor-grab active:cursor-grabbing tier-${player.finalPlay.tier}`;
+
+      const rb = document.getElementById('cardRarityBadge');
+      rb.textContent = player.finalPlay.label;
+      rb.className = `title-in px-3 py-1 rounded-md text-base font-black tracking-wider ${player.finalPlay.badge}`;
+      if (player.finalPlay.tier >= 3) { triggerFlash(player.finalPlay.tier === 4 ? 'bg-white' : 'bg-yellow-200'); sfx.fanfare(); }
+
+      document.getElementById('cardPlayBadge').textContent = player.finalPlay.short;
+      document.getElementById('cardTimingBadge').textContent = player.tap.rule.short;
+      document.getElementById('cardReplayedStamp').classList.toggle('hidden', !player.upgraded);
+
+      document.getElementById('cardEpithet').textContent = player.epithet;
+      document.getElementById('cardPlayerName').textContent = player.name;
+      document.getElementById('cardPosText').textContent = `${player.position}／${player.handedness}`;
+      document.getElementById('cardAvgScore').textContent = player.finalAvg;
+
+      const list = document.getElementById('cardPartsList');
+      list.innerHTML = '';
+      player.finalParts.forEach((p, idx) => {
+        const rk = getLetterRank(p.val);
+        const up = player.upgradedIdx.includes(idx);
+        const d = document.createElement('div');
+        d.className = 'flex items-center justify-between text-xs sm:text-sm py-1 border-b border-white/5 last:border-none';
+        d.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-1.5 h-4 rounded-full shrink-0" style="background:${rk.hex}"></span>
+            <span class="text-slate-300 font-bold w-14 shrink-0">${p.label}</span>
+            <span class="text-white font-bold truncate">${p.name}</span>
+            <span class="text-[10px] text-slate-400 shrink-0">${p.team}</span>
+            ${up ? '<span class="text-[10px] font-black text-yellow-300 shrink-0">リクエスト</span>' : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2">
+            <span class="font-led px-1.5 py-0.5 rounded text-[11px] font-black ${rk.bg}">${rk.rank}</span>
+            <span class="font-led font-black text-lg ${p.val >= 80 ? 'text-yellow-300' : 'text-white'} w-7 text-right">${p.val}</span>
+          </div>`;
+        list.appendChild(d);
+      });
+
+      await renderSeasonYear(player, state.currentYear);
+    }
+
+    function simulateSeason(player) {
+      return player.mode === 'batter'
+        ? G.simulateBatter(player.finalParts)
+        : G.simulatePitcher(player.finalParts, player.position);
+    }
+
+    async function renderSeasonYear(player, yr) {
+      document.getElementById('seasonYearBadge').textContent = `${yr}年目`;
+      document.getElementById('nextYearBtnText').textContent = `${yr + 1}年目を回す`;
+      const sim = simulateSeason(player);
+      state.lastStats = sim;
+
+      const grid = document.getElementById('statsGrid');
+      grid.className = sim.metrics.length >= 7 ? 'grid grid-cols-2 sm:grid-cols-4 gap-2.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5';
+      grid.innerHTML = sim.metrics.map(m => `
+        <div class="rounded-xl bg-slate-900/95 border ${m.hi ? 'border-yellow-400/70 bg-yellow-500/10' : 'border-slate-800'} p-3 text-center slot-locked">
+          <div class="text-[11px] font-bold ${m.hi ? 'text-yellow-300' : 'text-slate-400'}">${m.label}</div>
+          <div class="font-led text-2xl sm:text-3xl font-black ${m.hi ? 'text-yellow-300' : 'text-white'} mt-0.5">${m.value}</div>
+        </div>`).join('');
+
+      document.getElementById('titlesList').innerHTML = sim.titles.length
+        ? sim.titles.map(t => `<span class="px-3 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-xs">${t}</span>`).join('')
+        : `<span class="text-xs text-slate-400">タイトルの目安には届かなかった</span>`;
+      document.getElementById('scoutComment').textContent = sim.comment;
+      sfx.slotLock(sim.titles.length > 0);
+    }
+
+    /* =========================================================================
+       6. 流れ・名前のチェック・シェアの画像・はじめの準備
+       ========================================================================= */
+    function randomName() {
+      return `${LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)]} ${FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]}`;
+    }
+
+    function nameProblem(raw) {
+      if (!raw) return null;
+      const reason = PickCardSafety.check(raw, state.realNameSet);
+      if (reason === 'real_name') return '実在の選手名は使えません';
+      if (reason === 'banned_word') return '使えない言葉が含まれています';
+      return null;
+    }
+
+    async function startGachaFlow() {
+      if (!state.data) return;
+      const rawName = PickCardSafety.sanitize(document.getElementById('playerNameInput').value).trim();
+      const problem = nameProblem(rawName);
+      const err = document.getElementById('nameError');
+      if (problem) { err.textContent = problem; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+
+      sfx.init();
+      state.skipRequested = false;
+      state.currentYear = 1;
+      document.getElementById('skipAnimBtn').classList.remove('hidden');
+
+      const playerName = rawName || randomName();
+      const position = document.getElementById('positionSelect').value;
+      const handedness = document.getElementById('handednessSelect').value;
+      const handInfo = {
+        batterSide: (handedness.includes('左打') || handedness.includes('両打')) ? 'L' : 'R',
+        throwHand: handedness.startsWith('左投') ? 'L' : 'R'
+      };
+
+      try {
+        // 1. 能力は、3D の前に抽選ずみ（タップでは変わらない）
+        const preRoll = preRollRandomParts(state.mode);
+
+        // 2. 3D の打席・マウンドでタップ
+        const tap = await run3DInteractivePhase(preRoll, handInfo);
+
+        // 3. タップの判定で決まる確率で、リクエストが通ると低い能力が上がる
+        const initPlay = describeVisualPlay(state.mode, preRoll.baseRarity, tap, preRoll.pitchSpeed);
+        const up = G.upgradeParts(state.mode, state.data, preRoll.parts, tap.rule.upgradeRate);
+        const finalParts = up.parts;
+        const finalAvg = G.scoreOf(finalParts);
+        const finalPlay = describeVisualPlay(state.mode, titleInfo(state.mode, finalAvg), tap, preRoll.pitchSpeed);
+
+        const player = {
+          mode: state.mode, name: playerName, position, handedness,
+          tap, initialParts: preRoll.parts, initialAvg: preRoll.avg, initPlay,
+          upgraded: up.upgradedIdx.length > 0, upgradedIdx: up.upgradedIdx, finalParts, finalAvg, finalPlay,
+          epithet: G.epithet(state.mode, finalParts, position)
+        };
+        state.currentPlayer = player;
+
+        // 4. 3D の打球・投球（称号の段階で演出が変わる）
+        if (!state.skipRequested) {
+          const jb = document.getElementById('timingJudgeBadge');
+          jb.textContent = tap.label;
+          jb.className = `inline-block px-5 py-2 rounded-2xl border-2 font-black text-base sm:text-2xl ${tap.rule.cls}`;
+          document.getElementById('timingUpgradeChip').textContent = `リクエストが通る確率 ${Math.round(tap.rule.upgradeRate * 100)}%`;
+          document.getElementById('timingJudgePopup').classList.remove('hidden');
+          document.getElementById('actionTriggerBtn').classList.add('hidden');
+
+          const showTelop = () => {
+            document.getElementById('timingJudgePopup').classList.add('hidden');
+            document.getElementById('playSubTelop').textContent = initPlay.sub;
+            document.getElementById('playMainTelop').textContent = initPlay.main;
+            document.getElementById('playTelopBox').className = `inline-block px-5 sm:px-6 py-3.5 rounded-2xl border-2 ${initPlay.border} bg-slate-950/92 slot-locked`;
+            document.getElementById('playTelopOverlay').classList.remove('hidden');
+          };
+
+          if (state.mode === 'batter') {
+            sfx.batHit(tap.rule.code, initPlay.tier);
+            await stadium.playBatterFlight(initPlay.tier, tap.dir, showTelop);
+          } else {
+            await stadium.playPitcherDelivery(initPlay.tier, tap.course, showTelop);
+          }
+          await sleep(360);
+        }
+
+        // 5. 電光掲示板で能力を開ける・リクエスト
+        if (!state.skipRequested) await runScoreboardAndUpgrade(player);
+
+        document.getElementById('skipAnimBtn').classList.add('hidden');
+        await showResultScreen(player);
+      } catch (e) {
+        console.warn('Flow recovered:', e);
+        document.getElementById('skipAnimBtn').classList.add('hidden');
+        showScreen('screenSetup');
+      }
+    }
+
+    // シェアの画像（1200×675）。X で流れてきても読めるように、名前・称号・数字を大きく
+    function fitText(ctx, text, x, y, maxW) { ctx.fillText(text, x, y, maxW); }
+    function openShareModal() {
+      const p = state.currentPlayer, s = state.lastStats;
+      if (!p || !s) return;
+      const cv = document.getElementById('shareCanvas');
+      const ctx = cv.getContext('2d');
+      const font = '"Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", "Meiryo", sans-serif';
+      ctx.fillStyle = '#0a1122'; ctx.fillRect(0, 0, 1200, 675);
+      const edge = p.finalPlay.tier === 4 ? '#c9d1da' : p.finalPlay.tier === 3 ? '#facc15' : p.finalPlay.tier === 2 ? '#dc2626' : '#64748b';
+      ctx.fillStyle = edge; ctx.fillRect(0, 0, 1200, 14); ctx.fillRect(0, 661, 1200, 14);
+
+      // 左：称号・名前・能力
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = edge; ctx.fillRect(48, 50, 300, 64);
+      ctx.fillStyle = p.finalPlay.tier === 2 ? '#ffffff' : '#0a1122'; ctx.font = `900 40px ${font}`;
+      fitText(ctx, p.finalPlay.label, 66, 96, 264);
+      ctx.fillStyle = '#facc15'; ctx.font = `bold 26px ${font}`;
+      fitText(ctx, p.epithet, 370, 94, 400);
+      ctx.fillStyle = '#ffffff'; ctx.font = `900 72px ${font}`;
+      fitText(ctx, p.name, 48, 196, 700);
+      ctx.fillStyle = '#94a3b8'; ctx.font = `bold 24px ${font}`;
+      fitText(ctx, `${p.mode === 'batter' ? '野手' : '投手'}・${p.position}　点 ${p.finalAvg}`, 48, 238, 700);
+
+      const rowH = p.finalParts.length > 3 ? 70 : 92;
+      p.finalParts.forEach((pt, i) => {
+        const y = 300 + i * rowH, rk = getLetterRank(pt.val);
+        ctx.fillStyle = rk.hex; ctx.fillRect(48, y - 34, 10, 46);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = `bold 26px ${font}`; fitText(ctx, pt.label, 74, y, 110);
+        ctx.fillStyle = '#ffffff'; ctx.font = `bold 30px ${font}`; fitText(ctx, pt.name, 190, y, 300);
+        ctx.fillStyle = pt.val >= 80 ? '#facc15' : '#ffffff'; ctx.font = `bold 52px Oswald, ${font}`;
+        ctx.textAlign = 'right'; ctx.fillText(String(pt.val), 640, y + 6); ctx.textAlign = 'left';
+      });
+
+      // 右：成績
+      ctx.fillStyle = '#111a2e'; ctx.fillRect(680, 50, 472, 560);
+      ctx.fillStyle = '#facc15'; ctx.font = `900 28px ${font}`;
+      fitText(ctx, `143試合の成績（${state.currentYear}年目）`, 708, 100, 420);
+      const mets = s.metrics.slice(0, 6);
+      mets.forEach((m, idx) => {
+        const bx = 708 + (idx % 2) * 216, by = 128 + Math.floor(idx / 2) * 118;
+        ctx.fillStyle = m.hi ? 'rgba(250,204,21,0.16)' : '#1a2540'; ctx.fillRect(bx, by, 200, 102);
+        ctx.fillStyle = '#94a3b8'; ctx.font = `bold 22px ${font}`; fitText(ctx, m.label, bx + 16, by + 32, 170);
+        ctx.fillStyle = m.hi ? '#facc15' : '#ffffff'; ctx.font = `bold 50px Oswald, ${font}`; fitText(ctx, m.value, bx + 16, by + 88, 172);
+      });
+      if (s.titles.length) {
+        ctx.fillStyle = '#facc15'; ctx.font = `900 26px ${font}`;
+        fitText(ctx, s.titles.slice(0, 3).join('・'), 708, 520, 420);
+      }
+      ctx.fillStyle = '#64748b'; ctx.font = `bold 22px ${font}`;
+      fitText(ctx, 'AIドラフト 能力値ガチャ　dreamteam9.com', 708, 584, 420);
+
+      const url = cv.toDataURL('image/png');
+      document.getElementById('sharePreviewImg').src = url;
+      document.getElementById('downloadCardLink').href = url;
+      const modal = document.getElementById('shareModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function buildShareString() {
+      const p = state.currentPlayer, s = state.lastStats;
+      if (!p || !s) return '';
+      return `能力値ガチャで「${p.name}」ができた\n称号「${p.finalPlay.label}」${p.epithet}\n143試合：${s.summary}\nみんなは何ができた？\nhttps://dreamteam9.com/`;
+    }
+
+    function syncModeUI() {
+      const isB = state.mode === 'batter';
+      document.querySelectorAll('.mode-tab').forEach(b => {
+        const on = b.dataset.mode === state.mode;
+        b.className = on
+          ? 'mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition bg-yellow-400 text-slate-950'
+          : 'mode-tab py-3.5 px-3 rounded-lg font-black text-sm transition text-slate-400 hover:text-white';
+      });
+      document.getElementById('posLabel').textContent = isB ? 'ポジション' : '起用（先発・中継ぎ・抑え）';
+      const opts = isB ? BATTER_POS : PITCHER_ROLES;
+      document.getElementById('positionSelect').innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+      document.getElementById('notePerfect').textContent = isB ? '芯でとらえてセンターへ' : '外角低めいっぱい';
+      document.getElementById('noteGreat').textContent = isB ? '左中間・右中間' : 'コーナーいっぱい';
+      document.getElementById('noteGood').textContent = isB ? '引っ張り・流し' : '内角・外角';
+      document.getElementById('noteMiss').textContent = isB ? '詰まった・振り遅れ' : '甘いコース';
+      document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナの3つ';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncModeUI();
+      const playBtn = document.getElementById('playBallBtn');
+      playBtn.disabled = true;
+      fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
+        state.data = d;
+        state.realNameSet = PickCardSafety.buildRealNameSet(d.realNames || []);
+        playBtn.disabled = false;
+      }).catch(e => { console.error(e); playBtn.textContent = '選手のデータを読み込めませんでした'; });
+
+      // カードを傾ける
+      const card = document.getElementById('holoCard');
+      const glare = document.getElementById('holoGlare');
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        card.style.transform = `rotateX(${(0.5 - py) * 22}deg) rotateY(${(px - 0.5) * 24}deg) scale3d(1.02,1.02,1.02)`;
+        card.style.setProperty('--mx', `${px * 100}%`);
+        card.style.setProperty('--my', `${py * 100}%`);
+        card.style.setProperty('--foil-x', `${(px - 0.5) * 18}%`);
+        card.style.setProperty('--foil-y', `${(py - 0.5) * 18}%`);
+        glare.style.opacity = '1';
+      });
+      const resetCard = () => { card.style.transform = 'none'; glare.style.opacity = '0'; };
+      card.addEventListener('pointerleave', resetCard);
+      card.addEventListener('pointercancel', resetCard);
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => { state.mode = btn.dataset.mode; syncModeUI(); });
+      });
+
+      const nameInput = document.getElementById('playerNameInput');
+      nameInput.addEventListener('input', () => {
+        let v = PickCardSafety.sanitizeTyping(nameInput.value);
+        if (PickCardSafety.countChars(v) > 12) v = PickCardSafety.truncateChars(v, 12);
+        if (v !== nameInput.value) nameInput.value = v;
+        document.getElementById('nameCount').textContent = `${PickCardSafety.countChars(v)}/12`;
+        document.getElementById('nameError').classList.add('hidden');
+      });
+      document.getElementById('randomNameBtn').addEventListener('click', () => {
+        nameInput.value = randomName();
+        nameInput.dispatchEvent(new Event('input'));
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        document.getElementById('soundLabel').textContent = sfx.enabled ? '効果音 オン' : '効果音 オフ';
+      });
+
+      document.getElementById('skipAnimBtn').addEventListener('click', () => { state.skipRequested = true; });
+      playBtn.addEventListener('click', startGachaFlow);
+
+      document.getElementById('simNextYearBtn').addEventListener('click', () => {
+        if (!state.currentPlayer) return;
+        state.currentYear += 1;
+        renderSeasonYear(state.currentPlayer, state.currentYear);
+      });
+
+      document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
+      document.getElementById('closeModalBtn').addEventListener('click', () => {
+        const m = document.getElementById('shareModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('postToXBtn').addEventListener('click', () => {
+        const txt = buildShareString();
+        if (txt) window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('copyShareTextBtn').addEventListener('click', () => {
+        const txt = buildShareString();
+        if (!txt) return;
+        const done = () => { const fb = document.getElementById('copyFeedback'); fb.classList.remove('hidden'); setTimeout(() => fb.classList.add('hidden'), 2400); };
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(() => {});
+      });
+
+      document.getElementById('retryGachaBtn').addEventListener('click', () => {
+        showScreen('screenSetup');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  </script>
+</body>
+</html>
