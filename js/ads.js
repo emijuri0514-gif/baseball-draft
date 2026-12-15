@@ -25,6 +25,9 @@
     mp_lobby: '2912451712'     // 友達対戦の待つ画面（カードの外の下）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+  // アンカー広告（画面の下に張りつく、Google の自動広告の形）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。
+  // そのページでは adsbygoogle.js を ?client= 付きで読む（付けないと自動広告の形は動かない）。どの形を出すかは AdSense の管理画面の設定で決まる
+  var ANCHOR_PAGE = !!document.querySelector('meta[name="dt-ads-anchor"][content="1"]');
 
   var css = '' +
     '.ad-break{display:block;box-sizing:border-box;width:100%;max-width:28rem;margin:48px auto !important;}' + // 周りの space-y-* に余白を上書きさせない
@@ -82,7 +85,7 @@
     if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
     var s = document.createElement('script');
     s.async = true;
-    s.src = SCRIPT_SRC;
+    s.src = ANCHOR_PAGE ? SCRIPT_SRC + '?client=' + CLIENT : SCRIPT_SRC;
     s.crossOrigin = 'anonymous';
     s.onerror = function () {
       scriptFailed = true;
@@ -164,6 +167,48 @@
     if (el) el.hidden = true;
   }
 
+  // ★ アンカー広告が出ている間は、その高さを --dt-anchor-h に入れて <html data-dt-anchor> を付ける。
+  //   画面いっぱいの画面（.fixed.inset-0）と、下に固定した帯（data-dt-anchor-lift）は、その高さの分だけ下を空ける。
+  //   ドラフトの画面（data-dt-anchor-pad）は、スマホの下の帯（高さ 3rem）の分に足して空ける。上に出る形のアンカーは見ない
+  var anchorCss = '' +
+    'html[data-dt-anchor] .fixed.inset-0,html[data-dt-anchor] [data-dt-anchor-lift]{bottom:var(--dt-anchor-h,0px) !important;}' +
+    'html[data-dt-anchor] [data-dt-anchor-pad]{padding-bottom:calc(3rem + var(--dt-anchor-h,0px)) !important;}' +
+    '@media (min-width:768px){html[data-dt-anchor] [data-dt-anchor-pad]{padding-bottom:var(--dt-anchor-h,0px) !important;}}';
+  var anchorH = -1;
+  function anchorHeight() {
+    var list = document.querySelectorAll('ins.adsbygoogle[data-anchor-status],ins.adsbygoogle[data-anchor-shown]');
+    var vh = window.innerHeight, h = 0;
+    for (var i = 0; i < list.length; i++) {
+      var cs = window.getComputedStyle(list[i]);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+      var r = list[i].getBoundingClientRect();
+      if (r.height <= 0 || r.top < vh / 2 || r.top >= vh) continue;
+      h = Math.max(h, vh - r.top);
+    }
+    return Math.min(Math.round(h), Math.round(vh * 0.4));
+  }
+  function applyAnchor() {
+    var h = anchorHeight();
+    if (h === anchorH) return;
+    anchorH = h;
+    var root = document.documentElement;
+    if (h > 0) { root.style.setProperty('--dt-anchor-h', h + 'px'); root.setAttribute('data-dt-anchor', ''); }
+    else { root.style.removeProperty('--dt-anchor-h'); root.removeAttribute('data-dt-anchor'); }
+  }
+  function initAnchor() {
+    if (!ANCHOR_PAGE || !allowed()) return;
+    var st = document.createElement('style');
+    st.id = 'ad-anchor-style';
+    st.textContent = anchorCss;
+    document.head.appendChild(st);
+    // 出る・閉じる・たたむの変化は Google の側で起きるので、0.5秒ごとに高さを見直す（要素を探すだけの軽い処理）
+    setInterval(applyAnchor, 500);
+    window.addEventListener('resize', applyAnchor);
+    // 読み込みは最初の表示が終わってから（ゲームの立ち上がりを遅らせない）
+    var go = function () { setTimeout(loadScript, 2500); };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  }
+
   window.dtAds = { show: show, hide: hide };
 
   // トップの読み物の枠は、ページを開いたときに枠だけ作る（読み込みは近づいてから）
@@ -171,6 +216,7 @@
     var list = document.querySelectorAll('.ad-break[data-ad-auto]');
     for (var i = 0; i < list.length; i++) show(list[i].getAttribute('data-ad-place'));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAuto);
-  else initAuto();
+  function init() { initAuto(); initAnchor(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
