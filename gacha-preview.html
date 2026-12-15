@@ -417,7 +417,7 @@
     <div>
       <h2 class="text-lg font-black text-white mb-2">能力と成績の出し方</h2>
       <p>能力は、ゲームの選手データ（現役・MLB組・OB）から、項目ごとに1人を同じ確率で選びます。どの能力値も、ゲームと同じ値です（OBはOBモードと同じ値）。OBには選球眼の値がないので、選球眼の枠にはOBは出ません。</p>
-      <p class="mt-2">投手の最速は、Wikipedia 日本語版の選手のページにある、プロ（NPB・MLB）で計測した自己最速（km/h）です。ほかの能力と並べて比べられるように点数に直していて、いちばん速い165km/h（佐々木朗希投手・大谷翔平投手）が90、154km/hが77、いちばん遅い147km/hが71になります。プロでの数字が見つからない投手と、スピードガンのなかった時代の投手は、最速の枠には出ません。成績では、同じ球威なら最速が速いほど安打と本塁打を打たれにくくなります（実際の成績でもそうなっていました）。3Dの投球の球速も、受け継いだ最速から決まります。</p>
+      <p class="mt-2">投手の最速は、Wikipedia 日本語版の選手のページにある、プロ（NPB・MLB）で計測した自己最速（km/h）です。画面では km/h をそのまま出し、総合点の計算には、ほかの能力と並べて比べられるように直した点数を使います（いちばん速い165km/h〔佐々木朗希投手・大谷翔平投手〕が90、154km/hが77、いちばん遅い147km/hが71）。プロでの数字が見つからない投手と、スピードガンのなかった時代の投手は、最速の枠には出ません。成績では、同じ球威なら最速が速いほど安打と本塁打を打たれにくくなります（実際の成績でもそうなっていました）。3Dの投球の球速も、受け継いだ最速から決まります。</p>
       <p class="mt-2">選球眼は、打席で四球を選ぶ力です。ゲームの中では「平均の打者の何倍、四球を選びやすいか」という倍率で持っています。ガチャでは、ほかの能力と並べて比べられるように点数に直していて、いちばん四球を選びやすい選手（近藤健介選手）が87、平均的な選手が72、いちばん少ない選手が54になります。</p>
       <p class="mt-2">能力値の決め方・計算の方法は<a href="ability-method.html" class="text-yellow-300 underline">「能力値の決め方」</a>にまとめています。選球眼の計算の手順は<a href="ability-method.html#eye" class="text-yellow-300 underline">こちら</a>です。</p>
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
@@ -603,8 +603,10 @@
     // 実況の文は「！」「・」「へ」の後でだけ改行する（言葉の途中で折り返さない）
     function telopHTML(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/([！、・へ]+)/g, '$1<wbr>'); }
 
-    // 所属の横に、最速の枠なら km/h も出す（例：MLB組・165km/h）
-    function teamLabel(p) { return p.kmh ? `${p.team}・${p.kmh}km/h` : p.team; }
+    // 最速の枠は km/h を大きく出す（点数は総合点の計算に使う。165km/h＝90点）
+    const UNIT_HTML = '<span class="text-[10px] font-bold ml-0.5">km/h</span>';
+    function valHTML(p) { return p.kmh ? `${p.kmh}${UNIT_HTML}` : String(p.val ?? '--'); }
+    function valText(p) { return p.kmh ? `${p.kmh}km/h` : String(p.val); }
 
     function poolOf(mode) { return mode === 'batter' ? state.data.batters : state.data.pitchers; }
 
@@ -1565,7 +1567,7 @@
             const r = pool[Math.floor(Math.random() * pool.length)];
             document.getElementById(`sTeam-${i}`).textContent = r.t;
             document.getElementById(`sName-${i}`).innerHTML = nameHTML(r.n);
-            document.getElementById(`sVal-${i}`).textContent = r[p.key];
+            document.getElementById(`sVal-${i}`).innerHTML = p.key === 'vel' ? (r.kmh ? `${r.kmh}${UNIT_HTML}` : '---') : String(r[p.key] ?? '--');
           }
         });
         if (spin) sfx.tick();
@@ -1611,7 +1613,7 @@
       if (!row) return;
       const rk = getLetterRank(part.val);
       document.getElementById(`sBar-${i}`).style.backgroundColor = rk.hex;
-      document.getElementById(`sTeam-${i}`).textContent = teamLabel(part);
+      document.getElementById(`sTeam-${i}`).textContent = part.team;
       const nEl = document.getElementById(`sName-${i}`);
       nEl.innerHTML = nameHTML(part.name);
       nEl.className = part.val >= 80 ? 'text-sm font-black text-yellow-300 leading-snug break-keep' : 'text-sm font-bold text-white leading-snug break-keep';
@@ -1619,8 +1621,8 @@
       rEl.textContent = rk.rank;
       rEl.className = `font-led min-w-[28px] h-7 px-1 rounded-md flex items-center justify-center font-black text-xs ${rk.bg}`;
       const vEl = document.getElementById(`sVal-${i}`);
-      vEl.textContent = part.val;
-      vEl.className = `font-led text-2xl font-black w-10 text-right ${part.val >= 80 ? 'text-yellow-300' : 'text-white'}`;
+      vEl.innerHTML = valHTML(part);
+      vEl.className = `font-led text-2xl font-black ${part.kmh ? 'whitespace-nowrap' : 'w-10'} text-right ${part.val >= 80 ? 'text-yellow-300' : 'text-white'}`;
       row.className = awake
         ? 'flex items-center justify-between gap-2 p-3 rounded-xl bg-yellow-500/20 border-2 border-yellow-300 slot-shatter-upgrade'
         : 'flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-700 slot-locked';
@@ -1662,7 +1664,7 @@
       anim = false;
       if (state.skipRequested) { ov.classList.add('hidden'); ov.classList.remove('flex'); return; }
 
-      const upText = player.upgradedIdx.map(i => `${player.finalParts[i].label}：${player.finalParts[i].name}（${player.finalParts[i].val}）`).join('／');
+      const upText = player.upgradedIdx.map(i => `${player.finalParts[i].label}：${player.finalParts[i].name}（${valText(player.finalParts[i])}）`).join('／');
       document.getElementById('replayUpgradeDetail').textContent = upText;
       verd.classList.remove('hidden');
       triggerFlash('bg-yellow-300');
@@ -1703,12 +1705,12 @@
             <span class="text-slate-300 font-bold w-16 shrink-0 whitespace-nowrap">${p.label}</span>
             <div class="min-w-0">
               <div class="text-white font-bold leading-snug break-keep">${nameHTML(p.name)}</div>
-              <div class="text-[10px] text-slate-400 leading-snug">${teamLabel(p)}${up ? '<span class="ml-1.5 font-black text-yellow-300">リクエスト</span>' : ''}</div>
+              <div class="text-[10px] text-slate-400 leading-snug">${p.team}${up ? '<span class="ml-1.5 font-black text-yellow-300">リクエスト</span>' : ''}</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ml-2">
             <span class="font-led px-1.5 py-0.5 rounded text-[11px] font-black ${rk.bg}">${rk.rank}</span>
-            <span class="font-led font-black text-lg ${p.val >= 80 ? 'text-yellow-300' : 'text-white'} w-7 text-right">${p.val}</span>
+            <span class="font-led font-black text-lg ${p.val >= 80 ? 'text-yellow-300' : 'text-white'} ${p.kmh ? 'whitespace-nowrap' : 'w-7'} text-right">${valHTML(p)}</span>
           </div>`;
         list.appendChild(d);
       });
@@ -2282,11 +2284,22 @@
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = part.val >= 85 ? '#fde047' : '#ffffff';
-      ctx.font = '700 32px Oswald, sans-serif';
-      ctx.fillText(String(part.val), scoreRightX, y + h / 2 + 2);
+      let numW = 48;
+      if (part.kmh) {
+        // 最速は km/h を大きく出す（点数は総合点に使う）
+        ctx.font = '700 15px Oswald, sans-serif';
+        const unitW = ctx.measureText('km/h').width;
+        ctx.fillText('km/h', scoreRightX, y + h / 2 + 8);
+        ctx.font = '700 32px Oswald, sans-serif';
+        ctx.fillText(String(part.kmh), scoreRightX - unitW - 3, y + h / 2 + 2);
+        numW = unitW + 3 + ctx.measureText(String(part.kmh)).width + 8;
+      } else {
+        ctx.font = '700 32px Oswald, sans-serif';
+        ctx.fillText(String(part.val), scoreRightX, y + h / 2 + 2);
+      }
 
       const rankBoxSize = 28;
-      const rankBoxX = scoreRightX - 48 - rankBoxSize;
+      const rankBoxX = scoreRightX - numW - rankBoxSize;
       const rankBoxY = y + (h - rankBoxSize) / 2;
       const rGrad = ctx.createLinearGradient(rankBoxX, rankBoxY, rankBoxX, rankBoxY + rankBoxSize);
       rGrad.addColorStop(0, rk.bg1);
@@ -2315,7 +2328,7 @@
       // 球団タグと覚醒タグに必要な幅を先に計算
       let tagReserve = 0;
       ctx.font = '700 11px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-      const teamText = teamLabel(part);
+      const teamText = part.team;
       const teamTagW = ctx.measureText(teamText).width + 14;
       tagReserve += teamTagW + 6;
       const awakeTagW = part.upgraded ? 56 : 0;
