@@ -190,18 +190,18 @@
   </header>
 
   <main class="max-w-3xl mx-auto px-4 py-6 space-y-8">
-    <!-- ★ 2026-11-28 パンくず（AdSense の直し：棚と記事の関係を伝える） -->
+    <!-- ★ 2026-11-28 パンくず（棚と記事の関係を伝える） -->
     <nav aria-label="パンくずリスト" class="text-xs p-sub mb-4"><a href="/" class="p-link">トップ</a><span aria-hidden="true" class="mx-1">＞</span><span aria-current="page">なんでもドラフト</span></nav>
     <div id="ad-slot-top" class="ad-slot home-only"></div>
 
     <!-- 続きから（途中で閉じたとき）。はじめの画面の一番上に出す -->
     <div id="ad-resume" class="hidden-screen p-notice p-4 text-center" role="status"></div>
 
-    <!-- ★ 雰囲気を伝えるためのイラスト（運営者が用意。遊び方の説明には使わない）。見出しは重ねずに上に置く（壁の色が明るく、黄色の文字が読みにくいため）。
-         スマホの最初の画面に「はじめる」ボタンが入るよう、画面の高さが低い端末では画像の高さを縮める（max-h + object-cover） -->
+    <!-- ★ 雰囲気を伝えるためのイラスト（遊び方の説明には使わない）。見出しは重ねずに上に置く（壁の色が明るく、黄色の文字が読みにくいため）。
+ スマホの最初の画面に「はじめる」ボタンが入るよう、画面の高さが低い端末では画像の高さを縮める（max-h + object-cover） -->
     <section class="home-only text-center space-y-3">
       <h2 class="p-mincho text-xl sm:text-2xl md:text-3xl pb-1">好きなお題で、みんなでドラフト</h2>
-      <!-- ★ 2026-10-27 オーナー指示：見出しとイラストの間をあける（picture を block にして、上の space-y-3 の余白が効くように） -->
+      <!-- ★ 2026-10-27 指示：見出しとイラストの間をあける（picture を block にして、上の space-y-3 の余白が効くように） -->
       <picture class="block">
         <source media="(max-width: 639px)" srcset="images/anything-hero-sp.webp" type="image/webp" width="720" height="450">
         <img src="images/anything-hero.webp" alt="友人同士で1台のスマホを囲んで遊ぶ様子のイラスト" width="1200" height="600" fetchpriority="high" decoding="async" class="block w-full h-auto max-h-[30vh] sm:max-h-[50vh] object-cover p-hero-img">
@@ -221,7 +221,7 @@
 
     <div id="ad-slot-mid" class="ad-slot home-only"></div>
 
-    <!-- 説明（docs/ANYTHING_DRAFT_COPY.md の下書き。運営者の一言は、運営者が書くまで載せない） -->
+    <!-- 説明 -->
     <article class="home-only space-y-8 text-sm md:text-base leading-relaxed">
       <section>
         <h2 class="p-h2 text-lg md:text-xl mb-3">なんでもドラフトとは</h2>
@@ -356,7 +356,7 @@
   <script type="module">
     import { LIMITS, PRESETS, SAVE_VERSION, validateState, addOptions, maxRounds, snakeOrder, shuffle, groupSubmissions, setupLottery, takeEnvelope, nextDrawer, openLottery, tallyVotes, matchesQuery, remainingOptions } from './js/anything-draft-core.mjs';
 
-    // ★ なんでもドラフト（1台で遊ぶ版）。設計：非公開リポジトリ docs/ANYTHING_DRAFT_SOLO_DESIGN.md
+    // ★ なんでもドラフト（1台で遊ぶ版）。
     //   ・Firebase・ログイン・通信は使わない。入力した文字は端末の中だけ（GA4にも送らない）
     //   ・画面に出す文字は必ず textContent で入れる（innerHTML に入れない）
     //   ・途中保存は localStorage の専用のキー（本体のゲームの dt9_ で始まる既存のキーとは重ならない名前）。中身の版は SAVE_VERSION
@@ -448,7 +448,7 @@
     // 画面を切り替えた直後の 0.35秒は押せないようにする（同じ場所の連打が、次の人の画面の操作として通らないように）
     function lockInput() { app.classList.add('is-locked'); clearTimeout(lockTimer); lockTimer = setTimeout(() => app.classList.remove('is-locked'), 350); }
     function show(...nodes) {
-      // ★ 2026-10-28 運営者の報告：iPhone（Brave）で8人の設定から「ドラフトを始める」を押すと、白い面だけで何も出なかった。
+      // ★ 2026-10-28 報告：iPhone（Brave）で8人の設定から「ドラフトを始める」を押すと、白い面だけで何も出なかった。
       //   長い設定の画面の下の方から、短い画面に入れ替えて「なめらかに上へ」動かしたときに、iPhoneの描画が追いつかず
       //   中身が描かれないままになったと考えている（PCのChromeでは再現しない）。先に一番上へ一気に移ってから入れ替える
       if (!firstShow && !keepScroll && isPlay()) window.scrollTo(0, 0);
@@ -683,7 +683,7 @@
       const startBtn = el('button', { type: 'button', class: 'p-btn b-shu w-full text-lg', id: 'ad-start' }, 'ドラフトを始める');
       startBtn.addEventListener('click', () => {
         if (loadingTemplate) return setError('選手の一覧を読み込んでいます。読み込みが終わるまで待つか、取り消してから始めてください', btn('読み込みを取り消す', () => { cancelLoad('読み込みを取り消しました'); setError(''); }, 'b-ghost text-sm'));
-        // ★ 2026-10-27 オーナー指示：入力欄に「選択肢に追加」を押していない候補が残っていたら、自動で追加してから始める
+        // ★ 2026-10-27 指示：入力欄に「選択肢に追加」を押していない候補が残っていたら、自動で追加してから始める
         //   （使えない言葉の確かめ・重複の除去は「選択肢に追加」と同じ）。追加できない行が残ったときは始めずに知らせる
         const before = state.options.length;
         if (lines(ta.value).length) {
@@ -716,7 +716,7 @@
       }
 
       // 準備の画面：01 テンプレート → 02 お題 → 03 参加者 → 04 候補 → 05 ルール。大きな区切りだけ太い線、中の項目は小さな見出し（R6）
-      // ★ 2026-10-27 オーナー指示：テンプレートをお題より上へ。テンプレートは「お題が空のときだけお題を入れる」「候補は足すだけ」で、
+      // ★ 2026-10-27 指示：テンプレートをお題より上へ。テンプレートは「お題が空のときだけお題を入れる」「候補は足すだけ」で、
       //   入力済みのお題・候補を消さない（消す動きを足すときは、消す前に確認を出すこと）
       const sec = (no, title, extra, ...kids) => el('section', { class: 'p-sec space-y-4' },
         el('h3', { class: 'p-sec-h' }, el('span', { class: 'p-sec-no', text: no }), el('span', { text: title }), extra ? el('span', { class: 'ml-auto text-xs p-sub font-normal' }, extra) : null), ...kids);
@@ -978,7 +978,7 @@
     }
     $('ad-board').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('ad-board').close(); });
 
-    // ---------- はじめの画面と遊ぶ画面（2026-10-28 オーナー指示：遊んでいる間は画面いっぱいをゲームに） ----------
+    // ---------- はじめの画面と遊ぶ画面（2026-10-28 指示：遊んでいる間は画面いっぱいをゲームに） ----------
     // 遊ぶ画面に入るときは履歴を1つ積む（スマホの「戻る」で、はじめの画面に戻れる。遊んでいる内容は保存したまま）
     const root = document.documentElement;
     const isPlay = () => root.classList.contains('is-play');
@@ -1113,7 +1113,7 @@
         imgNote.textContent = c.truncated ? '全体の画像では、入りきらない分を「ほか◯個」とまとめています。全部を残すときは、下の「1人ずつの画像」か「文章でコピー」を使ってください。' : '';
         return last;
       };
-      // ★ 2026-10-27 オーナー指示：「画像を作る」と「画像を作って保存」を「画像を保存」の1つにまとめる。見本は結果の画面を開いたときに自動で出す
+      // ★ 2026-10-27 指示：「画像を作る」と「画像を作って保存」を「画像を保存」の1つにまとめる。見本は結果の画面を開いたときに自動で出す
       const saveBtn = btn('画像を保存', () => {
         const r = last && last.format === fmt.v ? last : make(); if (!r) return;
         track('anything_share', { method: 'image_save', format: r.format, target: state.template });
@@ -1137,7 +1137,7 @@
         detailBox.replaceChildren(el('div', { class: 'text-center' }, shareAll),
           el('div', { class: 'grid grid-cols-2 sm:grid-cols-3 gap-2' }, ...imgs.map(x => el('figure', { class: 'space-y-1' },
             el('img', { src: x.url, alt: `${P(x.i)} さんのチームの画像`, class: 'w-full p-preview' }),
-            // ★ 2026-10-28 運営者の報告：iPhoneで「◯◯さんの画像を保存」（download属性のリンク）を押しても保存できなかった
+            // ★ 2026-10-28 報告：iPhoneで「◯◯さんの画像を保存」（download属性のリンク）を押しても保存できなかった
             //   （Safariは data: のURLの download を受け付けないことがある）。まとめて保存と同じく共有メニュー（写真に保存）を開き、
             //   使えない端末だけファイルとして保存する
             el('figcaption', {}, btn(`${P(x.i)} さんの画像を保存`, () => {
@@ -1200,7 +1200,7 @@
       while (ctx.measureText(text).width > maxW && size > min) { size -= 1; ctx.font = `${weight} ${size}px ${family}`; }
       return size;
     }
-    // ★ 2026-10-27 オーナー指示：長いお題・名前・候補でも文字を欠かさない。「…」で省かずに、決まった幅で折り返す。
+    // ★ 2026-10-27 指示：長いお題・名前・候補でも文字を欠かさない。「…」で省かずに、決まった幅で折り返す。
     //   行の頭に「、。）」などが来るときは、前の行の最後の1文字と一緒に次の行へ送る
     const NO_HEAD = /^[、。，．,.）)」』】〕！!？?ー…・：:；;ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ々]/;
     function wrap(ctx, text, maxW) {

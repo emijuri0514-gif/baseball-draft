@@ -18,7 +18,7 @@ const end = start === -1 ? -1 : html.indexOf('];', start);
 if (end === -1) fail('index.html から initialDatabase を見つけられませんでした（本体の選手データの書き方が変わった？）');
 const db = new Function(html.slice(start, end + 2) + '; return initialDatabase;')();
 if (!Array.isArray(db) || db.length < 100) fail(`選手データの形がおかしい（${db && db.length}人）`);
-// ★ 2026-12-13 MLB組とOBも名鑑に載せる（運営者の判断）。OB は OB_STAGE（追加の日）を使うので一緒に取り出す
+// ★ 2026-12-13 MLB組とOBも名鑑に載せる（決定）。OB は OB_STAGE（追加の日）を使うので一緒に取り出す
 function sliceArray(startToken) {
   const i = html.indexOf(startToken);
   if (i === -1) fail(`index.html から ${startToken} を見つけられませんでした`);

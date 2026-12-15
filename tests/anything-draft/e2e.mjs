@@ -458,7 +458,7 @@ for (const width of [320, 390]) for (const n of [2, 4, 8]) {
   await page.check('input[name="ad-mode"][value="waiver"]');
   const after = await page.locator('label.p-choice:has(input[value="waiver"])').boundingBox();
   ok(before.width === after.width && before.height === after.height, '選んでも大きさが変わらない（隣が動かない）');
-  // テンプレートはお題より上（2026-10-27 オーナー指示）
+  // テンプレートはお題より上（2026-10-27 指示）
   const secs = await page.evaluate(() => [...document.querySelectorAll('#ad-app .p-sec-h')].map(h => h.textContent));
   ok(/テンプレート/.test(secs[0]) && /お題/.test(secs[1]), `設定の画面：テンプレートがお題より上（${secs.map(t => t.slice(0, 8)).join(' / ')}）`);
   // テンプレートを選んでも、入力済みのお題・候補は消えない

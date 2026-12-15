@@ -24,7 +24,7 @@ if (block.sourceHash === hash) {
   process.exit(0);
 }
 const msg = `選手データかAIの指名・採点ロジック（${HASHED_NAMES.length}項目）が、ポジション残数ボードの基準表を作ったとき（${block.generatedAt}）から変わっています。` +
-  `表の作り直しが必要かもしれません：npm run build:position-thresholds（手順は非公開リポジトリの docs/POSITION_BOARD_THRESHOLDS.md）。`;
+  `表の作り直しが必要かもしれません：npm run build:position-thresholds（約3分。見逃しが0件のときだけ書き込まれる）。`;
 console.log(gh ? `::warning file=index.html,title=ポジション残数ボードの基準表::${msg}` : '⚠️ ' + msg);
 summary(`### ⚠️ ポジション残数ボードの基準表\n${msg}\n\n- 表の作成時：\`${block.sourceHash}\`\n- 現在：\`${hash}\``);
 process.exit(strict ? 1 : 0);
