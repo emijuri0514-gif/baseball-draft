@@ -40,12 +40,10 @@
     { key: 'sta', label: 'スタミナ', en: 'STAMINA' }
   ];
 
-  // 称号（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選の上位からの割合（1%・5%・15%・35%・65%）で決めた値
-  const TITLES = {
-    batter: [[0, '期待の若手', 1], [0, '一軍の主力', 1], [0, 'オールスター級', 2], [0, 'MVP級', 3], [0, '球史に残る', 3], [0, '伝説', 4]],
-    pitcher: [[0, '期待の若手', 1], [0, '一軍の主力', 1], [0, 'オールスター級', 2], [0, 'エース級', 3], [0, '球史に残る', 3], [0, '伝説', 4]]
-  };
-  const TITLE_CUTS = { batter: [0, 68, 71, 74.2, 77.2, 79.6], pitcher: [0, 72.3, 75.3, 79.3, 81.7, 83.3] };
+  // レア度（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選で
+  // 上から 1%（UR）・15%（SSR）・35%（SR）・65%（R）になる値。tier は 3D の演出の強さ
+  const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
+  const RARITY_CUTS = { batter: [0, 68, 71, 74.2, 79.6], pitcher: [0, 72.3, 75.3, 79.3, 83.3] };
 
   const TAP = {
     PERFECT: { code: 'PERFECT', upgradeRate: 0.45 },
@@ -81,12 +79,14 @@
     return { parts: out, upgradedIdx: idx };
   }
   function scoreOf(parts) { return Math.round(parts.reduce((s, p) => s + p.val, 0) / parts.length * 10) / 10; }
-  function titleOf(mode, score) {
-    const cuts = TITLE_CUTS[mode]; let i = 0;
+  function rarityOf(mode, score) {
+    const cuts = RARITY_CUTS[mode]; let i = 0;
     for (let k = cuts.length - 1; k >= 0; k--) if (score >= cuts[k]) { i = k; break; }
-    const t = TITLES[mode][i];
-    return { name: t[1], tier: t[2], level: i };
+    const r = RARITY[i];
+    return { code: r[0], label: r[1], tier: r[2], level: i };
   }
+  // AI査定の推定年俸（万円）。ゲームの中で成績から出す目安で、実在の年俸とは関係ない（野手は OPS・本塁打・盗塁・守備・タイトル、投手は防御率×投球回・勝利・奪三振・セーブ・ホールド・タイトル。上限6.5億円）
+  function yen(man) { man = Math.round(man / 100) * 100; return man >= 10000 ? `${Math.floor(man / 10000)}億${man % 10000 ? (man % 10000).toLocaleString() + '万' : ''}円` : `${man.toLocaleString()}万円`; }
   function epithet(mode, parts, role) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; });
     if (mode === 'batter') {
@@ -181,16 +181,21 @@
       }
     }
     const avg = st.h / st.ab, obp = (st.h + st.bb) / st.pa, slg = (st.h + st.d2 + 2 * st.d3 + 3 * st.hr) / st.ab;
+    // タイトル：打率・本塁打・盗塁・出塁率は 2024〜2026年の各年の上位2人の平均（HINT）に届いたら。打点は元の成績に無いので 102打点
     const titles = [];
-    if (avg >= HINT.avg) titles.push('首位打者級');
-    if (st.hr >= HINT.hr) titles.push('本塁打王級');
-    if (st.sb >= HINT.sb) titles.push('盗塁王級');
-    if (obp >= HINT.obp) titles.push('最高出塁率級');
-    if (avg >= 0.3 && st.hr >= 30 && st.sb >= 30) titles.unshift('トリプルスリー');
+    const tAvg = avg >= HINT.avg, tHr = st.hr >= HINT.hr, tRbi = st.rbi >= 102;
+    if (tAvg && tHr && tRbi) titles.push('👑 三冠王');
+    if (avg >= 0.3 && st.hr >= 30 && st.sb >= 30) titles.push('⚡ トリプルスリー');
+    if (tAvg) titles.push('首位打者');
+    if (tHr) titles.push('本塁打王');
+    if (tRbi) titles.push('打点王');
+    if (st.sb >= HINT.sb) titles.push('盗塁王');
+    if (obp >= HINT.obp) titles.push('最高出塁率');
+    if (m.def >= 78) titles.push('ゴールデン・グラブ賞');
     const ops = obp + slg;
     const f3 = v => v.toFixed(3).replace(/^0/, '');
     let comment;
-    if (titles.includes('トリプルスリー')) comment = `打率${f3(avg)}・${st.hr}本塁打・${st.sb}盗塁。走攻そろった、めったに見られない1年。`;
+    if (titles.includes('⚡ トリプルスリー')) comment = `打率${f3(avg)}・${st.hr}本塁打・${st.sb}盗塁。走攻そろった、めったに見られない1年。`;
     else if (st.hr >= 40) comment = `${st.hr}本塁打。打席に立つだけで球場がざわつくシーズンだった。`;
     else if (avg >= 0.3 && st.hr >= 25) comment = `打率${f3(avg)}で${st.hr}本。確実性と長打を両方そなえた中軸。`;
     else if (avg >= 0.3) comment = `打率${f3(avg)}。広角に打ち分けて、ヒットを積み重ねた。`;
@@ -201,14 +206,14 @@
     return {
       metrics: [
         { label: '打率', value: f3(avg), hi: avg >= 0.3 },
-        { label: '本塁打', value: `${st.hr}`, hi: st.hr >= 30 },
-        { label: '打点', value: `${st.rbi}`, hi: st.rbi >= 100 },
-        { label: '安打', value: `${st.h}`, hi: st.h >= 170 },
+        { label: '本塁打', value: `${st.hr}本`, hi: st.hr >= 30 },
+        { label: '打点', value: `${st.rbi}`, hi: st.rbi >= 95 },
+        { label: '安打', value: `${st.h}`, hi: st.h >= 160 },
         { label: '盗塁', value: `${st.sb}`, hi: st.sb >= 30 },
-        { label: '四死球', value: `${st.bb}`, hi: st.bb >= 80 },
-        { label: '三振', value: `${st.so}`, hi: false },
-        { label: 'OPS', value: ops.toFixed(3), hi: ops >= 0.9 }
+        { label: 'OPS', value: ops.toFixed(3), hi: ops >= 0.9 },
+        { label: '四死球', value: `${st.bb}`, hi: st.bb >= 75 }
       ],
+      salary: yen(Math.min(65000, 1500 + Math.max(0, ops - 0.6) * 30000 + st.hr * 200 + st.sb * 60 + Math.max(0, m.def - 60) * 100 + titles.length * 3000)),
       titles, comment, raw: { ...st, avg, obp, slg, ops, teamRunsPerGame: teamRuns / 143 },
       summary: `打率${f3(avg)} ${st.hr}本 ${st.rbi}打点 ${st.sb}盗塁 OPS${ops.toFixed(3)}`
     };
@@ -286,13 +291,14 @@
     const ip = outs / 3, er = Math.round(runs * ER_SHARE);
     const era = er * 9 / Math.max(1, ip), whip = (h + bb) / Math.max(1, ip);
     const ipStr = `${Math.floor(outs / 3)}${outs % 3 ? '.' + (outs % 3) : ''}`;
+    // タイトル：防御率・奪三振・セーブ・ホールドは 2024〜2026年の各年の上位2人の平均（HINT）。勝利は元の成績に無いので 15勝
     const titles = [];
-    if (role === '先発' && ip >= 143 && era <= HINT.era) titles.push('最優秀防御率級');
-    if (so >= HINT.pso) titles.push('最多奪三振級');
-    if (role === '抑え' && sv >= HINT.sv) titles.push('最多セーブ級');
-    if (role === '中継ぎ' && hld >= HINT.hld) titles.push('最優秀中継ぎ級');
-    if (role === '先発' && w >= 10) titles.push('2けた勝利');
-    if (ip >= 50 && era < 2) titles.push('防御率1点台');
+    if (role === '先発' && ip >= 143 && era <= 1.95 && w >= 15 && so >= HINT.pso) titles.push('👑 沢村賞');
+    if (role === '先発' && w >= 15) titles.push('最多勝');
+    if (role === '先発' && ip >= 143 && era <= HINT.era) titles.push('最優秀防御率');
+    if (so >= HINT.pso) titles.push('最多奪三振');
+    if (role === '抑え' && sv >= HINT.sv) titles.push('最多セーブ');
+    if (role === '中継ぎ' && hld >= HINT.hld) titles.push('最優秀中継ぎ');
     let comment;
     if (role === '先発') comment = era < 2 ? `防御率${era.toFixed(2)}。マウンドに上がれば、まず点を取られない1年だった。` : so >= 150 ? `${so}奪三振。三振の取れる先発としてローテーションを回した。` : `${gs}試合に先発して${ipStr}回。ローテーションを最後まで守った。`;
     else if (role === '抑え') comment = sv >= 35 ? `${sv}セーブ。9回を任せられる守護神になった。` : `${g}試合に登板。終盤の大事な場面を任された。`;
@@ -300,17 +306,18 @@
     return {
       metrics: [
         { label: '防御率', value: era.toFixed(2), hi: era <= 2.2 },
-        { label: '勝敗', value: `${w}勝${l}敗`, hi: w >= 12 },
-        { label: role === '抑え' ? 'セーブ' : role === '中継ぎ' ? 'ホールド' : '先発', value: role === '抑え' ? `${sv}` : role === '中継ぎ' ? `${hld}` : `${gs}試合`, hi: sv >= 35 || hld >= 30 },
-        { label: '投球回', value: ipStr, hi: ip >= 170 },
+        { label: '勝敗', value: `${w}勝${l}敗`, hi: w >= 14 },
+        { label: 'H / S', value: `${hld}H / ${sv}S`, hi: sv >= 35 || hld >= 30 },
+        { label: '投球回', value: `${ipStr}回`, hi: ip >= 175 },
         { label: '奪三振', value: `${so}`, hi: so >= 150 || (role !== '先発' && so >= 65) },
         { label: 'WHIP', value: whip.toFixed(2), hi: whip <= 1.0 }
       ],
+      salary: yen(Math.min(65000, 1500 + Math.max(0, 4 - era) * 4000 * (role === '先発' ? ip / 150 : ip / 120) + w * 300 + so * 15 + sv * 120 + hld * 80 + titles.length * 3000)),
       titles, comment, raw: { g, gs, ip, er, so, bb, h, hr, w, l, sv, hld, era, whip },
       summary: `防御率${era.toFixed(2)} ${w}勝${l}敗${role === '抑え' ? ` ${sv}S` : role === '中継ぎ' ? ` ${hld}H` : ''} ${ipStr}回 ${so}奪三振`
     };
   }
 
-  const api = { BAT_CATS, PIT_CATS, TAP, TITLES, TITLE_CUTS, HINT, rollParts, upgradeParts, scoreOf, titleOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
+  const api = { BAT_CATS, PIT_CATS, TAP, RARITY, RARITY_CUTS, HINT, rollParts, upgradeParts, scoreOf, rarityOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GachaCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
