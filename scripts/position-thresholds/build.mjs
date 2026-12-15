@@ -13,7 +13,7 @@
 //      見逃し（次の番までに0人になったのに危険を出さなかった／その次の番までに0人になったのに危険・注意を出さなかった）
 //      が1件でもあれば、書き込まずに終了コード1で終わる（--force で強制的に書き込める）。
 //
-// 作り直しが必要な場面と手順は、非公開リポジトリの docs/POSITION_BOARD_THRESHOLDS.md を参照。
+// 作り直しが必要な場面：選手データやAIの指名・採点の関数を変えたとき。
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
