@@ -155,7 +155,7 @@
       <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-7 text-center">
         <div class="font-led text-xs tracking-[0.3em] text-red-400 mb-2">ABILITY GACHA</div>
         <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-          現役とMLB組の選手から<br><span class="text-yellow-300">能力を1つずつ受け継いだ</span>1人をつくる
+          現役・MLB組・OBの選手から<br><span class="text-yellow-300">能力を1つずつ受け継いだ</span>1人をつくる
         </h2>
         <p class="text-sm text-slate-300 mt-3 max-w-xl mx-auto leading-relaxed">
           <span id="partsCountText">ミート・パワー・走力・守備・選球眼の5つ</span>を、それぞれ別の選手から1人ずつ抽選します。能力は始める前に決まっていて、タップでは変わりません。タップがうまいほど、低い能力を上げてもらえる「リクエスト」が通りやすくなります。できた選手で143試合の成績も出します。
@@ -416,7 +416,7 @@
   <section id="gachaAbout" class="max-w-3xl mx-auto px-4 pb-16 text-sm text-slate-300 leading-relaxed space-y-6">
     <div>
       <h2 class="text-lg font-black text-white mb-2">能力と成績の出し方</h2>
-      <p>能力は、ゲームの選手データ（現役とMLB組）から、項目ごとに1人を同じ確率で選びます。どの能力値も、ゲームと同じ値です。</p>
+      <p>能力は、ゲームの選手データ（現役・MLB組・OB）から、項目ごとに1人を同じ確率で選びます。どの能力値も、ゲームと同じ値です（OBはOBモードと同じ値）。OBには選球眼の値がないので、選球眼の枠にはOBは出ません。</p>
       <p class="mt-2">選球眼は、打席で四球を選ぶ力です。ゲームの中では「平均の打者の何倍、四球を選びやすいか」という倍率で持っています。ガチャでは、ほかの能力と並べて比べられるように点数に直していて、いちばん四球を選びやすい選手（近藤健介選手）が87、平均的な選手が72、いちばん少ない選手が54になります。</p>
       <p class="mt-2">能力値の決め方・計算の方法は<a href="ability-method.html" class="text-yellow-300 underline">「能力値の決め方」</a>にまとめています。選球眼の計算の手順は<a href="ability-method.html#eye" class="text-yellow-300 underline">こちら</a>です。</p>
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
@@ -2243,7 +2243,7 @@
     // 継承パーツ1行カード描画（長い外国人選手名やリクエストバッジが絶対に重ならない2段構造）
     function drawInheritedPartCard(ctx, x, y, w, h, part) {
       ctx.save();
-      const teamColor = NPB_TEAM_COLORS[part.team] || '#64748b';
+      const teamColor = NPB_TEAM_COLORS[part.team] || NPB_TEAM_COLORS[String(part.team).replace(/^OB（(.*)）$/, '$1')] || '#64748b';
       const rk = getAbilityRankStyle(part.val);
 
       // カード背景

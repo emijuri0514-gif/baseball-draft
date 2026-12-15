@@ -43,7 +43,7 @@
   // レア度（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選で
   // 上から 1%（UR）・15%（SSR）・35%（SR）・65%（R）になる値。tier は 3D の演出の強さ
   const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
-  const RARITY_CUTS = { batter: [0, 68, 71, 74.2, 79.6], pitcher: [0, 72.3, 75.3, 79.3, 83.3] };
+  const RARITY_CUTS = { batter: [0, 68.4, 71.6, 75.4, 81.2], pitcher: [0, 72.3, 75.7, 80, 84.7] };
 
   const TAP = {
     PERFECT: { code: 'PERFECT', upgradeRate: 0.45 },
@@ -61,15 +61,17 @@
   function cats(mode) { return mode === 'batter' ? BAT_CATS : PIT_CATS; }
   function poolOf(mode, data) { return mode === 'batter' ? data.batters : data.pitchers; }
   function partFrom(c, p) { return { key: c.key, label: c.label, en: c.en, name: p.n, team: p.t, val: p[c.key], em: c.key === 'eye' ? p.em : undefined }; }
+  // その項目の値を持っている選手だけから選ぶ（OB は選球眼の値が無いので、選球眼の枠には出ない）
+  function poolFor(pool, key) { return pool.filter(p => p[key] != null); }
   function rollParts(mode, data, rnd = Math.random) {
     const pool = poolOf(mode, data);
-    return cats(mode).map(c => partFrom(c, pick(pool, rnd)));
+    return cats(mode).map(c => partFrom(c, pick(poolFor(pool, c.key), rnd)));
   }
   // タップの判定で決まる確率で「リクエスト」が通ると、低い能力（その項目の上位10人より下）の1〜2個を、その項目の上位10人の誰かに入れ替える
   function upgradeParts(mode, data, parts, rate, rnd = Math.random) {
     const pool = poolOf(mode, data);
     const tops = {};
-    cats(mode).forEach(c => { const s = [...pool].sort((a, b) => b[c.key] - a[c.key]); tops[c.key] = s.slice(0, 10); });
+    cats(mode).forEach(c => { const s = poolFor(pool, c.key).sort((a, b) => b[c.key] - a[c.key]); tops[c.key] = s.slice(0, 10); });
     const low = parts.map((p, i) => i).filter(i => parts[i].val < tops[parts[i].key][9][parts[i].key]);
     if (!low.length || rnd() >= rate) return { parts, upgradedIdx: [] };
     low.sort((a, b) => parts[a].val - parts[b].val);
@@ -220,7 +222,12 @@
   }
 
   // 投手：1人の打者ごとに結果を出し、アウト3つで1回。点は走者の進み方の決まりで入る
-  function pitRates(x) {
+  // 投手の式は、合わせた成績の中で一番高い球威（87）を超えると強くなりすぎる（OB や、今の選手でもいちばん上）。
+  // そこで、成績の計算のときだけ 84 を超えた分を半分に数える（能力値の表示はそのまま）
+  const PIT_SOFT = 84;
+  const soft = v => v <= PIT_SOFT ? v : PIT_SOFT + (v - PIT_SOFT) * 0.5;
+  function pitRates(x0) {
+    const x = { pow: soft(x0.pow), con: soft(x0.con), sta: x0.sta };
     const so = clamp(lin(FIT.pit.so, x), 0.08, 0.4);
     const bb = clamp(lin(FIT.pit.bb, x), 0.025, 0.16);
     const hr = clamp(lin(FIT.pit.hr, x), 0.004, 0.04);
@@ -256,7 +263,7 @@
   function simulatePitcher(parts, role, rnd = Math.random) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; });
     const r = pitRates(m);
-    const expect = ERA_ADJ.e[0] + ERA_ADJ.e[1] * m.pow + ERA_ADJ.e[2] * m.con;
+    const expect = Math.max(1.3, ERA_ADJ.e[0] + ERA_ADJ.e[1] * soft(m.pow) + ERA_ADJ.e[2] * soft(m.con));
     const adj = role === '先発' ? ERA_ADJ.sp : ERA_ADJ.rp;
     const shift9 = adj.off + adj.k * (expect - adj.mx);
     let outs = 0, runs = 0, so = 0, bb = 0, h = 0, hr = 0, w = 0, l = 0, sv = 0, hld = 0, g = 0, gs = 0;
