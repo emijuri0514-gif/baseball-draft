@@ -19,6 +19,7 @@
   <script async src="js/error-tracking.js"></script>
   <script defer src="js/ads.js"></script>
   <title>AIドラフト｜現役NPB選手で遊ぶドラフトゲーム（無料・登録不要）</title>
+  <meta name="dt-ads-anchor" content="1"><!-- アンカー広告（画面の下に張りつく形）を出してよいページ。js/ads.js が見る -->
   <meta name="description" content="AI球団と現役NPB選手を取り合うドラフト会議シミュレーション。指名した選手でスタメンを組み、AIの採点と試合まで遊べます。無料・登録不要で、スマホでもすぐ始められます。">
   <meta property="og:site_name" content="AIドラフト">
   <meta property="og:title" content="AIドラフト｜現役NPB選手で遊ぶドラフトゲーム（無料・登録不要）">
@@ -639,7 +640,7 @@
     </div>
   </div>
   <!-- ★ 2026-12-13 ドラフト終了：指名ボードを見てから、スタメン編成へ進む -->
-  <div id="draft-end-bar" class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
+  <div id="draft-end-bar" data-dt-anchor-lift class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
     <div class="max-w-md mx-auto flex items-center gap-3">
       <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span><span id="draft-end-code" class="hidden block text-[10px] font-bold text-gray-400"></span></p>
       <button type="button" onclick="window.proceedToLineup()" class="btn-mvp text-white font-black py-3 px-4 rounded-full text-sm shrink-0">スタメン編成へ進む</button>
@@ -2796,7 +2797,7 @@
   </header>
 
   <!-- 画面1: ドラフト検索＆指名画面 -->
-  <div id="screen-draft" class="hidden-screen flex-1 flex flex-col md:flex-row overflow-hidden pb-12 md:pb-0 relative">
+  <div id="screen-draft" data-dt-anchor-pad class="hidden-screen flex-1 flex flex-col md:flex-row overflow-hidden pb-12 md:pb-0 relative">
 
     <!-- ▼ 選手リストエリア ▼ -->
     <div id="view-player-list" class="w-full md:w-3/5 h-full flex flex-col border-r border-gray-300 bg-white">
@@ -2909,7 +2910,7 @@
     </div>
 
     <!-- スマホ用ボトムナビゲーション -->
-    <div class="fixed bottom-0 left-0 w-full flex bg-gray-900 text-white md:hidden z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
+    <div id="draft-bottom-nav" data-dt-anchor-lift class="fixed bottom-0 left-0 w-full flex bg-gray-900 text-white md:hidden z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.2)]">
       <button id="nav-list-btn" onclick="window.switchDraftView('list')" class="flex-1 py-3 font-bold text-sm bg-blue-700 text-white transition-colors duration-200 border-r border-gray-700">🔍 選手検索</button>
       <button id="nav-board-btn" onclick="window.switchDraftView('board')" class="flex-1 py-3 font-bold text-sm bg-gray-800 text-gray-400 transition-colors duration-200">📋 指名ボード</button>
     </div>
@@ -2953,7 +2954,7 @@
     <button id="lottery-reveal-skip" type="button" class="hidden mt-6 text-xs font-bold text-gray-200 bg-black bg-opacity-60 border border-gray-500 rounded-full px-4 py-1.5" onclick="window.skipLotteryReveal()">スキップ ▶▶</button>
     </div>
     <!-- ★ G2：開票後に下から出る結果テロップ（位置はTailwindのfixedで指定し、独自クラスは動きだけを持つ） -->
-    <div id="lottery-telop" class="lottery-telop fixed left-0 right-0 bottom-0 z-[60] px-3 pb-4 pointer-events-none" aria-live="polite"></div>
+    <div id="lottery-telop" data-dt-anchor-lift class="lottery-telop fixed left-0 right-0 bottom-0 z-[60] px-3 pb-4 pointer-events-none" aria-live="polite"></div>
   </div>
 
   <!-- 画面4: スタメンボード -->
