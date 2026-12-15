@@ -417,6 +417,7 @@
     <div>
       <h2 class="text-lg font-black text-white mb-2">能力と成績の出し方</h2>
       <p>能力は、ゲームの選手データ（現役・MLB組・OB）から、項目ごとに1人を同じ確率で選びます。どの能力値も、ゲームと同じ値です（OBはOBモードと同じ値）。OBには選球眼の値がないので、選球眼の枠にはOBは出ません。</p>
+      <p class="mt-2">投手の最速は、Wikipedia 日本語版の選手のページにある、プロ（NPB・MLB）で計測した自己最速（km/h）です。ほかの能力と並べて比べられるように点数に直していて、いちばん速い165km/h（佐々木朗希投手・大谷翔平投手）が90、154km/hが77、いちばん遅い147km/hが71になります。プロでの数字が見つからない投手と、スピードガンのなかった時代の投手は、最速の枠には出ません。成績では、同じ球威なら最速が速いほど安打と本塁打を打たれにくくなります（実際の成績でもそうなっていました）。3Dの投球の球速も、受け継いだ最速から決まります。</p>
       <p class="mt-2">選球眼は、打席で四球を選ぶ力です。ゲームの中では「平均の打者の何倍、四球を選びやすいか」という倍率で持っています。ガチャでは、ほかの能力と並べて比べられるように点数に直していて、いちばん四球を選びやすい選手（近藤健介選手）が87、平均的な選手が72、いちばん少ない選手が54になります。</p>
       <p class="mt-2">能力値の決め方・計算の方法は<a href="ability-method.html" class="text-yellow-300 underline">「能力値の決め方」</a>にまとめています。選球眼の計算の手順は<a href="ability-method.html#eye" class="text-yellow-300 underline">こちら</a>です。</p>
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
@@ -602,18 +603,22 @@
     // 実況の文は「！」「・」「へ」の後でだけ改行する（言葉の途中で折り返さない）
     function telopHTML(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/([！、・へ]+)/g, '$1<wbr>'); }
 
+    // 所属の横に、最速の枠なら km/h も出す（例：MLB組・165km/h）
+    function teamLabel(p) { return p.kmh ? `${p.team}・${p.kmh}km/h` : p.team; }
+
     function poolOf(mode) { return mode === 'batter' ? state.data.batters : state.data.pitchers; }
 
     function preRollRandomParts(mode) {
       const parts = G.rollParts(mode, state.data);
       const avg = G.scoreOf(parts);
       const baseRarity = titleInfo(mode, avg);
-      const pw = mode === 'pitcher' ? parts.find(p => p.key === 'pow').val : 75;
-      // 投手の球速は、球威の値と称号の段階から決める演出の数字（成績の計算には使わない）
+      // 投手の3Dの球速は、受け継いだ最速から0〜2km/h引いた数字（PERFECT のときは最速そのもの。describeVisualPlay）
+      const vel = mode === 'pitcher' ? parts.find(p => p.key === 'vel') : null;
+      const topSpeed = vel && vel.kmh ? vel.kmh : 152;
       const pitchSpeed = mode === 'pitcher'
-        ? Math.round(138 + (pw - 60) * 0.55 + baseRarity.tier * 2 + Math.random() * 3)
+        ? topSpeed - Math.floor(Math.random() * 3)
         : 146 + Math.floor(Math.random() * 10);
-      return { parts, avg, baseRarity, pitchSpeed };
+      return { parts, avg, baseRarity, pitchSpeed, topSpeed };
     }
 
     // 3D の打球・投球はタップの判定で決まる（PERFECT：場外ホームラン、GREAT：ホームラン、GOOD：フェンス直撃、MISS：ヒット。
@@ -1606,7 +1611,7 @@
       if (!row) return;
       const rk = getLetterRank(part.val);
       document.getElementById(`sBar-${i}`).style.backgroundColor = rk.hex;
-      document.getElementById(`sTeam-${i}`).textContent = part.team;
+      document.getElementById(`sTeam-${i}`).textContent = teamLabel(part);
       const nEl = document.getElementById(`sName-${i}`);
       nEl.innerHTML = nameHTML(part.name);
       nEl.className = part.val >= 80 ? 'text-sm font-black text-yellow-300 leading-snug break-keep' : 'text-sm font-bold text-white leading-snug break-keep';
@@ -1695,10 +1700,10 @@
         d.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-1.5 h-8 rounded-full shrink-0" style="background:${rk.hex}"></span>
-            <span class="text-slate-300 font-bold w-14 shrink-0">${p.label}</span>
+            <span class="text-slate-300 font-bold w-16 shrink-0 whitespace-nowrap">${p.label}</span>
             <div class="min-w-0">
               <div class="text-white font-bold leading-snug break-keep">${nameHTML(p.name)}</div>
-              <div class="text-[10px] text-slate-400 leading-snug">${p.team}${up ? '<span class="ml-1.5 font-black text-yellow-300">リクエスト</span>' : ''}</div>
+              <div class="text-[10px] text-slate-400 leading-snug">${teamLabel(p)}${up ? '<span class="ml-1.5 font-black text-yellow-300">リクエスト</span>' : ''}</div>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ml-2">
@@ -1784,11 +1789,12 @@
         const tap = await run3DInteractivePhase(preRoll, handInfo);
 
         // 3. タップの判定で決まる確率で、リクエストが通ると低い能力が上がる
-        const initPlay = describeVisualPlay(state.mode, preRoll.baseRarity, tap, preRoll.pitchSpeed);
+        const shownSpeed = tap.rule.code === 'PERFECT' ? preRoll.topSpeed : preRoll.pitchSpeed;
+        const initPlay = describeVisualPlay(state.mode, preRoll.baseRarity, tap, shownSpeed);
         const up = G.upgradeParts(state.mode, state.data, preRoll.parts, tap.rule.upgradeRate);
         const finalParts = up.parts;
         const finalAvg = G.scoreOf(finalParts);
-        const finalPlay = describeVisualPlay(state.mode, titleInfo(state.mode, finalAvg), tap, preRoll.pitchSpeed);
+        const finalPlay = describeVisualPlay(state.mode, titleInfo(state.mode, finalAvg), tap, shownSpeed);
 
         const player = {
           mode: state.mode, name: playerName, position, handedness,
@@ -2309,7 +2315,8 @@
       // 球団タグと覚醒タグに必要な幅を先に計算
       let tagReserve = 0;
       ctx.font = '700 11px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-      const teamTagW = ctx.measureText(part.team).width + 14;
+      const teamText = teamLabel(part);
+      const teamTagW = ctx.measureText(teamText).width + 14;
       tagReserve += teamTagW + 6;
       const awakeTagW = part.upgraded ? 56 : 0;
       if (part.upgraded) tagReserve += awakeTagW + 5;
@@ -2330,7 +2337,7 @@
       ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'center';
       ctx.font = '700 10.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-      ctx.fillText(part.team, teamPillX + teamTagW / 2, y + 25.5);
+      ctx.fillText(teamText, teamPillX + teamTagW / 2, y + 25.5);
 
       // リクエスト覚醒バッジ
       if (part.upgraded) {
@@ -2487,7 +2494,7 @@
       ctx.fillText(`🧬 引き継いだ選手能力パーツ（${data.parts.length}部門）`, col2X + 18, col2Y + 30);
 
       // 能力が3つ（投手）のときは行を少し高くして、上下のまん中にそろえる
-      const fewL = data.parts.length < 5, stepL = fewL ? 128 : 95, hL = fewL ? 112 : 86;
+      const fewL = data.parts.length < 5, stepL = fewL ? Math.min(128, Math.floor((col2H - 56) / data.parts.length)) : 95, hL = fewL ? stepL - 16 : 86;
       const topL = col2Y + 46 + (fewL ? Math.floor((col2H - 56 - data.parts.length * stepL) / 2) : 0);
       data.parts.slice(0, 5).forEach((part, idx) => {
         drawInheritedPartCard(ctx, col2X + 14, topL + idx * stepL, col2W - 28, hL, part);
@@ -2652,7 +2659,7 @@
       ctx.font = '900 22px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
       ctx.fillText(`🧬 引き継いだ選手能力パーツ（${data.parts.length}部門）`, p2X + 32, p2Y + 46);
 
-      const fewP = data.parts.length < 5, stepP = fewP ? 140 : 98, hP = fewP ? 120 : 88;
+      const fewP = data.parts.length < 5, stepP = fewP ? Math.min(140, Math.floor((p2H - 80) / data.parts.length)) : 98, hP = fewP ? stepP - 20 : 88;
       const topP = p2Y + 68 + (fewP ? Math.floor((p2H - 80 - data.parts.length * stepP) / 2) : 0);
       data.parts.slice(0, 5).forEach((part, idx) => {
         drawInheritedPartCard(ctx, p2X + 28, topP + idx * stepP, p2W - 56, hP, part);
@@ -2744,7 +2751,7 @@
         rarity: p.finalPlay.code, replayed: p.upgraded, playResult: p.finalPlay.short, timingLabel: p.tap.rule.short,
         catchphrase: p.epithet, name: p.name, roleLabel: `${p.mode === 'batter' ? '野手' : '投手'}・${p.position}`, handedness: p.handedness,
         overallScore: p.finalAvg, salary: s.salary, seasonYear: state.currentYear,
-        parts: p.finalParts.map((x, i) => ({ catLabel: x.label, name: x.name, team: x.team, val: x.val, upgraded: p.upgradedIdx.includes(i) })),
+        parts: p.finalParts.map((x, i) => ({ catLabel: x.label, name: x.name, team: x.team, kmh: x.kmh, val: x.val, upgraded: p.upgradedIdx.includes(i) })),
         stats: s.metrics.slice(0, 6), titles: s.titles.map(t => t.replace(/^\S+\s/, '')), scoutNote: s.comment
       };
     }
@@ -2788,7 +2795,7 @@
       document.getElementById('noteGreat').textContent = isB ? 'ホームラン' : '見逃し三振';
       document.getElementById('noteGood').textContent = isB ? 'フェンス直撃' : '空振り三振';
       document.getElementById('noteMiss').textContent = isB ? 'ヒット' : '内野ゴロ';
-      document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナの3つ';
+      document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナ・最速の4つ';
     }
 
     window.addEventListener('DOMContentLoaded', () => {

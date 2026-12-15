@@ -18,10 +18,11 @@
       sbr: [-0.719055, ['run', 0.018805]]
     },
     pit: {
-      so: [-0.816199, ['pow', 0.014174], ['con', -0.000895]],
-      bb: [0.27488, ['con', -0.003356], ['pow', 0.000634]],
-      hr: [0.084167, ['pow', -0.001035], ['con', 0.000168]],
-      h: [0.369346, ['pow', -0.003422], ['con', 0.00096]],
+      // 投手は最速（km/h）も入れて合わせた（最速が分かる投手だけ）。同じ球威なら、最速が速いほど打たれる安打・本塁打が減り、三振はほとんど増えない
+      so: [-0.902013, ['pow', 0.014559], ['con', -0.001085], ['kmh', 0.000459]],
+      bb: [0.256871, ['con', -0.003349], ['pow', 0.000412], ['kmh', 0.000222]],
+      hr: [0.137318, ['pow', -0.000782], ['con', 0.000158], ['kmh', -0.000465]],
+      h: [0.559516, ['pow', -0.002837], ['con', 0.001018], ['kmh', -0.001546]],
       ipgs: [1.064304, ['sta', 0.071535]]
     }
   };
@@ -37,13 +38,15 @@
   const PIT_CATS = [
     { key: 'pow', label: '球威', en: 'STUFF' },
     { key: 'con', label: '制球', en: 'CONTROL' },
-    { key: 'sta', label: 'スタミナ', en: 'STAMINA' }
+    { key: 'sta', label: 'スタミナ', en: 'STAMINA' },
+    { key: 'vel', label: '最速', en: 'VELOCITY' }
   ];
+  const KMH_AVG = 155;  // 最速の分からないとき（古い呼び出し方）に使う値（表の平均に近い値）
 
   // レア度（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選で
   // 上から 1%（UR）・15%（SSR）・35%（SR）・65%（R）になる値。tier は 3D の演出の強さ
   const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
-  const RARITY_CUTS = { batter: [0, 68.4, 71.6, 75.4, 81.2], pitcher: [0, 72.3, 75.7, 80, 84.7] };
+  const RARITY_CUTS = { batter: [0, 68.4, 71.6, 75.4, 81.2], pitcher: [0, 73.5, 76.3, 79.5, 83.8] };
 
   const TAP = {
     PERFECT: { code: 'PERFECT', upgradeRate: 0.45 },
@@ -60,8 +63,8 @@
   // ---------- 能力の抽選 ----------
   function cats(mode) { return mode === 'batter' ? BAT_CATS : PIT_CATS; }
   function poolOf(mode, data) { return mode === 'batter' ? data.batters : data.pitchers; }
-  function partFrom(c, p) { return { key: c.key, label: c.label, en: c.en, name: p.n, team: p.t, val: p[c.key], em: c.key === 'eye' ? p.em : undefined }; }
-  // その項目の値を持っている選手だけから選ぶ（OB は選球眼の値が無いので、選球眼の枠には出ない）
+  function partFrom(c, p) { return { key: c.key, label: c.label, en: c.en, name: p.n, team: p.t, val: p[c.key], em: c.key === 'eye' ? p.em : undefined, kmh: c.key === 'vel' ? p.kmh : undefined }; }
+  // その項目の値を持っている選手だけから選ぶ（OB は選球眼の値が無いので選球眼の枠に、最速の分からない投手は最速の枠に出ない）
   function poolFor(pool, key) { return pool.filter(p => p[key] != null); }
   function rollParts(mode, data, rnd = Math.random) {
     const pool = poolOf(mode, data);
@@ -227,7 +230,7 @@
   const PIT_SOFT = 84;
   const soft = v => v <= PIT_SOFT ? v : PIT_SOFT + (v - PIT_SOFT) * 0.5;
   function pitRates(x0) {
-    const x = { pow: soft(x0.pow), con: soft(x0.con), sta: x0.sta };
+    const x = { pow: soft(x0.pow), con: soft(x0.con), sta: x0.sta, kmh: x0.kmh ?? KMH_AVG };
     const so = clamp(lin(FIT.pit.so, x), 0.08, 0.4);
     const bb = clamp(lin(FIT.pit.bb, x), 0.025, 0.16);
     const hr = clamp(lin(FIT.pit.hr, x), 0.004, 0.04);
@@ -252,8 +255,8 @@
   function poisson(lam, rnd) { let k = 0, p = Math.exp(-lam), s = p, u = rnd(); while (u > s && k < 30) { k++; p *= lam / k; s += p; } return k; }
   const TEAM_RUNS9 = 3.4, PEN_RUNS9 = 2.6, ER_SHARE = 0.92;
   // 打者ごとの計算だけでは、投手の防御率の差が実際より小さく（先発：散らばり 0.31、実際は3年分の運を除いて約 0.54）、平均も低く出る（2.28、実際 2.99）。
-  // そこで、球威・制球から見込む防御率（E）が平均から離れている分を広げ、平均の差も足して、1回ごとの失点に足し引きする（足すときはポアソン、引くときは間引き）
-  const ERA_ADJ = { sp: { off: 0.71, k: 0.75, mx: 2.28 }, rp: { off: 0.21, k: 0.6, mx: 2.26 }, e: [12.105, -0.1103, -0.0185] };
+  // そこで、球威・制球・最速から見込む防御率（E）が平均から離れている分を広げ、平均の差も足して、1回ごとの失点に足し引きする（足すときはポアソン、引くときは間引き）
+  const ERA_ADJ = { sp: { off: 0.72, k: 0.5, mx: 2.35 }, rp: { off: 0.22, k: 0.24, mx: 2.17 }, e: [17.81897, -0.09438, -0.0205, -0.04406] };
   function adjustRuns(runs, ip, shift9, expect, rnd) {
     if (shift9 > 0) return runs + poisson(shift9 * ip / 9, rnd);
     const p = Math.min(0.9, -shift9 / Math.max(0.3, expect)); let r = 0;
@@ -261,9 +264,9 @@
     return r;
   }
   function simulatePitcher(parts, role, rnd = Math.random) {
-    const m = {}; parts.forEach(p => { m[p.key] = p.val; });
+    const m = {}; parts.forEach(p => { m[p.key] = p.val; if (p.key === 'vel') m.kmh = p.kmh; });
     const r = pitRates(m);
-    const expect = Math.max(1.3, ERA_ADJ.e[0] + ERA_ADJ.e[1] * soft(m.pow) + ERA_ADJ.e[2] * soft(m.con));
+    const expect = Math.max(1.3, ERA_ADJ.e[0] + ERA_ADJ.e[1] * soft(m.pow) + ERA_ADJ.e[2] * soft(m.con) + ERA_ADJ.e[3] * (m.kmh ?? KMH_AVG));
     const adj = role === '先発' ? ERA_ADJ.sp : ERA_ADJ.rp;
     const shift9 = adj.off + adj.k * (expect - adj.mx);
     let outs = 0, runs = 0, so = 0, bb = 0, h = 0, hr = 0, w = 0, l = 0, sv = 0, hld = 0, g = 0, gs = 0;
@@ -325,6 +328,6 @@
     };
   }
 
-  const api = { BAT_CATS, PIT_CATS, TAP, RARITY, RARITY_CUTS, HINT, rollParts, upgradeParts, scoreOf, rarityOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
+  const api = { ERA_ADJ, BAT_CATS, PIT_CATS, TAP, RARITY, RARITY_CUTS, HINT, rollParts, upgradeParts, scoreOf, rarityOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GachaCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
