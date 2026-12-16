@@ -2295,12 +2295,13 @@
     <!-- ★ 指名カードメーカーへの入口（2026-10-18）。開始ボタンより目立たないよう、塗りのない細い枠だけにする。
          初めての人の開始ボタンがスクロールなしで見える位置から大きく下がらないよう、この行の分だけ
          上のお知らせ帯と下のヒーローのスマホ時の余白を詰めている（md以上は従来どおり） -->
-    <!-- ★ 2026-11-06 なんでもドラフトへの入口を、指名カードメーカーの帯と同じ形で横に並べた（決定）。
+    <!-- ★ 2026-11-06 なんでもドラフトへの入口を、指名カードメーカーの帯と同じ形で横に並べた（決定）。2026-12-16 能力値ガチャも同じ行に足した（3つで3分の1ずつ）。
  縦に1行足すと、スマホで開始ボタンが22px下がる（360×640で画面からはみ出す）ので、同じ行に半分ずつ置く。
  この帯はゲームの中身にもトップのデザインにも関係しないので、能力値の切り替えから14日あける決まりの対象外 -->
     <div class="flex gap-1 w-full max-w-md mb-1 md:mb-3">
-    <a id="top-pickcard" href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_top'})" class="block flex-1 min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-2 py-px md:py-0.5 text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🃏 指名カードを作る ›</a>
-    <a id="top-anything" href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_top'})" class="block flex-1 min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-2 py-px md:py-0.5 text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🎲 なんでもドラフト ›</a>
+    <a id="top-pickcard" href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🃏 指名カード ›</a>
+    <a id="top-anything" href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🎲 なんでもドラフト ›</a>
+    <a id="top-gacha" href="gacha.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'gacha_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">✨ 能力値ガチャ ›</a>
     </div>
     <div class="stadium-bg w-full min-h-[128px] md:min-h-[220px] rounded-lg px-4 flex flex-col items-center justify-center mb-2 md:mb-4" style="position: relative;">
     <div style="position: relative; z-index: 1;">
@@ -2562,6 +2563,7 @@
           <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
           <a href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🃏 指名カードメーカー </a>
           <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎲 なんでもドラフト </a>
+          <a href="gacha.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'gacha_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">✨ 能力値ガチャ </a>
           <a href="howto.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">📖 遊び方</a>
           <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎯 攻略ガイド</a>
         </div>

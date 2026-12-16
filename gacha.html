@@ -3,9 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- 確かめ用のページ。検索に出さない・広告なし・GA4 なし・どこからもリンクしない。公開版ができたら消す -->
-  <meta name="robots" content="noindex, nofollow">
-  <title>能力値ガチャ（試し版）｜AIドラフト</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-N7NP62TTYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-N7NP62TTYB");
+  </script>
+  <!-- 自動広告の読み込み（adsbygoogle.js?client=）は入れない（アンカー広告を出さない）。自分で置く枠だけ：最初の画面の上と下・結果・説明（js/ads.js）。
+       ガチャの演出・タップの最中は出さない。ボタンのすぐ近くには置かない -->
+  <script defer src="js/ads.js"></script>
+  <script async src="js/error-tracking.js"></script>
+  <title>能力値ガチャ｜現役・MLB組・OBの能力を受け継ぐ選手をつくって143試合｜AIドラフト</title>
+  <meta name="description" content="現役・MLB組・OBのプロ野球選手から、ミート・パワー・走力・守備・選球眼（投手は球威・制球・スタミナ・最速）を1人ずつ受け継いだオリジナル選手をつくるガチャ。タップで打席・マウンドに立ち、監督リクエストで能力アップ。できた選手で143試合の成績とAI査定の推定年俸を出し、カード画像でシェアできます。">
+  <meta property="og:site_name" content="AIドラフト">
+  <meta property="og:title" content="能力値ガチャ｜能力を受け継いだ選手で143試合">
+  <meta property="og:description" content="現役・MLB組・OBの選手から能力を1つずつ受け継いだ1人をつくって、143試合の成績と推定年俸を出すガチャ。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dreamteam9.com/gacha.html">
+  <link rel="canonical" href="https://dreamteam9.com/gacha.html">
+  <meta property="og:image" content="https://dreamteam9.com/images/ogp-draft-predict.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "能力値ガチャ", "item": "https://dreamteam9.com/gacha.html"}]}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
@@ -391,7 +417,7 @@
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
       <div>
         <a href="/" class="text-[11px] text-red-400 font-bold tracking-wider leading-none font-led">AI DRAFT</a>
-        <h1 class="text-base font-black tracking-tight text-white">能力値ガチャ<span class="ml-2 text-[11px] font-bold text-slate-400">試し版</span></h1>
+        <h1 class="text-base font-black tracking-tight text-white">能力値ガチャ</h1>
       </div>
       <div class="flex items-center gap-2">
         <button id="skipAnimBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">演出を飛ばす</button>
@@ -406,10 +432,12 @@
 
     <!-- ==================== 画面1：スタート設定画面 ==================== -->
     <section id="screenSetup" class="space-y-5">
+      <!-- 広告の枠（最初の画面の上。中身は js/ads.js が作る） -->
+      <div class="ad-break" data-ad-place="gacha_top" data-ad-auto hidden style="margin-top:4px !important"></div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-7 text-center">
         <div class="font-led text-xs tracking-[0.3em] text-red-400 mb-2">ABILITY GACHA</div>
-        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-          現役・MLB組・OBの選手から<br><span class="text-yellow-300">能力を1つずつ受け継いだ</span>1人をつくる
+        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight break-keep">
+          現役・<wbr>MLB組・<wbr>OBの選手から<br><span class="text-yellow-300">能力を1つずつ<wbr>受け継いだ</span><wbr>1人をつくる
         </h2>
         <p class="text-sm text-slate-300 mt-3 max-w-xl mx-auto leading-relaxed">
           <span id="partsCountText">ミート・パワー・走力・守備・選球眼の5つ</span>を、それぞれ別の選手から1人ずつ抽選します。能力は始める前に決まっていて、タップでは変わりません。タップがうまいほど打球（投手なら投球）が派手になり、低い能力を上げてもらえる「リクエスト」も通りやすくなります。できた選手で143試合の成績も出します。
@@ -481,6 +509,8 @@
           プレイボール
         </button>
       </div>
+      <!-- 広告の枠（最初の画面の下。プレイボールのボタンからは間を空ける） -->
+      <div class="ad-break" data-ad-place="gacha_setup" data-ad-auto hidden style="margin-top:72px !important"></div>
     </section>
 
     <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
@@ -664,6 +694,8 @@
           もう一度ガチャを回す
         </button>
       </div>
+      <!-- 広告の枠（結果の画面のいちばん下。ボタンからは間を空ける。結果を出したときに js/ads.js に頼む） -->
+      <div class="ad-break" data-ad-place="gacha_result" hidden style="margin-top:72px !important"></div>
     </section>
   </main>
 
@@ -678,7 +710,7 @@
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
       <p class="mt-2">タイトルは、2024〜2026年に各年の上位だった選手の数字（打率.311・35本塁打・35盗塁・防御率1.57 など）に届いたら獲得にしています。打点と勝利は元の成績にないので、102打点・15勝で決めています。レア度は、能力の平均の高さで決まります（UR は約100回に1回）。AI査定の推定年俸は、ゲームの中で成績から出す目安で、実際の年俸とは関係ありません。</p>
     </div>
-    <p class="text-xs text-slate-500">確かめ用の試し版です。数字や見た目はこれから変わります。</p>
+    <div class="ad-break" data-ad-place="gacha_about" data-ad-auto hidden></div>
   </section>
 
   <canvas id="shareCanvas" width="1200" height="675" class="hidden"></canvas>
@@ -1917,6 +1949,7 @@
     async function showResultScreen(player) {
       showScreen('screenResult');
       window.scrollTo({ top: 0 });
+      if (window.dtAds) window.dtAds.show('gacha_result');
       const card = document.getElementById('holoCard');
       card.className = `holo-card w-full max-w-md rounded-3xl p-5 sm:p-6 select-none cursor-grab active:cursor-grabbing rarity-${player.finalPlay.code}`;
 
@@ -2019,6 +2052,7 @@
       err.classList.add('hidden');
 
       sfx.init();
+      track('gacha_play');
       state.skipRequested = false;
       state.currentYear = 1;
       document.getElementById('skipAnimBtn').classList.remove('hidden');
@@ -3173,8 +3207,12 @@
       });
       document.getElementById('sharePreviewWrap').style.maxWidth = shareFormat === 'portrait' ? '320px' : shareFormat === 'card' ? '420px' : '100%';
     }
+    // GA4 は回数だけ（イベントの名前だけで、選手名・入力した文字・能力は送らない。新しいカスタム定義は作らない）
+    function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
+
     function openShareModal() {
       if (!state.currentPlayer || !state.lastStats) return;
+      track('gacha_share_open');
       renderShare();
       const modal = document.getElementById('shareModal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -3206,8 +3244,31 @@
       document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナ・最速の4つ';
     }
 
+    // 「もう一度」で読み直したときの選び方を戻す
+    function restoreRetry() {
+      let r = null;
+      try { r = JSON.parse(sessionStorage.getItem('gachaRetry') || 'null'); sessionStorage.removeItem('gachaRetry'); } catch (e) { r = null; }
+      if (!r) return false;
+      if (r.mode === 'batter' || r.mode === 'pitcher') state.mode = r.mode;
+      syncModeUI();
+      const pos = document.getElementById('positionSelect');
+      if ([...pos.options].some(o => o.value === r.position)) pos.value = r.position;
+      const hand = document.getElementById('handednessSelect');
+      if ([...hand.options].some(o => o.value === r.handedness)) hand.value = r.handedness;
+      if (typeof r.name === 'string') {
+        const v = PickCardSafety.truncateChars(PickCardSafety.sanitizeTyping(r.name), 12);
+        document.getElementById('playerNameInput').value = v;
+        document.getElementById('nameCount').textContent = `${PickCardSafety.countChars(v)}/12`;
+      }
+      return true;
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       syncModeUI();
+      if (restoreRetry()) {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        requestAnimationFrame(() => document.getElementById('setupForm').scrollIntoView({ block: 'start' }));
+      }
       const playBtn = document.getElementById('playBallBtn');
       playBtn.disabled = true;
       fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
@@ -3274,6 +3335,7 @@
         m.classList.add('hidden'); m.classList.remove('flex');
       });
       document.getElementById('postToXBtn').addEventListener('click', () => {
+        track('gacha_share_x');
         const txt = buildShareString();
         if (txt) window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
       });
@@ -3284,10 +3346,18 @@
         if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(() => {});
       });
 
+      // 「もう一度ガチャを回す」はページを読み直す（最初の画面の広告もそのたびに新しく出る）。
+      // 野手／投手・ポジション・投打・名前は sessionStorage で引き継ぎ、読み直した後は選手名などを決めるところを画面のいちばん上に出す
       document.getElementById('retryGachaBtn').addEventListener('click', () => {
-        // 2回目からは説明を読み終えているので、選手名などを決めるところを画面のいちばん上に出す
-        showScreen('screenSetup');
-        document.getElementById('setupForm').scrollIntoView({ block: 'start' });
+        try {
+          sessionStorage.setItem('gachaRetry', JSON.stringify({
+            mode: state.mode,
+            position: document.getElementById('positionSelect').value,
+            handedness: document.getElementById('handednessSelect').value,
+            name: document.getElementById('playerNameInput').value
+          }));
+        } catch (e) { /* 保存できなくても読み直す */ }
+        location.reload();
       });
     });
   </script>

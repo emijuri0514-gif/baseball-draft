@@ -1,5 +1,5 @@
 // 能力値ガチャの「監督リクエスト」の演出（パチンコ風）。プチュン → 監督のカットイン（虹・赤）→ ポール際・コースぎわのスロー映像（4倍ルーペ）→ 責任審判の発表。
-// 画面（gacha-preview.html）から GachaRequestFX.run(config) を呼ぶ。色と入れ替わる枚数は gacha-core.js の rollRequest で先に決まっている。
+// 画面（gacha.html）から GachaRequestFX.run(config) を呼ぶ。色と入れ替わる枚数は gacha-core.js の rollRequest で先に決まっている。
 // config：{ mode: 'batter'|'pitcher', side: 'left'|'right', color: 'rainbow'|'red', count: 0|1|2, kmh, tapLabel, sound, isSkipped(),
 //           upgrades: [{ label, beforeRank, beforeVal, afterName, afterRank, afterVal, diff }] }
 // 監督の写真は、カットインは images/gacha/request-manager-*.webp（リクエストを求めるしぐさ）、判定が覆ったときは request-overturn-*.webp（喜ぶしぐさ）から毎回1枚
