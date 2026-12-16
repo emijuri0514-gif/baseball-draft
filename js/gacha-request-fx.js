@@ -2,10 +2,14 @@
 // 画面（gacha-preview.html）から GachaRequestFX.run(config) を呼ぶ。色と入れ替わる枚数は gacha-core.js の rollRequest で先に決まっている。
 // config：{ mode: 'batter'|'pitcher', side: 'left'|'right', color: 'rainbow'|'red', count: 0|1|2, kmh, tapLabel, sound, isSkipped(),
 //           upgrades: [{ label, beforeRank, beforeVal, afterName, afterRank, afterVal, diff }] }
-// 監督の写真は images/gacha/request-manager-*.webp から毎回1枚（直前と同じものは避ける）。音は Web Audio の合成音だけ
+// 監督の写真は、カットインは images/gacha/request-manager-*.webp（リクエストを求めるしぐさ）、判定が覆ったときは request-overturn-*.webp（喜ぶしぐさ）から毎回1枚
+// （直前と同じものは避ける）。判定通りのときは審判の写真（request-umpire.webp）。音は Web Audio の合成音だけ
 (function () {
   'use strict';
-  const MANAGER_IMAGES = ['images/gacha/request-manager-1.webp', 'images/gacha/request-manager-2.webp', 'images/gacha/request-manager-3.webp'];
+  const MANAGER_IMAGES = ['images/gacha/request-manager-1.webp', 'images/gacha/request-manager-2.webp', 'images/gacha/request-manager-3.webp', 'images/gacha/request-manager-4.webp', 'images/gacha/request-manager-5.webp', 'images/gacha/request-manager-6.webp'];
+  const OVERTURN_IMAGES = ['images/gacha/request-overturn-1.webp', 'images/gacha/request-overturn-2.webp', 'images/gacha/request-overturn-3.webp'];
+  const UMPIRE_IMAGE = 'images/gacha/request-umpire.webp';
+  let lastOverturn = -1;
   const MANAGER_QUOTES = ['「今のプレー、映像で確かめてくれ！！」', '「ちょっと待った！リクエストだ！！」', '「絶対に入ってる！検証を要求する！」', '「判定に異議あり！映像を出せ！！」'];
   let lastImg = -1;
     /* =========================================================================
@@ -864,7 +868,12 @@
       const vTitle = document.getElementById('verdictMainTitle');
       const vNote = document.getElementById('verdictSubNote');
       const vList = document.getElementById('verdictUpgradeList');
+      const vImg = document.getElementById('verdictImage');
       if (config.count > 0) {
+        let o = Math.floor(Math.random() * OVERTURN_IMAGES.length);
+        if (OVERTURN_IMAGES.length > 1 && o === lastOverturn) o = (o + 1) % OVERTURN_IMAGES.length;
+        lastOverturn = o;
+        vImg.src = OVERTURN_IMAGES[o];
         document.getElementById('verdictRays').style.display = 'flex';
         vFrame.className = config.count >= 2 ? 'border-rainbow' : 'border-crimson';
         vFrame.style.background = '';
@@ -893,6 +902,7 @@
         flashScreen('#ffffff');
         sfx.fanfare();
       } else {
+        vImg.src = UMPIRE_IMAGE;
         document.getElementById('verdictRays').style.display = 'none';
         vFrame.className = '';
         vFrame.style.background = '#334155';
@@ -919,5 +929,5 @@
       });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
-    window.GachaRequestFX = { run: runRequestSequence, images: MANAGER_IMAGES };
+    window.GachaRequestFX = { run: runRequestSequence, images: MANAGER_IMAGES.concat(OVERTURN_IMAGES, [UMPIRE_IMAGE]) };
 })();

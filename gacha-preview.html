@@ -336,8 +336,8 @@
 
       <div id="verdictFrame" class="border-rainbow" style="position:relative; z-index:10; width:100%; padding:5px; border-radius:24px;">
         <div style="background:rgba(6,10,21,0.96); border-radius:20px; padding:16px;">
-          <!-- 責任審判 -->
-          <img src="images/gacha/request-umpire.webp" alt="" width="640" height="360" style="display:block; width:100%; max-width:300px; height:auto; margin:0 auto 10px; border-radius:12px; border:1px solid rgba(250,204,21,0.35);" />
+          <!-- 判定が覆ったときは喜ぶ監督、判定通りのときは審判（js/gacha-request-fx.js が入れ替える） -->
+          <img id="verdictImage" src="images/gacha/request-umpire.webp" alt="" width="640" height="360" style="display:block; width:100%; max-width:300px; height:auto; margin:0 auto 10px; border-radius:12px; border:1px solid rgba(250,204,21,0.35);" />
 
           <div id="verdictEnBadge" class="font-num" style="display:inline-block; padding:3px 12px; border-radius:999px; background:rgba(250,204,21,0.18); border:1px solid #fde047; color:#fef08a; font-size:11px; font-weight:800; letter-spacing:0.2em;">
             DECISION OVERTURNED!!
@@ -452,7 +452,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label for="playerNameInput" class="flex justify-between text-xs font-bold text-slate-400 mb-1.5"><span>選手名（空けると自動）</span><span id="nameCount">0/12</span></label>
+            <label for="playerNameInput" class="flex justify-between text-xs font-bold text-slate-400 mb-1.5"><span>選手名（空けるとおまかせの名前）</span><span id="nameCount">0/12</span></label>
             <div class="flex gap-1.5">
               <input id="playerNameInput" type="text" autocomplete="off" placeholder="例：神宮 太郎"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400" />
@@ -686,6 +686,7 @@
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
   <script src="js/gacha-request-fx.js"></script>
+  <script src="js/gacha-names.js"></script>
   <script>
     /* =========================================================================
        1. Web Audio API 効果音エンジン（全メソッド完全try/catch保護）
@@ -812,8 +813,6 @@
     };
 
     // 名前を空けたときの自動の名前（実在の選手名と重ならない、球場や球団にちなんだ架空の名前）
-    const LAST_NAMES = ['神宮', '甲子園', '鷹野', '鯉城', '星野', '竜崎', '鷲宮', '獅子丸', '鴎崎', '猛牛', '燕山', '一条', '轟'];
-    const FIRST_NAMES = ['太郎', '翔', '大和', '颯太', '蓮', '剛志', '一輝', '龍馬', '拓真', '武蔵', '昴'];
     const BATTER_POS = ['捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼', 'DH'];
     const PITCHER_ROLES = ['先発', '中継ぎ', '抑え'];
 
@@ -1992,8 +1991,14 @@
     /* =========================================================================
        6. 流れ・名前のチェック・シェアの画像・はじめの準備
        ========================================================================= */
+    // 名前を空けたとき・「おまかせ」のときの名前（js/gacha-names.js。王道・野球ことば・助っ人風・古風・球場グルメ・きらきらからランダム）。
+    // 実在の選手名や使えない言葉になったときは作り直す
     function randomName() {
-      return `${LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)]} ${FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]}`;
+      for (let i = 0; i < 20; i++) {
+        const n = GachaNames.random(state.mode);
+        if (!PickCardSafety.check(n, state.realNameSet) && PickCardSafety.countChars(n) <= 12) return n;
+      }
+      return '神宮 太郎';
     }
 
     function nameProblem(raw) {
