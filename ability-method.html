@@ -180,7 +180,15 @@
       <p class="text-sm md:text-base leading-relaxed mb-2">守備イニングや打球の向きのデータは使っていないので、守備力は実際の守備範囲を直接測ったものではありません。公開されている成績と受賞歴から出した、このゲーム独自の評価です。</p>
       <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">投手</span></p>
       <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">球威</span>：三振を奪う多さを中心に、被本塁打の少なさを加えています。救援は1イニングを全力で投げるので三振の割合が高く出やすく、投手全員で比べると80以上が救援だけになっていました。そこで2026年12月3日から、先発は先発どうしで比べています（救援は投手全員の中で比べるまま）</li><li><span class="p-em">制球</span>：四球と死球の少なさを中心に、暴投の少なさを加えています</li><li><span class="p-em">スタミナ</span>：1試合あたりに投げる回の長さを中心に見ています。先発と救援では役割がまったく違うので、1年ごとに、その年に先発だった投手は先発どうし、救援だった投手は救援どうしで比べ、3年分を新しい年ほど重く見て合わせています。途中で役割が変わった投手も、3年分の成績がそのまま生きるようにするためです</li></ul>
-      <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">選球眼（試合の中だけ）</span>：打者ごとの四球の出やすさを、能力値と同じ3年の四球と死球の多さから決めています（MLB組は日本時代の成績から）。画面の能力値には出ず、採点にも使わず、試合でフォアボールが出るかどうかの計算だけに使います。</p>
+      <p id="eye" class="text-sm md:text-base leading-relaxed mb-2 scroll-mt-28"><span class="p-em">選球眼</span>（試合の中だけで使う値）</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">選球眼は、打席でボールを見きわめて四球を選ぶ力です。ほかの能力値とは別に、次の順で決めています。</p>
+      <ol class="list-decimal pl-5 text-sm md:text-base space-y-1 leading-relaxed mb-2">
+        <li>能力値と同じ最新の3年の一軍の成績から、打席の数と、四球と死球の数を合わせます。新しい年ほど重く数えます（新しい順に 5：4：3）</li>
+        <li>打席の少ない選手は数字がぶれやすいので、平均的な打者の約150打席分の成績を足してから、「（四球＋死球）÷打席」を出します</li>
+        <li>その割合を今いる打者の平均で割って、平均の打者がちょうど「1」になる倍率にします。たとえば倍率2なら、平均の打者の約2倍、四球を選びやすい打者です</li>
+      </ol>
+      <p class="text-sm md:text-base leading-relaxed mb-2">2026年12月15日の時点で倍率がいちばん高いのは近藤健介選手の1.93、いちばん低いのは牧原大成選手の0.51です。MLB組の選手は日本でプレーした時代の3年で、その時代のリーグ全体の四球の多さとの差をならしてから、同じように計算しています。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">試合では、投手の制球などから決まる「四球になる確率」に、打者のこの倍率を掛けています。画面の能力値には出しておらず、AI採点やAIの指名にも使っていません。</p>
     </section>
 
     <div class="ad-break" data-ad-place="article_mid" data-ad-auto hidden></div>
