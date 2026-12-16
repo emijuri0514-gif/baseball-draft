@@ -1,0 +1,18 @@
+# 能力値ガチャの選手一覧（data/gacha-players.json）が、本体の選手データ（index.html）と最速の表（scripts/gacha-pitcher-velocity.json）と食い違っていないかを確かめる。
+# 選手を足したり能力値を直したりしたのに npm run build:gacha-players を忘れると、ガチャだけ古いままになるため。
+name: Gacha players data
+
+on:
+  pull_request:
+  push:
+    branches: [claude/draft-simulator-refactor-2tl4kh]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-gacha-players.mjs --check

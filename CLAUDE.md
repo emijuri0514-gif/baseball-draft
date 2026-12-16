@@ -86,6 +86,9 @@ Play CDN（`cdn.tailwindcss.com`）はやめ、全ページで`css/tailwind.css`
   ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_LIMITS）を変更の前後で比べ、ずれていれば合わせてから出す。
 - **選手データ（`initialDatabase`）や `getPosScore()` を変えたら、`npm run build:player-pages` で選手名鑑とポジション別ランキングも作り直す**。
   作り直し忘れは、PRの「Player pages (meikan and rankings)」チェックが知らせる。
+- **選手データ（`initialDatabase`・`MLB_DATABASE`・OB）を変えたら、`npm run build:gacha-players` で `data/gacha-players.json`（能力値ガチャ）も作り直す**。
+  投手の「最速」は `scripts/gacha-pitcher-velocity.json`（Wikipedia にあるプロで計測した自己最速）。投手を足したら、ここにも1人ずつ確かめて足す。
+  作り直し忘れは、PRの「Gacha players data」チェックが知らせる。
 - **選手データ（`initialDatabase`）を変えたら、`npm run build:anything-players` で `data/anything-draft-players.json` も作り直す**。
   なんでもドラフトのテンプレート（12球団の推し選手・応援歌）は、index.html の中身を読まずにこのJSON（名前と球団だけ）を読む。
   作り直し忘れは、PRの「Anything-draft players data」チェックが知らせる。
