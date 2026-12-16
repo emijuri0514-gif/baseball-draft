@@ -191,8 +191,9 @@
       for (let i = 0; i <= N; i++) {
         const t = (i / N) * Math.PI * 2;
         list.push({
-          ux: a * Math.cos(t) - b * Math.cos(3 * t),
-          uy: a * Math.sin(t) + b * Math.sin(3 * t),
+          // 球の表面に乗る縫い目の曲線（a + b = 1 のとき x² + y² + z² = 1）。符号を逆にすると球から外れて縫い目が崩れる
+          ux: a * Math.cos(t) + b * Math.cos(3 * t),
+          uy: a * Math.sin(t) - b * Math.sin(3 * t),
           uz: c * Math.sin(2 * t)
         });
       }
