@@ -1,409 +1,289 @@
-// 能力値ガチャの「監督リクエスト」の演出（パチンコ風のカットイン → ポール際・コースぎわのスロー映像（4倍ルーペ）→ 責任審判の発表）。
-// 画面（gacha-preview.html）から GachaRequestFX.run(config) を呼ぶ。外の画像・音は使わない（SVG・Canvas・Web Audio の合成音だけ）。
-// config：{ mode: 'batter'|'pitcher', tier: 'red'|'gold', poleSide: 'left'|'right', kmh, tapLabel, upgrades: [{ label, beforeRank, beforeVal, afterName, afterRank, afterVal, diff }], isSkipped(), sound }
-// 返り値：'close'（結果へ進む・飛ばした）
+// 能力値ガチャの「監督リクエスト」の演出（パチンコ風）。プチュン → 監督のカットイン（虹・赤）→ ポール際・コースぎわのスロー映像（4倍ルーペ）→ 責任審判の発表。
+// 画面（gacha-preview.html）から GachaRequestFX.run(config) を呼ぶ。色と入れ替わる枚数は gacha-core.js の rollRequest で先に決まっている。
+// config：{ mode: 'batter'|'pitcher', side: 'left'|'right', color: 'rainbow'|'red', count: 0|1|2, kmh, tapLabel, sound, isSkipped(),
+//           upgrades: [{ label, beforeRank, beforeVal, afterName, afterRank, afterVal, diff }] }
+// 監督の写真は images/gacha/request-manager-*.webp から毎回1枚（直前と同じものは避ける）。音は Web Audio の合成音だけ
 (function () {
   'use strict';
-    class ManagerRequestSFX {
-      constructor() {
-        this.enabled = true;
-        this.ctx = null;
-      }
-
-      init() {
+  const MANAGER_IMAGES = ['images/gacha/request-manager-1.webp', 'images/gacha/request-manager-2.webp', 'images/gacha/request-manager-3.webp'];
+  const MANAGER_QUOTES = ['「今のプレー、映像で確かめてくれ！！」', '「ちょっと待った！リクエストだ！！」', '「絶対に入ってる！検証を要求する！」', '「判定に異議あり！映像を出せ！！」'];
+  let lastImg = -1;
+    /* =========================================================================
+       2. Web Audio API シンセ効果音（外部ファイルゼロ・全メソッド try/catch 保護）
+       ========================================================================= */
+    const sfx = {
+      on: true,
+      ctx: null,
+      init: function () {
         try {
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (AC) this.ctx = new AC();
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(function () {});
-          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
         } catch (e) {}
-      }
-
-      // Stage 1-A: プチュン電源落ち音＋審判ホイッスル
-      playPuchunAndWhistle() {
-        if (!this.enabled) return;
+      },
+      puchun: function () {
+        if (!this.on) return;
         try {
           this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-
-          const o = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          o.type = 'sine';
-          o.frequency.setValueAtTime(1750, now);
-          o.frequency.exponentialRampToValueAtTime(36, now + 0.25);
-          g.gain.setValueAtTime(0.42, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+          const t = this.ctx.currentTime;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(1520, t);
+          o.frequency.exponentialRampToValueAtTime(35, t + 0.36);
+          g.gain.setValueAtTime(0.42, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
           o.connect(g).connect(this.ctx.destination);
-          o.start(now);
-          o.stop(now + 0.29);
-
-          const offsets = [0.28, 0.42];
-          for (let i = 0; i < offsets.length; i++) {
-            const ofs = offsets[i];
-            const dur = i === 0 ? 0.09 : 0.17;
-            const w = this.ctx.createOscillator();
-            const wg = this.ctx.createGain();
-            w.type = 'sine';
-            w.frequency.setValueAtTime(2820, now + ofs);
-            w.frequency.linearRampToValueAtTime(2960, now + ofs + dur);
-            wg.gain.setValueAtTime(0.16, now + ofs);
-            wg.gain.exponentialRampToValueAtTime(0.001, now + ofs + dur);
-            w.connect(wg).connect(this.ctx.destination);
-            w.start(now + ofs);
-            w.stop(now + ofs + dur + 0.02);
-          }
+          o.start(t); o.stop(t + 0.4);
         } catch (e) {}
-      }
-
-      // Stage 1-B: パチンコ風「キュイーン！！」激熱チャイム
-      playPachinkoCutin(tier) {
-        if (!this.enabled) return;
+      },
+      cutin: function (isRainbow) {
+        if (!this.on) return;
         try {
           this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const isGold = tier === 'gold';
+          const t = this.ctx.currentTime;
+          const bass = this.ctx.createOscillator(), bg = this.ctx.createGain();
+          bass.type = "triangle";
+          bass.frequency.setValueAtTime(150, t);
+          bass.frequency.exponentialRampToValueAtTime(34, t + 0.38);
+          bg.gain.setValueAtTime(0.58, t);
+          bg.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+          bass.connect(bg).connect(this.ctx.destination);
+          bass.start(t); bass.stop(t + 0.42);
 
-          const sub = this.ctx.createOscillator();
-          const sg = this.ctx.createGain();
-          sub.type = 'triangle';
-          sub.frequency.setValueAtTime(140, now);
-          sub.frequency.exponentialRampToValueAtTime(32, now + 0.35);
-          sg.gain.setValueAtTime(0.6, now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-          sub.connect(sg).connect(this.ctx.destination);
-          sub.start(now);
-          sub.stop(now + 0.4);
-
-          const detunes = [1, 1.014];
-          for (let i = 0; i < detunes.length; i++) {
-            const det = detunes[i];
-            const ky = this.ctx.createOscillator();
-            const kg = this.ctx.createGain();
-            ky.type = 'sawtooth';
-            ky.frequency.setValueAtTime(540 * det, now + 0.03);
-            ky.frequency.exponentialRampToValueAtTime((isGold ? 3150 : 2150) * det, now + 0.36);
-            ky.frequency.setValueAtTime((isGold ? 3150 : 2150) * det, now + 0.52);
-            kg.gain.setValueAtTime(isGold ? 0.19 : 0.14, now + 0.03);
-            kg.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-            ky.connect(kg).connect(this.ctx.destination);
-            ky.start(now + 0.03);
-            ky.stop(now + 0.62);
-          }
-
-          if (isGold) {
-            const chimeFreqs = [1567.98, 2093.0, 2637.02, 3135.96];
-            for (let i = 0; i < chimeFreqs.length; i++) {
-              const bell = this.ctx.createOscillator();
-              const bg = this.ctx.createGain();
-              bell.type = 'sine';
-              const t = now + 0.14 + i * 0.055;
-              bell.frequency.setValueAtTime(chimeFreqs[i], t);
-              bg.gain.setValueAtTime(0.17, t);
-              bg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-              bell.connect(bg).connect(this.ctx.destination);
-              bell.start(t);
-              bell.stop(t + 0.27);
-            }
-          }
-        } catch (e) {}
-      }
-
-      // Stage 2: ファウルポール直撃金属音「カァーーーン！！」
-      playPoleClang() {
-        if (!this.enabled) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-
-          const partials = [
-            { f: 685,  vol: 0.34, dur: 0.95, type: 'triangle' },
-            { f: 1148, vol: 0.28, dur: 0.85, type: 'sine' },
-            { f: 1895, vol: 0.22, dur: 0.65, type: 'sine' },
-            { f: 2740, vol: 0.15, dur: 0.45, type: 'triangle' }
-          ];
-          for (let i = 0; i < partials.length; i++) {
-            const p = partials[i];
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = p.type;
-            osc.frequency.setValueAtTime(p.f, now);
-            osc.frequency.exponentialRampToValueAtTime(p.f * 0.985, now + p.dur);
-            g.gain.setValueAtTime(p.vol, now);
-            g.gain.exponentialRampToValueAtTime(0.0008, now + p.dur);
-            osc.connect(g).connect(this.ctx.destination);
-            osc.start(now);
-            osc.stop(now + p.dur + 0.02);
-          }
-
-          const len = Math.floor(this.ctx.sampleRate * 0.07);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const ch = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
-          }
-          const src = this.ctx.createBufferSource();
-          src.buffer = buf;
-          const hp = this.ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.setValueAtTime(1600, now);
-          const ng = this.ctx.createGain();
-          ng.gain.setValueAtTime(0.36, now);
-          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-          src.connect(hp).connect(ng).connect(this.ctx.destination);
-          src.start(now);
-        } catch (e) {}
-      }
-
-      // Stage 2: 心拍音＆スローシャッター音
-      playHeartbeat() {
-        if (!this.enabled) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const beats = [0, 0.16];
-          for (let idx = 0; idx < beats.length; idx++) {
-            const ofs = beats[idx];
-            const o = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(idx === 0 ? 78 : 94, now + ofs);
-            o.frequency.exponentialRampToValueAtTime(30, now + ofs + 0.13);
-            g.gain.setValueAtTime(idx === 0 ? 0.42 : 0.3, now + ofs);
-            g.gain.exponentialRampToValueAtTime(0.001, now + ofs + 0.14);
-            o.connect(g).connect(this.ctx.destination);
-            o.start(now + ofs);
-            o.stop(now + ofs + 0.15);
+          if (isRainbow) {
+            // パチンコ激熱「キュイーン！！」＋キラキラチャイム
+            [1, 1.015].forEach(function (det) {
+              const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+              o.type = "sawtooth";
+              o.frequency.setValueAtTime(540 * det, t + 0.02);
+              o.frequency.exponentialRampToValueAtTime(3200 * det, t + 0.36);
+              g.gain.setValueAtTime(0.17, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+              o.connect(g).connect(sfx.ctx.destination);
+              o.start(t + 0.02); o.stop(t + 0.6);
+            });
+            [1568, 2093, 2637, 3136].forEach(function (freq, idx) {
+              const b = sfx.ctx.createOscillator(), g2 = sfx.ctx.createGain();
+              b.type = "sine";
+              const st = t + 0.13 + idx * 0.055;
+              b.frequency.setValueAtTime(freq, st);
+              g2.gain.setValueAtTime(0.17, st);
+              g2.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
+              b.connect(g2).connect(sfx.ctx.destination);
+              b.start(st); b.stop(st + 0.26);
+            });
+          } else {
+            // 赤カットイン：重厚なスタジアムサイレンホーン
+            [440, 554.37].forEach(function (f) {
+              const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+              o.type = "sawtooth";
+              o.frequency.setValueAtTime(f * 0.85, t + 0.02);
+              o.frequency.exponentialRampToValueAtTime(f * 1.45, t + 0.44);
+              g.gain.setValueAtTime(0.14, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+              o.connect(g).connect(sfx.ctx.destination);
+              o.start(t + 0.02); o.stop(t + 0.54);
+            });
           }
         } catch (e) {}
-      }
-
-      playShutterTick() {
-        if (!this.enabled) return;
+      },
+      heartbeat: function () {
+        if (!this.on) return;
         try {
           this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const o = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          o.type = 'square';
-          o.frequency.setValueAtTime(1400, now);
-          o.frequency.exponentialRampToValueAtTime(580, now + 0.02);
-          g.gain.setValueAtTime(0.045, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+          const t = this.ctx.currentTime;
+          [0, 0.16].forEach(function (ofs, idx) {
+            const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(idx === 0 ? 78 : 96, t + ofs);
+            o.frequency.exponentialRampToValueAtTime(30, t + ofs + 0.13);
+            g.gain.setValueAtTime(0.38, t + ofs);
+            g.gain.exponentialRampToValueAtTime(0.001, t + ofs + 0.14);
+            o.connect(g).connect(sfx.ctx.destination);
+            o.start(t + ofs); o.stop(t + ofs + 0.15);
+          });
+        } catch (e) {}
+      },
+      tick: function () {
+        if (!this.on) return;
+        try {
+          this.init();
+          const t = this.ctx.currentTime;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = "square";
+          o.frequency.setValueAtTime(1380, t);
+          o.frequency.exponentialRampToValueAtTime(580, t + 0.02);
+          g.gain.setValueAtTime(0.036, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.024);
           o.connect(g).connect(this.ctx.destination);
-          o.start(now);
-          o.stop(now + 0.026);
+          o.start(t); o.stop(t + 0.026);
         } catch (e) {}
-      }
-
-      // Stage 3: 判定覆る！！勝利ファンファーレ＆大歓声
-      playOverturnFanfare() {
-        if (!this.enabled) return;
+      },
+      clang: function () {
+        if (!this.on) return;
         try {
           this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-
-          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
-          for (let i = 0; i < notes.length; i++) {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = 'sawtooth';
-            const st = now + 0.04 + i * 0.07;
-            const dur = i === notes.length - 1 ? 0.68 : 0.34;
-            osc.frequency.setValueAtTime(notes[i], st);
-            g.gain.setValueAtTime(0.16, st);
+          const t = this.ctx.currentTime;
+          [1190, 1785, 2510, 3180].forEach(function (f, i) {
+            const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+            o.type = i % 2 === 0 ? "triangle" : "sine";
+            o.frequency.setValueAtTime(f, t);
+            o.frequency.exponentialRampToValueAtTime(f * 0.96, t + 0.8);
+            g.gain.setValueAtTime(0.24 / (i + 1), t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.82);
+            o.connect(g).connect(sfx.ctx.destination);
+            o.start(t); o.stop(t + 0.84);
+          });
+        } catch (e) {}
+      },
+      fanfare: function () {
+        if (!this.on) return;
+        try {
+          this.init();
+          const t = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+            const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+            o.type = "sawtooth";
+            const st = t + i * 0.07, dur = i === 4 ? 0.62 : 0.32;
+            o.frequency.setValueAtTime(f, st);
+            g.gain.setValueAtTime(0.15, st);
             g.gain.exponentialRampToValueAtTime(0.001, st + dur);
-            osc.connect(g).connect(this.ctx.destination);
-            osc.start(st);
-            osc.stop(st + dur + 0.02);
-          }
-
-          const dur = 1.15;
-          const len = Math.floor(this.ctx.sampleRate * dur);
-          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const ch = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.6));
-          }
-          const src = this.ctx.createBufferSource();
-          src.buffer = buf;
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(960, now);
-          const ng = this.ctx.createGain();
-          ng.gain.setValueAtTime(0.22, now);
-          ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          src.connect(bp).connect(ng).connect(this.ctx.destination);
-          src.start(now);
+            o.connect(g).connect(sfx.ctx.destination);
+            o.start(st); o.stop(st + dur + 0.02);
+          });
         } catch (e) {}
-      }
-
-      // Stage 3 (ガセ時): 判定通りブザー
-      playUpholdBuzzer() {
-        if (!this.enabled) return;
+      },
+      buzzer: function () {
+        if (!this.on) return;
         try {
           this.init();
-          if (!this.ctx) return;
-          const now = this.ctx.currentTime;
-          const freqs = [220, 185];
-          for (let i = 0; i < freqs.length; i++) {
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = 'sawtooth';
-            const st = now + i * 0.18;
-            osc.frequency.setValueAtTime(freqs[i], st);
-            g.gain.setValueAtTime(0.16, st);
+          const t = this.ctx.currentTime;
+          [186, 140].forEach(function (f, i) {
+            const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
+            o.type = "sawtooth";
+            const st = t + i * 0.17;
+            o.frequency.setValueAtTime(f, st);
+            g.gain.setValueAtTime(0.14, st);
             g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
-            osc.connect(g).connect(this.ctx.destination);
-            osc.start(st);
-            osc.stop(st + 0.24);
-          }
+            o.connect(g).connect(sfx.ctx.destination);
+            o.start(st); o.stop(st + 0.24);
+          });
         } catch (e) {}
       }
-    }
-
-    const reqSfx = new ManagerRequestSFX();
+    };
 
     /* =========================================================================
-       2. 単一ワールド座標描画エンジン（引き映像と ZOOM×4.0 ルーペの100%光学同期）
-          drawWorldScene(ctx, w, h, progress, state) を1xで描いた後、
-          同じ drawWorldScene を ctx.scale(4, 4) でルーペ内に描画するため絶対にズレない！
+       3. ズレ完全ゼロの単位球面3Dステッチボール描画 (`drawBaseball`)
+          a=0.72, b=0.28 -> ux = a*cos(t) - b*cos(3t), uy = a*sin(t) + b*sin(3t), uz = 2*sqrt(a*b)*sin(2t)
+          すべての t で ux^2 + uy^2 + uz^2 === 1.000000 となる厳密球面曲線
        ========================================================================= */
+    const SEAM_SPHERE_120 = (function () {
+      const list = [];
+      const N = 120;
+      const a = 0.72, b = 0.28;
+      const c = 2 * Math.sqrt(a * b);
+      for (let i = 0; i <= N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        list.push({
+          ux: a * Math.cos(t) - b * Math.cos(3 * t),
+          uy: a * Math.sin(t) + b * Math.sin(3 * t),
+          uz: c * Math.sin(2 * t)
+        });
+      }
+      return list;
+    })();
 
-    // 単位球面上の正確な3Dシーム曲線＋V字ステッチ＋円形クリッピングによる立体回転ボール描画
-    function drawStitchedBall(ctx, x, y, r, spinAngle) {
+    function drawBaseball(ctx, bx, by, r, spinAngle) {
+      if (r < 1.2) return;
       ctx.save();
-      ctx.translate(x, y);
+      ctx.translate(bx, by);
 
-      // 1. リアルな3D球体陰影グラデーション
-      const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.08, 0, 0, r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.62, '#e2e8f0');
-      grad.addColorStop(1, '#94a3b8');
-
+      // 球体陰影塗りつぶし
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.08, 0, 0, r);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.68, "#f8fafc");
+      grad.addColorStop(1, "#cbd5e1");
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // 2. 縫い目がボール輪郭の外へ絶対にはみ出さないよう r * 0.97 で厳密に円形クリップ
+      // 球体内部 (r * 0.96) に厳密クリッピング
       ctx.save();
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.97, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
       ctx.clip();
 
-      // 3. 単位球面 (x^2 + y^2 + z^2 = 1) 上の3Dベースボールシームパラメトリック曲線
-      const STEPS = 72;
-      const a = 0.38;
-      const cCoeff = 2 * Math.sqrt(a * (1 - a));
+      const cy = Math.cos(spinAngle), sy = Math.sin(spinAngle);
+      const rxAng = spinAngle * 0.62;
+      const cx = Math.cos(rxAng), sx = Math.sin(rxAng);
+      const cz = Math.cos(0.34), sz = Math.sin(0.34);
 
-      // X軸スピン（バックスピン）＋ Y軸・Z軸の自然な傾きで2本の馬蹄形シームを立体表示
-      const cosX = Math.cos(spinAngle);
-      const sinX = Math.sin(spinAngle);
-      const tiltY = 0.42;
-      const cosY = Math.cos(tiltY);
-      const sinY = Math.sin(tiltY);
-      const tiltZ = 0.28;
-      const cosZ = Math.cos(tiltZ);
-      const sinZ = Math.sin(tiltZ);
-
-      const pts = [];
-      for (let i = 0; i <= STEPS; i++) {
-        const u = (i / STEPS) * Math.PI * 2;
-        let sx = Math.cos(u) + a * Math.cos(3 * u);
-        let sy = Math.sin(u) - a * Math.sin(3 * u);
-        let sz = cCoeff * Math.sin(2 * u);
-
-        // 単位球面上に正規化
-        const len = Math.hypot(sx, sy, sz) || 1;
-        sx /= len;
-        sy /= len;
-        sz /= len;
-
-        // X軸回転（ボールの回転スピン）
-        const y1 = sy * cosX - sz * sinX;
-        const z1 = sy * sinX + sz * cosX;
-        const x1 = sx;
-
-        // Y軸傾き
-        const x2 = x1 * cosY + z1 * sinY;
-        const z2 = -x1 * sinY + z1 * cosY;
-        const y2 = y1;
-
-        // Z軸傾き
-        const rx = x2 * cosZ - y2 * sinZ;
-        const ry = x2 * sinZ + y2 * cosZ;
-        const rz = z2;
-
-        pts.push({ px: rx * r, py: ry * r, rz: rz });
+      const len = SEAM_SPHERE_120.length;
+      const proj = new Array(len);
+      for (let i = 0; i < len; i++) {
+        const p = SEAM_SPHERE_120[i];
+        const x1 = p.ux * cy + p.uz * sy;
+        const z1 = -p.ux * sy + p.uz * cy;
+        const y2 = p.uy * cx - z1 * sx;
+        const z2 = p.uy * sx + z1 * cx;
+        const rx = x1 * cz - y2 * sz;
+        const ry = x1 * sz + y2 * cz;
+        proj[i] = { rx: rx, ry: ry, rz: z2, sx: rx * r, sy: ry * r };
       }
 
-      // 4. 手前側半球 (rz > -0.05) の連続シーム溝ライン描画
-      ctx.strokeStyle = '#b91c1c';
-      ctx.lineWidth = Math.max(0.55, r * 0.085);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      // 表側半球 (rz > 0) のみ赤い縫い目を描画（rz <= 0 でパスを切断）
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = Math.max(0.55, r * 0.086);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.beginPath();
-      let drawing = false;
-      for (let i = 0; i <= STEPS; i++) {
-        const pt = pts[i];
-        if (pt.rz > -0.05) {
-          if (!drawing) {
-            ctx.moveTo(pt.px, pt.py);
-            drawing = true;
-          } else {
-            ctx.lineTo(pt.px, pt.py);
-          }
+      let down = false;
+      for (let i = 0; i < len; i++) {
+        const q = proj[i];
+        if (q.rz > 0) {
+          if (!down) { ctx.moveTo(q.sx, q.sy); down = true; }
+          else { ctx.lineTo(q.sx, q.sy); }
         } else {
-          drawing = false;
+          down = false;
         }
       }
       ctx.stroke();
 
-      // 5. シーム曲線に直交する左右対称の赤いV字シェブロン縫い目ステッチ (rz > 0.08)
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = Math.max(0.45, r * 0.065);
-      const halfW = r * 0.11;
-      const backShift = r * 0.045;
-      ctx.beginPath();
-      for (let i = 0; i < STEPS; i += 2) {
-        const curr = pts[i];
-        if (curr.rz <= 0.08) continue;
-        const prev = pts[(i - 1 + STEPS) % STEPS];
-        const next = pts[(i + 1) % STEPS];
-        const dx = next.px - prev.px;
-        const dy = next.py - prev.py;
-        const tLen = Math.hypot(dx, dy);
-        if (tLen < 0.001) continue;
-
-        const tx = dx / tLen;
-        const ty = dy / tLen;
-        const nx = -ty;
-        const ny = tx;
-
-        // 球面端に向かうほど奥行きに応じて自然にパース縮小
-        const foreshorten = 0.55 + 0.45 * curr.rz;
-        const hw = halfW * foreshorten;
-        const bs = backShift * foreshorten;
-
-        ctx.moveTo(curr.px + nx * hw - tx * bs, curr.py + ny * hw - ty * bs);
-        ctx.lineTo(curr.px + tx * (bs * 0.5), curr.py + ty * (bs * 0.5));
-        ctx.lineTo(curr.px - nx * hw - tx * bs, curr.py - ny * hw - ty * bs);
+      // 対称V字シェブロンステッチ
+      if (r >= 2.8) {
+        const mod = len - 1;
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = Math.max(0.45, r * 0.068);
+        ctx.beginPath();
+        for (let i = 0; i < mod; i += 2) {
+          const cur = proj[i];
+          if (cur.rz <= 0.08) continue;
+          const prv = proj[(i - 1 + mod) % mod];
+          const nxt = proj[(i + 1) % mod];
+          const dx = nxt.sx - prv.sx;
+          const dy = nxt.sy - prv.sy;
+          const d = Math.hypot(dx, dy);
+          if (d < 0.001) continue;
+          const tx = dx / d, ty = dy / d;
+          const nx = -ty, ny = tx;
+          const depth = 0.3 + 0.7 * cur.rz;
+          const wing = r * 0.095 * depth;
+          const back = r * 0.042 * depth;
+          ctx.moveTo(cur.sx + nx * wing - tx * back, cur.sy + ny * wing - ty * back);
+          ctx.lineTo(cur.sx, cur.sy);
+          ctx.lineTo(cur.sx - nx * wing - tx * back, cur.sy - ny * wing - ty * back);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
 
-      // クリップ解除後、繊細な球体リム（輪郭線）を描画
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
-      ctx.lineWidth = Math.max(0.4, r * 0.055);
+      ctx.restore(); // クリップ解除
+
+      // 外周立体リム陰影
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.34)";
+      ctx.lineWidth = Math.max(0.5, r * 0.055);
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -411,864 +291,633 @@
       ctx.restore();
     }
 
-    // 立体円柱シェーディング＋フェア側金網フィン付き「黄色いファウルポール」
-    function drawShadedYellowFoulPole(ctx, poleX, topY, bottomY, fairDir, shakeX) {
-      const px = poleX + shakeX;
-      const cylR = 3.0;
-      const finStart = cylR;
-      const finEnd = 9.0;
-      const finW = finEnd - finStart;
-      const finX = fairDir > 0 ? (px + finStart) : (px - finEnd);
+    /* =========================================================================
+       4. 100%光学同期の単一シーン描画 `drawWorldScene(ctx, W, H, progress, state)`
+          （到達時刻 t = 0.72 まで結果色を伏せるノー・スポイラー設計）
+       ========================================================================= */
+    function getBatterTrackPoint(t, W, H, poleX, fairDir, outcome) {
+      const tHit = 0.72;
+      const startY = H - 10, passY = 78, landY = 114;
+      let ofs, y, r;
 
-      ctx.save();
-      // フェア側に張り出した黄色い金網メッシュフィン
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
-      ctx.fillRect(finX, topY + 4, finW, bottomY - topY - 8);
-      ctx.strokeStyle = '#eab308';
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(finX, topY + 4, finW, bottomY - topY - 8);
-
-      ctx.beginPath();
-      const stepY = 5.2;
-      for (let y = topY + 4; y < bottomY - 5; y += stepY) {
-        ctx.moveTo(finX, y);
-        ctx.lineTo(finX + finW, Math.min(bottomY - 4, y + stepY * 0.85));
-        ctx.moveTo(finX + finW, y);
-        ctx.lineTo(finX, Math.min(bottomY - 4, y + stepY * 0.85));
-      }
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.62)';
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-
-      // 円柱ポール本体（立体ハイライト付き）
-      const cylGrad = ctx.createLinearGradient(px - cylR, 0, px + cylR, 0);
-      cylGrad.addColorStop(0, '#a16207');
-      cylGrad.addColorStop(0.28, '#fde047');
-      cylGrad.addColorStop(0.52, '#fef9c3');
-      cylGrad.addColorStop(0.82, '#eab308');
-      cylGrad.addColorStop(1, '#713f12');
-      ctx.fillStyle = cylGrad;
-      ctx.fillRect(px - cylR, topY, cylR * 2, bottomY - topY);
-
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(px, topY, cylR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 野手ポール際の単一パラメトリック打球軌道（アプローチ〜ポール通過 t=0.72 〜着弾 t=1.0 まで一貫）
-    function computePoleBallPoint(t, W, H, poleX, fairDir, tier) {
-      const tPole = 0.72;
-      const passY = 72;
-      const startY = H - 8;
-      const landY = 104;
-
-      let offsetFromPole = 0;
-      let y = passY;
-      let r = 4.5;
-
-      if (tier === 'red') {
-        // 🔥 赤カットイン：ファウルライン際へ切れつつも、ポール通過〜着弾まで一貫してフェア側（+14.2px -> +13.2px）を通過しフェア席に着弾！
-        if (t <= tPole) {
-          const u = t / tPole;
-          const ease = 1 - Math.pow(1 - u, 1.85);
-          offsetFromPole = 70 + (14.2 - 70) * ease;
+      if (outcome === "direct_2") {
+        if (t <= tHit) {
+          const u = t / tHit;
+          ofs = 68 + (3.8 - 68) * (1 - Math.pow(1 - u, 1.78));
           y = startY - (startY - passY) * u - Math.sin(u * Math.PI) * 26;
-          r = 10.0 - 6.4 * u; // t=0.72 で半径 3.6px（ボール内縁 = 14.2 - 3.6 = +10.6 > 金網端 +9.0）
+          r = 10.4 - 6.5 * u;
         } else {
-          const u = (t - tPole) / (1 - tPole);
-          offsetFromPole = 14.2 - 1.0 * u; // 絶対にファウル側(<=0)へ入らない！
-          y = passY + (landY - passY) * (u * u);
-          r = 3.6 - 0.8 * u;
-        }
-      } else if (tier === 'gold') {
-        // 🌈 金・虹カットイン：t=0.72 で黄色いファウルポール／金網フィン（+4.2px）に直撃し、フェア席（+32px）へ跳ね返る！
-        if (t <= tPole) {
-          const u = t / tPole;
-          const ease = 1 - Math.pow(1 - u, 1.75);
-          offsetFromPole = 68 + (4.2 - 68) * ease;
-          y = startY - (startY - passY) * u - Math.sin(u * Math.PI) * 26;
-          r = 10.0 - 6.4 * u;
-        } else {
-          const u = (t - tPole) / (1 - tPole);
-          offsetFromPole = 4.2 + 28.0 * (1 - Math.pow(1 - u, 1.3));
+          const u = (t - tHit) / (1 - tHit);
+          ofs = 3.8 + 27 * (1 - Math.pow(1 - u, 1.3));
           y = passY - Math.sin(u * Math.PI) * 7 + (landY - passY + 7) * (u * u);
-          r = 3.6 - 0.8 * u;
+          r = 3.9 - 0.8 * u;
+        }
+      } else if (outcome === "edge_1") {
+        if (t <= tHit) {
+          const u = t / tHit;
+          ofs = 69 + (14.4 - 69) * (1 - Math.pow(1 - u, 1.84));
+          y = startY - (startY - passY) * u - Math.sin(u * Math.PI) * 26;
+          r = 10.4 - 6.5 * u;
+        } else {
+          const u = (t - tHit) / (1 - tHit);
+          ofs = 14.4 - 0.7 * u;
+          y = passY + (landY - passY) * (u * u);
+          r = 3.9 - 0.8 * u;
         }
       } else {
-        // 💔 判定通り（ファウル）：ポール手前でラインを割り込み、ポール外側（-10.2px -> -21px）のファウルゾーンへ切れる
-        if (t <= tPole) {
-          const u = t / tPole;
-          const ease = Math.pow(u, 0.82);
-          offsetFromPole = 66 + (-10.2 - 66) * ease;
-          y = startY - (startY - passY) * u - Math.sin(u * Math.PI) * 24;
-          r = 10.0 - 6.4 * u;
+        if (t <= tHit) {
+          const u = t / tHit;
+          ofs = 67 + (-10.6 - 67) * (1 - Math.pow(1 - u, 1.72));
+          y = startY - (startY - passY) * u - Math.sin(u * Math.PI) * 25;
+          r = 10.4 - 6.5 * u;
         } else {
-          const u = (t - tPole) / (1 - tPole);
-          offsetFromPole = -10.2 - 11.0 * u;
+          const u = (t - tHit) / (1 - tHit);
+          ofs = -10.6 - 11.5 * u;
           y = passY + (landY - passY + 6) * (u * u);
-          r = 3.6 - 0.8 * u;
+          r = 3.9 - 0.8 * u;
         }
       }
-
-      return {
-        bx: poleX + fairDir * offsetFromPole,
-        by: y,
-        br: Math.max(2.5, r),
-        tPole: tPole,
-        passY: passY
-      };
+      return { bx: poleX + fairDir * ofs, by: y, br: Math.max(2.7, r), tHit: tHit };
     }
 
-    // 野手ポール際ワールド描画（drawBatterPoleWorld）
-    function drawBatterPoleWorld(ctx, W, H, p, state) {
-      const isLeftPole = state.poleSide !== 'right';
-      const fairDir = isLeftPole ? 1 : -1; // レフトポールなら右側(+1)がフェア、ライトポールなら左側(-1)がフェア
-      const poleX = isLeftPole ? Math.round(W * 0.37) : Math.round(W * 0.63);
-      const wallCornerY = 172;
-      const poleTopY = 12;
-      const tPole = 0.72;
+    function drawWorldScene(ctx, W, H, progress, state) {
+      const tHit = 0.72;
+      const revealed = progress >= tHit;
 
-      // 1. ナイター夜空＆フェア（エメラルド）／ファウル（ダークレッド）領域ティント
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#030712');
-      sky.addColorStop(0.62, '#0a162e');
-      sky.addColorStop(1, '#091d1e');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
+      if (state.mode === "batter") {
+        const isLeft = state.side !== "right";
+        const fairDir = isLeft ? 1 : -1;
+        const poleX = isLeft ? Math.round(W * 0.37) : Math.round(W * 0.63);
+        const wallY = 186;
 
-      ctx.save();
-      if (isLeftPole) {
-        const fairTint = ctx.createLinearGradient(poleX, 0, W, 0);
-        fairTint.addColorStop(0, 'rgba(16, 185, 129, 0.16)');
-        fairTint.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
-        ctx.fillStyle = fairTint;
-        ctx.fillRect(poleX, 0, W - poleX, wallCornerY);
+        // ナイター夜空＆ゾーン背景
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#040814");
+        sky.addColorStop(0.65, "#0a1730");
+        sky.addColorStop(1, "#071d1e");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
 
-        const foulTint = ctx.createLinearGradient(0, 0, poleX, 0);
-        foulTint.addColorStop(0, 'rgba(239, 68, 68, 0.03)');
-        foulTint.addColorStop(1, 'rgba(239, 68, 68, 0.14)');
-        ctx.fillStyle = foulTint;
-        ctx.fillRect(0, 0, poleX, wallCornerY);
-      } else {
-        const fairTint = ctx.createLinearGradient(0, 0, poleX, 0);
-        fairTint.addColorStop(0, 'rgba(16, 185, 129, 0.02)');
-        fairTint.addColorStop(1, 'rgba(16, 185, 129, 0.16)');
-        ctx.fillStyle = fairTint;
-        ctx.fillRect(0, 0, poleX, wallCornerY);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.11)";
+        if (isLeft) ctx.fillRect(poleX, 0, W - poleX, wallY);
+        else ctx.fillRect(0, 0, poleX, wallY);
 
-        const foulTint = ctx.createLinearGradient(poleX, 0, W, 0);
-        foulTint.addColorStop(0, 'rgba(239, 68, 68, 0.14)');
-        foulTint.addColorStop(1, 'rgba(239, 68, 68, 0.03)');
-        ctx.fillStyle = foulTint;
-        ctx.fillRect(poleX, 0, W - poleX, wallCornerY);
-      }
-      ctx.restore();
+        ctx.fillStyle = "rgba(239, 68, 68, 0.09)";
+        if (isLeft) ctx.fillRect(0, 0, poleX, wallY);
+        else ctx.fillRect(poleX, 0, W - poleX, wallY);
 
-      // 外野スタンド段差＆ペンライト
-      ctx.fillStyle = '#0c1324';
-      ctx.beginPath();
-      ctx.moveTo(0, 88);
-      ctx.lineTo(W, 82);
-      ctx.lineTo(W, wallCornerY + 10);
-      ctx.lineTo(0, wallCornerY + 10);
-      ctx.closePath();
-      ctx.fill();
+        ctx.fillStyle = "#0b1324";
+        ctx.fillRect(0, 96, W, wallY - 84);
 
-      const bokehCols = ['#fde047', '#38bdf8', '#f43f5e', '#ffffff', '#34d399'];
-      for (let i = 0; i < 48; i++) {
-        const lx = (i * 53 + 17) % W;
-        const ly = 88 + ((i * 23) % 66);
-        ctx.fillStyle = bokehCols[i % bokehCols.length];
-        ctx.globalAlpha = state.inLoupe ? 0.15 : (0.24 + 0.22 * Math.sin(p * 8 + i));
+        if (!state.inLoupe) {
+          ctx.font = "900 11px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillStyle = isLeft ? "#f87171" : "#34d399";
+          ctx.fillText(isLeft ? "◀ FOUL ZONE" : "◀ FAIR ZONE (HR)", 12, 22);
+          ctx.textAlign = "right";
+          ctx.fillStyle = isLeft ? "#34d399" : "#f87171";
+          ctx.fillText(isLeft ? "FAIR ZONE (HR) ▶" : "FOUL ZONE ▶", W - 12, 22);
+          ctx.textAlign = "left";
+        }
+
+        // 外野グラウンド・湾曲100mラバーフェンス・白いファウルライン
+        ctx.fillStyle = "#432315";
+        ctx.fillRect(0, wallY + 14, W, H - wallY);
+        const lineStartX = isLeft ? poleX - 32 : poleX + 32;
+        ctx.fillStyle = "#0d6843";
         ctx.beginPath();
-        ctx.arc(lx, ly, state.inLoupe ? 1.0 : 1.7, 0, Math.PI * 2);
+        ctx.moveTo(lineStartX, H);
+        ctx.lineTo(poleX, wallY + 14);
+        ctx.lineTo(isLeft ? W : 0, wallY + 6);
+        ctx.lineTo(isLeft ? W : 0, H);
+        ctx.closePath();
         ctx.fill();
-      }
-      ctx.globalAlpha = 1;
 
-      // 2. グラウンド芝生・アンツーカー・湾曲100m外野フェンス・白いファウルライン
-      ctx.save();
-      ctx.fillStyle = '#3f2214';
-      ctx.fillRect(0, wallCornerY + 16, W, H - wallCornerY);
-
-      const fgStartX = isLeftPole ? (poleX - 32) : (poleX + 32);
-      ctx.fillStyle = '#0c6340';
-      ctx.beginPath();
-      ctx.moveTo(fgStartX, H);
-      ctx.lineTo(poleX, wallCornerY + 16);
-      ctx.lineTo(isLeftPole ? W : 0, wallCornerY + 6);
-      ctx.lineTo(isLeftPole ? W : 0, H);
-      ctx.closePath();
-      ctx.fill();
-
-      // フェア側の湾曲ラバーフェンス
-      ctx.fillStyle = '#172554';
-      ctx.beginPath();
-      ctx.moveTo(poleX, wallCornerY - 16);
-      if (isLeftPole) {
-        ctx.quadraticCurveTo(poleX + 150, wallCornerY - 28, W, wallCornerY - 34);
-        ctx.lineTo(W, wallCornerY + 8);
-        ctx.quadraticCurveTo(poleX + 150, wallCornerY + 12, poleX, wallCornerY + 18);
-      } else {
-        ctx.quadraticCurveTo(poleX - 150, wallCornerY - 28, 0, wallCornerY - 34);
-        ctx.lineTo(0, wallCornerY + 8);
-        ctx.quadraticCurveTo(poleX - 150, wallCornerY + 12, poleX, wallCornerY + 18);
-      }
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.moveTo(poleX, wallCornerY - 16);
-      if (isLeftPole) ctx.quadraticCurveTo(poleX + 150, wallCornerY - 28, W, wallCornerY - 34);
-      else ctx.quadraticCurveTo(poleX - 150, wallCornerY - 28, 0, wallCornerY - 34);
-      ctx.stroke();
-
-      if (!state.inLoupe) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-        ctx.font = '700 18px Oswald, sans-serif';
-        ctx.fillText('100m', isLeftPole ? (poleX + 26) : (poleX - 72), wallCornerY + 4);
-      }
-
-      // ファウル側フェンス＆白いファウルライン
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.moveTo(poleX, wallCornerY - 9);
-      ctx.lineTo(isLeftPole ? 0 : W, wallCornerY + 6);
-      ctx.lineTo(isLeftPole ? 0 : W, wallCornerY + 28);
-      ctx.lineTo(poleX, wallCornerY + 18);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4.0;
-      ctx.beginPath();
-      ctx.moveTo(fgStartX, H);
-      ctx.lineTo(poleX, wallCornerY + 18);
-      ctx.stroke();
-      ctx.restore();
-
-      // 引き画面のみ：FAIR ZONE / FOUL ZONE 明示ラベル
-      if (!state.inLoupe) {
-        const drawHeader = function (x, align, title, sub, isFair) {
-          ctx.save();
-          ctx.textAlign = align;
-          ctx.fillStyle = isFair ? '#34d399' : '#f87171';
-          ctx.font = '900 11.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-          ctx.fillText(title, x, 22);
-          ctx.fillStyle = isFair ? 'rgba(167, 243, 208, 0.85)' : 'rgba(254, 202, 202, 0.8)';
-          ctx.font = '700 9.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-          ctx.fillText(sub, x, 35);
-          ctx.restore();
-        };
-        if (isLeftPole) {
-          drawHeader(12, 'left', '◀ FOUL ZONE', 'ポール外側＝ファウル', false);
-          drawHeader(W - 12, 'right', 'FAIR ZONE ▶', 'ポール内側・直撃＝HR！', true);
+        ctx.fillStyle = "#172554";
+        ctx.beginPath();
+        ctx.moveTo(poleX, wallY - 16);
+        if (isLeft) {
+          ctx.quadraticCurveTo(poleX + 155, wallY - 28, W, wallY - 34);
+          ctx.lineTo(W, wallY + 10);
+          ctx.lineTo(poleX, wallY + 16);
         } else {
-          drawHeader(12, 'left', '◀ FAIR ZONE', 'ポール内側・直撃＝HR！', true);
-          drawHeader(W - 12, 'right', 'FOUL ZONE ▶', 'ポール外側＝ファウル', false);
+          ctx.quadraticCurveTo(poleX - 155, wallY - 28, 0, wallY - 34);
+          ctx.lineTo(0, wallY + 10);
+          ctx.lineTo(poleX, wallY + 16);
         }
-      }
+        ctx.closePath();
+        ctx.fill();
 
-      // 3. 黄色いファウルポール（直撃時は振動）
-      const isDirectHit = state.tier === 'gold';
-      const isFairPass = state.tier === 'red';
-      const poleShake = (isDirectHit && p >= tPole && p < tPole + 0.22)
-        ? Math.sin((p - tPole) * 190) * 2.1 * (1 - (p - tPole) / 0.22)
-        : 0;
-      drawShadedYellowFoulPole(ctx, poleX, poleTopY, wallCornerY - 13, fairDir, poleShake);
+        if (!state.inLoupe) {
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          ctx.font = "800 16px sans-serif";
+          ctx.fillText("100m", isLeft ? poleX + 24 : poleX - 68, wallY + 4);
+        }
 
-      // 4. 打球軌跡ライン
-      ctx.save();
-      ctx.strokeStyle = isDirectHit ? '#fde047' : (isFairPass ? '#34d399' : '#fb7185');
-      ctx.lineWidth = state.inLoupe ? 1.0 : 2.3;
-      ctx.setLineDash(state.inLoupe ? [2.2, 1.6] : [5, 4]);
-      ctx.beginPath();
-      const samples = 48;
-      const maxS = Math.max(1, Math.floor(samples * Math.min(1, p)));
-      for (let i = 0; i <= maxS; i++) {
-        const pt = computePoleBallPoint((i / samples) * Math.min(1, p), W, H, poleX, fairDir, state.tier);
-        if (i === 0) ctx.moveTo(pt.bx, pt.by);
-        else ctx.lineTo(pt.bx, pt.by);
-      }
-      ctx.stroke();
-      ctx.restore();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(poleX, wallY - 16);
+        if (isLeft) ctx.quadraticCurveTo(poleX + 155, wallY - 28, W, wallY - 34);
+        else ctx.quadraticCurveTo(poleX - 155, wallY - 28, 0, wallY - 34);
+        ctx.stroke();
 
-      // 5. ポール通過瞬間（t=0.72）のレーザー距離計測＆フェア席着弾リング
-      const passPt = computePoleBallPoint(tPole, W, H, poleX, fairDir, state.tier);
-      if (p >= tPole) {
-        const afterProg = Math.min(1, (p - tPole) / 0.28);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, H);
+        ctx.lineTo(poleX, wallY + 16);
+        ctx.stroke();
+
+        // 黄色いファウルポール＋フェア側金網フィン
+        const shakeX = (state.outcome === "direct_2" && revealed && progress < tHit + 0.24)
+          ? Math.sin((progress - tHit) * 195) * 2.4 * (1 - (progress - tHit) / 0.24)
+          : 0;
         ctx.save();
-        if (isFairPass) {
-          const finEdgeX = poleX + fairDir * 9.0;
-          const ballInnerEdgeX = passPt.bx - fairDir * passPt.br;
-
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-          ctx.lineWidth = state.inLoupe ? 0.85 : 1.5;
-          ctx.beginPath();
-          ctx.arc(passPt.bx, passPt.by, passPt.br, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // ポール端〜ボール間のグリーンレーザー隙間ライン
-          ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = state.inLoupe ? 0.8 : 1.7;
-          ctx.beginPath();
-          ctx.moveTo(finEdgeX, passPt.by - 7);
-          ctx.lineTo(finEdgeX, passPt.by + 7);
-          ctx.moveTo(ballInnerEdgeX, passPt.by - 7);
-          ctx.lineTo(ballInnerEdgeX, passPt.by + 7);
-          ctx.moveTo(finEdgeX, passPt.by);
-          ctx.lineTo(ballInnerEdgeX, passPt.by);
-          ctx.stroke();
-
-          // フェア外野席のエメラルド着弾リング
-          if (p > 0.88) {
-            const landPt = computePoleBallPoint(1.0, W, H, poleX, fairDir, state.tier);
-            const rPulse = 3.5 + ((p - 0.88) / 0.12) * 9.5;
-            ctx.strokeStyle = '#34d399';
-            ctx.lineWidth = state.inLoupe ? 1.0 : 2.0;
-            ctx.beginPath();
-            ctx.arc(landPt.bx, landPt.by, rPulse, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        } else if (isDirectHit) {
-          // ポール直撃の黄金火花＆衝撃波リング
-          ctx.strokeStyle = 'rgba(253, 224, 71, ' + (1 - afterProg * 0.72) + ')';
-          ctx.lineWidth = state.inLoupe ? 1.1 : 2.4;
-          ctx.beginPath();
-          ctx.arc(passPt.bx, passPt.by, 3.5 + afterProg * 20, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (let sp = 0; sp < 12; sp++) {
-            const ang = (sp / 12) * Math.PI * 2 + 0.25;
-            const d1 = 2.5 + afterProg * 7;
-            const d2 = 6.5 + afterProg * 18;
-            ctx.strokeStyle = sp % 2 === 0 ? '#ffffff' : '#fb923c';
-            ctx.lineWidth = state.inLoupe ? 0.75 : 1.7;
-            ctx.beginPath();
-            ctx.moveTo(passPt.bx + Math.cos(ang) * d1, passPt.by + Math.sin(ang) * d1);
-            ctx.lineTo(passPt.bx + Math.cos(ang) * d2, passPt.by + Math.sin(ang) * d2);
-            ctx.stroke();
-          }
-
-          if (p > 0.88) {
-            const landPt = computePoleBallPoint(1.0, W, H, poleX, fairDir, state.tier);
-            const rPulse = 3.5 + ((p - 0.88) / 0.12) * 9.5;
-            ctx.strokeStyle = '#fde047';
-            ctx.lineWidth = state.inLoupe ? 1.0 : 2.0;
-            ctx.beginPath();
-            ctx.arc(landPt.bx, landPt.by, rPulse, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        } else {
-          // ポール外側ファウルの赤レーザー隙間表示
-          const poleOuterX = poleX - fairDir * 3.0;
-          const ballFoulInnerX = passPt.bx + fairDir * passPt.br;
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = state.inLoupe ? 0.8 : 1.5;
-          ctx.beginPath();
-          ctx.arc(passPt.bx, passPt.by, passPt.br, 0, Math.PI * 2);
-          ctx.moveTo(poleOuterX, passPt.by - 6);
-          ctx.lineTo(poleOuterX, passPt.by + 6);
-          ctx.moveTo(ballFoulInnerX, passPt.by - 6);
-          ctx.lineTo(ballFoulInnerX, passPt.by + 6);
-          ctx.moveTo(poleOuterX, passPt.by);
-          ctx.lineTo(ballFoulInnerX, passPt.by);
-          ctx.stroke();
+        ctx.translate(shakeX, 0);
+        const finW = 6.5;
+        const finX = fairDir > 0 ? poleX + 2.5 : poleX - 2.5 - finW;
+        ctx.fillStyle = "rgba(250, 204, 21, 0.24)";
+        ctx.fillRect(finX, 18, finW, wallY - 34);
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.8)";
+        ctx.lineWidth = 0.85;
+        ctx.strokeRect(finX, 18, finW, wallY - 34);
+        ctx.beginPath();
+        for (let y = 22; y < wallY - 18; y += 7) {
+          ctx.moveTo(finX, y);
+          ctx.lineTo(finX + finW, y + 4);
         }
+        ctx.stroke();
+
+        const pGrad = ctx.createLinearGradient(poleX - 3, 0, poleX + 3, 0);
+        pGrad.addColorStop(0, "#ca8a04");
+        pGrad.addColorStop(0.45, "#fef08a");
+        pGrad.addColorStop(1, "#a16207");
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(poleX - 3, 12, 6, wallY - 26);
         ctx.restore();
+
+        // 打球軌跡（t < 0.72 はネタバレ防止のニュートラル水色）
+        ctx.save();
+        ctx.strokeStyle = !revealed
+          ? "#bae6fd"
+          : (state.outcome === "direct_2" ? "#fde047" : (state.outcome === "edge_1" ? "#34d399" : "#94a3b8"));
+        ctx.lineWidth = state.inLoupe ? 1.0 : 2.2;
+        ctx.setLineDash(state.inLoupe ? [2, 1.5] : [5, 4]);
+        ctx.beginPath();
+        const steps = 46;
+        const maxStep = Math.max(1, Math.floor(steps * progress));
+        for (let i = 0; i <= maxStep; i++) {
+          const pt = getBatterTrackPoint((i / steps) * progress, W, H, poleX, fairDir, state.outcome);
+          if (i === 0) ctx.moveTo(pt.bx, pt.by);
+          else ctx.lineTo(pt.bx, pt.by);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // ポール到達瞬間 (t >= 0.72) エフェクト
+        const imp = getBatterTrackPoint(tHit, W, H, poleX, fairDir, state.outcome);
+        if (revealed) {
+          const ap = Math.min(1, (progress - tHit) / 0.28);
+          ctx.save();
+          if (state.outcome === "direct_2") {
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = state.inLoupe ? 1.2 : 2.4;
+            ctx.beginPath();
+            ctx.arc(imp.bx, imp.by, 4 + ap * 20, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let k = 0; k < 12; k++) {
+              const a = (k / 12) * Math.PI * 2 + 0.2;
+              ctx.strokeStyle = k % 2 === 0 ? "#ffffff" : "#fb923c";
+              ctx.lineWidth = state.inLoupe ? 0.9 : 1.7;
+              ctx.beginPath();
+              ctx.moveTo(imp.bx + Math.cos(a) * (3 + ap * 6), imp.by + Math.sin(a) * (3 + ap * 6));
+              ctx.lineTo(imp.bx + Math.cos(a) * (8 + ap * 18), imp.by + Math.sin(a) * (8 + ap * 18));
+              ctx.stroke();
+            }
+          } else if (state.outcome === "edge_1") {
+            const finEdge = poleX + fairDir * 9.0;
+            const ballEdge = imp.bx - fairDir * imp.br;
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = state.inLoupe ? 0.85 : 1.6;
+            ctx.beginPath();
+            ctx.arc(imp.bx, imp.by, imp.br, 0, Math.PI * 2);
+            ctx.moveTo(finEdge, imp.by - 6); ctx.lineTo(finEdge, imp.by + 6);
+            ctx.moveTo(ballEdge, imp.by - 6); ctx.lineTo(ballEdge, imp.by + 6);
+            ctx.moveTo(finEdge, imp.by); ctx.lineTo(ballEdge, imp.by);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = state.inLoupe ? 0.85 : 1.5;
+            ctx.beginPath();
+            ctx.arc(imp.bx, imp.by, imp.br, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const cur = getBatterTrackPoint(progress, W, H, poleX, fairDir, state.outcome);
+        drawBaseball(ctx, cur.bx, cur.by, cur.br, progress * 22);
+        return { bx: cur.bx, by: cur.by, revealed: revealed };
       }
 
-      // 6. 現在時刻 p のボールを描画し、正確なボール座標 (bx, by) を返す
-      const curBall = computePoleBallPoint(Math.min(1, p), W, H, poleX, fairDir, state.tier);
-      drawStitchedBall(ctx, curBall.bx, curBall.by, curBall.br, p * 22);
-
-      return {
-        bx: curBall.bx,
-        by: curBall.by,
-        poleX: poleX,
-        passY: passPt.passY,
-        tCheck: tPole
-      };
-    }
-
-    // 投手キャッチャー視点ワールド描画（drawPitcherZoneWorld）
-    function drawPitcherZoneWorld(ctx, W, H, p, state) {
-      const isGold = state.tier === 'gold';
-      const isRed = state.tier === 'red';
-
+      // ==================== 投手モード：捕手視点 3×3ストライクゾーン検証 ====================
+      const isLeftBat = state.side === "right";
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#050b18');
-      bg.addColorStop(0.64, '#0a1d2e');
-      bg.addColorStop(1, '#3b2314');
+      bg.addColorStop(0, "#050b18");
+      bg.addColorStop(0.65, "#0a1d2e");
+      bg.addColorStop(1, "#3b2314");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // バッターボックス白線＆打者足元シルエット
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-      ctx.lineWidth = 2.4;
-      ctx.strokeRect(24, 186, 68, 36);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.fillRect(46, 46, 26, 152);
-      ctx.fillRect(36, 192, 44, 14);
-
-      // 五角形ホームベース
-      ctx.fillStyle = '#f8fafc';
+      // ホームベース
+      ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
-      ctx.moveTo(132, 198);
-      ctx.lineTo(232, 198);
-      ctx.lineTo(244, 210);
-      ctx.lineTo(182, 222);
-      ctx.lineTo(120, 210);
+      ctx.moveTo(145, 218); ctx.lineTo(245, 218); ctx.lineTo(257, 230); ctx.lineTo(195, 242); ctx.lineTo(133, 230);
       ctx.closePath();
       ctx.fill();
 
-      // 3×3 ストライクゾーン白枠
-      const zx = 128, zy = 38, zw = 108, zh = 134;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.fillRect(zx, zy, zw, zh);
+      // 打者シルエット
+      const boxX = isLeftBat ? 280 : 32;
+      ctx.strokeStyle = "rgba(255,255,255,0.4)";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(boxX, 204, 66, 36);
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.fillRect(boxX + 14, 54, 16, 160);
+      ctx.fillRect(boxX + 36, 60, 16, 154);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.lineWidth = 0.85;
+      // ストライクゾーン3x3枠
+      const zx = 141, zy = 44, zw = 108, zh = 142;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.fillRect(zx, zy, zw, zh);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 0.9;
       for (let i = 1; i <= 2; i++) {
         ctx.beginPath();
-        ctx.moveTo(zx + (zw / 3) * i, zy);
-        ctx.lineTo(zx + (zw / 3) * i, zy + zh);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(zx, zy + (zh / 3) * i);
-        ctx.lineTo(zx + zw, zy + (zh / 3) * i);
+        ctx.moveTo(zx + (zw / 3) * i, zy); ctx.lineTo(zx + (zw / 3) * i, zy + zh);
+        ctx.moveTo(zx, zy + (zh / 3) * i); ctx.lineTo(zx + zw, zy + (zh / 3) * i);
         ctx.stroke();
       }
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 2.3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.4;
       ctx.strokeRect(zx, zy, zw, zh);
 
-      // 外角低めターゲット十字
-      const cornerX = zx + zw;
+      const outDir = isLeftBat ? -1 : 1;
+      const cornerX = isLeftBat ? zx : zx + zw;
       const cornerY = zy + zh;
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.8)";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(cornerX - 9, cornerY);
-      ctx.lineTo(cornerX + 9, cornerY);
-      ctx.moveTo(cornerX, cornerY - 9);
-      ctx.lineTo(cornerX, cornerY + 9);
+      ctx.moveTo(cornerX - 10, cornerY); ctx.lineTo(cornerX + 10, cornerY);
+      ctx.moveTo(cornerX, cornerY - 10); ctx.lineTo(cornerX, cornerY + 10);
       ctx.stroke();
 
-      const startX = 182, startY = 94;
-      const endR = 8.6;
-      const endX = isGold ? cornerX : (isRed ? (cornerX + endR - 1.3) : (cornerX + endR + 9.2));
-      const endY = isGold ? cornerY : (isRed ? (cornerY - 3.5) : (cornerY + 7.5));
+      const startX = 195, startY = 94, endR = 9.2;
+      const endX = state.outcome === "direct_2"
+        ? cornerX
+        : (state.outcome === "edge_1" ? cornerX + outDir * (endR - 1.5) : cornerX + outDir * (endR + 6.6));
+      const endY = state.outcome === "direct_2"
+        ? cornerY
+        : (state.outcome === "edge_1" ? cornerY - 2.5 : cornerY + 5.2);
 
-      const tCheck = 0.86;
-      const cp = Math.min(1, p / tCheck);
+      const cp = Math.min(1, progress / tHit);
       const bx = startX + (endX - startX) * cp;
       const by = startY + (endY - startY) * (cp * cp);
-      const br = 3.4 + (endR - 3.4) * cp;
+      const br = 3.6 + (endR - 3.6) * cp;
 
-      // 投球レーザー軌跡
-      const trailGrad = ctx.createLinearGradient(startX, startY, bx, by);
-      trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
-      trailGrad.addColorStop(1, isGold ? 'rgba(250, 204, 21, 0.88)' : 'rgba(244, 63, 94, 0.78)');
-      ctx.strokeStyle = trailGrad;
-      ctx.lineWidth = br * 1.25;
-      ctx.lineCap = 'round';
+      // 投球軌跡（到達前は共通のニュートラル水色）
+      ctx.strokeStyle = !revealed
+        ? "rgba(186, 230, 253, 0.76)"
+        : (state.outcome === "direct_2" ? "rgba(250, 204, 21, 0.92)" : (state.outcome === "edge_1" ? "rgba(52, 211, 153, 0.88)" : "rgba(148, 163, 184, 0.8)"));
+      ctx.lineWidth = br * 1.12;
+      ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.lineTo(bx, by);
       ctx.stroke();
 
-      drawStitchedBall(ctx, bx, by, br, p * 26);
+      drawBaseball(ctx, bx, by, br, progress * 25);
 
-      // 到達時の接触レーザー／黄金スパーク
-      if (p >= tCheck) {
-        const ap = Math.min(1, (p - tCheck) / (1 - tCheck));
+      if (revealed) {
+        const ap = Math.min(1, (progress - tHit) / 0.28);
         ctx.save();
-        if (isGold) {
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = state.inLoupe ? 1.1 : 2.0;
+        if (state.outcome === "direct_2") {
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = state.inLoupe ? 1.1 : 2.2;
           ctx.beginPath();
-          ctx.arc(endX, endY, endR + 2 + ap * 10, 0, Math.PI * 2);
+          ctx.arc(endX, endY, endR + 2 + ap * 14, 0, Math.PI * 2);
           ctx.stroke();
-          for (let k = 0; k < 8; k++) {
-            const a = (k / 8) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.moveTo(endX + Math.cos(a) * (endR + 1), endY + Math.sin(a) * (endR + 1));
-            ctx.lineTo(endX + Math.cos(a) * (endR + 7 + ap * 7), endY + Math.sin(a) * (endR + 7 + ap * 7));
-            ctx.stroke();
-          }
-        } else if (isRed) {
-          ctx.fillStyle = '#22c55e';
+        } else if (state.outcome === "edge_1") {
+          ctx.fillStyle = "#22c55e";
           ctx.beginPath();
-          ctx.arc(cornerX + 0.4, endY, 2.3, 0, Math.PI * 2);
+          ctx.arc(cornerX, endY, 2.4, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = state.inLoupe ? 0.9 : 1.6;
           ctx.beginPath();
-          ctx.moveTo(cornerX + 1.1, endY);
-          ctx.lineTo(endX - endR, endY);
+          ctx.moveTo(cornerX, endY);
+          ctx.lineTo(endX - outDir * endR, endY);
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      return {
-        bx: bx,
-        by: by,
-        tCheck: tCheck
-      };
+      return { bx: bx, by: by, revealed: revealed };
     }
 
-    // 単一ワールド描画エントリ関数（1x引き描画と4xルーペ描画の両方でこの同一関数を呼ぶ！）
-    function drawWorldScene(ctx, W, H, progress, state) {
-      if (state.mode === 'batter') {
-        return drawBatterPoleWorld(ctx, W, H, progress, state);
-      }
-      return drawPitcherZoneWorld(ctx, W, H, progress, state);
-    }
+    function renderMonitorWithOpticalLoupe(ctx, W, H, progress, cfg) {
+      // 1) 1倍のメイン画面を描画しボール中心座標 {bx, by} を取得
+      const world = drawWorldScene(ctx, W, H, progress, {
+        mode: cfg.mode, side: cfg.side, outcome: cfg.outcome, inLoupe: false
+      });
 
-    // メインモニター描画（1x 全体描画 -> 円形クリップ + translate(bx,by) + scale(4,4) で同一 drawWorldScene を拡大！）
-    function renderReplayMonitorFrame(ctx, W, H, progress, baseState) {
-      // 1. まず1倍でメインキャンバス全体を描画し、現在のボール座標 (bx, by) を取得
-      const mainState = {
-        mode: baseState.mode,
-        tier: baseState.tier,
-        poleSide: baseState.poleSide,
-        inLoupe: false
-      };
-      const worldInfo = drawWorldScene(ctx, W, H, progress, mainState);
-
-      // 2. コーナーに円形 ZOOM ×4.0 ルーペを配置し、ボール座標 (bx, by) を中心に4倍スケールで同じ drawWorldScene を呼ぶ！
+      // 2) 円形クリップ＋ctx.scale(4, 4) でまったく同じ drawWorldScene を再投影！
       const ZOOM = 4.0;
-      const isBatter = baseState.mode === 'batter';
-      const isLeftPole = baseState.poleSide !== 'right';
-      const loupeR = isBatter ? 74 : 68;
-      const loupeX = isBatter ? (isLeftPole ? W - 94 : 94) : (W - 102);
-      const loupeY = isBatter ? 112 : 96;
+      const isBatter = cfg.mode === "batter";
+      const lr = isBatter ? 76 : 72;
+      const lx = isBatter ? (cfg.side !== "right" ? W - 100 : 100) : (W - 108);
+      const ly = isBatter ? 116 : 102;
 
       ctx.save();
-
-      // 引き映像上のズーム対象エリア枠（ルーペが映している正確な範囲）
-      const sampleHalf = loupeR / ZOOM;
-      ctx.strokeStyle = '#fde047';
+      const half = lr / ZOOM;
+      ctx.strokeStyle = "#fde047";
       ctx.lineWidth = 1.3;
-      ctx.strokeRect(worldInfo.bx - sampleHalf, worldInfo.by - sampleHalf, sampleHalf * 2, sampleHalf * 2);
+      ctx.strokeRect(world.bx - half, world.by - half, half * 2, half * 2);
 
-      // 引き出しガイド線
+      const dir = lx >= world.bx ? 1 : -1;
       ctx.beginPath();
-      const dirToLoupe = loupeX >= worldInfo.bx ? 1 : -1;
-      ctx.moveTo(worldInfo.bx + dirToLoupe * sampleHalf, worldInfo.by);
-      ctx.lineTo(loupeX - dirToLoupe * loupeR * 0.86, loupeY);
+      ctx.moveTo(world.bx + dir * half, world.by);
+      ctx.lineTo(lx - dir * lr * 0.85, ly);
       ctx.stroke();
 
-      // 円形クリッピング＋4倍光学拡大変換
       ctx.save();
       ctx.beginPath();
-      ctx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
       ctx.clip();
-
-      ctx.translate(loupeX, loupeY);
+      ctx.translate(lx, ly);
       ctx.scale(ZOOM, ZOOM);
-      ctx.translate(-worldInfo.bx, -worldInfo.by);
-
-      const loupeState = {
-        mode: baseState.mode,
-        tier: baseState.tier,
-        poleSide: baseState.poleSide,
-        inLoupe: true
-      };
-      drawWorldScene(ctx, W, H, progress, loupeState);
+      ctx.translate(-world.bx, -world.by);
+      drawWorldScene(ctx, W, H, progress, {
+        mode: cfg.mode, side: cfg.side, outcome: cfg.outcome, inLoupe: true
+      });
       ctx.restore();
 
-      // ルーペ照準クロスヘア
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(loupeX - loupeR + 8, loupeY);
-      ctx.lineTo(loupeX + loupeR - 8, loupeY);
-      ctx.moveTo(loupeX, loupeY - loupeR + 8);
-      ctx.lineTo(loupeX, loupeY + loupeR - 8);
-      ctx.stroke();
-
-      // 判定タイミング到達後のルーペ内ステータスバッジ
-      if (progress >= worldInfo.tCheck - 0.02) {
-        let bBg = 'rgba(6, 78, 59, 0.94)';
-        let bFg = '#6ee7b7';
-        let bText = isBatter ? 'FAIR +3.8cm' : 'STRIKE +3.2mm';
-
-        if (baseState.tier === 'gold') {
-          bBg = 'rgba(180, 83, 9, 0.95)';
-          bFg = '#fef08a';
-          bText = isBatter ? '🎯 ポール直撃！！ HR!!' : (baseState.kmh + 'km/h 極限レーザー!!');
-        } else if (baseState.tier === 'fail') {
-          bBg = 'rgba(127, 29, 29, 0.95)';
-          bFg = '#fecaca';
-          bText = isBatter ? 'FOUL -4.2cm' : 'BALL -4.5cm';
+      // 到達後 (progress >= 0.72) のみ計測バッジを表示
+      if (world.revealed) {
+        let bg = "rgba(6, 78, 59, 0.95)", fg = "#6ee7b7";
+        let txt = isBatter ? "FAIR +3.8cm 内側通過HR!" : "STRIKE +3.2mm 白線かすめ!";
+        if (cfg.outcome === "direct_2") {
+          bg = "rgba(180, 83, 9, 0.96)"; fg = "#fef08a";
+          txt = isBatter ? "🎯 ポール直撃！！ HR!!" : ("🎯 " + cfg.kmh + "km/h コーナー真芯直撃!!");
+        } else if (cfg.outcome === "miss_0") {
+          bg = "rgba(51, 65, 85, 0.95)"; fg = "#cbd5e1";
+          txt = isBatter ? "-4.2cm FOUL (外側)" : "-1.8cm BALL (外れ)";
         }
-
-        ctx.fillStyle = bBg;
-        ctx.fillRect(loupeX - 66, loupeY - loupeR + 10, 132, 20);
-        ctx.strokeStyle = bFg;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(loupeX - 66, loupeY - loupeR + 10, 132, 20);
-        ctx.fillStyle = bFg;
-        ctx.font = '900 10.5px "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic Medium", Meiryo, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(bText, loupeX, loupeY - loupeR + 24);
-        ctx.textAlign = 'left';
+        ctx.fillStyle = bg;
+        ctx.fillRect(lx - 78, ly - lr + 10, 156, 20);
+        ctx.strokeStyle = fg;
+        ctx.strokeRect(lx - 78, ly - lr + 10, 156, 20);
+        ctx.fillStyle = fg;
+        ctx.font = "900 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(txt, lx, ly - lr + 23.5);
+        ctx.textAlign = "left";
       }
 
-      // ルーペ外枠リング＆ ZOOM ×4.0 ラベル
-      ctx.strokeStyle = progress >= worldInfo.tCheck
-        ? (baseState.tier === 'fail' ? '#ef4444' : (baseState.tier === 'gold' ? '#fde047' : '#34d399'))
-        : '#38bdf8';
-      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = world.revealed
+        ? (cfg.outcome === "miss_0" ? "#94a3b8" : (cfg.outcome === "direct_2" ? "#fde047" : "#34d399"))
+        : "#38bdf8";
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(loupeX, loupeY, loupeR, 0, Math.PI * 2);
+      ctx.arc(lx, ly, lr, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(loupeX - 42, loupeY + loupeR - 9, 84, 17);
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(loupeX - 42, loupeY + loupeR - 9, 84, 17);
-      ctx.fillStyle = '#fde047';
-      ctx.font = '700 10.5px Oswald, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('ZOOM ×4.0', loupeX, loupeY + loupeR + 3);
-      ctx.textAlign = 'left';
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(lx - 42, ly + lr - 9, 84, 17);
+      ctx.fillStyle = "#fde047";
+      ctx.font = "700 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ZOOM ×4.0", lx, ly + lr + 3);
+      ctx.textAlign = "left";
 
-      // 投手モード時はルーペ下にレーザー球速再計測カウンターを表示
+      // 投手レーザー球速表示
       if (!isBatter) {
-        const targetVel = baseState.kmh;
-        const curVel = Math.round(142 + (targetVel - 142) * Math.min(1, progress * 1.15));
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(loupeX - 64, loupeY + loupeR + 11, 128, 28);
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.3;
-        ctx.strokeRect(loupeX - 64, loupeY + loupeR + 11, 128, 28);
-        ctx.fillStyle = '#fde047';
-        ctx.font = '700 16px Oswald, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('RE-TRACK: ' + curVel + ' km/h', loupeX, loupeY + loupeR + 30);
-        ctx.textAlign = 'left';
+        const kmh = Math.round(cfg.kmh - 10 + 10 * Math.min(1, progress / 0.72));
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(lx - 62, ly + lr + 11, 124, 24);
+        ctx.strokeStyle = "#facc15";
+        ctx.strokeRect(lx - 62, ly + lr + 11, 124, 24);
+        ctx.fillStyle = "#fde047";
+        ctx.font = "800 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("LASER: " + kmh + " km/h", lx, ly + lr + 27);
+        ctx.textAlign = "left";
       }
 
       ctx.restore();
     }
+
     /* =========================================================================
-       3. 3段階の演出（プチュン → 監督のカットイン → スロー映像 → 審判の発表）
+       4つの段階の進め方
        ========================================================================= */
-    const sleepMs = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+    const waitMs = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    // 日本語の文は「！」「、」の後でだけ改行する（break-keep と組み合わせる）
+    // 日本語の文は「！」「、」「」」の後でだけ改行する（word-break: keep-all と組み合わせる）
     const wrapJa = function (t) { return esc(t).replace(/([！、」]+)/g, '$1<wbr>'); };
-    let verdictActionResolver = null;
+    let verdictResolver = null;
     let skipped = false;
 
-    function flashScreen(cls) {
-      const f = document.getElementById('reqFlashOverlay');
-      if (!f) return;
-      f.className = 'fixed inset-0 ' + (cls || 'bg-white') + ' pointer-events-none opacity-80 transition-opacity duration-200 z-[80]';
-      setTimeout(function () { f.classList.remove('opacity-80'); f.classList.add('opacity-0'); }, 75);
+    function flashScreen(colorHex) {
+      const fl = document.getElementById('reqFlashOverlay');
+      if (!fl) return;
+      fl.style.background = colorHex;
+      fl.style.opacity = '0.85';
+      setTimeout(function () { fl.style.opacity = '0'; }, 85);
     }
-
-    function closeAll() {
-      const putsun = document.getElementById('putsunOverlay');
-      const modal = document.getElementById('reqModalOverlay');
-      putsun.classList.add('hidden', 'pointer-events-none'); putsun.classList.remove('flex');
-      document.getElementById('hazardTop').classList.add('-translate-y-full');
-      document.getElementById('hazardBottom').classList.add('translate-y-full');
-      modal.classList.add('hidden', 'pointer-events-none'); modal.classList.remove('flex');
+    function closeAllOverlays() {
+      ['cutinOverlay', 'puchunStage', 'reqReplayOverlay', 'verdictPanel'].forEach(function (id) {
+        const el = document.getElementById(id);
+        el.classList.remove('ov-active');
+        el.classList.add('ov-hidden');
+      });
     }
-
     function isSkip(config) { return skipped || (config.isSkipped && config.isSkipped()); }
 
     async function runRequestSequence(config) {
       skipped = false;
-      reqSfx.enabled = config.sound !== false;
-      reqSfx.init();
-
-      const putsun = document.getElementById('putsunOverlay');
-      const crtBeam = document.getElementById('crtBeam');
-      const modal = document.getElementById('reqModalOverlay');
-      const s1Cutin = document.getElementById('stage1ManagerCutin');
-      const s2Monitor = document.getElementById('stage2SlowMonitor');
-      const s3Verdict = document.getElementById('stage3UmpireVerdict');
-      const hazTop = document.getElementById('hazardTop');
-      const hazBot = document.getElementById('hazardBottom');
-
-      s1Cutin.classList.add('hidden');
-      s2Monitor.classList.add('hidden');
-      s3Verdict.classList.add('hidden');
-
+      sfx.on = config.sound !== false;
+      sfx.init();
+      const isRainbow = config.color === 'rainbow';
       const isBatter = config.mode === 'batter';
-      const isGold = config.tier === 'gold';
-      const poleName = config.poleSide === 'right' ? 'ライトポール際' : 'レフトポール際';
+      const outcome = config.count >= 2 ? 'direct_2' : (config.count === 1 ? 'edge_1' : 'miss_0');
+      const poleLabel = config.side === 'right' ? 'ライトポール際' : 'レフトポール際';
       const kmh = config.kmh;
 
-      // STAGE 1-A：プチュン（0.45秒）
-      putsun.classList.remove('hidden', 'pointer-events-none');
-      putsun.classList.add('flex');
-      crtBeam.classList.remove('puchun-beam');
-      void crtBeam.offsetWidth;
-      crtBeam.classList.add('puchun-beam');
-      reqSfx.playPuchunAndWhistle();
-      await sleepMs(450);
-      putsun.classList.add('hidden', 'pointer-events-none');
-      putsun.classList.remove('flex');
+      const cutinOv = document.getElementById('cutinOverlay');
+      const puchunStg = document.getElementById('puchunStage');
+      const cutinCard = document.getElementById('cutinCardWrap');
+      const replayOv = document.getElementById('reqReplayOverlay');
+      const monPanel = document.getElementById('monitorPanel');
+      const verdPanel = document.getElementById('verdictPanel');
 
-      const tapeCls = isGold ? 'hazard-tape-gold' : 'hazard-tape-red';
-      hazTop.className = 'absolute top-0 inset-x-0 h-8 sm:h-10 z-30 flex items-center justify-center border-b-2 border-yellow-400 ' + tapeCls + ' shadow-lg transition-transform duration-200 -translate-y-full pointer-events-none';
-      hazBot.className = 'absolute bottom-0 inset-x-0 h-8 sm:h-10 z-30 flex items-center justify-center border-t-2 border-yellow-400 ' + tapeCls + ' shadow-lg transition-transform duration-200 translate-y-full pointer-events-none';
-      modal.classList.remove('hidden', 'pointer-events-none');
-      modal.classList.add('flex');
-      await sleepMs(30);
-      hazTop.classList.remove('-translate-y-full');
-      hazBot.classList.remove('translate-y-full');
-      if (isSkip(config)) { closeAll(); return 'close'; }
+      // 1. プチュン（0.45秒）
+      cutinCard.style.display = 'none';
+      cutinOv.classList.remove('ov-hidden'); cutinOv.classList.add('ov-active');
+      puchunStg.classList.remove('ov-hidden'); puchunStg.classList.add('ov-active');
+      const pLine = document.getElementById('puchunLine');
+      pLine.classList.remove('puchun-line'); void pLine.offsetWidth; pLine.classList.add('puchun-line');
+      sfx.puchun();
+      await waitMs(450);
+      puchunStg.classList.remove('ov-active'); puchunStg.classList.add('ov-hidden');
+      if (isSkip(config)) { closeAllOverlays(); return 'close'; }
 
-      // STAGE 1-B：監督の「□」カットイン（1.4秒）
-      const borderWrap = document.getElementById('cutinBorderWrap');
-      const bodyBg = document.getElementById('cutinBodyBg');
-      const topBadge = document.getElementById('cutinTopBadge');
-      const headline = document.getElementById('cutinHeadline');
-      const quote = document.getElementById('cutinQuote');
-      const neonBox = document.getElementById('mgrNeonBox');
-      const aura = document.getElementById('mgrAuraCircle');
-      document.getElementById('cutinTapBadge').textContent = config.tapLabel || '';
-
-      if (isGold) {
-        borderWrap.className = 'cutin-slash-banner relative w-full max-w-2xl p-1 sm:p-1.5 rounded-2xl rainbow-border shadow-[0_0_90px_rgba(250,204,21,0.92)]';
-        bodyBg.className = 'relative rounded-xl overflow-hidden bg-gradient-to-r from-slate-950 via-amber-950/95 to-slate-950 px-4 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-6';
-        topBadge.textContent = '🌈 激熱レインボーカットイン！！';
-        headline.textContent = config.upgrades.length >= 2 ? '激熱リクエスト！！2枠覚醒濃厚！？' : '激熱リクエスト！！';
-        headline.className = 'title-slam text-2xl sm:text-4xl font-black italic tracking-tight leading-none rainbow-text';
-        quote.innerHTML = wrapJa(isBatter
-          ? ('「今の打球は' + poleName + 'に直撃してるぞ！！映像を出せ！！」')
-          : ('「' + kmh + 'km/hで外角低めいっぱいだ！！レーザー計測を出せ！！」'));
-        neonBox.setAttribute('stroke', '#fde047');
-        aura.setAttribute('fill', 'rgba(250, 204, 21, 0.32)');
+      // 2. 監督のカットイン（1.4秒）。写真は毎回1枚を選ぶ
+      document.getElementById('hazTop').className = 'hazard-strip ' + (isRainbow ? 'hazard-gold' : 'hazard-red');
+      document.getElementById('hazBot').className = 'hazard-strip ' + (isRainbow ? 'hazard-gold' : 'hazard-red');
+      const outerBdr = document.getElementById('cutinOuterBorder');
+      const bigText = document.getElementById('cutinBigText');
+      outerBdr.className = 'cutin-pop ' + (isRainbow ? 'border-rainbow' : 'border-crimson');
+      if (isRainbow) {
+        document.getElementById('cutinTierBadge').textContent = '🌈 激熱レインボーカットイン！！';
+        document.getElementById('cutinProbBadge').textContent = '入れ替え確定！（2枚 80%）';
+        bigText.className = 'slam-stamp txt-rainbow'; bigText.style.color = '';
       } else {
-        borderWrap.className = 'cutin-slash-banner relative w-full max-w-2xl p-1 rounded-2xl bg-gradient-to-r from-red-500 via-amber-400 to-red-600 shadow-[0_0_65px_rgba(239,68,68,0.85)]';
-        bodyBg.className = 'relative rounded-xl overflow-hidden bg-gradient-to-r from-slate-950 via-red-950 to-slate-950 px-4 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-6';
-        topBadge.textContent = '🔥 ベンチから監督が飛び出した！！';
-        headline.textContent = '監督リクエスト要求！！';
-        headline.className = 'title-slam text-3xl sm:text-5xl font-black italic tracking-tight leading-none text-yellow-300';
-        quote.innerHTML = wrapJa(isBatter
-          ? ('「' + poleName + 'の内側（フェア側）を通ったぞ！検証を要求する！」')
-          : '「外角低めの白線に3ミリかかっている！検証を要求する！」');
-        neonBox.setAttribute('stroke', '#ef4444');
-        aura.setAttribute('fill', 'rgba(239, 68, 68, 0.24)');
+        document.getElementById('cutinTierBadge').textContent = '🔥 監督リクエスト発動！！';
+        document.getElementById('cutinProbBadge').textContent = '期待度 70%（2枚 20%・1枚 50%）';
+        bigText.className = 'slam-stamp'; bigText.style.color = '#fde047';
       }
-      neonBox.classList.remove('neon-request-box');
-      void neonBox.offsetWidth;
-      neonBox.classList.add('neon-request-box');
+      document.getElementById('cutinPoseNameChip').textContent = config.tapLabel || '';
+      document.getElementById('cutinQuoteSub').innerHTML = wrapJa(MANAGER_QUOTES[Math.floor(Math.random() * MANAGER_QUOTES.length)]);
+      let k = Math.floor(Math.random() * MANAGER_IMAGES.length);
+      if (MANAGER_IMAGES.length > 1 && k === lastImg) k = (k + 1) % MANAGER_IMAGES.length;
+      lastImg = k;
+      const rimCol = isRainbow ? '#fde047' : '#fb7185', neonCol = isRainbow ? '#fef08a' : '#fde047';
+      document.getElementById('cutinVisualStage').innerHTML =
+        '<div style="position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">' +
+          '<img src="' + MANAGER_IMAGES[k] + '" alt="" style="max-height:100%; width:auto; max-width:100%; border-radius:12px; object-fit:contain; filter:drop-shadow(0 0 12px ' + rimCol + ');" />' +
+          '<svg viewBox="0 0 360 226" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;">' +
+            '<rect x="14" y="10" width="332" height="206" rx="10" fill="none" stroke="' + neonCol + '" stroke-width="2.5" stroke-dasharray="14 7" class="neon-draw"/>' +
+          '</svg>' +
+        '</div>';
+      cutinCard.style.display = 'flex';
+      flashScreen(isRainbow ? '#fef08a' : '#f87171');
+      sfx.cutin(isRainbow);
+      await waitMs(1400);
+      cutinOv.classList.remove('ov-active'); cutinOv.classList.add('ov-hidden');
+      if (isSkip(config)) { closeAllOverlays(); return 'close'; }
 
-      flashScreen(isGold ? 'bg-yellow-200' : 'bg-red-400');
-      reqSfx.playPachinkoCutin(config.tier);
-      s1Cutin.classList.remove('hidden');
-      await sleepMs(1400);
-      s1Cutin.classList.add('hidden');
-      if (isSkip(config)) { closeAll(); return 'close'; }
-
-      // STAGE 2：スロー映像（4倍ルーペ。2.6秒）
-      document.getElementById('monitorSubjectBadge').textContent = isBatter
-        ? (poleName + '（' + (config.poleSide === 'right' ? '一塁線カメラ' : '三塁線カメラ') + '）')
-        : '捕手視点 外角低めレーザー＆球速再計測';
-      document.getElementById('monitorNarration').textContent = isBatter
-        ? ('🔍 ' + poleName + 'の内側（FAIR ZONE）通過か直撃ならホームラン！外側ならファウル…！')
-        : '🔍 ストライクゾーン外角低めの白線にボールがかかっているか4倍ズーム検証中…';
-
-      const prog = document.getElementById('monitorProgress');
-      const fCounter = document.getElementById('monitorFrameCounter');
-      const canvas = document.getElementById('reqMonitorCanvas');
-      const LOGICAL_W = 520, LOGICAL_H = 230;
+      // 3. スロー映像（2.65秒）。0.72 までは当たり外れを見せない
+      verdPanel.classList.remove('ov-active'); verdPanel.classList.add('ov-hidden');
+      monPanel.style.display = 'block';
+      replayOv.classList.remove('ov-hidden'); replayOv.classList.add('ov-active');
+      document.getElementById('monTitleText').textContent = isBatter ? '🎥 ' + poleLabel + ' スロー検証カメラ' : '🎥 捕手視点 外角低めレーザー検証';
+      const cap = document.getElementById('monCaption');
+      cap.textContent = isBatter ? '🔍 切れるか！？残るか！？ポール直撃か！？' : '🔍 外角低めいっぱい…白線にかかるか！？';
+      cap.style.color = '#fef08a';
+      const canvas = document.getElementById('reqReplayCanvas');
+      const LW = 560, LH = 260;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== LOGICAL_W * dpr || canvas.height !== LOGICAL_H * dpr) { canvas.width = LOGICAL_W * dpr; canvas.height = LOGICAL_H * dpr; }
+      if (canvas.width !== LW * dpr) { canvas.width = LW * dpr; canvas.height = LH * dpr; }
       const ctx = canvas.getContext('2d');
-
-      s2Monitor.classList.remove('hidden');
-      reqSfx.playHeartbeat();
-      const hb2 = setTimeout(function () { if (!isSkip(config)) reqSfx.playHeartbeat(); }, 850);
-      const hb3 = setTimeout(function () { if (!isSkip(config)) reqSfx.playHeartbeat(); }, 1700);
-      const dur = 2600, t0 = performance.now();
-      let lastShutter = 0, clangPlayed = false;
-      const drawState = { mode: config.mode, tier: config.tier, poleSide: config.poleSide, kmh: kmh };
-
+      sfx.heartbeat();
+      const hb2 = setTimeout(function () { if (!isSkip(config)) sfx.heartbeat(); }, 920);
+      const dur = 2650, t0 = performance.now();
+      let lastTick = 0, hitTriggered = false;
       await new Promise(function (resolve) {
-        const loop = function (now) {
+        function animFrame(now) {
           if (isSkip(config)) { resolve(); return; }
           const p = Math.min(1, (now - t0) / dur);
-          prog.style.width = (p * 100).toFixed(1) + '%';
-          fCounter.textContent = 'FRAME ' + String(Math.max(1, Math.floor(p * 120))).padStart(3, '0') + ' / 120';
-          if (now - lastShutter > 125) { lastShutter = now; reqSfx.playShutterTick(); }
-          if (isBatter && isGold && !clangPlayed && p >= 0.72) { clangPlayed = true; reqSfx.playPoleClang(); flashScreen('bg-yellow-200'); }
+          document.getElementById('monProgress').style.width = (p * 100).toFixed(1) + '%';
+          document.getElementById('monFrameCounter').textContent = 'FRAME ' + String(Math.max(1, Math.floor(p * 120))).padStart(3, '0') + ' / 120';
+          if (now - lastTick > 120) { lastTick = now; sfx.tick(); }
+          if (!hitTriggered && p >= 0.72) {
+            hitTriggered = true;
+            if (outcome === 'direct_2') {
+              sfx.clang(); flashScreen('#fef08a');
+              cap.textContent = isBatter ? '🎯 カァーーーン！！ポール直撃ホームラン！！' : '🎯 ' + kmh + 'km/h コーナーど真ん中に直撃！！';
+              cap.style.color = '#fde047';
+            } else if (outcome === 'edge_1') {
+              cap.textContent = isBatter ? '⚾ 残った！ポール内側 +3.8cm ホームラン！' : '⚾ かかった！白線 +3.2mm ストライク！';
+              cap.style.color = '#34d399';
+            } else {
+              cap.textContent = isBatter ? '💦 ポール外側 -4.2cm ファウル…' : '💦 外角へ -1.8cm ボール…';
+              cap.style.color = '#cbd5e1';
+            }
+          }
           ctx.save();
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          renderReplayMonitorFrame(ctx, LOGICAL_W, LOGICAL_H, p, drawState);
+          renderMonitorWithOpticalLoupe(ctx, LW, LH, p, { mode: config.mode, side: config.side, outcome: outcome, kmh: kmh });
           ctx.restore();
-          if (p < 1) requestAnimationFrame(loop); else resolve();
-        };
-        requestAnimationFrame(loop);
+          if (p < 1) requestAnimationFrame(animFrame); else resolve();
+        }
+        requestAnimationFrame(animFrame);
       });
-      clearTimeout(hb2); clearTimeout(hb3);
-      await sleepMs(150);
-      s2Monitor.classList.add('hidden');
-      if (isSkip(config)) { closeAll(); return 'close'; }
+      clearTimeout(hb2);
+      await waitMs(160);
+      if (isSkip(config)) { closeAllOverlays(); return 'close'; }
 
-      // STAGE 3：責任審判の発表と、上がった能力
-      document.getElementById('umpireHrSpin').style.display = isBatter ? 'block' : 'none';
-      document.getElementById('verdictBigStamp').innerHTML = wrapJa(isBatter ? '判定覆る！！ホームラン！！' : '判定覆る！！ストライク！！');
-      document.getElementById('verdictSubHeadline').innerHTML = wrapJa(isBatter
-        ? (isGold ? (poleName + '直撃弾を確認！' + (config.upgrades.length >= 2 ? '2枠同時覚醒！！' : '能力覚醒！！')) : (poleName + '内側 +3.8cm 通過を確認！能力覚醒！！'))
-        : (isGold ? (kmh + 'km/h 極限コーナー直撃を確認！' + (config.upgrades.length >= 2 ? '2枠同時覚醒！！' : '能力覚醒！！')) : '外角低め白線 +3.2mm 接触を確認！能力覚醒！！'));
-      let cardsHtml = '';
-      for (let i = 0; i < config.upgrades.length; i++) {
-        const u = config.upgrades[i];
-        cardsHtml +=
-          '<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/15 to-emerald-500/20 border border-yellow-300/80">' +
-            '<div class="min-w-0">' +
-              '<div class="flex items-center gap-1.5">' +
-                '<span class="px-2 py-0.5 rounded bg-yellow-400 text-slate-950 font-black text-xs shrink-0">' + esc(u.label) + '</span>' +
-                '<span class="text-xs text-slate-300 line-through shrink-0">' + esc(u.beforeRank) + ' ' + esc(u.beforeVal) + '</span>' +
+      // 4. 責任審判の発表
+      monPanel.style.display = 'none';
+      verdPanel.classList.remove('ov-hidden'); verdPanel.classList.add('ov-active');
+      const vFrame = document.getElementById('verdictFrame');
+      const vTitle = document.getElementById('verdictMainTitle');
+      const vNote = document.getElementById('verdictSubNote');
+      const vList = document.getElementById('verdictUpgradeList');
+      if (config.count > 0) {
+        document.getElementById('verdictRays').style.display = 'flex';
+        vFrame.className = config.count >= 2 ? 'border-rainbow' : 'border-crimson';
+        vFrame.style.background = '';
+        document.getElementById('verdictEnBadge').textContent = config.count >= 2 ? 'OVERTURNED // 2 SLOTS UP!!' : 'OVERTURNED // 1 SLOT UP!';
+        vTitle.innerHTML = wrapJa(config.count >= 2 ? '判定覆る！！2枚同時に入れ替え！！' : '判定覆る！！能力アップ！');
+        vTitle.className = config.count >= 2 ? 'slam-stamp txt-rainbow' : 'slam-stamp';
+        vTitle.style.color = '#fde047';
+        vNote.innerHTML = wrapJa(isBatter
+          ? (config.count >= 2 ? 'ポール直撃でホームラン！低い2つの能力が、その項目の上位10人の誰かに入れ替わった！' : 'ポールの内側でホームラン！いちばん低い能力が、その項目の上位10人の誰かに入れ替わった！')
+          : (config.count >= 2 ? kmh + 'km/h がコーナーに直撃してストライク！低い2つの能力が、その項目の上位10人の誰かに入れ替わった！' : '白線にかかってストライク！いちばん低い能力が、その項目の上位10人の誰かに入れ替わった！'));
+        vList.innerHTML = config.upgrades.map(function (u) {
+          return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(250,204,21,0.16); border:1px solid #fde047;">' +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex; align-items:center; gap:6px;">' +
+                  '<span style="padding:2px 8px; border-radius:5px; background:#facc15; color:#090d16; font-weight:900; font-size:12px;">' + esc(u.label) + '</span>' +
+                  '<span style="font-size:12px; color:#94a3b8; text-decoration:line-through;">' + esc(u.beforeRank) + ' ' + esc(u.beforeVal) + '</span>' +
+                '</div>' +
+                '<div style="font-size:14px; font-weight:900; color:#fff; margin-top:3px; word-break:keep-all;">⚡ ' + esc(u.afterName) + '</div>' +
               '</div>' +
-              '<div class="text-sm sm:text-base font-black text-white mt-1 break-keep">⚡ ' + esc(u.afterName) + '</div>' +
-            '</div>' +
-            '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<span class="px-1.5 py-0.5 rounded text-xs font-led font-black ' + (u.afterRank === 'S' ? 'rank-S' : 'bg-pink-500 text-white') + '">' + esc(u.afterRank) + '</span>' +
-              '<span class="font-led text-xl sm:text-2xl font-black text-yellow-300 whitespace-nowrap">' + esc(u.afterVal) + '</span>' +
-              '<span class="px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 font-led text-[10px] font-bold whitespace-nowrap">+' + esc(u.diff) + '</span>' +
-            '</div>' +
-          '</div>';
+              '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">' +
+                '<span class="font-num" style="font-size:20px; font-weight:900; color:#fde047; white-space:nowrap;">' + esc(u.afterRank) + ' ' + esc(u.afterVal) + '</span>' +
+                '<span class="font-num" style="padding:1px 6px; border-radius:5px; background:#34d399; color:#04121b; font-size:11px; font-weight:800; white-space:nowrap;">+' + esc(u.diff) + '</span>' +
+              '</div>' +
+            '</div>';
+        }).join('');
+        flashScreen('#ffffff');
+        sfx.fanfare();
+      } else {
+        document.getElementById('verdictRays').style.display = 'none';
+        vFrame.className = '';
+        vFrame.style.background = '#334155';
+        document.getElementById('verdictEnBadge').textContent = 'CALL STANDS // NO CHANGE';
+        vTitle.innerHTML = wrapJa('判定通り…（入れ替えなし）');
+        vTitle.className = 'slam-stamp';
+        vTitle.style.color = '#cbd5e1';
+        vNote.innerHTML = wrapJa(isBatter ? 'ポールの外側を通ってファウル。能力はそのままです。' : 'わずかに外れてボール。能力はそのままです。');
+        vList.innerHTML = '';
+        sfx.buzzer();
       }
-      document.getElementById('verdictUpgradeList').innerHTML = cardsHtml;
-      flashScreen('bg-white');
-      reqSfx.playOverturnFanfare();
-      s3Verdict.classList.remove('hidden');
-
-      const choice = await new Promise(function (resolve) { verdictActionResolver = resolve; });
-      verdictActionResolver = null;
-      if (choice === 'replay' && !isSkip(config)) return runRequestSequence(config);
-      closeAll();
+      const action = await new Promise(function (res) { verdictResolver = res; });
+      verdictResolver = null;
+      if (action === 'again' && !isSkip(config)) return runRequestSequence(config);
+      closeAllOverlays();
       return 'close';
     }
 
     function bind() {
-      const done = function (v) { return function () { if (verdictActionResolver) verdictActionResolver(v); }; };
-      document.getElementById('reqReplayAgainBtn').addEventListener('click', done('replay'));
-      document.getElementById('reqNextBtn').addEventListener('click', done('close'));
-      document.getElementById('reqSkipBtn').addEventListener('click', function () {
-        skipped = true;
-        if (verdictActionResolver) verdictActionResolver('close');
+      document.getElementById('reqReplayAgainBtn').addEventListener('click', function () { if (verdictResolver) verdictResolver('again'); });
+      document.getElementById('reqNextBtn').addEventListener('click', function () { if (verdictResolver) verdictResolver('close'); });
+      document.querySelectorAll('.req-skip-btn').forEach(function (b) {
+        b.addEventListener('click', function () { skipped = true; if (verdictResolver) verdictResolver('close'); });
       });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
-
-    window.GachaRequestFX = { run: runRequestSequence };
+    window.GachaRequestFX = { run: runRequestSequence, images: MANAGER_IMAGES };
 })();

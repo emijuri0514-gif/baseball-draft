@@ -46,7 +46,7 @@
   // レア度（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選で
   // 上から 1%（UR）・15%（SSR）・35%（SR）・65%（R）になる値。tier は 3D の演出の強さ
   const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
-  const RARITY_CUTS = { batter: [0, 68.4, 71.6, 75.4, 81.2], pitcher: [0, 73.5, 76.3, 79.5, 83.8] };
+  const RARITY_CUTS = { batter: [0, 68.4, 71.4, 74.8, 80.8], pitcher: [0, 73.5, 76, 78.8, 83.5] };
 
   const TAP = {
     PERFECT: { code: 'PERFECT', upgradeRate: 0.45 },
@@ -70,18 +70,36 @@
     const pool = poolOf(mode, data);
     return cats(mode).map(c => partFrom(c, pick(poolFor(pool, c.key), rnd)));
   }
-  // タップの判定で決まる確率で「リクエスト」が通ると、低い能力（その項目の上位10人より下）の1〜2個を、その項目の上位10人の誰かに入れ替える
-  function upgradeParts(mode, data, parts, rate, rnd = Math.random) {
+  // 監督リクエスト。タップの判定で決まる確率（rate）で通ると、低い能力（その項目の上位10人より下）を、その項目の上位10人の誰かに入れ替える。
+  // 出方はパチンコの台のように、色（虹・赤）と入れ替わる枚数の組み合わせを決めておく（画面のカットインに出す期待度と合わせる）：
+  //   虹：入れ替え 100%（2枚 80%・1枚 20%）／赤：2枚 20%・1枚 50%・判定通り（入れ替えなし）30%。虹と赤の出る割合は 1:3
+  // 通ったときは、色と枚数を上の割合（虹2枚 .20・虹1枚 .05・赤2枚 .15・赤1枚 .375）で選ぶ。通らなかったときに「赤の判定通り」を出す割合は、
+  // 赤の中で判定通りが 30% になるように決める（通る確率 rate が高いほど多く出る）。低い能力が1つしかないときは2枚にならない（1枚）
+  const REQUEST_TABLE = { win: [['rainbow', 2, 0.20], ['rainbow', 1, 0.05], ['red', 2, 0.15], ['red', 1, 0.375]], missPerWin: 0.225 / 0.775 };
+  function lowSlots(mode, data, parts) {
     const pool = poolOf(mode, data);
     const tops = {};
     cats(mode).forEach(c => { const s = poolFor(pool, c.key).sort((a, b) => b[c.key] - a[c.key]); tops[c.key] = s.slice(0, 10); });
     const low = parts.map((p, i) => i).filter(i => parts[i].val < tops[parts[i].key][9][parts[i].key]);
-    if (!low.length || rnd() >= rate) return { parts, upgradedIdx: [] };
     low.sort((a, b) => parts[a].val - parts[b].val);
-    const n = Math.min(low.length, low.length >= 2 && rnd() < 0.7 ? 2 : 1);
+    return { tops, low };
+  }
+  function rollRequest(rate, lowCount, rnd = Math.random) {
+    if (!lowCount) return { show: false, color: null, count: 0 };
+    if (rnd() < rate) {
+      let u = rnd() * 0.775, pick = REQUEST_TABLE.win[REQUEST_TABLE.win.length - 1];
+      for (const w of REQUEST_TABLE.win) { if (u < w[2]) { pick = w; break; } u -= w[2]; }
+      return { show: true, color: pick[0], count: Math.min(pick[1], lowCount) };
+    }
+    const q = rate >= 1 ? 0 : Math.min(1, REQUEST_TABLE.missPerWin * rate / (1 - rate));
+    return rnd() < q ? { show: true, color: 'red', count: 0 } : { show: false, color: null, count: 0 };
+  }
+  function upgradeParts(mode, data, parts, rate, rnd = Math.random) {
+    const { tops, low } = lowSlots(mode, data, parts);
+    const request = rollRequest(rate, low.length, rnd);
     const out = parts.slice(); const idx = [];
-    for (let k = 0; k < n; k++) { const i = low[k]; const c = cats(mode)[i]; out[i] = partFrom(c, pick(tops[c.key], rnd)); idx.push(i); }
-    return { parts: out, upgradedIdx: idx };
+    for (let k = 0; k < request.count; k++) { const i = low[k]; const c = cats(mode)[i]; out[i] = partFrom(c, pick(tops[c.key], rnd)); idx.push(i); }
+    return { parts: request.count ? out : parts, upgradedIdx: idx, request };
   }
   function scoreOf(parts) { return Math.round(parts.reduce((s, p) => s + p.val, 0) / parts.length * 10) / 10; }
   function rarityOf(mode, score) {
