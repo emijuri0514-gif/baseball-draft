@@ -71,6 +71,123 @@
     .rank-S { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #1f2937; box-shadow: inset 0 0 0 1px #8b96a3; }
     .tv-scanlines { background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, transparent 2px, transparent 4px); }
     #actionTapZone { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    /* ===== 監督リクエストの演出（js/gacha-request-fx.js） ===== */
+    /* STAGE 1-A: プチュン！（ブラウン管TV電源オフ風ブラックアウト） */
+    @keyframes tvPuchunCollapse {
+      0%   { transform: scaleX(1) scaleY(22); opacity: 1; }
+      38%  { transform: scaleX(1) scaleY(0.35); opacity: 1; }
+      76%  { transform: scaleX(0.04) scaleY(0.18); opacity: 1; }
+      100% { transform: scaleX(0) scaleY(0); opacity: 0; }
+    }
+    .puchun-beam {
+      animation: tvPuchunCollapse 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 上下警告ハザードストライプ */
+    @keyframes hazardScroll {
+      0%   { background-position: 0 0; }
+      100% { background-position: 84px 0; }
+    }
+    .hazard-tape-gold {
+      background: repeating-linear-gradient(-45deg, #0f172a 0px, #0f172a 21px, #facc15 21px, #facc15 42px);
+      animation: hazardScroll 0.68s linear infinite;
+    }
+    .hazard-tape-red {
+      background: repeating-linear-gradient(-45deg, #1a0508 0px, #1a0508 21px, #ef4444 21px, #ef4444 42px);
+      animation: hazardScroll 0.68s linear infinite;
+    }
+
+    /* STAGE 1-B: 回転集中線＆斜めマンガカットイン */
+    @keyframes speedLinesSpin {
+      0%   { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+      50%  { transform: translate(-50%, -50%) rotate(180deg) scale(1.05); }
+      100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
+    }
+    .speed-lines-bg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 220vmax;
+      height: 220vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0) 0deg 4deg,
+        rgba(255, 255, 255, 0.14) 4deg 5.3deg,
+        rgba(255, 255, 255, 0) 5.3deg 11deg
+      );
+      animation: speedLinesSpin 11s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes diagonalSlashIn {
+      0%   { transform: translateX(-120%) skewY(-6deg) scale(1.08); opacity: 0; }
+      58%  { transform: translateX(3%) skewY(-6deg) scale(1.02); opacity: 1; }
+      80%  { transform: translateX(-1%) skewY(-6deg) scale(0.99); opacity: 1; }
+      100% { transform: translateX(0%) skewY(-6deg) scale(1); opacity: 1; }
+    }
+    .cutin-slash-banner {
+      animation: diagonalSlashIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* レインボーホログラム発光枠＆テキスト */
+    @keyframes rainbowShift {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .rainbow-border {
+      background: linear-gradient(90deg, #fde047, #f43f5e, #a855f7, #38bdf8, #34d399, #fde047);
+      background-size: 200% 200%;
+      animation: rainbowShift 1.1s linear infinite;
+    }
+    .rainbow-text {
+      background: linear-gradient(90deg, #fef08a, #ffffff, #fde047, #f472b6, #38bdf8, #fef08a);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rainbowShift 1.3s linear infinite;
+    }
+
+    /* 監督の両手人差し指で宙に描かれるネオンの「□（リクエスト）」 */
+    @keyframes drawNeonRect {
+      0%   { stroke-dashoffset: 500; filter: drop-shadow(0 0 2px currentColor); }
+      65%  { stroke-dashoffset: 0; filter: drop-shadow(0 0 20px currentColor); }
+      100% { stroke-dashoffset: 0; filter: drop-shadow(0 0 12px currentColor); }
+    }
+    .neon-request-box {
+      stroke-dasharray: 500;
+      stroke-dashoffset: 500;
+      animation: drawNeonRect 0.56s 0.12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 極太スタンプ叩きつけ */
+    @keyframes titleSlamIn {
+      0%   { transform: scale(2.5) rotate(-4deg); opacity: 0; filter: brightness(2.4); }
+      58%  { transform: scale(0.92) rotate(1deg); opacity: 1; filter: brightness(1.3); }
+      80%  { transform: scale(1.04) rotate(-0.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+    }
+    .title-slam {
+      animation: titleSlamIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* ドクン…ドクン…心拍ビネット */
+    @keyframes pulseHeartbeat {
+      0%, 100% { box-shadow: 0 0 35px rgba(239, 68, 68, 0.35), inset 0 0 40px rgba(239, 68, 68, 0.2); }
+      28%      { box-shadow: 0 0 65px rgba(239, 68, 68, 0.8), inset 0 0 85px rgba(239, 68, 68, 0.55); }
+    }
+    .heartbeat-monitor {
+      animation: pulseHeartbeat 0.72s ease-in-out infinite;
+    }
+    /* 審判の腕上げアクション */
+    @keyframes umpireArmUp {
+      0%   { transform: rotate(40deg); }
+      50%  { transform: rotate(-16deg); }
+      100% { transform: rotate(-10deg); }
+    }
+    .umpire-arm-up {
+      transform-origin: 148px 126px;
+      animation: umpireArmUp 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
@@ -80,33 +197,255 @@
   <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 transition-opacity duration-150 z-50"></div>
 
   <!-- 監督リクエスト判定（逆転昇格）モニター -->
-  <div id="replayOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/92 backdrop-blur-md tv-scanlines p-4">
-    <div class="w-full max-w-lg rounded-2xl border-2 border-red-500 bg-slate-900/95 p-5 sm:p-6 text-center shadow-[0_0_40px_rgba(239,68,68,0.65)]">
-      <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/25 border border-red-500 text-red-300 text-xs font-black tracking-widest">
-          <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
-          監督リクエスト　映像を確かめています
-        </span>
-        <span id="replayTimingBonusBadge" class="px-2.5 py-1 rounded-full bg-yellow-400/20 border border-yellow-400 text-yellow-200 text-[11px] font-black">
-          PERFECT（45%）
-        </span>
-      </div>
-      <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-3 h-32 flex items-center justify-center">
-        <canvas id="replayMonitorCanvas" width="440" height="128" class="w-full h-full block"></canvas>
-        <div id="replayCamLabel" class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-red-600 text-white font-led text-[10px] font-bold tracking-widest">
-          REPLAY // VERIFY
+  <!-- 監督リクエストの演出（js/gacha-request-fx.js が動かす。出ていないときは hidden と pointer-events-none） -->
+  <div id="reqFlashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 transition-opacity duration-150 z-[80]"></div>
+  <!-- STAGE 1-A: プチュン暗転オーバーレイ（非アクティブ時 hidden & pointer-events-none） -->
+  <div id="putsunOverlay" class="fixed inset-0 z-[60] hidden pointer-events-none bg-black items-center justify-center">
+    <div id="crtBeam" class="w-full h-2.5 bg-gradient-to-r from-cyan-300 via-white to-yellow-200 shadow-[0_0_40px_#fff]"></div>
+  </div>
+  <!-- =====================================================================
+       フルスクリーン3段階リクエスト演出モーダル（非アクティブ時 hidden & pointer-events-none）
+       ===================================================================== -->
+  <div id="reqModalOverlay" class="fixed inset-0 z-50 hidden pointer-events-none items-center justify-center bg-slate-950/96 backdrop-blur-md overflow-hidden select-none">
+
+    <!-- 右上スキップボタン -->
+    <button id="reqSkipBtn" type="button"
+      class="absolute top-11 sm:top-14 right-3 z-[70] px-3.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200 transition cursor-pointer">
+      演出を飛ばす ⏭
+    </button>
+
+    <!-- 上下スクロール警告ハザード帯 -->
+    <div id="hazardTop" class="absolute top-0 inset-x-0 h-8 sm:h-10 z-30 flex items-center justify-center border-b-2 border-yellow-400 hazard-tape-gold shadow-lg transition-transform duration-200 -translate-y-full pointer-events-none">
+      <span class="px-3 py-0.5 bg-slate-950/90 text-yellow-300 font-led font-bold text-[9px] sm:text-xs tracking-[0.12em] sm:tracking-[0.26em] whitespace-nowrap">
+        MANAGER REQUEST // OFFICIAL VIDEO REVIEW
+      </span>
+    </div>
+    <div id="hazardBottom" class="absolute bottom-0 inset-x-0 h-8 sm:h-10 z-30 flex items-center justify-center border-t-2 border-yellow-400 hazard-tape-gold shadow-lg transition-transform duration-200 translate-y-full pointer-events-none">
+      <span class="px-3 py-0.5 bg-slate-950/90 text-yellow-300 font-led font-bold text-[9px] sm:text-xs tracking-[0.12em] sm:tracking-[0.26em] whitespace-nowrap">
+        HIGH-SPEED CAMERA // OPTICAL ZOOM ×4.0
+      </span>
+    </div>
+
+    <!-- ==================== STAGE 1-B: 監督「□」斜めマンガカットイン ==================== -->
+    <div id="stage1ManagerCutin" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center px-3">
+      <div class="speed-lines-bg"></div>
+
+      <!-- 稲妻スパーク装飾 -->
+      <svg viewBox="0 0 800 300" class="absolute inset-x-0 w-full max-w-4xl mx-auto pointer-events-none opacity-80">
+        <polyline points="30,40 160,95 135,120 280,175" fill="none" stroke="#fde047" stroke-width="4" stroke-linejoin="round"/>
+        <polyline points="770,255 620,195 645,170 505,118" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/>
+      </svg>
+
+      <div id="cutinBorderWrap" class="cutin-slash-banner relative w-full max-w-2xl p-1 sm:p-1.5 rounded-2xl shadow-[0_0_80px_rgba(239,68,68,0.85)]">
+        <div id="cutinBodyBg" class="relative rounded-xl overflow-hidden bg-gradient-to-r from-slate-950 via-red-950 to-slate-950 px-4 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+
+          <!-- インラインSVG：眼光が光る監督が両手の人差し指で「[ □ ]」を描くイラスト -->
+          <div class="relative w-44 h-40 sm:w-56 sm:h-48 shrink-0">
+            <svg viewBox="0 0 250 215" class="w-full h-full overflow-visible">
+              <defs>
+                <linearGradient id="reqcapVisor" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#020617"/>
+                </linearGradient>
+                <linearGradient id="requniformBody" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#090d16"/>
+                </linearGradient>
+                <filter id="reqglowFilter" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="3.5" result="b"/>
+                  <feMerge>
+                    <feMergeNode in="b"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <circle id="mgrAuraCircle" cx="125" cy="112" r="82" fill="rgba(239, 68, 68, 0.25)"/>
+
+              <!-- ユニフォーム肩・襟 -->
+              <path d="M40 210 L58 144 Q90 126 125 126 Q160 126 192 144 L210 210 Z" fill="url(#requniformBody)" stroke="#facc15" stroke-width="2.5"/>
+              <path d="M98 128 L125 170 L152 128" fill="none" stroke="#ef4444" stroke-width="4.5"/>
+
+              <!-- 顔輪郭＋つば下の劇画シャドウ -->
+              <path d="M86 72 L86 114 Q86 140 125 146 Q164 140 164 114 L164 72 Z" fill="#e5c29f" stroke="#0f172a" stroke-width="2.5"/>
+              <path d="M86 70 L164 70 L164 98 Q125 108 86 98 Z" fill="#060913" opacity="0.88"/>
+              <path d="M107 124 L143 122 L139 133 L111 133 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+
+              <!-- 眼光＋十字フラッシュ -->
+              <g filter="url(#reqglowFilter)">
+                <polygon points="96,85 117,89 103,94" fill="#fde047"/>
+                <polygon points="154,85 133,89 147,94" fill="#fde047"/>
+                <path d="M144 76 L144 100 M130 88 L158 88" stroke="#ffffff" stroke-width="2.4"/>
+              </g>
+
+              <!-- キャップ -->
+              <path d="M80 68 Q80 20 125 20 Q170 20 170 68 Z" fill="#0f172a" stroke="#facc15" stroke-width="2.5"/>
+              <path d="M70 68 Q125 52 180 69 Q154 80 125 79 Q94 79 70 68 Z" fill="url(#reqcapVisor)" stroke="#facc15" stroke-width="2.2"/>
+              <text x="125" y="51" text-anchor="middle" fill="#facc15" font-family="Oswald, sans-serif" font-weight="700" font-size="21">D9</text>
+
+              <!-- 左手人差し指（左上角） -->
+              <g>
+                <rect x="24" y="76" width="20" height="34" rx="6" fill="#d4ad86" stroke="#0f172a" stroke-width="2"/>
+                <rect x="35" y="46" width="10" height="34" rx="5" fill="#ebd0b3" stroke="#0f172a" stroke-width="2"/>
+                <rect x="40" y="74" width="24" height="10" rx="5" fill="#ebd0b3" stroke="#0f172a" stroke-width="2"/>
+              </g>
+
+              <!-- 右手人差し指（右下角） -->
+              <g>
+                <rect x="206" y="108" width="20" height="34" rx="6" fill="#d4ad86" stroke="#0f172a" stroke-width="2"/>
+                <rect x="205" y="80" width="10" height="34" rx="5" fill="#ebd0b3" stroke="#0f172a" stroke-width="2"/>
+                <rect x="186" y="110" width="24" height="10" rx="5" fill="#ebd0b3" stroke="#0f172a" stroke-width="2"/>
+              </g>
+
+              <!-- 宙に描かれるネオンの「□」 -->
+              <rect id="mgrNeonBox" x="48" y="49" width="154" height="94" rx="7"
+                    fill="rgba(250, 204, 21, 0.12)" stroke="#fde047" stroke-width="6"
+                    class="neon-request-box"/>
+              <text x="125" y="104" text-anchor="middle" fill="#ffffff" font-family="Oswald, sans-serif" font-weight="700" font-size="18" letter-spacing="3.5">
+                [ REQUEST ]
+              </text>
+            </svg>
+          </div>
+
+          <!-- カットイン見出し -->
+          <div class="text-center sm:text-left flex-1 space-y-2">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+              <span id="cutinTopBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-500/30 border border-yellow-300 text-yellow-200 text-[11px] font-black">
+                🚨 ベンチから監督が飛び出した！！
+              </span>
+              <span id="cutinTapBadge" class="px-2.5 py-0.5 rounded-full bg-yellow-400 text-slate-950 font-led text-[11px] font-bold">
+                PERFECT 45%
+              </span>
+            </div>
+            <div id="cutinHeadline" class="title-slam text-3xl sm:text-5xl font-black italic tracking-tight leading-none text-yellow-300 drop-shadow-[0_4px_20px_rgba(250,204,21,0.7)]">
+              監督リクエスト要求！！
+            </div>
+            <div id="cutinQuote" class="text-xs sm:text-sm font-black text-white bg-slate-950/85 border border-white/15 rounded-xl px-3.5 py-2 inline-block break-keep">
+              「今の打球はポールの内側だ！！リプレイ検証を要求する！」
+            </div>
+          </div>
+
         </div>
       </div>
-      <p id="replaySubDesc" class="text-yellow-100 font-bold text-xs sm:text-sm mb-3">きわどい判定をスローで確かめています</p>
-      <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden mb-3">
-        <div id="replayProgress" class="h-full bg-gradient-to-r from-red-600 to-yellow-400 w-0 transition-all duration-1000 ease-linear"></div>
-      </div>
-      <div id="replayVerdict" class="hidden mt-3 py-3 px-4 rounded-xl bg-yellow-400/20 border-2 border-yellow-300">
-        <div class="text-[11px] font-black text-yellow-200 tracking-widest">DECISION OVERTURNED!!</div>
-        <div id="replayVerdictHeadline" class="text-2xl sm:text-3xl font-black text-yellow-200 mt-0.5">判定が覆った！能力アップ</div>
-        <div id="replayUpgradeDetail" class="text-sm sm:text-base font-black text-white mt-1"></div>
+    </div>
+
+    <!-- ==================== STAGE 2: 単一ワールド光学4倍ズーム スロー映像検証モニター ==================== -->
+    <div id="stage2SlowMonitor" class="hidden relative z-30 w-full max-w-2xl px-3 sm:px-4">
+      <div class="rounded-2xl border-2 border-red-500 bg-slate-900/95 p-3.5 sm:p-5 tv-scanlines heartbeat-monitor">
+
+        <!-- 放送モニターHUDヘッダー -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-600 text-white font-led text-xs font-bold tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+              REC // HIGH-SPEED REPLAY
+            </span>
+            <span id="monitorSubjectBadge" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-yellow-300 text-xs font-black">
+              レフトポール際 ホームラン判定
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 font-led text-xs font-bold">
+              SLOW 0.12x
+            </span>
+            <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-led text-xs font-bold">
+              ZOOM ×4.0 光学同期
+            </span>
+          </div>
+        </div>
+
+        <!-- 520x230 単一ワールド座標Canvas（引き映像とZOOM×4.0ルーペが数学的に100%一致） -->
+        <div class="relative rounded-xl overflow-hidden border-2 border-slate-700 bg-slate-950 w-full">
+          <canvas id="reqMonitorCanvas" width="520" height="230" class="w-full h-auto block" style="aspect-ratio: 520 / 230;"></canvas>
+        </div>
+
+        <!-- 下部ナレーション＆フレーム進捗 -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <p id="monitorNarration" class="font-black text-yellow-200">
+            🔍 ポールの内側（FAIR）か直撃ならホームラン！外側ならファウル…！
+          </p>
+          <span id="monitorFrameCounter" class="font-led text-xs font-bold text-slate-400 ml-auto">
+            FRAME 001 / 120
+          </span>
+        </div>
+        <div class="mt-2 h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+          <div id="monitorProgress" class="h-full bg-gradient-to-r from-red-500 via-yellow-400 to-emerald-400 w-0"></div>
+        </div>
       </div>
     </div>
+
+    <!-- ==================== STAGE 3: 責任審判マイク発表 ＆ 能力覚醒カード ==================== -->
+    <div id="stage3UmpireVerdict" class="hidden relative z-30 w-full max-w-xl px-3 sm:px-4 text-center">
+      <div id="verdictSpeedLines" class="speed-lines-bg opacity-85"></div>
+
+      <div id="verdictOuterBorder" class="relative rounded-3xl p-1 rainbow-border shadow-[0_0_85px_rgba(250,204,21,0.8)]">
+        <div class="rounded-[20px] bg-slate-950/95 px-4 py-4 sm:px-7 sm:py-6 space-y-3 sm:space-y-4">
+
+          <!-- 責任審判ヘッドセットマイクSVG -->
+          <div class="flex flex-col items-center">
+            <div class="w-24 h-20 sm:w-36 sm:h-32">
+              <svg viewBox="0 0 220 185" class="w-full h-full overflow-visible">
+                <circle cx="110" cy="104" r="68" fill="rgba(250, 204, 21, 0.16)" stroke="#fde047" stroke-width="2" stroke-dasharray="8 6"/>
+                <!-- 審判ジャケット胴体 -->
+                <path d="M56 180 L68 118 Q110 106 152 118 L164 180 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+                <polygon points="96,114 110,142 124,114" fill="#38bdf8"/>
+                <polygon points="107,120 113,120 114,146 110,152 106,146" fill="#020617"/>
+
+                <!-- 審判頭部＋キャップ＋ヘッドセットマイク -->
+                <circle cx="110" cy="84" r="22" fill="#e5c29f" stroke="#0f172a" stroke-width="2"/>
+                <path d="M85 75 Q86 48 110 48 Q134 48 135 75 Z" fill="#020617" stroke="#cbd5e1" stroke-width="2"/>
+                <path d="M82 75 Q110 67 140 76" fill="none" stroke="#cbd5e1" stroke-width="4"/>
+                <path d="M90 86 Q96 97 109 96" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+                <circle cx="111" cy="96" r="3.5" fill="#fde047"/>
+
+                <!-- 成功時：右腕を高く突き上げて回すHRジェスチャー / ストライクコール -->
+                <g id="umpireSuccessArm" class="umpire-arm-up">
+                  <path d="M68 124 L48 154 L66 162" fill="none" stroke="#0f172a" stroke-width="15" stroke-linecap="round"/>
+                  <path d="M148 126 L176 60" stroke="#0f172a" stroke-width="17" stroke-linecap="round"/>
+                  <path d="M148 126 L176 60" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="178" cy="54" r="9" fill="#e5c29f" stroke="#0f172a" stroke-width="2"/>
+                  <rect x="175" y="32" width="7" height="18" rx="3.5" fill="#e5c29f" stroke="#0f172a" stroke-width="1.8"/>
+                  <ellipse id="umpireHrSpin" cx="179" cy="28" rx="22" ry="8" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="10 5"/>
+                </g>
+              </svg>
+            </div>
+
+            <div id="verdictEnTag" class="px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-amber-200 font-led text-[11px] font-bold tracking-[0.22em]">
+              DECISION OVERTURNED!!
+            </div>
+          </div>
+
+          <!-- 審判アナウンス＆巨大スタンプ -->
+          <div class="space-y-1">
+            <div class="text-xs sm:text-sm font-bold text-slate-300">
+              責任審判「場内にご説明いたします。リプレイ検証の結果——」
+            </div>
+            <div id="verdictBigStamp" class="title-slam text-3xl sm:text-5xl font-black rainbow-text break-keep">
+              判定覆る！！ホームラン！！
+            </div>
+            <div id="verdictSubHeadline" class="text-sm sm:text-lg font-black text-yellow-200 pt-0.5 break-keep">
+              ポール直撃弾を確認！能力覚醒！！
+            </div>
+          </div>
+
+          <!-- 昇格パーツ一覧 -->
+          <div id="verdictUpgradeList" class="space-y-2 text-left"></div>
+
+          <!-- 結果へ進む / もう一度見る -->
+          <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="reqNextBtn" type="button"
+              class="py-3.5 px-5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm sm:text-base shadow-lg transition cursor-pointer">
+              結果へ進む ▶
+            </button>
+            <button id="reqReplayAgainBtn" type="button"
+              class="py-3.5 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm sm:text-base transition cursor-pointer">
+              🔄 もう一度見る
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- SNSシェア画像（1200×675）モーダル -->
@@ -431,6 +770,7 @@
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
+  <script src="js/gacha-request-fx.js"></script>
   <script>
     /* =========================================================================
        1. Web Audio API 効果音エンジン（全メソッド完全try/catch保護）
@@ -1628,48 +1968,28 @@
         : 'flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-700 slot-locked';
     }
 
+    // 監督リクエストの演出（パチンコ風。js/gacha-request-fx.js）。2枠上がったときと UR になったときは金・虹、ほかは赤
     async function showReplayModal(player) {
-      const ov = document.getElementById('replayOverlay');
-      const prog = document.getElementById('replayProgress');
-      const verd = document.getElementById('replayVerdict');
-      const pct = Math.round(player.tap.rule.upgradeRate * 100);
-
-      document.getElementById('replayTimingBonusBadge').textContent = `${player.tap.rule.short}（${pct}%の確率で当たり）`;
-      document.getElementById('replayCamLabel').textContent = player.mode === 'pitcher' ? 'PITCH TRACKING // VERIFY' : 'REPLAY // VERIFY';
-      verd.classList.add('hidden');
-      prog.style.width = '0%';
-      ov.classList.remove('hidden'); ov.classList.add('flex');
-      sfx.siren();
-
-      const mc = document.getElementById('replayMonitorCanvas');
-      const ctx = mc.getContext('2d');
-      let anim = true;
-      const m0 = performance.now();
-      const draw = (now) => {
-        if (!anim) return;
-        const p = Math.min(1, (now - m0) / 1000);
-        ctx.fillStyle = '#06101d'; ctx.fillRect(0, 0, 440, 128);
-        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 78, 440, 50);
-        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 74, 440, 5);
-        const bx = 70 + p * 280, by = 92 - Math.sin(p * Math.PI) * 52 - p * 28;
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ef4444'; ctx.strokeRect(bx - 16, by - 16, 32, 32);
-        requestAnimationFrame(draw);
-      };
-      requestAnimationFrame(draw);
-
-      await sleep(40);
-      prog.style.width = '100%';
-      await sleep(1050);
-      anim = false;
-      if (state.skipRequested) { ov.classList.add('hidden'); ov.classList.remove('flex'); return; }
-
-      const upText = player.upgradedIdx.map(i => `${player.finalParts[i].label}：${player.finalParts[i].name}（${valText(player.finalParts[i])}）`).join('／');
-      document.getElementById('replayUpgradeDetail').textContent = upText;
-      verd.classList.remove('hidden');
-      triggerFlash('bg-yellow-300');
-      await sleep(1300);
-      ov.classList.add('hidden'); ov.classList.remove('flex');
+      if (!window.GachaRequestFX) return;
+      const isGold = player.upgradedIdx.length >= 2 || player.finalPlay.code === 'UR';
+      const dirKey = player.tap.dir ? player.tap.dir.key : 'CF';
+      const upgrades = player.upgradedIdx.map(i => {
+        const b = player.initialParts[i], a = player.finalParts[i];
+        return {
+          label: a.label,
+          beforeRank: getLetterRank(b.val).rank, beforeVal: valText(b),
+          afterName: a.name, afterRank: getLetterRank(a.val).rank, afterVal: valText(a),
+          diff: a.kmh && b.kmh ? `${a.kmh - b.kmh}km/h` : `${a.val - b.val}`
+        };
+      });
+      await window.GachaRequestFX.run({
+        mode: player.mode, tier: isGold ? 'gold' : 'red',
+        poleSide: dirKey === 'RF' || dirKey === 'RCF' ? 'right' : 'left',
+        kmh: player.shownSpeed || 155,
+        tapLabel: `${player.tap.rule.code}　リクエスト ${Math.round(player.tap.rule.upgradeRate * 100)}%`,
+        upgrades, sound: sfx.enabled,
+        isSkipped: () => state.skipRequested
+      });
     }
 
     async function showResultScreen(player) {
@@ -1801,7 +2121,7 @@
         const player = {
           mode: state.mode, name: playerName, position, handedness,
           tap, initialParts: preRoll.parts, initialAvg: preRoll.avg, initPlay,
-          upgraded: up.upgradedIdx.length > 0, upgradedIdx: up.upgradedIdx, finalParts, finalAvg, finalPlay,
+          upgraded: up.upgradedIdx.length > 0, upgradedIdx: up.upgradedIdx, finalParts, finalAvg, finalPlay, shownSpeed,
           epithet: G.epithet(state.mode, finalParts, position)
         };
         state.currentPlayer = player;
@@ -2863,6 +3183,7 @@
       });
 
       document.getElementById('skipAnimBtn').addEventListener('click', () => { state.skipRequested = true; });
+      document.getElementById('reqSkipBtn').addEventListener('click', () => { state.skipRequested = true; });
       playBtn.addEventListener('click', startGachaFlow);
 
       document.getElementById('simNextYearBtn').addEventListener('click', () => {
