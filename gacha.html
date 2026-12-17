@@ -680,6 +680,11 @@
         </div>
       </div>
 
+      <!-- 広告の枠（結果の画面。成績とボタンの間。ボタンからは上下とも間を空ける。結果を出したときに js/ads.js に頼む）
+           ★ 2026-12-17 いちばん下（「もう一度ガチャを回す」の下）から移した。もう一度はページを読み直すので、下の枠は届く前に消えることが多かった。
+           結果の画面は成績を読む間があるので、そのあいだに届く -->
+      <div class="ad-break" data-ad-place="gacha_result" hidden style="margin-top:48px !important;margin-bottom:56px !important"></div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button id="simNextYearBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm transition">
           🔄 <span id="nextYearBtnText">翌年（2年目）をシミュレート</span>
@@ -694,8 +699,6 @@
           もう一度ガチャを回す
         </button>
       </div>
-      <!-- 広告の枠（結果の画面のいちばん下。ボタンからは間を空ける。結果を出したときに js/ads.js に頼む） -->
-      <div class="ad-break" data-ad-place="gacha_result" hidden style="margin-top:72px !important"></div>
     </section>
   </main>
 
