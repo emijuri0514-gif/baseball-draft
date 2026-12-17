@@ -168,6 +168,15 @@
     if (ob) ob.observe(el); else fill(el);
   }
 
+  // ★ 2026-12-17 画面に近づくのを待たずに、すぐ読み込みを始める（ガチャの「もう一度」で読み直したときの、最初の画面の下の枠）。
+  //   枠が出ていて幅があるときだけ。出せないページ・空だった枠では何もしない
+  function fillNow(place) {
+    var el = find(place);
+    if (!el || el.hidden || !el.getAttribute('data-ad-built') || el.getAttribute('data-ad-filled')) return;
+    if (el.getBoundingClientRect().width <= 0) return;
+    if (observer) observer.unobserve(el);
+    fill(el);
+  }
   function hide(place) {
     var el = find(place);
     if (el) el.hidden = true;
@@ -215,7 +224,7 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.dtAds = { show: show, hide: hide };
+  window.dtAds = { show: show, hide: hide, fillNow: fillNow };
 
   // トップの読み物の枠は、ページを開いたときに枠だけ作る（読み込みは近づいてから）
   // ★ 2026-12-17 開いてすぐ見える枠があるページでは、広告の通信の相手に先につないでおく（つなぐだけで、広告は読み込まない）。
