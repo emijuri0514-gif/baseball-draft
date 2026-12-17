@@ -27,7 +27,7 @@
     // 「もう一度ガチャを回す」はページを読み直すので、最初の画面の2か所はそのたびに新しく出る
     gacha_top: '8649808210',    // 最初の画面の上（見出しの上）
     gacha_setup: '8649808210',  // 最初の画面の下（プレイボールのボタンから間を空ける）
-    gacha_result: '2912451712', // 結果の画面のいちばん下
+    gacha_result: '2912451712', // 結果の画面の成績とボタンの間（12/17 いちばん下から移した）
     gacha_about: '8649808210'   // ページ下の説明（能力と成績の出し方の後）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
@@ -218,8 +218,22 @@
   window.dtAds = { show: show, hide: hide };
 
   // トップの読み物の枠は、ページを開いたときに枠だけ作る（読み込みは近づいてから）
+  // ★ 2026-12-17 開いてすぐ見える枠があるページでは、広告の通信の相手に先につないでおく（つなぐだけで、広告は読み込まない）。
+  //   ガチャの「もう一度」で読み直した直後にすぐプレイボールを押すと、広告が届く前に最初の画面が閉じていたため、届くまでの時間を縮める
+  function preconnect() {
+    if (dryRun()) return;
+    ['https://pagead2.googlesyndication.com', 'https://googleads.g.doubleclick.net', 'https://tpc.googlesyndication.com'].forEach(function (href) {
+      if (document.querySelector('link[rel="preconnect"][href="' + href + '"]')) return;
+      var l = document.createElement('link');
+      l.rel = 'preconnect';
+      l.href = href;
+      l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+    });
+  }
   function initAuto() {
     var list = document.querySelectorAll('.ad-break[data-ad-auto]');
+    if (list.length && allowed()) preconnect();
     for (var i = 0; i < list.length; i++) show(list[i].getAttribute('data-ad-place'));
   }
   function init() { initAuto(); initAnchor(); }
