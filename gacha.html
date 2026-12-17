@@ -444,7 +444,7 @@
         </p>
       </div>
 
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+      <div id="tapRateGuide" class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4 scroll-mt-20">
         <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
           <h3 class="text-xs sm:text-sm font-black text-amber-300">🎯 タップの精度で「打球（投球）」と「監督リクエスト昇格率」が変わる</h3>
           <span class="text-[11px] text-emerald-300 font-bold">早すぎ・遅すぎはファウルでもう1球</span>
@@ -3270,7 +3270,12 @@
       syncModeUI();
       if (restoreRetry()) {
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-        requestAnimationFrame(() => document.getElementById('setupForm').scrollIntoView({ block: 'start' }));
+        // ★ 2026-12-17 名前の欄ではなく、昇格率の説明から見せる（プレイボールまで少しスクロールする間に、最初の画面の下の広告が届くように）。
+        //   下の広告は画面に近づくのを待たずに、ここで読み込みを始める
+        requestAnimationFrame(() => {
+          document.getElementById('tapRateGuide').scrollIntoView({ block: 'start' });
+          if (window.dtAds && window.dtAds.fillNow) window.dtAds.fillNow('gacha_setup');
+        });
       }
       const playBtn = document.getElementById('playBallBtn');
       playBtn.disabled = true;
