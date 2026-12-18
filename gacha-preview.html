@@ -263,7 +263,16 @@
       90%  { transform: translateX(0%) skewY(-5deg) scale(1.01); opacity: 1; }
       100% { transform: translateX(-35%) skewY(-5deg) scale(1.05); opacity: 0; }
     }
+    /* ★ カットインの打者・投手のシルエット（運営者が作った画像）。帯からはみ出す大きさで、色ごとに縁を光らせる */
+    .pachi-cutin-figure {
+      height: 112px;
+      width: auto;
+      margin: -34px 0 -26px -4px;
+      filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--fig-glow, #ef4444)) drop-shadow(0 0 22px var(--fig-glow, #ef4444));
     }
+    @media (min-width: 640px) { .pachi-cutin-figure { height: 150px; margin: -46px 0 -34px -6px; } }
+    .pachi-cutin-figure.is-rainbow { animation: figRainbow 1.2s linear infinite; }
+    @keyframes figRainbow { from { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(0deg); } to { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(360deg); } }
     .pachi-swing-band {
       width: 104%;
       margin-left: -2%;
@@ -522,7 +531,7 @@
   <!-- =====================================================================
        パチンコ激アツ演出：『次回予告』オーバーレイ（高期待度・リクエスト発展/高レア示唆）
        ===================================================================== -->
-  <div id="jikaiPreviewOverlay" class="ov-hidden" style="z-index:85; background:#020308; padding:20px; user-select:none;">
+  <div id="jikaiPreviewOverlay" class="ov-hidden" style="z-index:85; background:linear-gradient(180deg, rgba(2,3,8,0.35) 0%, rgba(2,3,8,0.72) 38%, rgba(2,3,8,0.72) 62%, rgba(2,3,8,0.45) 100%), #020308 url(images/gacha/jikai-bg.webp) center / cover no-repeat; padding:20px; user-select:none;">
     <div style="position:fixed; top:0; left:0; right:0; height:42px; background:linear-gradient(180deg, #000000 0%, rgba(250,204,21,0.14) 100%); border-bottom:1px solid rgba(250,204,21,0.45); display:flex; align-items:center; justify-content:space-between; padding:0 16px;">
       <span class="font-led" style="font-size:11px; letter-spacing:0.28em; color:#fde047; font-weight:800;">NEXT EPISODE PREVIEW</span>
       <button type="button" id="jikaiSkipBtn" class="sub-btn" style="padding:4px 10px; font-size:11px;">演出を飛ばす ⏭</button>
@@ -740,7 +749,7 @@
           <div id="swingCutinBand" class="pachi-swing-band pachi-band-red">
             <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div id="swingCutinAvatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-slate-950/85 border-2 border-yellow-300 flex items-center justify-center text-2xl sm:text-3xl shrink-0 shadow-lg">⚾</div>
+                <img id="swingCutinFigure" src="images/gacha/cutin-batter.webp" alt="" class="pachi-cutin-figure shrink-0" />
                 <div class="text-left min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span id="swingCutinTierChip" class="font-led px-2 py-0.5 rounded bg-black/65 text-[10px] font-black tracking-widest text-yellow-300 border border-white/25">RED CUT-IN</span>
@@ -2163,7 +2172,10 @@
 
         const ov = document.getElementById('swingCutinOverlay');
         const band = document.getElementById('swingCutinBand');
-        document.getElementById('swingCutinAvatar').textContent = avatar;
+        { const fig = document.getElementById('swingCutinFigure');
+          fig.src = isBatter ? 'images/gacha/cutin-batter.webp' : 'images/gacha/cutin-pitcher.webp';
+          fig.style.setProperty('--fig-glow', { blue: '#38bdf8', green: '#34d399', red: '#ef4444', gold: '#fde047', rainbow: '#f472b6' }[cKey] || '#ef4444');
+          fig.classList.toggle('is-rainbow', cKey === 'rainbow'); }
         document.getElementById('swingCutinTierChip').textContent = `${cKey.toUpperCase()} CUT-IN`;
         document.getElementById('swingCutinExpectChip').textContent = expectLabel;
         document.getElementById('swingCutinCharName').textContent = charTitle;
