@@ -2009,53 +2009,25 @@
     };
 
     // 事前抽選（preRoll）から「時間帯（デーゲーム／夕暮れ／ナイター）」と「スイングボタン先読み色」を決定
+    // ★ 2026-12-18 演出の出る割合を決め直した（試し版15のままだと、カットインが3回に2回・虹が6%・ジェット風船と次回予告が14%出ていた）。
+    //   ガチャ4万回の試算（タップ PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20%）で、出る割合と「出たときに当たる割合」
+    //   （当たり＝最後が SSR 以上か、リクエストが通る。全体では約23%）：
+    //   ナイター 8%（当たり40%）／ボタンの色 青・緑 各5%（20%）・金 2.3%（75%）・虹 0.3%（100%）／
+    //   カットイン 25%（青・緑 各5%＝0%、赤 11%＝68%、金 3.3%＝93%、虹 0.7%＝UR確定）／ジェット風船 3%（96%）／次回予告 2.5%（100%）
+    //   ナイターとボタンの色は、タップの前に決まっている元の能力のレア度（level）だけで決める。表は [N, R, SR, SSR以上]
+    const PACHI_NIGHT = [0.04, 0.04, 0.15, 0.5];
+    const PACHI_SUNSET = [0.03, 0.03, 0.1, 0.2];
+    const PACHI_BTN = [[['blue', 0.06], ['green', 0.04]], [['blue', 0.06], ['green', 0.04]], [['green', 0.1], ['gold', 0.04]], [['gold', 0.35], ['rainbow', 0.08]]];
+    const pachiPick = tbl => { let u = Math.random(); for (const [k, p] of tbl) { if (u < p) return k; u -= p; } return null; };
     function planPreReadPachinkoFX(preRoll) {
-      const lv = preRoll.baseRarity.level; // 0:N, 1:R, 2:SR, 3:SSR, 4:UR
+      const lv = Math.min(3, preRoll.baseRarity.level);
       const u = Math.random();
-
-      // 1) 時間帯：普段はデーゲーム（昼）。高レア素体や好機時ほどナイターになりやすい（ナイター＝いつもよりちょっと熱い！）
-      let timeMode = 'day';
-      if (lv >= 4) {
-        timeMode = u < 0.82 ? 'night' : 'sunset';
-      } else if (lv === 3) {
-        timeMode = u < 0.58 ? 'night' : (u < 0.78 ? 'sunset' : 'day');
-      } else if (lv === 2) {
-        timeMode = u < 0.28 ? 'night' : (u < 0.44 ? 'sunset' : 'day');
-      } else {
-        // N・Rでも「ナイターだからリクエストワンチャンあるかも！」と思わせる適度な先読み割合（約14%）
-        timeMode = u < 0.14 ? 'night' : (u < 0.22 ? 'sunset' : 'day');
-      }
-
-      // 2) アクションボタン初期色と「投球途中の色昇格（青→赤、赤→金など）」計画
-      // 普段は赤ベースや青・緑が混ざり、SSR/UR時は金や虹への昇格が発生しやすい
-      let startColor = 'red';
-      let upgradeTo = null;
-      const r = Math.random();
-
-      if (lv >= 4) {
-        // UR素体：高確率で金・虹へ変化！たまに赤のまま矛盾当たりも残す
-        if (r < 0.35) { startColor = 'red'; upgradeTo = 'rainbow'; }
-        else if (r < 0.72) { startColor = 'red'; upgradeTo = 'gold'; }
-        else if (r < 0.88) { startColor = 'gold'; upgradeTo = 'rainbow'; }
-        else { startColor = 'red'; }
-      } else if (lv === 3) {
-        // SSR素体
-        if (r < 0.34) { startColor = 'red'; upgradeTo = 'gold'; }
-        else if (r < 0.58) { startColor = 'green'; upgradeTo = 'red'; }
-        else if (r < 0.85) { startColor = 'red'; }
-        else { startColor = 'gold'; }
-      } else if (lv === 2) {
-        // SR素体
-        if (r < 0.28) { startColor = 'blue'; upgradeTo = 'red'; }
-        else if (r < 0.55) { startColor = 'green'; }
-        else { startColor = 'red'; }
-      } else {
-        // N / R素体（普段は赤中心、たまに青・緑）
-        if (r < 0.28) startColor = 'blue';
-        else if (r < 0.48) startColor = 'green';
-        else startColor = 'red';
-      }
-
+      const timeMode = u < PACHI_NIGHT[lv] ? 'night' : (u < PACHI_NIGHT[lv] + PACHI_SUNSET[lv] ? 'sunset' : 'day');
+      // ふだんは赤。金・虹は赤から投球の途中で色が上がる。青・緑は最初からその色
+      const btn = pachiPick(PACHI_BTN[lv]);
+      let startColor = 'red', upgradeTo = null;
+      if (btn === 'gold' || btn === 'rainbow') upgradeTo = btn;
+      else if (btn) startColor = btn;
       return { timeMode, startColor, upgradeTo };
     }
 
@@ -2107,24 +2079,16 @@
 
       // 期待度スコア（0〜4）を算出して「ハズレなのに金・虹が出る」ガセを防ぎつつ、熱い時だけ脳汁演出を出す
       let heat = 0;
-      if (finalLv >= 4 || reqCount >= 2 || (player.request && player.request.color === 'rainbow')) heat = 4; // 虹・超激熱クラス
+      if (finalLv >= 4) heat = 4; // UR だけ（虹のカットインは UR 確定）
       else if (finalLv === 3 || hasWinReq) heat = 3; // 金〜強赤クラス
       else if (finalLv === 2 || hasAnyReq || player.tap.rule.code === 'PERFECT') heat = 2; // 赤・チャンスクラス
       else if (player.tap.rule.code === 'GREAT') heat = 1; // 緑クラス
       else heat = 0; // 青・通常クラス
 
-      // カットイン発生判定（毎回全部出るとくどいので、通常時は45%で軽めカットイン、中〜激熱時は高確率〜確定で発生）
-      const cutinRoll = Math.random();
-      const shouldShowCutin = heat >= 3 ? true : (heat === 2 ? cutinRoll < 0.85 : (heat === 1 ? cutinRoll < 0.58 : cutinRoll < 0.36));
-
-      if (shouldShowCutin && !state.skipRequested) {
-        let cKey = 'blue';
-        if (heat === 4) cKey = Math.random() < 0.62 ? 'rainbow' : 'gold';
-        else if (heat === 3) cKey = Math.random() < 0.58 ? 'gold' : 'red';
-        else if (heat === 2) cKey = Math.random() < 0.72 ? 'red' : 'green';
-        else if (heat === 1) cKey = Math.random() < 0.65 ? 'green' : 'blue';
-        else cKey = 'blue';
-
+      // カットインの色（heat ごとの出る割合。出ないこともある）
+      const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
+      const cKey = pachiPick(PACHI_CUT[heat]);
+      if (cKey && !state.skipRequested) {
         // カットインに登場するキャラ（継承した実在選手名やレジェンドOB/MLB組と連動させると熱い！）
         const isLegendTeam = bestPart && (bestPart.team.includes('OB') || bestPart.team.includes('MLB'));
         let charTitle = '';
@@ -2184,10 +2148,7 @@
       }
 
       // 群予告（パチンコ王道の激アツ演出：heat >= 3 のとき高確率で画面を横切る！）
-      const shouldShowMure = !state.skipRequested && (
-        (heat === 4 && Math.random() < 0.78) ||
-        (heat === 3 && Math.random() < 0.48)
-      );
+      const shouldShowMure = !state.skipRequested && Math.random() < [0, 0, 0.005, 0.1, 0.6][heat];
       if (shouldShowMure) {
         await playMureFlockFX(player, heat);
       }
@@ -2239,10 +2200,11 @@
       const isTwoUp = player.upgradedIdx.length >= 2;
 
       // 激アツ時のみ発生（リクエスト成功時の58%、2枚覚醒やURなら82%で発生。ガセなしの高信頼度演出！）
+      // UR は 50%、UR でなく2枚入れ替わるときは 20%、ほかの当たり（SSR・リクエストが通る）は 3%
       let rate = 0;
-      if (isUR || isTwoUp) rate = 0.82;
-      else if (isWinReq) rate = 0.58;
-      else if (player.finalPlay.level === 3) rate = 0.28;
+      if (isUR) rate = 0.5;
+      else if (isTwoUp) rate = 0.2;
+      else if (isWinReq || player.finalPlay.level === 3) rate = 0.03;
 
       if (rate <= 0 || Math.random() >= rate) return;
 
