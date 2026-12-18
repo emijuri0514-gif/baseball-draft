@@ -404,7 +404,7 @@
         <img id="sharePreviewImg" alt="シェア用選手カード" class="w-full h-auto block" />
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <a id="downloadCardLink" download="dreamteam9-gacha.png" class="py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm text-center transition">画像を保存</a>
+        <button id="downloadCardLink" type="button" class="py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm text-center transition">画像を保存</button>
         <button id="postToXBtn" type="button" class="py-3 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition">X に投稿する</button>
         <button id="copyShareTextBtn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">投稿の文をコピー</button>
       </div>
@@ -3188,6 +3188,30 @@
     }
 
     let shareFormat = 'landscape';
+    let shareImageUrl = '', shareImageName = 'dreamteam9-gacha.png';
+    // ★ スマホは <a download> だと「ダウンロードしますか」と出るだけで写真に入らない。
+    //   AIドラフト本体と同じく、まず OS の共有シート（「画像を保存」で写真に入る）を開き、使えない端末だけダウンロードにする。
+    //   画像は描いた時点で data URL にしてあるので、押した直後に同期で Blob にして share() を呼ぶ（待つと押した操作と見なされない）
+    function saveShareImage() {
+      if (!shareImageUrl) return;
+      try {
+        const parts = shareImageUrl.split(',');
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const file = new File([arr], shareImageName, { type: 'image/png' });
+        if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(() => {});
+          return;
+        }
+      } catch (e) { /* 共有できなければダウンロードにする */ }
+      const a = document.createElement('a');
+      a.href = shareImageUrl;
+      a.download = shareImageName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
     function shareData() {
       const p = state.currentPlayer, s = state.lastStats;
       return {
@@ -3203,8 +3227,8 @@
       drawGachaShareCard(cv, shareData(), shareFormat);
       const url = cv.toDataURL('image/png');
       document.getElementById('sharePreviewImg').src = url;
-      document.getElementById('downloadCardLink').href = url;
-      document.getElementById('downloadCardLink').download = shareFormat === 'portrait' ? 'dreamteam9-gacha-tate.png' : shareFormat === 'card' ? 'dreamteam9-gacha-card.png' : 'dreamteam9-gacha.png';
+      shareImageUrl = url;
+      shareImageName = shareFormat === 'portrait' ? 'dreamteam9-gacha-tate.png' : shareFormat === 'card' ? 'dreamteam9-gacha-card.png' : 'dreamteam9-gacha.png';
       document.querySelectorAll('.share-format-btn').forEach(b => {
         b.className = `share-format-btn px-3 py-1.5 rounded-lg text-xs font-black ${b.dataset.format === shareFormat ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
       });
@@ -3342,6 +3366,7 @@
         const m = document.getElementById('shareModal');
         m.classList.add('hidden'); m.classList.remove('flex');
       });
+      document.getElementById('downloadCardLink').addEventListener('click', () => { track('gacha_image_save'); saveShareImage(); });
       document.getElementById('postToXBtn').addEventListener('click', () => {
         track('gacha_share_x');
         const txt = buildShareString();
