@@ -811,6 +811,16 @@
           </div>
         </div>
 
+        <!-- ★ 確認用ページだけ：演出を見やすくする切り替え（本番には入れない） -->
+        <div class="rounded-xl border border-yellow-400/50 bg-slate-950/70 p-3">
+          <label for="fxBoostSelect" class="block text-xs font-bold text-yellow-300 mb-1.5">演出の出やすさ（確認用だけ）</label>
+          <select id="fxBoostSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400">
+            <option value="0">本番と同じ</option>
+            <option value="1" selected>出やすい（熱い演出が本番の数倍）</option>
+            <option value="2">毎回激アツ（リクエストも毎回通る）</option>
+          </select>
+        </div>
+
         <button id="playBallBtn" type="button" class="w-full py-5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-60 text-slate-950 font-black text-2xl tracking-wider active:scale-[0.99] transition cursor-pointer">
           プレイボール
         </button>
@@ -2631,12 +2641,14 @@
     //   ナイター 8%（当たり40%）／ボタンの色 青・緑 各5%（20%）・金 2.3%（75%）・虹 0.3%（100%）／
     //   カットイン 25%（青・緑 各5%＝0%、赤 11%＝68%、金 3.3%＝93%、虹 0.7%＝UR確定）／ジェット風船 3%（96%）／次回予告 2.5%（100%）
     //   ナイターとボタンの色は、タップの前に決まっている元の能力のレア度（level）だけで決める。表は [N, R, SR, SSR以上]
+    // ★ 確認用ページだけ：0＝本番と同じ、1＝出やすい（演出の熱さを1段上げる）、2＝毎回激アツ（演出を2段上げ、リクエストも毎回通す）
+    function fxBoost() { const el = document.getElementById('fxBoostSelect'); return el ? Number(el.value) || 0 : 0; }
     const PACHI_NIGHT = [0.04, 0.04, 0.15, 0.5];
     const PACHI_SUNSET = [0.03, 0.03, 0.1, 0.2];
     const PACHI_BTN = [[['blue', 0.06], ['green', 0.04]], [['blue', 0.06], ['green', 0.04]], [['green', 0.1], ['gold', 0.04]], [['gold', 0.35], ['rainbow', 0.08]]];
     const pachiPick = tbl => { let u = Math.random(); for (const [k, p] of tbl) { if (u < p) return k; u -= p; } return null; };
     function planPreReadPachinkoFX(preRoll) {
-      const lv = Math.min(3, preRoll.baseRarity.level);
+      const lv = Math.min(3, preRoll.baseRarity.level + fxBoost());
       const u = Math.random();
       const timeMode = u < PACHI_NIGHT[lv] ? 'night' : (u < PACHI_NIGHT[lv] + PACHI_SUNSET[lv] ? 'sunset' : 'day');
       // ふだんは赤。金・虹は赤から投球の途中で色が上がる。青・緑は最初からその色
@@ -2751,6 +2763,7 @@
       else if (finalLv === 2 || hasAnyReq || player.tap.rule.code === 'PERFECT') heat = 2; // 赤・チャンスクラス
       else if (player.tap.rule.code === 'GREAT') heat = 1; // 緑クラス
       else heat = 0; // 青・通常クラス
+      heat = Math.min(4, heat + fxBoost()); // 確認用ページだけ
 
       // カットインの色（heat ごとの出る割合。出ないこともある）
       const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
@@ -2897,6 +2910,7 @@
       else if (isTwoUp) rate = 0.2;
       else if (isWinReq || player.finalPlay.level === 3) rate = 0.03;
 
+      if (fxBoost() === 2) rate = 1; else if (fxBoost() === 1) rate = Math.max(rate, 0.3); // 確認用ページだけ
       if (rate <= 0 || Math.random() >= rate) return;
 
       const ov = document.getElementById('jikaiPreviewOverlay');
@@ -3426,7 +3440,7 @@
         // 3. タップの判定で決まる確率で、リクエストが通ると低い能力が上がる
         const shownSpeed = tap.rule.code === 'PERFECT' ? preRoll.topSpeed : preRoll.pitchSpeed;
         const initPlay = describeVisualPlay(state.mode, preRoll.baseRarity, tap, shownSpeed);
-        const up = G.upgradeParts(state.mode, state.data, preRoll.parts, tap.rule.upgradeRate);
+        const up = G.upgradeParts(state.mode, state.data, preRoll.parts, fxBoost() === 2 ? 1 : tap.rule.upgradeRate); // 確認用ページだけ：毎回激アツはリクエストを必ず通す
         const finalParts = up.parts;
         const finalAvg = G.scoreOf(finalParts);
         const finalPlay = describeVisualPlay(state.mode, titleInfo(state.mode, finalAvg), tap, shownSpeed);
@@ -4666,6 +4680,14 @@
       const m = document.getElementById('savedFullModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
+
+    // 確認用ページだけ：演出の出やすさをこの端末で覚える
+    (function () {
+      const el = document.getElementById('fxBoostSelect');
+      if (!el) return;
+      try { const v = localStorage.getItem('dt9_gacha_fx_boost'); if (v != null) el.value = v; } catch (e) {}
+      el.addEventListener('change', () => { try { localStorage.setItem('dt9_gacha_fx_boost', el.value); } catch (e) {} });
+    })();
 
     function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
 
