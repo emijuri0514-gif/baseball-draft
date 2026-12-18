@@ -2470,6 +2470,15 @@
         </label>
         <p id="ob-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">引退した名選手も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。</p>
       </div>
+      <!-- ★ 2026-12-18 ガチャの選手（能力値ガチャで保存した選手。この端末だけ）を3人まで入れる -->
+      <div id="gacha-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
+        <label for="gacha-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+          <input type="checkbox" id="gacha-mode" class="w-5 h-5 flex-shrink-0">
+          ガチャの選手も入れる
+        </label>
+        <p id="gacha-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug"><a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで指名できる選手に加えます。AIの球団も指名します。このモードでは、ランクの実績は数えません。</p>
+        <ul id="gacha-mode-list" class="hidden mt-2 space-y-1"></ul>
+      </div>
       <!-- ★ 2026-11-26「AIの指名をいつも飛ばす」（初期はオフ。この端末で覚える） -->
       <div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
         <label for="skip-ai" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
@@ -2527,7 +2536,7 @@
           window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
-          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '');
+          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '') + (function () { try { return localStorage.getItem('dt9_gacha_mode_v1') === '1' && (JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]') || []).length ? '／ガチャの選手あり' : ''; } catch (e) { return ''; } })();
           document.getElementById('quick-start').classList.remove('hidden');
           document.getElementById('setup-fields').classList.add('hidden');
           document.getElementById('start-game-btn').textContent = 'すぐに始める';
@@ -3209,7 +3218,7 @@
     };
     function isHonkaku() { return gameStyle === 'honkaku'; }
     // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
-    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : ''); }
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : '') + (typeof gachaModeOn !== 'undefined' && gachaModeOn ? '_gacha' : ''); }
     function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
     function setGameStyle(style) {
       gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
@@ -3680,8 +3689,76 @@
     function obModeAvailable() { return obPlayersOn(mlbTodayJst()).length > 0; }
     // 「OB（南海）」の形
     function obTeamLabel(p) { return `OB（${p.ob.team}）`; }
-    function teamLabelOf(p) { return isMlbPlayer(p) ? mlbTeamLabel(p) : isObPlayer(p) ? obTeamLabel(p) : p.team; }
+    function teamLabelOf(p) { return isMlbPlayer(p) ? mlbTeamLabel(p) : isObPlayer(p) ? obTeamLabel(p) : isGachaPlayer(p) ? `ガチャ（${p.gacha.rarity}）` : p.team; }
     let obModeOn = false;
+    // ==========================================
+    // ★ 2026-12-18 ガチャの選手（gacha.html の「この選手を保存する」。localStorage の dt9_gacha_saved_v1、10人まで）
+    //   開始画面で3人まで選ぶと、そのドラフトだけ指名できる選手に加わる（AIも指名する）。友達対戦では使わない。
+    //   id は 98000000x（実在の id と重ならない。週刊ベースボールONLINE へのリンクは出さない）。team は空（○○愛に数えない）
+    // ==========================================
+    const GACHA_SAVE_KEY = 'dt9_gacha_saved_v1';
+    const GACHA_DRAFT_MAX = 3;
+    let gachaModeOn = false;
+    function isGachaPlayer(p) { return !!(p && p.gacha); }
+    function loadGachaSaved() {
+      try {
+        const a = JSON.parse(localStorage.getItem(GACHA_SAVE_KEY) || '[]');
+        return Array.isArray(a) ? a.filter(x => x && x.sid && x.name && x.stats && (x.mode === 'batter' || x.mode === 'pitcher')) : [];
+      } catch (e) { return []; }
+    }
+    const GACHA_POS_MAP = { '捕手': ['捕', '捕手'], '一塁': ['一', '内野手'], '二塁': ['二', '内野手'], '三塁': ['三', '内野手'], '遊撃': ['遊', '内野手'],
+      '左翼': ['外', '外野手'], '中堅': ['外', '外野手'], '右翼': ['外', '外野手'], 'DH': ['一', '内野手'] };
+    const GACHA_ROLE_MAP = { '先発': ['先発', '先発'], '中継ぎ': ['中継', '中継ぎ'], '抑え': ['抑え', '抑え'] };
+    const clampStat = v => Math.max(1, Math.min(99, Math.round(Number(v) || 50)));
+    // 名前は画面に HTML として入るので、記号を落として12文字までにする。「・」は外国人枠の判定に使っているので「･」に置き換える
+    function gachaSafeName(n) { return String(n).replace(/[<>&"'`\\\u0000-\u001f]/g, '').replace(/・/g, '･').trim().slice(0, 12) || 'ガチャ選手'; }
+    function gachaPlayerFrom(e, i) {
+      const st = e.stats || {};
+      const base = { id: 980000001 + i, name: gachaSafeName(e.name), team: '', gacha: { rarity: String(e.rarity || '').replace(/[^A-Z]/g, ''), sid: e.sid } };
+      if (e.mode === 'pitcher') {
+        const r = GACHA_ROLE_MAP[e.position] || GACHA_ROLE_MAP['先発'];
+        return { ...base, pos: '投手', bestPos: [r[0]], eval: r[1], pStats: { pow: clampStat(st.pow), con: clampStat(st.con), sta: clampStat(st.sta) } };
+      }
+      const b = GACHA_POS_MAP[e.position] || GACHA_POS_MAP['DH'];
+      return { ...base, pos: b[1], bestPos: [b[0]], eval: b[1], fStats: { meet: clampStat(st.meet), pow: clampStat(st.pow), run: clampStat(st.run), def: clampStat(st.def) } };
+    }
+    // 開始画面で選んだ選手（sid の並び）。保存の中から消えたものは落とす
+    function gachaSelectedSids() {
+      return Array.from(document.querySelectorAll('#gacha-mode-list input[type=checkbox]:checked')).map(x => x.value).slice(0, GACHA_DRAFT_MAX);
+    }
+    function gachaPlayersForDraft() {
+      const saved = loadGachaSaved();
+      return gachaSelectedSids().map(sid => saved.find(e => e.sid === sid)).filter(Boolean).map(gachaPlayerFrom);
+    }
+    function renderGachaModeList() {
+      const ul = document.getElementById('gacha-mode-list');
+      const box = document.getElementById('gacha-mode');
+      if (!ul || !box) return;
+      const saved = loadGachaSaved();
+      let picked = [];
+      try { picked = JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]'); } catch (e) {}
+      picked = (Array.isArray(picked) ? picked : []).filter(sid => saved.some(e => e.sid === sid)).slice(0, GACHA_DRAFT_MAX);
+      if (!saved.length) {
+        box.checked = false; box.disabled = true;
+        ul.innerHTML = '<li class="text-[11px] text-gray-500">まだ保存した選手がいません。能力値ガチャの結果の画面で「この選手を保存する」を押すと、ここに出ます。</li>';
+        ul.classList.remove('hidden');
+        return;
+      }
+      box.disabled = false;
+      ul.innerHTML = saved.map(e => {
+        const p = gachaPlayerFrom(e, 0);
+        const st = p.pStats ? `球威${p.pStats.pow}・制球${p.pStats.con}・スタ${p.pStats.sta}` : `ミ${p.fStats.meet}・パ${p.fStats.pow}・走${p.fStats.run}・守${p.fStats.def}`;
+        return `<li><label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" value="${e.sid.replace(/[^a-z0-9]/gi, '')}" class="gacha-pick w-4 h-4 mt-0.5 flex-shrink-0" ${picked.includes(e.sid) ? 'checked' : ''}>
+          <span><span class="font-black text-amber-700 mr-1">${p.gacha.rarity}</span><span class="font-black">${p.name}</span> <span class="text-gray-500">[${p.bestPos[0]}] ${st}</span></span></label></li>`;
+      }).join('');
+      ul.classList.toggle('hidden', !box.checked);
+      syncGachaPickLimit();
+    }
+    function syncGachaPickLimit() {
+      const boxes = Array.from(document.querySelectorAll('#gacha-mode-list .gacha-pick'));
+      const n = boxes.filter(b => b.checked).length;
+      boxes.forEach(b => { b.disabled = !b.checked && n >= GACHA_DRAFT_MAX; });
+    }
     // このプレイがメジャー組モードか（開始のときに決める）
     let mlbModeOn = false;
     // 球団の絞り込みに「メジャー所属」を足す・外す（11/20：球団の絞り込みにメジャーの選手を）
@@ -3695,6 +3772,10 @@
         if (sel.value === 'MLB') sel.value = '';
         opt.remove();
       }
+      // ★ ガチャの選手を入れたときだけ「ガチャ」を足す
+      const gc = sel.querySelector('option[value="GACHA"]');
+      if (gachaModeOn && !gc) { const o = document.createElement('option'); o.value = 'GACHA'; o.textContent = 'ガチャ'; sel.appendChild(o); }
+      else if (!gachaModeOn && gc) { if (sel.value === 'GACHA') sel.value = ''; gc.remove(); }
       // ★ OBモードのときだけ「OB」を足す
       const ob = sel.querySelector('option[value="OB"]');
       if (obModeOn && !ob) { const o = document.createElement('option'); o.value = 'OB'; o.textContent = 'OB'; sel.appendChild(o); }
@@ -4173,6 +4254,14 @@
       obModeOn = obModeAvailable() && !!(obEl && obEl.checked);
       availablePlayers = mlbModeOn ? [...initialDatabase, ...mlbPlayersOn(mlbTodayJst())] : [...initialDatabase];
       if (obModeOn) availablePlayers.push(...obPlayersOn(mlbTodayJst()));
+      { const gEl = document.getElementById('gacha-mode');
+        const gp = gEl && gEl.checked ? gachaPlayersForDraft() : [];
+        gachaModeOn = gp.length > 0;
+        // ★ AIの評価：実績の表（AI_PLAYER_VALUE）がない選手は「確実さ」で下げるが、ガチャの選手は OB と同じく実績がないのが当たり前なので
+        //   中立の値を置いて下げない（能力値だけで比べる）。置かないと、先発で一番の能力でも12球団が最後まで取らなかった
+        gp.forEach(x => { AI_PLAYER_VALUE[x.id] = [0, 0, 1, 0]; });
+        availablePlayers.push(...gp);
+        try { localStorage.setItem('dt9_gacha_pick_v1', JSON.stringify(gachaSelectedSids())); localStorage.setItem('dt9_gacha_mode_v1', gEl && gEl.checked ? '1' : '0'); } catch (e) {} }
       syncMlbTeamFilter();
       resetPositionBoard();
 
@@ -4630,7 +4719,7 @@
         teams.forEach(t => {
           // ★ 大谷の2枚は「大谷翔平（投手）」だと列が広がるので、ボードでは「大谷(投)」「大谷(打)」に縮める（11/20：ボードが変になった）
           const pickName = t.roster[i] ? shortenForeignName(t.roster[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
-          const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : '';
+          const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : isGachaPlayer(t.roster[i]) ? '<sup class="text-amber-600">G</sup>' : '';
           // ★ 2026-12-13 友達対戦：送ったがまだ確定していない自分の指名を、自分の画面だけ薄く出す
           const pend = mpRoomId && t.isUser && i === t.roster.length ? (mpIsHost ? t.currentPick : mpGuestPendingPlayer) : null;
           if (pend) { rowHtml += `<td class="text-xs text-gray-400">${shortenForeignName(pend.name)}<span class="block text-[9px]">送信済み</span></td>`; return; }
@@ -4645,7 +4734,8 @@
         const pickedOb = teams.flatMap(t => t.roster.filter(p => isObPlayer(p)));
         // ★ 選手ごとの年を全部並べると長すぎるので（11/20）、短い注記だけにする。年は選手一覧と結果の画面に出ている
         // ★ 2026-12-13 プレイテスト：凡例にOBがなかった
-        const notes = [picked.length ? 'M＝MLB組' : '', pickedOb.length ? 'OB＝引退した選手' : ''].filter(Boolean);
+        const pickedGacha = teams.flatMap(t => t.roster.filter(p => isGachaPlayer(p)));
+        const notes = [picked.length ? 'M＝MLB組' : '', pickedOb.length ? 'OB＝引退した選手' : '', pickedGacha.length ? 'G＝ガチャの選手' : ''].filter(Boolean);
         mlbNote.textContent = notes.join('　');
         mlbNote.classList.toggle('hidden', !notes.length);
       }
@@ -4723,6 +4813,7 @@
         // ★ 球団の絞り込みの「メジャー所属」（メジャー組モードのときだけ出る）
         if(teamFilter === 'MLB') { if (!isMlbPlayer(p)) return false; }
         else if(teamFilter === 'OB') { if (!isObPlayer(p)) return false; }
+        else if(teamFilter === 'GACHA') { if (!isGachaPlayer(p)) return false; }
         else if(teamFilter && (p.team !== teamFilter || isObPlayer(p))) return false;
         // ★ 「外」（外野。左・中・右どこでも同じ）の選手も、左翼・中堅・右翼の絞り込みに出す
         if(posFilter && !expandBestPos(p).includes(posFilter)) return false;
@@ -4787,9 +4878,9 @@
             <div class="flex items-center gap-2">
               <div class="star-btn ${isFav ? 'active' : ''}" onclick="window.toggleFavorite(${p.id}, event)">★</div>
               <div>
-                <span class="text-[9px] font-bold ${isMlbPlayer(p) ? 'text-white bg-indigo-700' : isObPlayer(p) ? 'text-white bg-gray-700' : 'text-gray-500 bg-gray-200'} px-1 py-0.5 rounded block w-max mb-0.5">${teamLabelOf(p)} - ${p.pos}</span>
+                <span class="text-[9px] font-bold ${isMlbPlayer(p) ? 'text-white bg-indigo-700' : isObPlayer(p) ? 'text-white bg-gray-700' : isGachaPlayer(p) ? 'text-white bg-amber-600' : 'text-gray-500 bg-gray-200'} px-1 py-0.5 rounded block w-max mb-0.5">${teamLabelOf(p)} - ${p.pos}</span>
                 <span class="font-black text-sm md:text-base leading-tight">${p.name} <span class="text-[10px] text-gray-400 font-bold ml-1">[${bestPosDisplay}]</span></span>
-                <a href="https://sp.baseball.findfriends.jp/player/${playerLinkId(p)}/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-blue-500 hover:underline block">📊 選手詳細を見る</a>
+                ${isGachaPlayer(p) ? '' : `<a href="https://sp.baseball.findfriends.jp/player/${playerLinkId(p)}/" target="_blank" rel="noopener noreferrer" class="text-[9px] text-blue-500 hover:underline block">📊 選手詳細を見る</a>`}
                 <p class="text-[10px] text-gray-500 hidden md:block">${p.eval}</p>
                 ${statsHtml}
                 ${defPosDetailsHtml(p, 'defpos_list')}
@@ -4832,6 +4923,11 @@
       syncDesc();
       // ★ メジャー組モード：今日までに出てきた人数（11/25〜29 に毎日3人ずつ増える）
       // ★ OBモード：OB の選手がいるときだけ設定に出す（作成中は空。この時点では OB_DATABASE が読めている）
+      { const gEl = document.getElementById('gacha-mode');
+        try { gEl.checked = localStorage.getItem('dt9_gacha_mode_v1') === '1'; } catch (e) {}
+        renderGachaModeList();
+        gEl.addEventListener('change', () => { document.getElementById('gacha-mode-list').classList.toggle('hidden', !gEl.checked); if (gEl.checked && !gachaSelectedSids().length) { const first = document.querySelector('#gacha-mode-list .gacha-pick'); if (first) first.checked = true; } syncGachaPickLimit(); });
+        document.getElementById('gacha-mode-list').addEventListener('change', syncGachaPickLimit); }
       if (obModeAvailable()) {
         document.getElementById('ob-mode-row').classList.remove('hidden');
         // ★ 2026-12-13 プレイテスト：今日までに出てきたOBの人数を出す（日にちごとに増える。MLB組の説明と同じ作り）
@@ -6400,6 +6496,7 @@
       //   日付の判定ではなく MLB組の全員（11/29 までにそろった15人と、12/7 に移した4人）を入れる
       mlbModeOn = !!(data && data.mlb) && mpMlbAvailable();
       obModeOn = false; // ★ 友達対戦では OB は使わない（作成中）
+      gachaModeOn = false; // ★ ガチャの選手もその端末にしかいないので、友達対戦では使わない
       syncMlbTeamFilter();
       availablePlayers = mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase];
       resetPositionBoard();
@@ -7538,7 +7635,7 @@
         // --- 1. コンボの判定 ---
         let teamCounts = {};
         let teamLoveBonus = {}; // 「○○愛」は採点には含めず、試合中にそのチーム出身選手だけを微増させる
-        t.roster.forEach(p => { if(p) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; });
+        t.roster.forEach(p => { if(p && p.team) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; }); // ★ ガチャの選手（team が空）は数えない
         for (const [team, count] of Object.entries(teamCounts)) {
           if (count >= 3) {
             comboNames.push(`【${team}愛】`);
@@ -7725,7 +7822,7 @@
 
           const grade = getGradeInfo(t.finalScore, teams.length).grade;
           // ★ メジャー組モードでは、ランクに関わる実績（S・G・Aランク・雑草魂）は数えない（2026-11-16 決定）
-          const rankAch = !mlbModeOn && !obModeOn; // ★ OBモードもランクの実績は数えない（MLB組と同じ）
+          const rankAch = !mlbModeOn && !obModeOn && !gachaModeOn; // ★ OBモード・ガチャの選手を入れた回もランクの実績は数えない（MLB組と同じ）
           if (rankAch && grade === 'S') { unlockAchievement('rank_s'); userHadSRankThisRun = true; }
           if (rankAch && grade === 'G') unlockAchievement('grade_g');
           if (rankAch && (grade === 'S' || grade === 'A')) {
@@ -7787,8 +7884,8 @@
       const container = document.getElementById('ranking-container');
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
       // ★ OBモードも同じ帯（ランクの実績は数えない）
-      container.innerHTML = (mlbModeOn || obModeOn)
-        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
+      container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn)
+        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : '', gachaModeOn ? 'ガチャの選手あり' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
         : '';
       // ★ 2026-12-13 同じ点の球団があるときは、順位の決め方を書いておく（丸める前の点で決めている）
       if (ranked.some((t, i) => i > 0 && ranked[i - 1].finalScore === t.finalScore)) {
@@ -7814,7 +7911,7 @@
 
         let lineupStr = rows.map(r => {
           const om = orderMark(getOrderDiff(r.p, r.order));
-          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}）</span>` : isObPlayer(r.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(r.p)}）</span>` : ''}`;
+          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}）</span>` : isObPlayer(r.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(r.p)}）</span>` : isGachaPlayer(r.p) ? `<span class="text-amber-300 text-[10px] font-bold">（ガチャ）</span>` : ''}`;
         }).join(' / ');
 
         const pitcherObjs = t.isUser
@@ -7823,7 +7920,7 @@
               return p ? { pos: d.role, p } : null;
             }).filter(Boolean)
           : (t.aiLineup ? pitcherSlotDefs().map(d => t.aiLineup[d.key] ? { pos: d.role, p: t.aiLineup[d.key] } : null).filter(Boolean) : []);
-        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}）</span>` : isObPlayer(x.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(x.p)}）</span>` : ''));
+        const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}）</span>` : isObPlayer(x.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(x.p)}）</span>` : isGachaPlayer(x.p) ? `<span class="text-amber-300 text-[10px] font-bold">（ガチャ）</span>` : ''));
 
         lineupStr += ` ／ (投)${pNames.join(",")}`;
         lineupStr += `<br><span class="text-[10px] text-yellow-300 font-black">打順適性 ${t.orderBuff >= 0 ? '+' : ''}${t.orderBuff.toFixed(1)}　守備適性 ${t.posBuff >= 0 ? '+' : ''}${t.posBuff.toFixed(1)}</span>`;
@@ -7832,9 +7929,9 @@
         // オーダーカード（編成一覧の縦長カード）用に、出身球団も合わせて持たせておく。
         // ★ オーダーカードのメジャー組は、MLB の球団名だけ（「日本時代の能力値」「元○○」は文字が多すぎるので出さない。11/20）
         t.shareLineup = rows.map(r => ({ order: r.order, pos: r.pos, name: r.p.name, team: r.p.team,
-          teamLabel: isMlbPlayer(r.p) ? r.p.mlb.team : isObPlayer(r.p) ? obTeamLabel(r.p) : '' }));
+          teamLabel: isMlbPlayer(r.p) ? r.p.mlb.team : isObPlayer(r.p) ? obTeamLabel(r.p) : isGachaPlayer(r.p) ? 'ガチャ' : '' }));
         t.sharePitchers = pitcherObjs.map(x => ({ pos: x.pos, name: x.p.name, team: x.p.team,
-          teamLabel: isMlbPlayer(x.p) ? x.p.mlb.team : isObPlayer(x.p) ? obTeamLabel(x.p) : '' }));
+          teamLabel: isMlbPlayer(x.p) ? x.p.mlb.team : isObPlayer(x.p) ? obTeamLabel(x.p) : isGachaPlayer(x.p) ? 'ガチャ' : '' }));
         t.mlbMode = mlbModeOn;
         t.obMode = obModeOn;
 

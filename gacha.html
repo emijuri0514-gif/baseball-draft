@@ -389,6 +389,16 @@
   </div>
 
   <!-- SNSシェア画像（1200×675）モーダル -->
+  <!-- ★ 保存が10人いっぱいのとき、誰と入れ替えるかを選ぶ -->
+  <div id="savedFullModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-base font-black text-white mb-1">保存は10人までです</h3>
+      <p class="text-xs text-slate-400 mb-3">入れ替える選手を選んでください。選んだ選手は消えます。</p>
+      <ul id="savedFullList" class="space-y-2"></ul>
+      <button id="savedFullCancel" type="button" class="w-full mt-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm">やめる</button>
+    </div>
+  </div>
+
   <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
@@ -511,6 +521,13 @@
       </div>
       <!-- 広告の枠（最初の画面の下。プレイボールのボタンからは間を空ける） -->
       <div class="ad-break" data-ad-place="gacha_setup" data-ad-auto hidden style="margin-top:72px !important"></div>
+
+      <!-- ★ 保存した選手（この端末のブラウザの中だけ。10人まで）。AIドラフトの開始画面で3人まで入れられる -->
+      <div id="savedPlayersBox" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+        <h3 class="text-sm font-black text-white">保存した選手 <span id="savedCountText" class="text-slate-400">0/10</span></h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">結果の画面で保存した選手は、<a href="/" class="text-yellow-300 underline">AIドラフト</a>の最初の画面で「ガチャの選手も入れる」にすると、3人まで指名できる選手に加わります（AIの球団も指名します）。保存はこの端末のブラウザの中だけです。</p>
+        <ul id="savedPlayersList" class="mt-3 space-y-2"></ul>
+      </div>
     </section>
 
     <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
@@ -686,6 +703,12 @@
       <div class="ad-break" data-ad-place="gacha_result" hidden style="margin-top:48px !important;margin-bottom:56px !important"></div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+          <button id="saveGachaPlayerBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition disabled:opacity-60 disabled:cursor-default">
+            この選手を保存する（AIドラフトで使える）
+          </button>
+          <p id="saveGachaMsg" class="hidden text-center text-xs font-bold text-emerald-300 mt-2"></p>
+        </div>
         <button id="simNextYearBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm transition">
           🔄 <span id="nextYearBtnText">翌年（2年目）をシミュレート</span>
         </button>
@@ -1951,6 +1974,8 @@
 
     async function showResultScreen(player) {
       showScreen('screenResult');
+      { const sb = document.getElementById('saveGachaPlayerBtn'); sb.disabled = !!player.savedSid; sb.textContent = player.savedSid ? '保存しました' : 'この選手を保存する（AIドラフトで使える）';
+        document.getElementById('saveGachaMsg').classList.add('hidden'); }
       window.scrollTo({ top: 0 });
       if (window.dtAds) window.dtAds.show('gacha_result');
       const card = document.getElementById('holoCard');
@@ -3235,6 +3260,83 @@
       document.getElementById('sharePreviewWrap').style.maxWidth = shareFormat === 'portrait' ? '320px' : shareFormat === 'card' ? '420px' : '100%';
     }
     // GA4 は回数だけ（イベントの名前だけで、選手名・入力した文字・能力は送らない。新しいカスタム定義は作らない）
+    // ==========================================
+    // ★ 2026-12-18 ガチャの選手を保存する（10人まで）。AIドラフト（index.html）の「ガチャの選手も入れる」で読む。
+    //   この端末のブラウザ（localStorage）にだけ置き、サーバーにも GA4 にも名前や能力は送らない。形を変えるときは index.html の読み込み側も直す
+    // ==========================================
+    const GACHA_SAVE_KEY = 'dt9_gacha_saved_v1';
+    const GACHA_SAVE_MAX = 10;
+    function loadSavedPlayers() {
+      try {
+        const a = JSON.parse(localStorage.getItem(GACHA_SAVE_KEY) || '[]');
+        return Array.isArray(a) ? a.filter(x => x && x.sid && x.name && x.stats) : [];
+      } catch (e) { return []; }
+    }
+    function storeSavedPlayers(list) {
+      try { localStorage.setItem(GACHA_SAVE_KEY, JSON.stringify(list.slice(0, GACHA_SAVE_MAX))); return true; } catch (e) { return false; }
+    }
+    function savedEntryFrom(p) {
+      const stats = {};
+      p.finalParts.forEach(x => { if (['meet', 'pow', 'run', 'def', 'con', 'sta'].includes(x.key)) stats[x.key] = x.val; });
+      return {
+        sid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        savedAt: new Date().toISOString().slice(0, 10),
+        mode: p.mode, name: p.name, position: p.position, handedness: p.handedness,
+        rarity: p.finalPlay.code, score: p.finalAvg, epithet: p.epithet, stats
+      };
+    }
+    function savedStatsText(e) {
+      const st = e.stats || {};
+      return e.mode === 'pitcher' ? `球威${st.pow}・制球${st.con}・スタ${st.sta}` : `ミ${st.meet}・パ${st.pow}・走${st.run}・守${st.def}`;
+    }
+    function savedRowHtml(e, btnLabel, btnCls) {
+      const div = document.createElement('div');
+      div.textContent = e.name;
+      const safeName = div.innerHTML;
+      return `<li class="flex items-center justify-between gap-2 rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2">
+        <div class="min-w-0"><div class="text-sm font-black text-white truncate"><span class="text-yellow-300 mr-1">${e.rarity}</span>${safeName}</div>
+        <div class="text-[11px] text-slate-400">${e.position}・${savedStatsText(e)}</div></div>
+        <button type="button" data-sid="${e.sid}" class="${btnCls} shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold">${btnLabel}</button></li>`;
+    }
+    function renderSavedPlayers() {
+      const list = loadSavedPlayers();
+      document.getElementById('savedCountText').textContent = `${list.length}/${GACHA_SAVE_MAX}`;
+      const ul = document.getElementById('savedPlayersList');
+      ul.innerHTML = list.length ? list.map(e => savedRowHtml(e, '消す', 'saved-del-btn bg-slate-800 hover:bg-slate-700 text-slate-300')).join('')
+        : '<li class="text-xs text-slate-500">まだいません</li>';
+    }
+    function markSaved(msg) {
+      const btn = document.getElementById('saveGachaPlayerBtn');
+      btn.disabled = true; btn.textContent = '保存しました';
+      const m = document.getElementById('saveGachaMsg');
+      m.textContent = msg; m.classList.remove('hidden');
+      renderSavedPlayers();
+    }
+    function saveCurrentPlayer() {
+      const p = state.currentPlayer;
+      if (!p || p.savedSid) return;
+      const list = loadSavedPlayers();
+      const entry = savedEntryFrom(p);
+      if (list.length >= GACHA_SAVE_MAX) { openSavedFullModal(entry); return; }
+      list.push(entry);
+      if (!storeSavedPlayers(list)) { alert('このブラウザでは保存できませんでした（プライベートブラウズなど）'); return; }
+      p.savedSid = entry.sid;
+      track('gacha_save');
+      markSaved(`保存しました（${list.length}/${GACHA_SAVE_MAX}）。AIドラフトの最初の画面で選べます`);
+    }
+    let pendingSaveEntry = null;
+    function openSavedFullModal(entry) {
+      pendingSaveEntry = entry;
+      document.getElementById('savedFullList').innerHTML = loadSavedPlayers().map(e => savedRowHtml(e, '入れ替える', 'saved-swap-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950')).join('');
+      const m = document.getElementById('savedFullModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeSavedFullModal() {
+      pendingSaveEntry = null;
+      const m = document.getElementById('savedFullModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
     function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
 
     function openShareModal() {
@@ -3361,6 +3463,29 @@
       });
 
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
+      document.getElementById('saveGachaPlayerBtn').addEventListener('click', saveCurrentPlayer);
+      document.getElementById('savedFullCancel').addEventListener('click', closeSavedFullModal);
+      document.getElementById('savedFullList').addEventListener('click', e => {
+        const b = e.target.closest('.saved-swap-btn');
+        if (!b || !pendingSaveEntry) return;
+        const entry = pendingSaveEntry;
+        const list = loadSavedPlayers().filter(x => x.sid !== b.dataset.sid);
+        list.push(entry);
+        closeSavedFullModal();
+        if (!storeSavedPlayers(list)) return;
+        if (state.currentPlayer) state.currentPlayer.savedSid = entry.sid;
+        track('gacha_save');
+        markSaved(`入れ替えて保存しました（${list.length}/${GACHA_SAVE_MAX}）`);
+      });
+      document.getElementById('savedPlayersList').addEventListener('click', e => {
+        const b = e.target.closest('.saved-del-btn');
+        if (!b) return;
+        const target = loadSavedPlayers().find(x => x.sid === b.dataset.sid);
+        if (!target || !confirm(`${target.name} を消しますか？`)) return;
+        storeSavedPlayers(loadSavedPlayers().filter(x => x.sid !== b.dataset.sid));
+        renderSavedPlayers();
+      });
+      renderSavedPlayers();
       document.querySelectorAll('.share-format-btn').forEach(b => b.addEventListener('click', () => { shareFormat = b.dataset.format; renderShare(); }));
       document.getElementById('closeModalBtn').addEventListener('click', () => {
         const m = document.getElementById('shareModal');
