@@ -10,6 +10,15 @@
   <!-- ★ 確認用の試し版（パチンコ風の演出）。検索に出さない・広告・GA4・canonical・サイトマップ・リンクなし。本番に入れたら消す -->
   <meta name="robots" content="noindex, nofollow">
   <title>能力値ガチャ（演出の試し版）</title>
+  <!-- ★ 2026-12-18 LINE で意見をくれた人に送るため、リンクを貼ったときのカードだけ付ける（検索には出さないまま。canonical は付けない） -->
+  <meta name="description" content="公開前の試し版です。パチンコ風の演出（昼とナイター、カットイン、ジェット風船、次回予告、音楽）を試してみてください。">
+  <meta property="og:site_name" content="AIドラフト">
+  <meta property="og:title" content="能力値ガチャ（演出の試し版）">
+  <meta property="og:description" content="公開前の試し版です。パチンコ風の演出（昼とナイター、カットイン、ジェット風船、次回予告、音楽）を試してみてください。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dreamteam9.com/gacha-preview.html">
+  <meta property="og:image" content="https://dreamteam9.com/images/ogp-gacha-v2.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
@@ -725,6 +734,10 @@
 
     <!-- ==================== 画面1：スタート設定画面 ==================== -->
     <section id="screenSetup" class="space-y-5">
+      <!-- ★ 試し版のお知らせ（LINE で送った人向け） -->
+      <div class="rounded-xl border border-yellow-400/60 bg-yellow-400/10 px-4 py-3 text-xs text-yellow-100 leading-relaxed">
+        <span class="font-black text-yellow-300">公開前の試し版です。</span>パチンコ風の演出（昼とナイター、ボタンや保留の色、カットイン、ジェット風船、次回予告、音楽）を試しています。熱い演出は、URが出たときやリクエストが通るときに出やすくなっています。音が出るので、音量に気をつけてください。
+      </div>
       <!-- 広告の枠（最初の画面の上。中身は js/ads.js が作る） -->
       <div class="ad-break" data-ad-place="gacha_top" data-ad-auto hidden style="margin-top:4px !important"></div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-7 text-center">
