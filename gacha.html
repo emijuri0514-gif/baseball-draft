@@ -634,6 +634,8 @@
           <span id="boardAvgPreview" class="font-led text-base font-black text-yellow-300 whitespace-nowrap ml-auto">点 --</span>
         </div>
       </div>
+      <!-- 広告の枠（抽選の画面の下。★ 2026-12-18 抽選を見ている数秒のあいだに届くように、画面を出したらすぐ読み込む） -->
+      <div class="ad-break" data-ad-place="gacha_board" hidden style="margin-top:24px !important"></div>
     </section>
 
     <!-- ==================== 画面4：3Dホロカード ＆ 143試合シーズン成績 ==================== -->
@@ -1836,6 +1838,7 @@
 
     async function runScoreboardAndUpgrade(player) {
       showScreen('screenBoard');
+      if (window.dtAds) { window.dtAds.show('gacha_board'); if (window.dtAds.fillNow) window.dtAds.fillNow('gacha_board'); }
       const box = document.getElementById('slotsContainer');
       const pct = Math.round(player.tap.rule.upgradeRate * 100);
       document.getElementById('boardTimingBadge').textContent = `${player.tap.rule.short}（リクエストが通る確率 ${pct}%）`;
