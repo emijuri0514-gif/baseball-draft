@@ -3250,7 +3250,7 @@
       if (!p || !s) return '';
       // 「カードだけ」の画像のときは、成績の行を入れない
       const statLine = shareFormat === 'card' ? `📊 総合点：${p.finalAvg}` : `📊 143試合：${s.summary}`;
-      return `【AIドラフト 能力値ガチャ】\n${p.finalPlay.label}「${p.name}」誕生！（${p.epithet}）\n${statLine}\n💰 推定年俸：${s.salary}\nみんなは何が出た？\nhttps://dreamteam9.com/`;
+      return `【AIドラフト 能力値ガチャ】\n${p.finalPlay.label}「${p.name}」誕生！（${p.epithet}）\n${statLine}\n💰 推定年俸：${s.salary}\nみんなは何が出た？\nhttps://dreamteam9.com/gacha.html`;
     }
 
     function syncModeUI() {
