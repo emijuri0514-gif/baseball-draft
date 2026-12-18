@@ -28,6 +28,7 @@
     gacha_top: '8649808210',    // 最初の画面の上（見出しの上）
     gacha_setup: '8649808210',  // 最初の画面の下（プレイボールのボタンから間を空ける）
     gacha_result: '2912451712', // 結果の画面の成績とボタンの間（12/17 いちばん下から移した）
+    gacha_board: '2912451712',  // 抽選の画面のスコアボードの下（12/18。抽選を見ている間に届くように）
     gacha_about: '8649808210'   // ページ下の説明（能力と成績の出し方の後）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
