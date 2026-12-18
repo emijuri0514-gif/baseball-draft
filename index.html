@@ -2708,6 +2708,7 @@
       </section>
     </main>
     <footer class="w-full max-w-md text-center mt-8 mb-2 text-[11px] text-gray-400 space-y-1">
+      <p>遊ぶ：<a href="gacha.html" target="_blank" rel="noopener noreferrer" class="hover:underline">能力値ガチャ</a> ｜ <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">なんでもドラフト</a> ｜ <a href="pick-card.html" target="_blank" rel="noopener noreferrer" class="hover:underline">指名カード</a></p>
       <p>読み物：<a href="guide-play.html" target="_blank" rel="noopener noreferrer" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" target="_blank" rel="noopener noreferrer" class="hover:underline">プロ野球を楽しむ</a></p>
       <p><a href="about.html" target="_blank" rel="noopener noreferrer" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" target="_blank" rel="noopener noreferrer" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" target="_blank" rel="noopener noreferrer" class="hover:underline">利用規約</a></p>
       <p class="text-[10px]">本サイトはアフィリエイト広告を利用しています</p>
@@ -3100,6 +3101,11 @@
     <p class="text-sm text-gray-400 mb-2">もっと高いランクを狙うなら <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
     <!-- ★ 月別に内容を切り替えるCTA枠。表示内容はcta-config.jsonで管理し、コード変更なしで差し替えられる -->
     <div id="cta-slot-result" class="w-full max-w-md mb-2"></div>
+    <!-- ★ 2026-12-18 能力値ガチャへの入口（結果を見たあとに。保存した選手は次のドラフトに入れられる）。広告の枠（下のボタンのさらに下）とは離してある -->
+    <a href="gacha.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'gacha_result'})" class="block w-full max-w-md mt-2 mb-2 rounded-lg border border-yellow-400/60 bg-yellow-400/10 hover:bg-yellow-400/20 px-4 py-3 text-left">
+      <span class="block text-sm font-black text-yellow-300">✨ 能力値ガチャで、自分だけの選手をつくる ›</span>
+      <span class="block text-[11px] text-gray-300 mt-0.5">現役・MLB組・OBから能力を1つずつ受け継いだ1人をつくれます。保存すれば、次のドラフトに3人まで入れられます</span>
+    </a>
     <div class="mt-6 flex flex-col md:flex-row gap-4 mb-10 w-full max-w-md">
       <button onclick="window.startPlayoff()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-black py-4 px-8 rounded-full shadow-[0_0_15px_rgba(220,38,38,0.6)] animate-pulse">
         🏆 プレーオフに進出する
