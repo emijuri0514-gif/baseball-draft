@@ -1270,10 +1270,58 @@
       11: [46.0, 90.3, 54.2, 60.7, 74.5, 85.1],
       12: [42.4, 88.2, 54.2, 60.0, 73.4, 85.9]
     };
-    function shareStatMeans(teamCount) {
-      const keys = Object.keys(SHARE_STAT_MEANS).map(Number);
+    // ★ 2026-12-19 本格モードの平均と、各項目のばらつき（標準偏差）。AIだけのドラフト（各1000回、12/19 の選手データ）から。
+    //   確実性は上限の94に張りつく球団が多く、救援陣も高めに出るので、点数の上位3つから選ぶ作りだと「確実性＋救援陣」ばかりになっていた
+    //   （手軽 6・10〜12球団で 26〜34%、本格 6〜12球団で 35〜41%）。平均との差を、ばらつきで割った値で比べるようにした
+    const SHARE_STAT_MEANS_HONKAKU = {
+      2: [85.3, 94.0, 60.7, 77.9, 86.7, 90.6],
+      3: [76.9, 94.0, 57.8, 74.4, 82.3, 90.8],
+      4: [72.2, 94.0, 57.7, 71.4, 79.3, 89.8],
+      5: [70.3, 94.0, 57.3, 69.6, 76.8, 90.5],
+      6: [67.2, 94.0, 56.5, 67.9, 74.3, 90.8],
+      7: [64.3, 93.7, 56.6, 66.0, 72.8, 90.5],
+      8: [61.8, 93.0, 56.8, 64.7, 71.0, 90.3],
+      9: [58.9, 91.8, 56.6, 63.5, 69.2, 90.4],
+      10: [54.9, 90.8, 56.5, 62.4, 67.6, 90.7],
+      11: [50.5, 90.2, 56.6, 61.9, 66.5, 90.9],
+      12: [46.6, 88.9, 56.4, 61.4, 65.3, 90.9]
+    };
+    const SHARE_STAT_SDS = {
+      2: [5.3, 0.0, 3.0, 5.1, 3.6, 6.4],
+      3: [7.4, 0.0, 3.5, 6.3, 4.0, 7.8],
+      4: [7.5, 0.0, 4.0, 6.3, 3.9, 9.1],
+      5: [8.1, 0.0, 4.5, 6.4, 4.1, 9.3],
+      6: [10.3, 0.1, 4.8, 6.4, 4.3, 9.2],
+      7: [11.3, 0.5, 5.0, 6.7, 5.2, 9.7],
+      8: [11.7, 1.4, 4.9, 6.9, 6.0, 9.4],
+      9: [11.9, 2.5, 5.0, 7.2, 6.1, 9.3],
+      10: [12.5, 3.8, 4.9, 7.1, 6.1, 9.2],
+      11: [13.6, 4.6, 4.9, 7.1, 6.2, 9.2],
+      12: [13.5, 6.2, 5.1, 7.1, 6.3, 8.7]
+    };
+    const SHARE_STAT_SDS_HONKAKU = {
+      2: [7.5, 0.0, 3.0, 4.5, 2.2, 3.8],
+      3: [10.0, 0.0, 3.4, 5.6, 3.4, 3.3],
+      4: [10.3, 0.0, 3.7, 6.4, 4.6, 4.3],
+      5: [10.5, 0.0, 4.1, 6.3, 4.7, 3.9],
+      6: [11.1, 0.2, 4.7, 6.7, 4.4, 4.0],
+      7: [11.4, 1.5, 4.8, 7.1, 4.5, 4.3],
+      8: [11.6, 3.6, 4.7, 7.4, 4.6, 4.6],
+      9: [12.4, 5.7, 4.7, 8.0, 4.6, 4.9],
+      10: [14.2, 7.1, 4.7, 7.8, 4.6, 4.7],
+      11: [16.8, 7.8, 4.7, 7.6, 4.5, 4.3],
+      12: [18.2, 9.5, 4.6, 7.6, 4.5, 4.2]
+    };
+    function nearestByTeams(table, teamCount) {
+      const keys = Object.keys(table).map(Number);
       const k = keys.reduce((best, x) => Math.abs(x - teamCount) < Math.abs(best - teamCount) ? x : best, keys[0]);
-      return SHARE_STAT_MEANS[k];
+      return table[k];
+    }
+    function shareStatMeans(teamCount) {
+      return nearestByTeams(typeof isHonkaku === 'function' && isHonkaku() ? SHARE_STAT_MEANS_HONKAKU : SHARE_STAT_MEANS, teamCount);
+    }
+    function shareStatSds(teamCount) {
+      return nearestByTeams(typeof isHonkaku === 'function' && isHonkaku() ? SHARE_STAT_SDS_HONKAKU : SHARE_STAT_SDS, teamCount);
     }
 
     // 戻り値：{ lines: [1行目, 2行目], focus: 黄色にするタイルの項目の番号（STAT_LABELSの添字。なければ-1）, id: 文言の番号 }
@@ -1284,7 +1332,9 @@
     // プレーオフ優勝の画像では「伸びしろ」「光るのは」を使わず、必ず組み合わせの文言にする
     function pickShareTagline(radarData, finalScore, isLast, isChampion, teamCount) {
       const means = shareStatMeans(teamCount || 4);
-      const byScore = STAT_LABELS.map((label, i) => ({ label, i, v: radarData[i], d: radarData[i] - means[i] }))
+      const sds = shareStatSds(teamCount || 4);
+      // d：平均との差をばらつきで割った値（ばらつきがほぼない項目は 3 で割る。上限に張りついた確実性が選ばれ続けないように）
+      const byScore = STAT_LABELS.map((label, i) => ({ label, i, v: radarData[i], d: (radarData[i] - means[i]) / Math.max(3, sds[i]) }))
         .sort((a, b) => b.v - a.v || a.i - b.i);
       const byDiff = list => [...list].sort((a, b) => b.d - a.d || a.i - b.i);
       if (!isChampion) {
@@ -1294,7 +1344,8 @@
           return { lines: [`光るのは【${shine.label}】`, 'ここから伸びるチーム'], focus: shine.i, id: 'shine_' + SHARE_STAT_KEYS[shine.i] };
         }
       }
-      const two = byDiff(byScore.slice(0, 3)).slice(0, 2);
+      // ★ 2026-12-19 候補を点数の上位3つから4つに広げた（上位3つだと確実性と救援陣がほぼ必ず入っていた）
+      const two = byDiff(byScore.slice(0, 4)).slice(0, 2);
       const pair = [...two].sort((a, b) => a.i - b.i).map(x => x.label).join('+');
       return { lines: SHARE_TAGLINES[pair], focus: two[0].i, id: SHARE_PAIR_IDS[pair] };
     }
@@ -9003,7 +9054,9 @@
     //   ユーティリティ：手軽＝守れる位置が2つ以上の選手が5人以上／本格＝6人以上
     function comboRule(key) {
       const h = isHonkaku();
-      if (key === 'bullpen') return h ? { th: 78, n: 3 } : { th: 77, n: 2 };
+      // ★ 2026-12-19 勝利の方程式が出すぎていた（手軽の 6〜12球団で AI の球団の 7〜9割、本格の 4〜8球団でも 7〜8割）。
+      //   AIだけ各1000回の記録から：手軽 球威80以上2人で 2〜4球団 44〜61%・6〜8球団 22〜25%・12球団 9%、本格 球威79以上3人で 4〜6球団 35〜60%・12球団 22%
+      if (key === 'bullpen') return h ? { th: 79, n: 3 } : { th: 80, n: 2 };
       if (key === 'utility') return { n: h ? 6 : 5 };
       return null;
     }
