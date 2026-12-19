@@ -235,6 +235,265 @@
       100% { transform: scale(1); filter: brightness(1); }
     }
     .slot-awaken { animation: slotBreak 0.56s ease-out both; }
+    /* ===== パチンコ先読み・スイングカットイン・群予告・次回予告 ===== */
+    .pachi-btn-blue {
+      background: linear-gradient(135deg, #1d4ed8 0%, #38bdf8 100%) !important;
+      color: #ffffff !important;
+      border: 2px solid #93c5fd !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55) !important;
+    }
+    .pachi-btn-green {
+      background: linear-gradient(135deg, #059669 0%, #34d399 100%) !important;
+      color: #022c22 !important;
+      border: 2px solid #a7f3d0 !important;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.65) !important;
+    }
+    .pachi-btn-red {
+      background: linear-gradient(135deg, #dc2626 0%, #fb7185 100%) !important;
+      color: #ffffff !important;
+      border: 2px solid #fecdd3 !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.72) !important;
+    }
+    .pachi-btn-gold {
+      background: linear-gradient(135deg, #b45309 0%, #fde047 50%, #f59e0b 100%) !important;
+      color: #1c1202 !important;
+      border: 2px solid #fef9c3 !important;
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.92) !important;
+      animation: pachiPulseGold 0.85s ease-in-out infinite alternate;
+    }
+    .pachi-btn-rainbow {
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047, #10b981, #38bdf8, #a855f7, #ec4899, #ef4444) !important;
+      background-size: 200% 200% !important;
+      color: #ffffff !important;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85) !important;
+      border: 2px solid #ffffff !important;
+      box-shadow: 0 0 38px rgba(244, 114, 182, 0.95), 0 0 64px rgba(56, 189, 248, 0.75) !important;
+      animation: flowRainbow 1.1s linear infinite !important;
+    }
+    @keyframes pachiPulseGold {
+      0%   { transform: scale(1); filter: brightness(1); }
+      100% { transform: scale(1.025); filter: brightness(1.18); }
+    }
+    @keyframes pachiBtnLevelUp {
+      0%   { transform: scale(1.14); filter: brightness(2.2); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .pachi-btn-up { animation: pachiBtnLevelUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    /* スイング直前カットイン帯 */
+    @keyframes swingCutinIn {
+      0%   { transform: translateX(60%) skewY(-5deg) scale(1.15); opacity: 0; filter: brightness(2.2); }
+      12%  { transform: translateX(0%) skewY(-5deg) scale(0.99); opacity: 1; filter: brightness(1.2); }
+      18%  { transform: translateX(0%) skewY(-5deg) scale(1); opacity: 1; filter: brightness(1); }
+      90%  { transform: translateX(0%) skewY(-5deg) scale(1.01); opacity: 1; }
+      100% { transform: translateX(-35%) skewY(-5deg) scale(1.05); opacity: 0; }
+    }
+    /* ★ カットインの打者・投手のシルエット。帯からはみ出す大きさで、色ごとに縁を光らせる */
+    .pachi-cutin-figure {
+      height: 112px;
+      width: auto;
+      margin: -34px 0 -26px -4px;
+      filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--fig-glow, #ef4444)) drop-shadow(0 0 22px var(--fig-glow, #ef4444));
+    }
+    @media (min-width: 640px) { .pachi-cutin-figure { height: 150px; margin: -46px 0 -34px -6px; } }
+    .pachi-cutin-figure.is-rainbow { animation: figRainbow 1.2s linear infinite; }
+    @keyframes figRainbow { from { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(0deg); } to { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(360deg); } }
+    .pachi-swing-band {
+      width: 104%;
+      margin-left: -2%;
+      padding: 14px 18px;
+      border-top: 3px solid #ffffff;
+      border-bottom: 3px solid #ffffff;
+      box-shadow: 0 0 48px rgba(0,0,0,0.85);
+      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .pachi-band-blue    { background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(29,78,216,0.96), rgba(56,189,248,0.92), rgba(15,23,42,0.92)); border-color: #93c5fd; }
+    .pachi-band-green   { background: linear-gradient(90deg, rgba(6,78,59,0.94), rgba(5,150,105,0.96), rgba(52,211,153,0.94), rgba(6,78,59,0.94)); border-color: #a7f3d0; }
+    .pachi-band-red     { background: linear-gradient(90deg, rgba(69,10,10,0.95), rgba(220,38,38,0.97), rgba(251,113,133,0.95), rgba(69,10,10,0.95)); border-color: #fecaca; }
+    .pachi-band-gold    { background: linear-gradient(90deg, rgba(69,26,3,0.95), rgba(217,119,6,0.98), rgba(253,224,71,0.96), rgba(69,26,3,0.95)); border-color: #fef08a; box-shadow: 0 0 55px rgba(250,204,21,0.8); }
+    .pachi-band-rainbow {
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047, #10b981, #38bdf8, #a855f7, #ec4899);
+      background-size: 200% 200%;
+      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards, flowRainbow 0.9s linear infinite;
+      border-color: #ffffff;
+      box-shadow: 0 0 68px rgba(250,204,21,0.95);
+    }
+
+    /* 群予告（激アツ横切り） */
+    /* ★ 群予告はジェット風船。下から一斉に舞い上がる */
+    @keyframes balloonRise {
+      0%   { transform: translate(0, 0) rotate(var(--r0)); opacity: 0; }
+      8%   { opacity: 1; }
+      35%  { transform: translate(var(--dx1), calc(var(--h) * -0.42)) rotate(var(--r1)); }
+      70%  { transform: translate(var(--dx2), calc(var(--h) * -0.85)) rotate(var(--r0)); opacity: 1; }
+      100% { transform: translate(var(--dx3), calc(var(--h) * -1.25)) rotate(var(--r1)); opacity: 0.9; }
+    }
+    /* 風船は画像（images/gacha/balloon-*.webp、6色） */
+    .pachi-balloon {
+      position: absolute;
+      bottom: -140px;
+      width: 16px;
+      height: auto;
+      animation: balloonRise var(--dur, 2.6s) cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+    }
+    @media (min-width: 640px) { .pachi-balloon { width: 22px; } }
+    .pachi-balloon.is-hot { filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 14px #f59e0b); }
+
+    /* 次回予告（映画・TV予告風ブラックアウト＆縦書き/明朝風大見出し） */
+    @keyframes jikaiFadeTitle {
+      0%   { transform: scale(1.38); opacity: 0; letter-spacing: 0.32em; filter: blur(6px); }
+      22%  { transform: scale(1); opacity: 1; letter-spacing: 0.12em; filter: blur(0px); }
+      90%  { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1.06); opacity: 0; }
+    }
+    .jikai-serif {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "MS PMincho", serif;
+    }
+    .jikai-card-anim {
+      animation: jikaiFadeTitle 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* ===== パチンコBGM変化・台枠ネオン・保留玉・一発告知パトランプ ===== */
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.25); }
+      50%      { transform: scaleY(1); }
+    }
+    .bgm-eq-bar {
+      width: 3px;
+      height: 12px;
+      border-radius: 2px;
+      background: currentColor;
+      transform-origin: bottom;
+      animation: eqBounce 0.55s ease-in-out infinite;
+    }
+    .bgm-eq-bar:nth-child(2) { animation-delay: 0.16s; animation-duration: 0.43s; }
+    .bgm-eq-bar:nth-child(3) { animation-delay: 0.31s; animation-duration: 0.51s; }
+    .bgm-eq-paused .bgm-eq-bar { animation: none; transform: scaleY(0.28); opacity: 0.45; }
+
+    /* 楽曲変化カットイントースト */
+    @keyframes bgmToastSlide {
+      0%   { transform: translate(-50%, -26px) scale(0.88); opacity: 0; filter: brightness(2); }
+      14%  { transform: translate(-50%, 0px) scale(1.03); opacity: 1; filter: brightness(1.25); }
+      22%  { transform: translate(-50%, 0px) scale(1); opacity: 1; filter: brightness(1); }
+      84%  { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -18px) scale(0.95); opacity: 0; }
+    }
+    .pachi-bgm-toast {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      z-index: 92;
+      transform: translateX(-50%);
+      pointer-events: none;
+      animation: bgmToastSlide 2.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 台枠ゲーミングネオン（チャンス・激熱・超激熱で枠自体がビカビカ光る） */
+    @keyframes framePulseRed {
+      0%, 100% { box-shadow: 0 0 18px rgba(239,68,68,0.45), inset 0 0 16px rgba(239,68,68,0.28); border-color: #ef4444; }
+      50%      { box-shadow: 0 0 36px rgba(251,113,133,0.9), inset 0 0 28px rgba(239,68,68,0.52); border-color: #fecdd3; }
+    }
+    @keyframes framePulseGold {
+      0%, 100% { box-shadow: 0 0 24px rgba(250,204,21,0.65), inset 0 0 20px rgba(250,204,21,0.35); border-color: #facc15; }
+      50%      { box-shadow: 0 0 54px rgba(254,240,138,1), inset 0 0 36px rgba(250,204,21,0.65); border-color: #ffffff; }
+    }
+    @keyframes frameStrobeRainbow {
+      0%   { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
+      25%  { border-color: #fde047; box-shadow: 0 0 54px rgba(250,204,21,0.98), inset 0 0 34px rgba(52,211,153,0.55); }
+      50%  { border-color: #38bdf8; box-shadow: 0 0 54px rgba(56,189,248,0.98), inset 0 0 34px rgba(168,85,247,0.55); }
+      75%  { border-color: #ec4899; box-shadow: 0 0 54px rgba(236,72,153,0.98), inset 0 0 34px rgba(239,68,68,0.55); }
+      100% { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
+    }
+    .pachi-frame-red     { border-width: 3px !important; animation: framePulseRed 0.9s ease-in-out infinite; }
+    .pachi-frame-gold    { border-width: 3px !important; animation: framePulseGold 0.62s ease-in-out infinite; }
+    .pachi-frame-rainbow { border-width: 3px !important; animation: frameStrobeRainbow 0.72s linear infinite; }
+
+    /* 保留玉（野球ボール保留：白→青→緑→赤→金→虹＋点滅変化） */
+    @keyframes holdChangePop {
+      0%   { transform: scale(1.75) rotate(-18deg); filter: brightness(2.5); }
+      60%  { transform: scale(0.92) rotate(6deg); filter: brightness(1.3); }
+      100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+    }
+    @keyframes holdFlamePulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px var(--hold-glow, #ef4444)); }
+      50%      { transform: scale(1.13); filter: drop-shadow(0 0 13px var(--hold-glow, #fde047)) brightness(1.25); }
+    }
+    .pachi-hold-ball {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      border: 2px solid rgba(255,255,255,0.75);
+      position: relative;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .pachi-hold-pop { animation: holdChangePop 0.36s cubic-bezier(0.16, 1, 0.3, 1); }
+    .pachi-hold-hot { animation: holdFlamePulse 0.68s ease-in-out infinite; }
+    .hold-white   { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); color: #0f172a; --hold-glow: #94a3b8; }
+    .hold-blue    { background: radial-gradient(circle at 35% 30%, #93c5fd, #1d4ed8); color: #ffffff; --hold-glow: #38bdf8; }
+    .hold-green   { background: radial-gradient(circle at 35% 30%, #a7f3d0, #059669); color: #022c22; --hold-glow: #34d399; }
+    .hold-red     { background: radial-gradient(circle at 35% 30%, #fecaca, #dc2626); color: #ffffff; border-color: #fef08a; --hold-glow: #ef4444; }
+    .hold-gold    { background: radial-gradient(circle at 35% 30%, #fef9c3, #eab308, #b45309); color: #1c1202; border-color: #ffffff; --hold-glow: #fde047; }
+    .hold-rainbow {
+      background: conic-gradient(#ef4444, #f59e0b, #fde047, #10b981, #38bdf8, #a855f7, #ec4899, #ef4444);
+      color: #ffffff;
+      text-shadow: 0 1px 3px #000;
+      border-color: #ffffff;
+      --hold-glow: #f472b6;
+    }
+
+    /* 一発告知「キュイン!!」パトランプ（光ればリクエスト逆転覚醒or高レア確定！） */
+    @keyframes patoSpin {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes patoFlash {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 26px #ef4444, 0 0 56px #fde047; }
+      50%      { transform: scale(1.12); box-shadow: 0 0 46px #ffffff, 0 0 92px #f43f5e; }
+    }
+    .pachi-pato-lamp {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 40% 35%, #450a0a, #1e1b2e);
+      border: 2px solid #475569;
+      color: #64748b;
+      transition: all 0.2s ease;
+    }
+    .pachi-pato-lamp.is-lit {
+      background: radial-gradient(circle at 45% 35%, #ffffff 0%, #fef08a 26%, #ef4444 65%, #991b1b 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      animation: patoFlash 0.36s ease-in-out infinite;
+    }
+    .pachi-pato-beam {
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(from 0deg, transparent 0deg 60deg, rgba(255,255,255,0.8) 85deg 105deg, transparent 130deg 240deg, rgba(253,224,71,0.8) 265deg 285deg, transparent 310deg 360deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pachi-pato-lamp.is-lit .pachi-pato-beam {
+      opacity: 1;
+      animation: patoSpin 0.55s linear infinite;
+    }
+
+    /* 電光掲示板「再始動（フェイク停止→逆回転昇格）」エフェクト */
+    @keyframes slotFakeRestart {
+      0%   { transform: translateX(0); filter: brightness(1); }
+      20%  { transform: translateX(-8px) scale(1.02); filter: brightness(1.8) hue-rotate(-30deg); }
+      45%  { transform: translateX(8px) scale(1.03); filter: brightness(2.2) hue-rotate(40deg); }
+      70%  { transform: translateX(-5px) scale(1.02); filter: brightness(1.7); }
+      100% { transform: translateX(0) scale(1); filter: brightness(1); }
+    }
+    .slot-restarting {
+      animation: slotFakeRestart 0.42s ease-in-out infinite;
+      border-color: #fde047 !important;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.75) !important;
+    }
   </style>
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
@@ -242,6 +501,17 @@
 
   <!-- 画面フラッシュ -->
   <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 transition-opacity duration-150 z-50"></div>
+
+  <!-- パチンコ楽曲変化（BGM CHANGE!!）トースト -->
+  <div id="bgmChangeToast" class="hidden pachi-bgm-toast">
+    <div id="bgmChangeToastBox" class="flex items-center gap-2.5 px-4 py-2 rounded-full border-2 border-yellow-300 bg-slate-950/95 shadow-2xl">
+      <span id="bgmToastIcon" class="text-base sm:text-lg">🎵</span>
+      <div class="text-left">
+        <div id="bgmToastSub" class="font-led text-[9px] font-black tracking-widest text-yellow-300 leading-none">MUSIC CHANGE // 楽曲変化!!</div>
+        <div id="bgmToastTitle" class="text-xs sm:text-sm font-black text-white whitespace-nowrap mt-0.5">🎺 チャンス応援曲『アルプス疾風チャンステーマ』</div>
+      </div>
+    </div>
+  </div>
 
   <!-- 監督リクエスト判定（逆転昇格）モニター -->
   <!-- 監督リクエストの演出（js/gacha-request-fx.js が動かす。出ていないときは ov-hidden〔display:none と pointer-events:none〕） -->
@@ -425,17 +695,52 @@
     </div>
   </div>
 
+  <!-- =====================================================================
+       パチンコ激アツ演出：『次回予告』オーバーレイ（高期待度・リクエスト発展/高レア示唆）
+       ===================================================================== -->
+  <div id="jikaiPreviewOverlay" class="ov-hidden" style="z-index:85; background:linear-gradient(180deg, rgba(2,3,8,0.35) 0%, rgba(2,3,8,0.72) 38%, rgba(2,3,8,0.72) 62%, rgba(2,3,8,0.45) 100%), #020308 url(images/gacha/jikai-bg.webp) center / cover no-repeat; padding:20px; user-select:none;">
+    <div style="position:fixed; top:0; left:0; right:0; height:42px; background:linear-gradient(180deg, #000000 0%, rgba(250,204,21,0.14) 100%); border-bottom:1px solid rgba(250,204,21,0.45); display:flex; align-items:center; justify-content:space-between; padding:0 16px;">
+      <span class="font-led" style="font-size:11px; letter-spacing:0.28em; color:#fde047; font-weight:800;">NEXT EPISODE PREVIEW</span>
+      <button type="button" id="jikaiSkipBtn" class="sub-btn" style="padding:4px 10px; font-size:11px;">演出を飛ばす ⏭</button>
+    </div>
+    <div id="jikaiCardBody" class="jikai-card-anim" style="max-width:660px; width:100%; text-align:center; padding:28px 18px; position:relative;">
+      <div class="jikai-serif" style="font-size:clamp(15px, 3vw, 20px); color:#fde047; letter-spacing:0.38em; font-weight:900; margin-bottom:14px; text-shadow:0 0 18px rgba(250,204,21,0.7);">
+        ― 次 回 予 告 ―
+      </div>
+      <div style="height:1px; width:72%; margin:0 auto 18px; background:linear-gradient(90deg, transparent, #fde047, transparent);"></div>
+      <div id="jikaiSubLead" class="jikai-serif" style="font-size:clamp(13px, 2.6vw, 16px); color:#cbd5e1; font-weight:700; letter-spacing:0.14em; margin-bottom:10px;">
+        静寂を切り裂く白球、審判団が下す運命の決断とは――
+      </div>
+      <div id="jikaiMainTitle" class="jikai-serif" style="font-size:clamp(26px, 5.8vw, 44px); color:#ffffff; font-weight:900; line-height:1.25; letter-spacing:0.08em; text-shadow:0 0 28px rgba(250,204,21,0.85), 0 4px 14px #000; word-break:keep-all;">
+        『審判団、衝撃の判定覆り！』
+      </div>
+      <div style="height:1px; width:72%; margin:18px auto 14px; background:linear-gradient(90deg, transparent, #fde047, transparent);"></div>
+      <div id="jikaiFooterTag" class="font-led" style="display:inline-block; padding:4px 16px; border-radius:999px; background:rgba(250,204,21,0.16); border:1px solid #fde047; color:#fef08a; font-size:12px; font-weight:900; letter-spacing:0.2em;">
+        激熱 REQUEST &amp; AWAKENING!!
+      </div>
+    </div>
+    <div style="position:fixed; bottom:0; left:0; right:0; height:42px; background:linear-gradient(0deg, #000000 0%, rgba(250,204,21,0.14) 100%); border-top:1px solid rgba(250,204,21,0.45); display:flex; align-items:center; justify-content:center;">
+      <span class="font-led" style="font-size:10px; letter-spacing:0.32em; color:#94a3b8;">DREAMTEAM9 SPECIAL CINEMATIC REACH</span>
+    </div>
+  </div>
+
   <!-- ヘッダー -->
   <header class="sticky top-0 z-30 bg-[#0a1122]/95 border-b border-slate-800">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
       <div>
         <a href="/" class="text-[11px] text-red-400 font-bold tracking-wider leading-none font-led">AI DRAFT</a>
-        <h1 class="text-base font-black tracking-tight text-white">能力値ガチャ</h1>
+        <h1 class="text-base font-black tracking-tight text-white whitespace-nowrap">能力値ガチャ</h1>
       </div>
       <div class="flex items-center gap-2">
         <button id="skipAnimBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">演出を飛ばす</button>
+        <div id="bgmNowChip" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-black text-sky-300">
+          <span id="bgmEqWrap" class="inline-flex items-end gap-0.5 h-3 text-yellow-300 bgm-eq-paused">
+            <span class="bgm-eq-bar"></span><span class="bgm-eq-bar"></span><span class="bgm-eq-bar"></span>
+          </span>
+          <span id="bgmTrackLabel" class="truncate max-w-[140px]">ブラバン待機中</span>
+        </div>
         <button id="soundToggleBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold transition">
-          <span id="soundLabel">効果音 オン</span>
+          <span id="soundLabel">🔊 音 オン</span>
         </button>
       </div>
     </div>
@@ -541,7 +846,7 @@
 
         <!-- 上部HUD -->
         <div class="absolute top-3 inset-x-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div class="led-board px-3.5 py-1.5 rounded-xl border border-slate-700">
               <div id="hudSpeedLabel" class="text-[9px] text-slate-400 font-bold tracking-widest">PITCH SPEED</div>
               <div id="hudSpeedVal" class="font-led text-xl sm:text-2xl font-black text-yellow-300">--- km/h</div>
@@ -550,8 +855,29 @@
               <div class="text-[9px] text-slate-400 font-bold tracking-widest">PITCH</div>
               <div id="hudPitchNum" class="font-led text-sm sm:text-base font-black text-white">1球目</div>
             </div>
+            <div id="hudTimeSlotWrap" class="led-board px-2.5 py-1.5 rounded-xl border border-sky-400/50">
+              <div class="text-[8px] text-slate-400 font-bold tracking-widest">STADIUM</div>
+              <div id="hudTimeBadge" class="text-[11px] sm:text-xs font-black text-sky-300 whitespace-nowrap">☀️ デーゲーム</div>
+            </div>
+            <!-- パチンコ保留玉ランプ＆一発告知パトランプ -->
+            <div class="led-board px-2.5 py-1.5 rounded-xl border border-slate-700 flex items-center gap-2">
+              <div>
+                <div class="text-[8px] text-slate-400 font-bold tracking-widest leading-none mb-1">HOLD 保留</div>
+                <div id="hudHoldBalls" class="flex items-center gap-1">
+                  <span id="holdBallMain" class="pachi-hold-ball hold-white" title="当該保留">⚾</span>
+                  <span class="pachi-hold-ball hold-white opacity-40" style="width:16px;height:16px;font-size:8px;">•</span>
+                  <span class="pachi-hold-ball hold-white opacity-40" style="width:16px;height:16px;font-size:8px;">•</span>
+                </div>
+              </div>
+              <div id="hudPatoLamp" class="pachi-pato-lamp w-9 h-9 rounded-full flex flex-col items-center justify-center shrink-0">
+                <div class="pachi-pato-beam"></div>
+                <span class="relative z-10 text-xs leading-none">🚨</span>
+                <span id="hudPatoText" class="relative z-10 font-led text-[7px] font-black tracking-wider leading-none mt-0.5">KYUIN</span>
+              </div>
+            </div>
           </div>
-          <div class="flex flex-col items-end gap-1">
+          <!-- ★ 2026-12-18 打席の上の説明2行は、画面の邪魔になるので出さない（説明は最初の画面と下の「遊び方」にある。#hudGuideText は JS が文字を入れるので消さずに隠す） -->
+          <div class="hidden flex-col items-end gap-1">
             <div class="px-3 py-1 rounded-full bg-slate-950/90 border border-yellow-400/60 text-[10px] sm:text-[11px] font-black text-yellow-100">
               能力は抽選ずみ。タップの精度で結果とリクエストが変わる
             </div>
@@ -608,6 +934,36 @@
           </div>
         </div>
 
+        <!-- パチンコ演出1：スイング直前カットイン（色×キャラ期待度変化） -->
+        <div id="swingCutinOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none overflow-hidden bg-slate-950/45 backdrop-blur-[2px]">
+          <div id="swingCutinBand" class="pachi-swing-band pachi-band-red">
+            <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img id="swingCutinFigure" src="images/gacha/cutin-batter.webp" alt="" class="pachi-cutin-figure shrink-0" />
+                <div class="text-left min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="swingCutinTierChip" class="font-led px-2 py-0.5 rounded bg-black/65 text-[10px] font-black tracking-widest text-yellow-300 border border-white/25">RED CUT-IN</span>
+                    <span id="swingCutinExpectChip" class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-950 text-[10px] font-black">チャンスUP!</span>
+                  </div>
+                  <div id="swingCutinCharName" class="text-sm sm:text-xl font-black text-white tracking-tight leading-snug break-keep drop-shadow">主力クリーンナップ参戦！！</div>
+                  <div id="swingCutinQuote" class="text-[11px] sm:text-xs font-bold text-yellow-100/95 leading-snug break-keep">「芯で捉えろ！スタンドまで運べ！！」</div>
+                </div>
+              </div>
+              <div id="swingCutinRightStamp" class="hidden sm:block font-led text-2xl font-black italic text-white/90 tracking-wider shrink-0 drop-shadow">CHANCE!!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- パチンコ演出2：激アツ『群』予告レイヤー -->
+        <div id="mureFlockOverlay" class="hidden absolute inset-0 z-30 pointer-events-none overflow-hidden">
+          <div id="mureBannerTop" class="absolute top-16 inset-x-0 text-center" style="z-index:2">
+            <span class="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-slate-950 font-black text-xs sm:text-sm tracking-widest shadow-2xl border-2 border-white">
+              🔥 激アツ！！レジェンド群通過！！ 🔥
+            </span>
+          </div>
+          <div id="mureUnitsContainer" class="absolute inset-0"></div>
+        </div>
+
         <!-- アクションボタン -->
         <div class="absolute bottom-3.5 inset-x-4 z-30 flex justify-center">
           <button id="actionTriggerBtn" type="button"
@@ -622,9 +978,16 @@
     <section id="screenBoard" class="hidden space-y-4">
       <div class="led-board rounded-2xl border-2 border-slate-700 p-4 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-4">
-          <div>
-            <span class="text-[10px] font-bold text-red-400 tracking-widest block">SCOREBOARD</span>
-            <h2 class="text-xl font-black text-white">能力の抽選</h2>
+          <div class="flex items-center gap-3">
+            <div id="boardPatoLamp" class="pachi-pato-lamp w-10 h-10 rounded-full flex flex-col items-center justify-center shrink-0">
+              <div class="pachi-pato-beam"></div>
+              <span class="relative z-10 text-sm leading-none">🚨</span>
+              <span class="relative z-10 font-led text-[7px] font-black tracking-wider leading-none mt-0.5">PATO</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold text-red-400 tracking-widest block">SCOREBOARD // REACH</span>
+              <h2 class="text-xl font-black text-white">能力の抽選</h2>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span id="boardTimingBadge" class="px-2.5 py-1 rounded-lg bg-yellow-400/15 border border-yellow-400/50 text-yellow-200 text-xs font-black"></span>
@@ -847,8 +1210,519 @@
       fanfare() {
         [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, null, 0.48, 'triangle', 0.2, i * 0.075));
       }
+      btnLevelUp(tier = 1) {
+        const base = 520 + tier * 150;
+        this.tone(base, base * 1.35, 0.11, 'sine', 0.16, 0);
+        this.tone(base * 1.35, base * 1.75, 0.14, 'triangle', 0.18, 0.06);
+      }
+      swingCutin(colorKey) {
+        if (colorKey === 'rainbow') {
+          this.tone(580, 2950, 0.34, 'sawtooth', 0.20, 0);
+          [1318, 1568, 2093, 2637].forEach((f, i) => this.tone(f, null, 0.22, 'sine', 0.16, 0.08 + i * 0.045));
+        } else if (colorKey === 'gold') {
+          [587, 880, 1174, 1760].forEach((f, i) => this.tone(f, f * 1.02, 0.28, 'triangle', 0.19, i * 0.04));
+          this.noise(0.25, 1800, 0.16, 'highshelf');
+        } else if (colorKey === 'red') {
+          this.tone(330, 660, 0.22, 'sawtooth', 0.18, 0);
+          this.tone(660, 880, 0.24, 'triangle', 0.18, 0.08);
+        } else {
+          this.tone(420, 620, 0.16, 'sine', 0.14, 0);
+        }
+      }
+      mureRush() {
+        // ジェット風船の「ピューー」。少しずつずらして何本も鳴らす
+        for (let i = 0; i < 9; i++) this.tone(520 + (i % 4) * 70, 1650 + (i % 3) * 180, 0.9, 'sine', 0.06, i * 0.07);
+        this.noise(1.1, 900, 0.12);
+      }
+      // ★ 次回予告の暗転の音（これがないと次回予告の途中で止まり、黒い幕が残る）
+      puchun() {
+        this.tone(1200, 60, 0.18, 'square', 0.12, 0);
+        this.noise(0.12, 2400, 0.1, 'highpass');
+      }
+      jikaiPreview() {
+        // 重厚な「ジャーン！」＋ティンパニ風ロール＋高音ベル
+        this.tone(110, 55, 0.75, 'sawtooth', 0.32, 0);
+        this.tone(220, 218, 0.85, 'triangle', 0.22, 0.02);
+        [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, null, 0.65, 'triangle', 0.15, 0.18 + i * 0.08));
+      }
+      // ★ パチンコ代名詞の一発告知「キュイーン！！キュイキュイーン！！」
+      // ★ リクエストの警告音：パトカーのような「ウー、ウー」を4回（約1.6秒）＋高いピピッ
+      requestSiren(isRainbow) {
+        for (let i = 0; i < 4; i++) {
+          this.tone(560, 980, 0.2, 'sawtooth', 0.11, i * 0.4);
+          this.tone(980, 560, 0.2, 'sawtooth', 0.11, i * 0.4 + 0.2);
+        }
+        [0, 0.12, 0.24].forEach(d => this.tone(isRainbow ? 2637 : 1976, null, 0.08, 'square', 0.07, 1.7 + d));
+      }
+      kyuin() {
+        if (!this.enabled) return;
+        this.tone(620, 3150, 0.28, 'sawtooth', 0.24, 0);
+        this.tone(640, 3220, 0.28, 'square', 0.13, 0.01);
+        this.tone(880, 3400, 0.34, 'sawtooth', 0.24, 0.29);
+        [1568, 2093, 2637, 3136, 3951].forEach((f, i) => this.tone(f, null, 0.22, 'sine', 0.16, 0.36 + i * 0.042));
+      }
+      // ★ 監督リクエスト発生時の「警報サイレン × キュイーン！！」緊急アラーム告知音
+      requestAlarmKyuin(isRainbow = false) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          // 1) 警報レッドアラート・サイレン（「ウーーー！ウーーー！」2連サイレン）
+          [0, 0.27].forEach((ofs) => {
+            this.tone(440, 1320, 0.22, 'sawtooth', 0.19, ofs);
+            this.tone(446, 1338, 0.22, 'square', 0.11, ofs);
+            this.tone(1320, 620, 0.06, 'sawtooth', 0.14, ofs + 0.21);
+          });
+          // 2) 重なるパチンコ高速「キュイーーーン！！」スイープ
+          this.tone(580, isRainbow ? 3650 : 3050, 0.34, 'sawtooth', 0.24, 0.16);
+          this.tone(592, isRainbow ? 3710 : 3100, 0.34, 'square', 0.12, 0.17);
+          if (isRainbow) {
+            this.tone(920, 3850, 0.30, 'sawtooth', 0.22, 0.44);
+          }
+          // 3) 緊急警告ビーコン（「ピピピピッ！」）
+          [0.04, 0.12, 0.20, 0.50, 0.58].forEach((ofs, idx) => {
+            this.tone(idx >= 3 && isRainbow ? 2637 : 1975, null, 0.065, 'square', 0.12, ofs);
+          });
+        } catch (e) {}
+      }
+      // ★ 保留変化音（「ポコン♪」→高期待度は「ピキーン！」）
+      holdUp(tier = 1) {
+        if (tier >= 3) {
+          this.tone(880, 2240, 0.18, 'sawtooth', 0.18, 0);
+          this.tone(1760, 2637, 0.22, 'sine', 0.17, 0.07);
+        } else {
+          this.tone(540 + tier * 120, 860 + tier * 180, 0.12, 'triangle', 0.16, 0);
+        }
+      }
+      // ★ 電光掲示板の「再始動（ギュイーン！逆回転）」音
+      reelRestart() {
+        this.tone(180, 1480, 0.38, 'sawtooth', 0.22, 0);
+        this.tone(360, 1960, 0.36, 'triangle', 0.18, 0.05);
+        this.noise(0.32, 1600, 0.16, 'bandpass');
+      }
     }
     const sfx = new SoundEngine();
+
+    /* =========================================================================
+       1-B. 甲子園アルプス席・吹奏楽（ブラスバンド）BGMシンセサイザー
+       ・トランペット2本（主旋律＋ハモリ3度/6度）＋トロンボーン中音域＋スーザフォン（チューバ）低音
+       ・マーチングスネア、バスドラム、クラッシュシンバル、ホイッスル風の立体吹奏楽サウンド！
+       ・展開に応じて4段階の甲子園ブラバン応援曲へリアルタイム楽曲変化！
+       ========================================================================= */
+    const BGM_TRACKS = {
+      day_normal: {
+        key: 'day_normal',
+        title: '🎺 アルプス吹奏楽『青空の甲子園行進曲』',
+        sub: 'KOSHIEN BRASS // 通常アルプス応援',
+        icon: '🎺',
+        bpm: 138,
+        vol: 0.088,
+        harmonySemis: -4, // 長3度・短3度下のトランペット＆ホルンセクション厚み
+        snareStyle: 'march',
+        // 爽やかで王道な高校野球・入場行進＆初回攻撃風ブラスマーチ（Fメジャー基調・全64ステップ=4小節ループ）
+        melody: [
+          // Bar 1: タン・タタ・タン・タン・パーン！ (ファンファーレ風)
+          [65,2],[65,1],[69,1],[72,2],[72,2], [74,2],[72,2],[69,4],
+          // Bar 2: 駆け上がるトランペット
+          [70,2],[72,2],[74,2],[77,2],        [76,2],[74,2],[72,3],[0,1],
+          // Bar 3: アルプス席の掛け合いフレーズ
+          [69,2],[69,1],[72,1],[77,4],        [76,2],[74,2],[72,4],
+          // Bar 4: 締め＆リピートへの橋渡し
+          [70,2],[74,2],[72,2],[69,2],        [67,2],[72,2],[65,3],[0,1]
+        ],
+        // スーザフォン（チューバ）の「ボン・ボン・ボン・ボン」2拍子マーチングベース
+        bass: [
+          [41,2],[48,2],[41,2],[48,2], [46,2],[50,2],[41,2],[48,2],
+          [46,2],[53,2],[41,2],[48,2], [43,2],[48,2],[48,2],[52,2],
+          [41,2],[48,2],[45,2],[53,2], [48,2],[52,2],[41,2],[48,2],
+          [46,2],[50,2],[41,2],[45,2], [43,2],[48,2],[41,4]
+        ]
+      },
+      night_chance: {
+        key: 'night_chance',
+        title: '🎺 チャンス応援曲『アルプス疾風チャンステーマ』',
+        sub: 'CHANCE BRASS!! // 得点圏チャンステーマ突入',
+        icon: '📣',
+        bpm: 156,
+        vol: 0.092,
+        harmonySemis: -5, // 力強い4度下ブラスハモリ（高校野球強豪校の威圧感！）
+        snareStyle: 'upbeat',
+        // 甲子園の得点圏で一気にスタンドが手拍子になるマイナー調・疾走ブラバン応援歌（Dマイナー基調）
+        melody: [
+          // Bar 1: 「タララ・タン・タン・ターー！」（手拍子＆コール前の煽り）
+          [74,2],[0,1],[74,1],[77,2],[76,2], [74,2],[72,2],[69,3],[0,1],
+          // Bar 2: 「タタタ・パーン！（ゴーゴー！レッツゴー！の間）」
+          [70,2],[72,2],[74,2],[77,2],       [76,3],[0,1],[76,3],[0,1],
+          // Bar 3: 高音トランペット絶叫フレーズ
+          [74,2],[0,1],[74,1],[77,2],[81,2], [82,2],[81,2],[79,2],[77,2],
+          // Bar 4: キメの3連打（「ダン・ダン・ダーン！」）
+          [76,2],[77,2],[79,2],[76,2],       [74,2],[0,2],[74,3],[0,1]
+        ],
+        bass: [
+          [38,2],[50,2],[38,2],[50,2], [48,2],[48,2],[45,2],[45,2],
+          [46,2],[50,2],[46,2],[50,2], [45,2],[52,2],[45,2],[49,2],
+          [38,2],[50,2],[41,2],[53,2], [43,2],[50,2],[46,2],[50,2],
+          [45,2],[45,2],[49,2],[49,2], [50,2],[38,2],[50,4]
+        ]
+      },
+      gekiatsu_reach: {
+        key: 'gekiatsu_reach',
+        title: '🔥 激熱魔曲！！『灼熱アルプス大進撃ブラス』',
+        sub: 'GEKIATSU KOSHIEN!! // 甲子園・魔曲モード発動!!',
+        icon: '🔥',
+        bpm: 172,
+        vol: 0.102,
+        harmonySemis: -4,
+        snareStyle: 'roll',
+        // 9回裏大逆転の「魔曲」をイメージした威圧感MAXの重厚トロンボーン＆ハイノート・トランペット連打！（Cマイナー/Gフリジアン系）
+        melody: [
+          // Bar 1: 威圧のユニゾン刻み「ダ・ダ・ダ・ダーン！ダ・ダ・ダ・ダーン！」
+          [72,2],[72,1],[72,1],[75,3],[0,1], [74,2],[74,1],[74,1],[77,3],[0,1],
+          // Bar 2: 駆け上がる魔曲ホーン
+          [75,2],[77,2],[79,2],[80,2],       [79,2],[77,2],[75,2],[74,2],
+          // Bar 3: ハイノート・トランペット咆哮！！
+          [79,2],[79,1],[79,1],[84,4],       [82,2],[80,2],[79,4],
+          // Bar 4: 全管楽器キメのファンファーレ「ジャ・ジャ・ジャ・ジャーン！！」
+          [77,2],[79,2],[80,2],[77,2],       [79,2],[71,2],[72,3],[0,1]
+        ],
+        bass: [
+          [36,2],[48,2],[36,2],[48,2], [38,2],[50,2],[38,2],[50,2],
+          [39,2],[51,2],[41,2],[53,2], [43,2],[50,2],[43,2],[47,2],
+          [36,2],[48,2],[48,2],[36,2], [44,2],[51,2],[46,2],[50,2],
+          [41,2],[44,2],[43,2],[38,2], [43,2],[47,2],[48,4]
+        ]
+      },
+      // ★ 2026-12-18 リクエストが入ったら、サイレンを鳴らしてこの曲に変える（リクエストの映像を見ている間の曲。オリジナル）
+      request_alarm: {
+        key: 'request_alarm',
+        title: '🚨 緊急招集『リクエスト・アラート』',
+        sub: 'MANAGER REQUEST!! // 緊急楽曲変化!!',
+        icon: '🚨',
+        bpm: 176,
+        vol: 0.09,
+        harmonySemis: -5,
+        snareStyle: 'roll',
+        // 短2度を行き来する警報のような刻み（Aマイナー）。2小節目で下がって、3・4小節目は4度上で同じ形
+        melody: [
+          [69,1],[70,1],[69,1],[70,1],[69,2],[0,2], [69,1],[70,1],[69,1],[70,1],[72,2],[0,2],
+          [74,2],[72,2],[70,2],[69,2],              [68,2],[69,2],[0,4],
+          [74,1],[75,1],[74,1],[75,1],[74,2],[0,2], [74,1],[75,1],[74,1],[75,1],[77,2],[0,2],
+          [76,2],[77,2],[76,2],[74,2],              [73,4],[0,4]
+        ],
+        bass: [
+          [45,2],[45,2],[52,2],[45,2], [45,2],[45,2],[52,2],[45,2],
+          [44,2],[44,2],[52,2],[44,2], [45,2],[45,2],[52,2],[45,2],
+          [50,2],[50,2],[57,2],[50,2], [50,2],[50,2],[57,2],[50,2],
+          [49,2],[49,2],[52,2],[49,2], [45,2],[45,2],[45,4]
+        ]
+      },
+      // ★ 2026-12-19 次回予告の間だけ流す、映画の予告のようなゆっくり重い曲（オリジナル。Dマイナー）
+      jikai_theme: {
+        key: 'jikai_theme',
+        title: '🎬 次回予告『運命の判定、その先へ』',
+        sub: 'NEXT EPISODE PREVIEW // 次回予告テーマ',
+        icon: '🎬',
+        bpm: 96,
+        vol: 0.1,
+        harmonySemis: -5,
+        snareStyle: 'roll',
+        // 1小節目で「ダン・ダダ・ダーーン」と鳴らして、ゆっくり下りてまた上がる
+        melody: [
+          [62,3],[62,1],[65,2],[69,8],[0,2],
+          [70,4],[69,4],[67,4],[65,4],
+          [62,3],[62,1],[65,2],[74,8],[0,2],
+          [73,6],[76,2],[74,8]
+        ],
+        bass: [
+          [38,4],[38,2],[38,2],[45,4],[38,4],
+          [46,4],[45,4],[43,4],[41,4],
+          [38,4],[38,2],[38,2],[45,4],[50,4],
+          [45,4],[45,4],[38,8]
+        ]
+      },
+      fever_victory: {
+        key: 'fever_victory',
+        title: '🌈 勝利の校歌・栄冠ファンファーレ『歓喜のアルプス凱歌』',
+        sub: 'VICTORY BRASS ANTHEM!! // 逆転サヨナラ大歓声!!',
+        icon: '🏆',
+        bpm: 158,
+        vol: 0.096,
+        harmonySemis: -4,
+        snareStyle: 'festival',
+        // サヨナラ本塁打・試合終了後のアルプス大歓喜シンフォニック・ブラスアンセム（Cメジャー高揚進行）
+        melody: [
+          // Bar 1: 高らかなトランペット勝利宣言
+          [72,2],[76,2],[79,2],[84,4], [83,2],[84,2],[86,2],
+          // Bar 2: 伸びやかな金管ハーモニー
+          [84,3],[0,1],[79,2],[76,2],  [81,4],[79,3],[0,1],
+          // Bar 3: 最高潮のクライマックス
+          [77,2],[81,2],[84,2],[88,4], [86,2],[84,2],[83,2],
+          // Bar 4: 栄光のロングトーン＆シンバル！
+          [84,2],[86,2],[83,2],[79,2], [84,7],[0,1]
+        ],
+        bass: [
+          [48,2],[55,2],[48,2],[52,2], [43,2],[50,2],[43,2],[55,2],
+          [45,2],[52,2],[40,2],[47,2], [41,2],[48,2],[43,2],[50,2],
+          [41,2],[48,2],[45,2],[53,2], [43,2],[50,2],[47,2],[55,2],
+          [48,2],[43,2],[45,2],[43,2], [48,4],[36,4]
+        ]
+      }
+    };
+
+    class PachiMusicEngine {
+      constructor(soundEngine) {
+        this.sfx = soundEngine;
+        this.currentKey = null;
+        this.timer = null;
+        this.stepIdx = 0;
+        this.melCursor = { idx: 0, rem: 0 };
+        this.basCursor = { idx: 0, rem: 0 };
+        this.toastTimer = null;
+        this.duckUntil = 0;
+      }
+      midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+      // プチュン暗転・リクエスト警報キュイーン・次回予告中はBGMを一時的に絞ってSEを主役にする
+      duck(ms = 1400) {
+        if (!this.sfx.ctx) return;
+        this.duckUntil = performance.now() + ms;
+      }
+      play(trackKey, opts = {}) {
+        const tr = BGM_TRACKS[trackKey];
+        if (!tr) return;
+        const changed = this.currentKey !== trackKey;
+        this.currentKey = trackKey;
+        this.updateHeaderUI(tr, true);
+
+        if (changed && opts.toast) {
+          this.showToast(tr, opts.customSub);
+        }
+        if (!this.sfx.enabled) {
+          this.stopTimerOnly();
+          this.updateHeaderUI(tr, false);
+          return;
+        }
+        this.sfx.init();
+        if (!changed && this.timer) return;
+
+        this.stopTimerOnly();
+        this.stepIdx = 0;
+        this.melCursor = { idx: 0, rem: 0 };
+        this.basCursor = { idx: 0, rem: 0 };
+
+        const stepMs = (60 / tr.bpm / 4) * 1000; // 16分音符
+        const tickStep = () => {
+          if (!this.sfx.enabled || !this.sfx.ctx || this.currentKey !== trackKey) return;
+          const isDucked = performance.now() < this.duckUntil;
+          const vScale = isDucked ? 0.18 : 1.0;
+          const stepSec = stepMs / 1000;
+
+          // 1. トランペット1st ＆ 2nd ＋ トロンボーン（吹奏楽ホーンセクション）
+          if (this.melCursor.rem <= 0) {
+            const item = tr.melody[this.melCursor.idx % tr.melody.length];
+            const note = item[0], len = item[1];
+            if (note > 0) {
+              const dur = stepSec * len * 0.90;
+              // 1st トランペット（華やかな金管アタック＋ベルの輝き）
+              this.playBrassHorn(this.midiToFreq(note), dur, tr.vol * vScale, 'trumpet');
+              // 2nd トランペット／アルトサックス（3度または4度下の厚みハモリ）
+              const harmFreq = this.midiToFreq(note + (tr.harmonySemis || -4));
+              this.playBrassHorn(harmFreq, dur * 0.95, tr.vol * 0.56 * vScale, 'horn');
+              // 激熱魔曲や勝利曲では1オクターブ下のトロンボーンユニゾンを重ねて甲子園大編成ブラス感UP！
+              if (trackKey === 'gekiatsu_reach' || trackKey === 'fever_victory') {
+                this.playBrassHorn(this.midiToFreq(note - 12), dur * 0.92, tr.vol * 0.48 * vScale, 'trombone');
+              }
+            }
+            this.melCursor.idx = (this.melCursor.idx + 1) % tr.melody.length;
+            this.melCursor.rem = len - 1;
+          } else {
+            this.melCursor.rem--;
+          }
+
+          // 2. スーザフォン（チューバ）低音セクション
+          if (this.basCursor.rem <= 0) {
+            const bItem = tr.bass[this.basCursor.idx % tr.bass.length];
+            const bNote = bItem[0], bLen = bItem[1];
+            if (bNote > 0) {
+              this.playTubaBass(this.midiToFreq(bNote), stepSec * bLen * 0.78, tr.vol * 0.95 * vScale);
+            }
+            this.basCursor.idx = (this.basCursor.idx + 1) % tr.bass.length;
+            this.basCursor.rem = bLen - 1;
+          } else {
+            this.basCursor.rem--;
+          }
+
+          // 3. アルプス応援団パーカッション（大太鼓バスドラ・マーチングスネア・シンバル・メガホン手拍子）
+          if (!isDucked) {
+            const s = this.stepIdx % 16;
+            // バスドラム（ドン・ドン！）
+            if (s % 4 === 0) {
+              this.sfx.tone(128, 44, 0.095, 'sine', tr.vol * 1.15);
+            }
+            // マーチングスネア＆手拍子（タッ・タタ・タッ！）
+            if (tr.snareStyle === 'roll') {
+              // 激熱魔曲：裏拍スネア強打＋細かいロール
+              if (s % 4 === 2) this.playMarchingSnare(tr.vol * 0.72);
+              else if (s === 14 || s === 15) this.playMarchingSnare(tr.vol * 0.48);
+            } else if (tr.snareStyle === 'upbeat' || tr.snareStyle === 'festival') {
+              // チャンステーマ＆勝利曲：アルプス手拍子（裏拍スネア＋8ビート刻み）
+              if (s % 4 === 2) this.playMarchingSnare(tr.vol * 0.65);
+              else if (s === 15) this.playMarchingSnare(tr.vol * 0.42);
+            } else {
+              // 通常行進曲：王道マーチ（2拍・4拍スネア＋付点ロール）
+              if (s === 4 || s === 12) this.playMarchingSnare(tr.vol * 0.55);
+              else if (s === 14) this.playMarchingSnare(tr.vol * 0.35);
+            }
+            // 小節頭のクラッシュシンバル（「シャーーーン！」で甲子園の青空感！）
+            if (this.stepIdx % 32 === 0 && (trackKey === 'gekiatsu_reach' || trackKey === 'fever_victory' || this.stepIdx === 0)) {
+              this.sfx.noise(0.36, 5200, tr.vol * 0.42, 'highpass');
+            }
+          }
+          this.stepIdx++;
+        };
+
+        tickStep();
+        this.timer = setInterval(tickStep, stepMs);
+      }
+
+      // ★ 金管楽器（トランペット／ホルン／トロンボーン）特有の「パーン！」という吹き始めリップアタック＆フィルター開きを再現
+      playBrassHorn(freq, dur, vol, instrument = 'trumpet') {
+        try {
+          const ctx = this.sfx.ctx;
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // 2オシレーターわずかにデチューンさせて生ブラスバンドの複数人ユニゾン感を出す
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          o1.type = 'sawtooth';
+          o2.type = instrument === 'horn' ? 'triangle' : 'sawtooth';
+
+          // 金管特有の吹き始めわずかなピッチしゃくり上げ（5ミリ秒でジャストピッチへ）
+          o1.frequency.setValueAtTime(freq * 0.988, now);
+          o1.frequency.exponentialRampToValueAtTime(freq, now + 0.018);
+          o2.frequency.setValueAtTime(freq * 1.004, now);
+
+          // ブラス・フォルマント（吹き始めにベルがパッと明るく開き、その後まろやかに響く）
+          filter.type = 'lowpass';
+          filter.Q.setValueAtTime(instrument === 'trumpet' ? 2.4 : 1.5, now);
+          const peakCut = instrument === 'trumpet' ? Math.min(5600, freq * 6.5) : Math.min(3400, freq * 4.5);
+          const bodyCut = instrument === 'trumpet' ? Math.min(3200, freq * 3.8) : Math.min(2100, freq * 2.8);
+          filter.frequency.setValueAtTime(freq * 1.4, now);
+          filter.frequency.exponentialRampToValueAtTime(peakCut, now + 0.026);
+          filter.frequency.exponentialRampToValueAtTime(bodyCut, now + Math.min(0.16, dur * 0.6));
+
+          // 音量エンベロープ（タンギングの歯切れよさと豊かなサステイン）
+          gain.gain.setValueAtTime(0.0008, now);
+          gain.gain.linearRampToValueAtTime(vol * 0.68, now + 0.016);
+          gain.gain.exponentialRampToValueAtTime(vol * 0.48, now + Math.min(0.09, dur * 0.45));
+          gain.gain.setValueAtTime(vol * 0.46, now + Math.max(0.02, dur - 0.035));
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+          o1.connect(filter);
+          o2.connect(filter);
+          filter.connect(gain).connect(ctx.destination);
+
+          o1.start(now);
+          o2.start(now);
+          o1.stop(now + dur + 0.02);
+          o2.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+
+      // ★ スーザフォン（チューバ）の太くて温かい「ボンッ・ボンッ」という金管低音
+      playTubaBass(freq, dur, vol) {
+        try {
+          const ctx = this.sfx.ctx;
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const o = ctx.createOscillator();
+          const sub = ctx.createOscillator();
+          const f = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          sub.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now);
+          sub.frequency.setValueAtTime(freq, now);
+          f.type = 'lowpass';
+          f.Q.setValueAtTime(1.8, now);
+          f.frequency.setValueAtTime(freq * 4.2, now);
+          f.frequency.exponentialRampToValueAtTime(freq * 2.1, now + dur * 0.7);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(vol * 0.75, now + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(f);
+          sub.connect(f);
+          f.connect(g).connect(ctx.destination);
+          o.start(now);
+          sub.start(now);
+          o.stop(now + dur + 0.02);
+          sub.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+
+      // ★ 甲子園アルプス席のマーチングスネア（「タッ！」という張りのあるスナッピー音）
+      playMarchingSnare(vol) {
+        this.sfx.noise(0.075, 2450, vol * 0.85, 'bandpass');
+        this.sfx.tone(240, 125, 0.045, 'triangle', vol * 0.55);
+      }
+
+      stopTimerOnly() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      }
+      stop() {
+        this.stopTimerOnly();
+        this.currentKey = null;
+        const lbl = document.getElementById('bgmTrackLabel');
+        const eq = document.getElementById('bgmEqWrap');
+        if (lbl) lbl.textContent = 'ブラバン待機中';
+        if (eq) eq.classList.add('bgm-eq-paused');
+      }
+      syncMuteState() {
+        if (!this.sfx.enabled) {
+          this.stopTimerOnly();
+          const eq = document.getElementById('bgmEqWrap');
+          if (eq) eq.classList.add('bgm-eq-paused');
+        } else if (this.currentKey) {
+          const k = this.currentKey;
+          this.currentKey = null;
+          this.play(k, { toast: false });
+        }
+      }
+      updateHeaderUI(tr, playing) {
+        const chip = document.getElementById('bgmNowChip');
+        const lbl = document.getElementById('bgmTrackLabel');
+        const eq = document.getElementById('bgmEqWrap');
+        // ★ スマホでは出さない（見出しが崩れた）。hidden と sm:inline-flex で、幅の広い画面だけに出す
+        if (lbl) lbl.textContent = tr.title;
+        if (eq) eq.classList.toggle('bgm-eq-paused', !playing || !this.sfx.enabled);
+      }
+      showToast(tr, customSub) {
+        const el = document.getElementById('bgmChangeToast');
+        const box = document.getElementById('bgmChangeToastBox');
+        if (!el || !box) return;
+        document.getElementById('bgmToastIcon').textContent = tr.icon;
+        document.getElementById('bgmToastSub').textContent = customSub || tr.sub;
+        document.getElementById('bgmToastTitle').textContent = tr.title;
+        if (tr.key === 'fever_victory') {
+          box.className = 'flex items-center gap-2.5 px-4 py-2 rounded-full border-2 border-white border-rainbow shadow-2xl';
+        } else if (tr.key === 'gekiatsu_reach') {
+          box.className = 'flex items-center gap-2.5 px-4 py-2 rounded-full border-2 border-yellow-300 bg-gradient-to-r from-red-900 via-amber-700 to-red-900 shadow-2xl';
+        } else {
+          box.className = 'flex items-center gap-2.5 px-4 py-2 rounded-full border-2 border-sky-300 bg-slate-950/95 shadow-2xl';
+        }
+        el.classList.remove('hidden', 'pachi-bgm-toast');
+        void el.offsetWidth;
+        el.classList.add('pachi-bgm-toast');
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.add('hidden'), 2700);
+      }
+    }
+    const bgm = new PachiMusicEngine(sfx);
 
     /* =========================================================================
        2. 選手データ（data/gacha-players.json）と、能力の抽選・称号（js/gacha-core.js）
@@ -1005,10 +1879,14 @@
           }
           window.addEventListener('resize', () => this.resize());
 
-          this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x064e3b, 0.8));
-          const dl = new THREE.DirectionalLight(0xfffbeb, 0.95);
-          dl.position.set(-45, 65, -40);
-          this.scene.add(dl);
+          this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x15803d, 1.05);
+          this.scene.add(this.hemiLight);
+          this.dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+          this.dirLight.position.set(-45, 65, -40);
+          this.scene.add(this.dirLight);
+          this.lampMeshes = [];
+          this.crowdPointsMat = null;
+          this.timeMode = 'day';
 
           this.buildStadiumBase();
           this.buildSignboards();
@@ -1033,6 +1911,67 @@
         this.renderer.setSize(w, h, false);
         this.renderer.domElement.style.width = '100%';
         this.renderer.domElement.style.height = '100%';
+      }
+
+      setTimeOfDay(mode = 'day') {
+        if (!this.ok || !this.scene) return;
+        this.timeMode = mode;
+        if (mode === 'day') {
+          // 普段のデーゲーム（爽やかな青空・太陽光・照明オフ）
+          this.scene.background = new THREE.Color(0x3898ec);
+          this.scene.fog = new THREE.FogExp2(0x7cc4fa, 0.0014);
+          if (this.hemiLight) {
+            this.hemiLight.color.setHex(0xffffff);
+            this.hemiLight.groundColor.setHex(0x166534);
+            this.hemiLight.intensity = 1.08;
+          }
+          if (this.dirLight) {
+            this.dirLight.color.setHex(0xfffef5);
+            this.dirLight.intensity = 1.18;
+          }
+          if (this.crowdPointsMat) {
+            this.crowdPointsMat.color.setHex(0xf8fafc);
+            this.crowdPointsMat.opacity = 0.45;
+          }
+          (this.lampMeshes || []).forEach(m => m.color.setHex(0x64748b));
+        } else if (mode === 'sunset') {
+          // 夕暮れトワイライト（中チャンス示唆）
+          this.scene.background = new THREE.Color(0x3b1d36);
+          this.scene.fog = new THREE.FogExp2(0x5b283a, 0.0019);
+          if (this.hemiLight) {
+            this.hemiLight.color.setHex(0xfed7aa);
+            this.hemiLight.groundColor.setHex(0x14532d);
+            this.hemiLight.intensity = 0.92;
+          }
+          if (this.dirLight) {
+            this.dirLight.color.setHex(0xfb923c);
+            this.dirLight.intensity = 1.12;
+          }
+          if (this.crowdPointsMat) {
+            this.crowdPointsMat.color.setHex(0xfde047);
+            this.crowdPointsMat.opacity = 0.72;
+          }
+          (this.lampMeshes || []).forEach(m => m.color.setHex(0xfef08a));
+        } else {
+          // ナイター（照明全開・いつもよりアツいチャンスゾーン！）
+          this.scene.background = new THREE.Color(0x040814);
+          this.scene.fog = new THREE.FogExp2(0x060d1f, 0.0022);
+          if (this.hemiLight) {
+            this.hemiLight.color.setHex(0xdbeafe);
+            this.hemiLight.groundColor.setHex(0x064e3b);
+            this.hemiLight.intensity = 0.82;
+          }
+          if (this.dirLight) {
+            this.dirLight.color.setHex(0xfffbeb);
+            this.dirLight.intensity = 0.98;
+          }
+          if (this.crowdPointsMat) {
+            this.crowdPointsMat.color.setHex(0xfde047);
+            this.crowdPointsMat.opacity = 0.88;
+          }
+          (this.lampMeshes || []).forEach(m => m.color.setHex(0xfffbeb));
+        }
+        if (this.renderer && this.camera) this.renderer.render(this.scene, this.camera);
       }
 
       buildStadiumBase() {
@@ -1124,16 +2063,19 @@
           pts[i * 3 + 2] = Math.cos(a) * r;
         }
         cGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-        this.scene.add(new THREE.Points(cGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.95, transparent: true, opacity: 0.8 })));
+        this.crowdPointsMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.95, transparent: true, opacity: 0.8 });
+        this.scene.add(new THREE.Points(cGeo, this.crowdPointsMat));
 
         [[-88, -108], [-38, -138], [38, -138], [88, -108]].forEach(([tx, tz]) => {
           const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.2, 44, 8), new THREE.MeshLambertMaterial({ color: 0x334155 }));
           mast.position.set(tx, 22, tz);
           this.scene.add(mast);
-          const lamp = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 1.2), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+          const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 1.2), lampMat);
           lamp.position.set(tx, 45, tz);
           lamp.lookAt(0, 0, -30);
           this.scene.add(lamp);
+          this.lampMeshes.push(lampMat);
         });
       }
 
@@ -1738,6 +2680,342 @@
       }
     }
 
+    /* =========================================================================
+       パチンコ演出ディレクター（先読み時間帯・ボタン色変化・スイングカットイン・群予告・次回予告）
+       ※抽選結果自体は既存ロジック100%そのまま。事前抽選された内容＆リクエスト結果と矛盾しない信頼度で演出を選択！
+       ========================================================================= */
+    const PACHI_BTN_STYLES = {
+      blue:    { cls: 'pachi-btn-blue',    tag: 'BLUE',    jp: '青' },
+      green:   { cls: 'pachi-btn-green',   tag: 'GREEN',   jp: '緑' },
+      red:     { cls: 'pachi-btn-red',     tag: 'RED',     jp: '赤' },
+      gold:    { cls: 'pachi-btn-gold',    tag: 'GOLD',    jp: '金（激熱）' },
+      rainbow: { cls: 'pachi-btn-rainbow', tag: 'RAINBOW', jp: '虹（超激熱）' }
+    };
+
+    // 事前抽選（preRoll）から「時間帯（デーゲーム／夕暮れ／ナイター）」と「スイングボタン先読み色」を決定
+    // ★ 2026-12-18 演出の出る割合を決め直した（決め直す前は、カットインが3回に2回・虹が6%・ジェット風船と次回予告が14%出ていた）。
+    //   ガチャ4万回の試算（タップ PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20%）で、出る割合と「出たときに当たる割合」
+    //   （当たり＝最後が SSR 以上か、リクエストが通る。全体では約23%）：
+    //   ナイター 8%（当たり40%）／ボタンの色 青・緑 各5%（20%）・金 2.3%（75%）・虹 0.3%（100%）／
+    //   カットイン 25%（青・緑 各5%＝0%、赤 11%＝68%、金 3.3%＝93%、虹 0.7%＝UR確定）／ジェット風船 3%（96%）／次回予告 2.5%（100%）
+    //   ナイターとボタンの色は、タップの前に決まっている元の能力のレア度（level）だけで決める。表は [N, R, SR, SSR以上]
+    const PACHI_NIGHT = [0.04, 0.04, 0.15, 0.5];
+    const PACHI_SUNSET = [0.03, 0.03, 0.1, 0.2];
+    const PACHI_BTN = [[['blue', 0.06], ['green', 0.04]], [['blue', 0.06], ['green', 0.04]], [['green', 0.1], ['gold', 0.04]], [['gold', 0.35], ['rainbow', 0.08]]];
+    const pachiPick = tbl => { let u = Math.random(); for (const [k, p] of tbl) { if (u < p) return k; u -= p; } return null; };
+    function planPreReadPachinkoFX(preRoll) {
+      const lv = Math.min(3, preRoll.baseRarity.level);
+      const u = Math.random();
+      const timeMode = u < PACHI_NIGHT[lv] ? 'night' : (u < PACHI_NIGHT[lv] + PACHI_SUNSET[lv] ? 'sunset' : 'day');
+      // ふだんは赤。金・虹は赤から投球の途中で色が上がる。青・緑は最初からその色
+      const btn = pachiPick(PACHI_BTN[lv]);
+      let startColor = 'red', upgradeTo = null;
+      if (btn === 'gold' || btn === 'rainbow') upgradeTo = btn;
+      else if (btn) startColor = btn;
+      // 3) 保留玉（HOLD）。★ ボタンと同じく「変わったら熱い」にしてある。
+      //   ふだんは白。表は [N, R, SR, SSR以上]（元の能力のレア度だけで決める。SSR 以上は最後も必ず SSR 以上なので虹は当たり確定）
+      const HOLD_START = [[['blue', 0.08]], [['blue', 0.08]], [['blue', 0.15]], [['green', 0.4]]];
+      const HOLD_UP = [[['green', 0.04]], [['green', 0.04]], [['green', 0.08], ['red', 0.12], ['gold', 0.03]], [['red', 0.2], ['gold', 0.35], ['rainbow', 0.1]]];
+      const holdStart = pachiPick(HOLD_START[lv]) || 'white';
+      const holdUpgrade = pachiPick(HOLD_UP[lv]);
+      return { timeMode, startColor, upgradeTo, holdStart, holdUpgrade };
+    }
+
+    function applyHoldBallUI(colorKey, animatePop = false) {
+      const el = document.getElementById('holdBallMain');
+      if (!el) return;
+      ['hold-white', 'hold-blue', 'hold-green', 'hold-red', 'hold-gold', 'hold-rainbow', 'pachi-hold-pop', 'pachi-hold-hot'].forEach(c => el.classList.remove(c));
+      el.classList.add(`hold-${colorKey || 'white'}`);
+      if (colorKey === 'red' || colorKey === 'gold' || colorKey === 'rainbow') {
+        el.classList.add('pachi-hold-hot');
+      }
+      if (animatePop) {
+        void el.offsetWidth;
+        el.classList.add('pachi-hold-pop');
+      }
+      el.textContent = colorKey === 'rainbow' ? '🌈' : (colorKey === 'gold' ? '🔥' : '⚾');
+    }
+
+    function setPachiFrameGlow(tierKey) {
+      const z1 = document.getElementById('actionTapZone');
+      const z2 = document.querySelector('#screenBoard .led-board');
+      [z1, z2].forEach(el => {
+        if (!el) return;
+        el.classList.remove('pachi-frame-red', 'pachi-frame-gold', 'pachi-frame-rainbow');
+        if (tierKey === 'red') el.classList.add('pachi-frame-red');
+        else if (tierKey === 'gold') el.classList.add('pachi-frame-gold');
+        else if (tierKey === 'rainbow') el.classList.add('pachi-frame-rainbow');
+      });
+    }
+
+    function resetPatoLamps() {
+      ['hudPatoLamp', 'boardPatoLamp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-lit');
+      });
+    }
+
+    // ★ 一発告知「キュイーン！！」点灯（リクエスト成功またはUR確定のときだけ鳴る脳汁確定告知！）
+    function triggerKyuinPatoLamp() {
+      ['hudPatoLamp', 'boardPatoLamp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('is-lit');
+      });
+      sfx.kyuin();
+      triggerFlash('bg-white');
+      triggerShake(true);
+    }
+
+    function applyActionBtnColor(btn, colorKey, baseLabel, animateUp = false) {
+      if (!btn) return;
+      Object.values(PACHI_BTN_STYLES).forEach(s => btn.classList.remove(s.cls));
+      btn.classList.remove('bg-red-600', 'pachi-btn-up');
+      const st = PACHI_BTN_STYLES[colorKey] || PACHI_BTN_STYLES.red;
+      btn.classList.add(st.cls);
+      if (animateUp) {
+        void btn.offsetWidth;
+        btn.classList.add('pachi-btn-up');
+      }
+      if (colorKey === 'gold' || colorKey === 'rainbow') {
+        btn.textContent = `🔥 ${baseLabel}【${st.jp}】`;
+      } else {
+        btn.textContent = baseLabel;
+      }
+    }
+
+    function updateTimeSlotHUD(timeMode) {
+      const badge = document.getElementById('hudTimeBadge');
+      const wrap = document.getElementById('hudTimeSlotWrap');
+      if (!badge || !wrap) return;
+      if (timeMode === 'night') {
+        badge.textContent = '🌃 ナイター（好機!）';
+        badge.className = 'text-[11px] sm:text-xs font-black text-yellow-300 whitespace-nowrap';
+        wrap.className = 'led-board px-2.5 py-1.5 rounded-xl border border-yellow-400/80';
+      } else if (timeMode === 'sunset') {
+        badge.textContent = '🌇 夕暮れ（ざわ…）';
+        badge.className = 'text-[11px] sm:text-xs font-black text-amber-300 whitespace-nowrap';
+        wrap.className = 'led-board px-2.5 py-1.5 rounded-xl border border-amber-400/70';
+      } else {
+        badge.textContent = '☀️ デーゲーム';
+        badge.className = 'text-[11px] sm:text-xs font-black text-sky-300 whitespace-nowrap';
+        wrap.className = 'led-board px-2.5 py-1.5 rounded-xl border border-sky-400/50';
+      }
+    }
+
+    // タップ直後〜スイング/投球の瞬間に割り込む「カットイン（色×選手ランク）」「群予告」を決定＆再生
+    async function playPostTapPachinkoFX(player) {
+      if (state.skipRequested) return;
+      const isBatter = player.mode === 'batter';
+      const finalLv = player.finalPlay.level; // 0:N, 1:R, 2:SR, 3:SSR, 4:UR
+      const hasWinReq = player.upgraded;      // リクエスト成功確定か
+      const reqCount = player.upgradedIdx.length;
+      const hasAnyReq = !!(player.request && player.request.show);
+      const bestPart = player.finalParts.slice().sort((a, b) => b.val - a.val)[0];
+
+      // 期待度スコア（0〜4）を算出して「ハズレなのに金・虹が出る」ガセを防ぎつつ、熱い時だけ脳汁演出を出す
+      let heat = 0;
+      if (finalLv >= 4) heat = 4; // UR だけ（虹のカットインは UR 確定）
+      else if (finalLv === 3 || hasWinReq) heat = 3; // 金〜強赤クラス
+      else if (finalLv === 2 || hasAnyReq || player.tap.rule.code === 'PERFECT') heat = 2; // 赤・チャンスクラス
+      else if (player.tap.rule.code === 'GREAT') heat = 1; // 緑クラス
+      else heat = 0; // 青・通常クラス
+
+      // カットインの色（heat ごとの出る割合。出ないこともある）
+      const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
+      const cKey = pachiPick(PACHI_CUT[heat]);
+      if (cKey && !state.skipRequested) {
+        // カットインに登場するキャラ（継承した実在選手名やレジェンドOB/MLB組と連動させると熱い！）
+        const isLegendTeam = bestPart && (bestPart.team.includes('OB') || bestPart.team.includes('MLB'));
+        let charTitle = '';
+        let avatar = isBatter ? '⚾' : '🔥';
+        let quote = '';
+        let expectLabel = '';
+
+        if (cKey === 'rainbow') {
+          avatar = '🌈';
+          charTitle = `伝説降臨：${bestPart.name}`;
+          quote = isBatter ? '「この一振り、歴史に刻め――！！」' : '「魂のストレートで粉砕せよ――！！」';
+          expectLabel = '超激熱!! 覚醒濃厚!?';
+        } else if (cKey === 'gold') {
+          avatar = isLegendTeam ? '👑' : '⚡';
+          charTitle = `${isLegendTeam ? 'レジェンド' : '超一流'}：${bestPart.name}`;
+          quote = isBatter ? '「迷わず振り抜け！特大アーチの予感だ！！」' : '「ミットを突き破れ！渾身の勝負球！！」';
+          expectLabel = '激アツ!! 大チャンス!';
+        } else if (cKey === 'red') {
+          avatar = '🔥';
+          charTitle = `主力参戦：${bestPart.name}`;
+          quote = isBatter ? '「甘い球は逃すな！スタンドへ運べ！」' : '「コーナーいっぱいに投げ込め！！」';
+          expectLabel = 'チャンスUP!!';
+        } else if (cKey === 'green') {
+          avatar = isBatter ? '🏏' : '🧤';
+          charTitle = `先発メンバー声援`;
+          quote = isBatter ? '「タイミング合ってるぞ！食らいつけ！」' : '「テンポよく投げ込んでいこう！」';
+          expectLabel = '期待度 中';
+        } else {
+          avatar = '📣';
+          charTitle = 'ベンチからの声援';
+          quote = isBatter ? '「まずはセンター返しでいこう！」' : '「低めを意識して丁寧に！」';
+          expectLabel = '期待度 小';
+        }
+
+        const ov = document.getElementById('swingCutinOverlay');
+        const band = document.getElementById('swingCutinBand');
+        { const fig = document.getElementById('swingCutinFigure');
+          fig.src = isBatter ? 'images/gacha/cutin-batter.webp' : 'images/gacha/cutin-pitcher.webp';
+          fig.style.setProperty('--fig-glow', { blue: '#38bdf8', green: '#34d399', red: '#ef4444', gold: '#fde047', rainbow: '#f472b6' }[cKey] || '#ef4444');
+          fig.classList.toggle('is-rainbow', cKey === 'rainbow'); }
+        document.getElementById('swingCutinTierChip').textContent = `${cKey.toUpperCase()} CUT-IN`;
+        document.getElementById('swingCutinExpectChip').textContent = expectLabel;
+        document.getElementById('swingCutinCharName').textContent = charTitle;
+        document.getElementById('swingCutinQuote').textContent = quote;
+        document.getElementById('swingCutinRightStamp').textContent =
+          cKey === 'rainbow' ? 'LEGEND!!' : (cKey === 'gold' ? 'GEKIATSU!!' : (cKey === 'red' ? 'CHANCE!!' : 'GO!!'));
+
+        band.className = `pachi-swing-band pachi-band-${cKey}`;
+        // ★ 文字が読めるように2秒ほど見せる。金・虹は長めに見せる
+        const cutinMs = (cKey === 'gold' || cKey === 'rainbow') ? 2500 : 2100;
+        band.style.setProperty('--cutin-ms', cutinMs + 'ms');
+        // ★ 金・虹カットイン発生で台枠が発光し、BGMが激熱リーチ曲へ「楽曲変化」！！
+        if (cKey === 'rainbow') {
+          setPachiFrameGlow('rainbow');
+          bgm.play('gekiatsu_reach', { toast: true, customSub: '🌈 RAINBOW CUT-IN // 超激熱楽曲変化!!' });
+        } else if (cKey === 'gold') {
+          setPachiFrameGlow('gold');
+          bgm.play('gekiatsu_reach', { toast: true, customSub: '🔥 GOLD CUT-IN // 激熱楽曲変化!!' });
+        } else if (cKey === 'red') {
+          setPachiFrameGlow('red');
+          if (bgm.currentKey === 'day_normal') {
+            bgm.play('night_chance', { toast: true, customSub: '⚡ CHANCE UP // 応援歌ヒートアップ!!' });
+          }
+        }
+
+        ov.classList.remove('hidden');
+        sfx.swingCutin(cKey);
+        if (cKey === 'gold' || cKey === 'rainbow') triggerFlash('bg-yellow-200');
+
+        // ★ リクエスト覚醒またはUR確定時の一部（約45%）で、カットイン中に突然「キュイーン!!」一発告知パトランプが炸裂！
+        if ((player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45))) {
+          setTimeout(() => { if (!state.skipRequested) triggerKyuinPatoLamp(); }, 420);
+        }
+
+        await sleep(cutinMs);
+        ov.classList.add('hidden');
+      }
+
+      // 群予告（パチンコ王道の激アツ演出：heat >= 3 のとき高確率で画面を横切る！）
+      const shouldShowMure = !state.skipRequested && Math.random() < [0, 0, 0.005, 0.1, 0.6][heat];
+      if (shouldShowMure) {
+        await playMureFlockFX(player, heat);
+      }
+    }
+
+    async function playMureFlockFX(player, heat) {
+      const ov = document.getElementById('mureFlockOverlay');
+      const box = document.getElementById('mureUnitsContainer');
+      const banner = document.getElementById('mureBannerTop');
+      if (!ov || !box) return;
+      box.innerHTML = '';
+      // いつもは球場のいろいろな色。いちばん熱いとき（heat 4）は金と虹の風船が混ざる
+      // いつもは6色を混ぜる。いちばん熱いとき（heat 4）は黄色と白を多めにして金色に光らせる
+      const colors = heat >= 4 ? ['yellow', 'white', 'yellow', 'red', 'yellow', 'white', 'pink', 'yellow'] : ['red', 'yellow', 'blue', 'green', 'pink', 'white'];
+      banner.innerHTML = `<span class="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-slate-950 font-black text-xs sm:text-sm tracking-widest shadow-2xl border-2 border-white">
+        🎈 ジェット風船が舞い上がった！！${heat >= 4 ? ' 激アツ！！' : ''}
+      </span>`;
+      // 上がる高さは球場の枠の高さに合わせる（画面の高さで決めると、一瞬で枠の外に抜けてしまった）
+      box.style.setProperty('--h', `${Math.max(320, ov.clientHeight || box.clientHeight || 460) + 120}px`);
+      const count = 38;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('img');
+        b.alt = '';
+        b.className = 'pachi-balloon' + (heat >= 4 ? ' is-hot' : '');
+        b.src = `images/gacha/balloon-${colors[i % colors.length]}.webp`;
+        b.style.left = `${(i / count) * 100 + rnd(-2, 2)}%`;
+        b.style.setProperty('--dx1', `${rnd(-30, 30)}px`);
+        b.style.setProperty('--dx2', `${rnd(-60, 60)}px`);
+        b.style.setProperty('--dx3', `${rnd(-90, 90)}px`);
+        b.style.setProperty('--r0', `${rnd(-25, 25)}deg`);
+        b.style.setProperty('--r1', `${rnd(-25, 25)}deg`);
+        b.style.setProperty('--dur', `${rnd(2.4, 3.1).toFixed(2)}s`);
+        b.style.animationDelay = `${rnd(0, 0.6).toFixed(2)}s`;
+        box.appendChild(b);
+      }
+      if (bgm.currentKey !== 'gekiatsu_reach') {
+        bgm.play('gekiatsu_reach', { toast: true, customSub: '🎈 群予告発生!! // 激熱楽曲変化!!' });
+      }
+      setPachiFrameGlow(heat >= 4 ? 'rainbow' : 'gold');
+      ov.classList.remove('hidden');
+      sfx.mureRush();
+      await sleep(3200);
+      ov.classList.add('hidden');
+      box.innerHTML = '';
+    }
+
+    // パチンコ王道『次回予告』演出（リクエスト成功時やUR誕生時など、激アツ展開の直前に暗転して映画予告風に告知！）
+    async function maybePlayJikaiPreviewFX(player) {
+      if (state.skipRequested) return;
+      const isUR = player.finalPlay.level >= 4;
+      const isWinReq = player.upgraded;
+      const isTwoUp = player.upgradedIdx.length >= 2;
+
+      // 激アツ時のみ発生（リクエスト成功時の58%、2枚覚醒やURなら82%で発生。ガセなしの高信頼度演出！）
+      // UR は 50%、UR でなく2枚入れ替わるときは 20%、ほかの当たり（SSR・リクエストが通る）は 3%
+      let rate = 0;
+      if (isUR) rate = 0.5;
+      else if (isTwoUp) rate = 0.2;
+      else if (isWinReq || player.finalPlay.level === 3) rate = 0.03;
+
+      if (rate <= 0 || Math.random() >= rate) return;
+
+      const ov = document.getElementById('jikaiPreviewOverlay');
+      const card = document.getElementById('jikaiCardBody');
+      const subEl = document.getElementById('jikaiSubLead');
+      const mainEl = document.getElementById('jikaiMainTitle');
+      const footEl = document.getElementById('jikaiFooterTag');
+      if (!ov || !card) return;
+
+      if (isTwoUp) {
+        subEl.textContent = 'ベンチから飛び出す監督！覆る判定、二人の伝説が同時に目覚める――';
+        mainEl.textContent = '『審判団、衝撃の2枚同時覚醒！』';
+        footEl.textContent = 'NEXT // DOUBLE OVER-TURN CONFIRMED!?';
+      } else if (isWinReq) {
+        subEl.textContent = '際どい判定に球場騒然！光学4倍ズームが映し出す真実とは――';
+        mainEl.textContent = '『リクエスト要求！奇跡の逆転判定！』';
+        footEl.textContent = 'NEXT // MANAGER CHALLENGE REACH!!';
+      } else if (isUR) {
+        subEl.textContent = '時代と海を越えて集いし至高の才能、100人に1人の怪物が生まれる――';
+        mainEl.textContent = `『伝説降臨！${player.name}、覚醒！』`;
+        footEl.textContent = 'NEXT // UR LEGEND ARRIVAL!!';
+      } else {
+        subEl.textContent = '電光掲示板に刻まれる黄金の輝き、球界を揺るがす超新星――';
+        mainEl.textContent = `『主力集結！${player.epithet}！』`;
+        footEl.textContent = 'NEXT // HIGH RARITY CHANCE!!';
+      }
+
+      card.classList.remove('jikai-card-anim');
+      void card.offsetWidth;
+      card.classList.add('jikai-card-anim');
+
+      ov.classList.remove('ov-hidden');
+      ov.classList.add('ov-active');
+      try {
+        sfx.puchun();
+        bgm.play('jikai_theme', { toast: false }); // 予告の画面に題名が出ているので、曲名の帯は出さない
+        setTimeout(() => { if (!state.skipRequested) sfx.jikaiPreview(); }, 220);
+        // 文字を読めるよう少し長く。上の「演出を飛ばす」でいつでも抜けられる
+        const skipBtn = document.getElementById('jikaiSkipBtn');
+        await Promise.race([sleep(2600), new Promise(r => { if (skipBtn) skipBtn.onclick = r; })]);
+        if (skipBtn) skipBtn.onclick = null;
+      } finally {
+        ov.classList.remove('ov-active');
+        ov.classList.add('ov-hidden');
+        if (!state.skipRequested) {
+          setPachiFrameGlow(isUR || isTwoUp ? 'rainbow' : 'gold');
+          bgm.play('gekiatsu_reach', { toast: true, customSub: '🎬 次回予告発展!! // 激熱リーチBGM突入!!' });
+        }
+      }
+    }
+
     async function run3DInteractivePhase(preRoll, handInfo) {
       showScreen('screen3D');
       await sleep(25);
@@ -1747,8 +3025,28 @@
       const isBatter = state.mode === 'batter';
       const handSide = isBatter ? handInfo.batterSide : handInfo.throwHand;
 
+      // パチンコ先読み計画（普段はデーゲーム、ナイターならチャンス！＋保留玉＆ボタン色変化＋初期BGM）
+      resetPatoLamps();
+      setPachiFrameGlow(null);
+      const pachiPlan = planPreReadPachinkoFX(preRoll);
+      preRoll.pachiPlan = pachiPlan;
+      stadium.setTimeOfDay(pachiPlan.timeMode);
+      updateTimeSlotHUD(pachiPlan.timeMode);
+      applyHoldBallUI(pachiPlan.holdStart, false);
+
+      // ★ ナイター突入時は最初からチャンスBGMへ楽曲変化！（デーゲームは通常マーチ、夕暮れもチャンス曲）
+      if (pachiPlan.timeMode === 'night') {
+        setPachiFrameGlow('red');
+        bgm.play('night_chance', { toast: true, customSub: '🌃 ナイター突入!! // 先読み楽曲変化!!' });
+      } else if (pachiPlan.timeMode === 'sunset') {
+        bgm.play('night_chance', { toast: true, customSub: '🌇 夕暮れスタジアム // チャンスBGM' });
+      } else {
+        bgm.play('day_normal', { toast: false });
+      }
+
       document.getElementById('hudSpeedLabel').textContent = isBatter ? 'PITCH SPEED' : 'MAX VELOCITY';
-      document.getElementById('actionTriggerBtn').textContent = isBatter ? 'タップでスイング' : 'タップで投げる';
+      const baseBtnLabel = isBatter ? 'タップでスイング' : 'タップで投げる';
+      applyActionBtnColor(document.getElementById('actionTriggerBtn'), pachiPlan.startColor, baseBtnLabel, false);
       document.getElementById('hudGuideText').textContent = isBatter
         ? (handSide === 'R' ? '右打席：早め＝レフト ／ 真芯＝センター ／ 遅め＝ライト' : '左打席：早め＝ライト ／ 真芯＝センター ／ 遅め＝レフト')
         : (handSide === 'R' ? '右投げ：早め＝外角 ／ ジャスト＝外角低めビタビタ ／ 遅め＝内角' : '左投げ：早め＝外角 ／ ジャスト＝外角低めビタビタ ／ 遅め＝内角');
@@ -1759,10 +3057,14 @@
       let fouledOnce = false;
       while (true) {
         document.getElementById('hudPitchNum').textContent = fouledOnce ? '2球目 (粘り)' : '1球目';
-        const res = await runSingleAttempt(isBatter, handSide, preRoll.pitchSpeed, !fouledOnce);
+        const res = await runSingleAttempt(isBatter, handSide, preRoll.pitchSpeed, !fouledOnce, preRoll.pachiPlan);
         if (state.skipRequested || !res.foul) return res;
 
         fouledOnce = true;
+        // ★ パチンコの「擬似連（もう1球粘り）」らしく、ファウル後の2球目はBGMや保留が1段階ヒートアップすることも！
+        if (bgm.currentKey === 'day_normal') {
+          bgm.play('night_chance', { toast: true, customSub: '⚾ 粘りの2球目（擬似連）!! // 応援歌チェンジ!!' });
+        }
         document.getElementById('foulDescText').textContent = res.desc;
         document.getElementById('foulPopup').classList.remove('hidden');
         document.getElementById('actionTriggerBtn').classList.add('hidden');
@@ -1773,7 +3075,7 @@
       }
     }
 
-    function runSingleAttempt(isBatter, handSide, speed, canFoul) {
+    function runSingleAttempt(isBatter, handSide, speed, canFoul, pachiPlan) {
       if (isBatter) { stadium.setupBatterScene(handSide); sfx.whoosh(false); }
       else { stadium.setupPitcherScene(handSide); }
 
@@ -1786,6 +3088,13 @@
 
       document.getElementById('timingJudgePopup').classList.add('hidden');
       document.getElementById('playTelopOverlay').classList.add('hidden');
+      const baseBtnLabel = isBatter ? 'タップでスイング' : 'タップで投げる';
+      if (pachiPlan) {
+        applyActionBtnColor(btn, pachiPlan.startColor, baseBtnLabel, false);
+        applyHoldBallUI(pachiPlan.holdStart, false);
+      }
+      let btnUpgraded = false;
+      let holdUpgraded = false;
       hudLayer.classList.remove('hidden');
       btn.classList.remove('hidden');
       speedVal.textContent = '--- km/h';
@@ -1823,6 +3132,23 @@
           const el = now - t0;
           if (el >= limitMs) { finish(true); return; }
           if (isBatter && el > 380) speedVal.textContent = `${speed} km/h`;
+          if (!holdUpgraded && pachiPlan && pachiPlan.holdUpgrade && el > 340) {
+            holdUpgraded = true;
+            applyHoldBallUI(pachiPlan.holdUpgrade, true);
+            const hLv = { green: 1, red: 2, gold: 3, rainbow: 4 }[pachiPlan.holdUpgrade] || 1;
+            sfx.holdUp(hLv);
+            if (hLv >= 3) setPachiFrameGlow(pachiPlan.holdUpgrade === 'rainbow' ? 'rainbow' : 'gold');
+          }
+          if (!btnUpgraded && pachiPlan && pachiPlan.upgradeTo && el > 560) {
+            btnUpgraded = true;
+            applyActionBtnColor(btn, pachiPlan.upgradeTo, baseBtnLabel, true);
+            const lvMap = { green: 1, red: 2, gold: 3, rainbow: 4 };
+            sfx.btnLevelUp(lvMap[pachiPlan.upgradeTo] || 2);
+            if (pachiPlan.upgradeTo === 'gold' || pachiPlan.upgradeTo === 'rainbow') {
+              setPachiFrameGlow(pachiPlan.upgradeTo);
+              bgm.play('gekiatsu_reach', { toast: true, customSub: '🔥 ボタン激熱変化!! // 楽曲昇格!!' });
+            }
+          }
 
           const p = el / sweetMs, d = p - 1.0;
           const r = p <= 1 ? 118 - 76 * p : Math.max(16, 42 - (p - 1) * 70);
@@ -1895,10 +3221,37 @@
       for (let i = 0; i < n; i++) {
         await sleep(i === n - 1 ? 700 : 420);
         if (state.skipRequested) break;
-        locked[i] = true;
-        applySlotUI(i, player.initialParts[i], false);
-        sfx.slotLock(player.initialParts[i].val >= 80);
-        if (player.initialParts[i].val >= 80) triggerFlash('bg-yellow-200');
+        const realPart = player.initialParts[i];
+
+        // ★ パチンコ・スロット王道の「再始動（フェイク停止→ギュイーン逆回転でA/Sランク昇格！）」
+        // 実際に83以上の高能力を引いている枠のとき、約45%で一度低いダミー数字で仮停止→ガタガタ震えて再始動！
+        if (realPart.val >= 83 && Math.random() < 0.45 && !state.skipRequested) {
+          locked[i] = true;
+          const lowCandidates = pool.filter(x => x[realPart.key] != null && x[realPart.key] <= 66);
+          const fakeP = lowCandidates.length ? lowCandidates[Math.floor(Math.random() * lowCandidates.length)] : pool[0];
+          const fakeVal = fakeP[realPart.key] ?? 62;
+          applySlotUI(i, { ...realPart, name: fakeP.n, team: fakeP.t, val: fakeVal, kmh: realPart.key === 'vel' ? (fakeP.kmh || 149) : undefined }, false);
+          sfx.slotLock(false);
+          await sleep(280);
+          if (state.skipRequested) break;
+
+          // 再始動！！
+          const rowEl = document.getElementById(`sRow-${i}`);
+          if (rowEl) rowEl.classList.add('slot-restarting');
+          document.getElementById('boardFooterMsg').textContent = `⚡ おっと！？「${realPart.label}」リールが再始動したーー！！`;
+          sfx.reelRestart();
+          locked[i] = false;
+          await sleep(540);
+          if (rowEl) rowEl.classList.remove('slot-restarting');
+          if (state.skipRequested) break;
+          locked[i] = true;
+        } else {
+          locked[i] = true;
+        }
+
+        applySlotUI(i, realPart, false);
+        sfx.slotLock(realPart.val >= 80);
+        if (realPart.val >= 80) triggerFlash('bg-yellow-200');
       }
       clearInterval(timer);
       if (state.skipRequested) return;
@@ -1906,19 +3259,47 @@
       document.getElementById('boardAvgPreview').textContent = `点 ${player.initialAvg}（${player.initPlay.label}）`;
 
       if (player.request && player.request.show && !player.upgraded) {
-        // 赤のカットインで判定通り（入れ替えなし）
-        document.getElementById('boardFooterMsg').textContent = 'ベンチから監督が出てきた。リクエストだ';
-        await sleep(600);
+        // ★ リクエスト発生！！警報サイレン＋キュイーン音＆赤ハザード発光！
+        const isRb = player.request.color === 'rainbow';
+        const prevKey = bgm.currentKey;
+        sfx.requestAlarmKyuin(isRb);
+        sfx.requestSiren(isRb);
+        bgm.play('request_alarm', { toast: true, customSub: '🚨 監督リクエスト!! // 緊急楽曲変化!!' });
+        setPachiFrameGlow('red');
+        triggerFlash('bg-red-500');
+        triggerShake(false);
+        const bp = document.getElementById('boardPatoLamp');
+        if (bp) bp.classList.add('is-lit');
+        document.getElementById('boardFooterMsg').textContent = '🚨 緊急警報！！ベンチから監督が出てきた！リクエスト発動！！';
+        await sleep(1300); // サイレンを聞かせてから映像へ
         if (state.skipRequested) return;
         await showReplayModal(player);
+        if (bp) bp.classList.remove('is-lit');
+        setPachiFrameGlow(null);
         document.getElementById('boardFooterMsg').textContent = '判定通り。能力はそのまま';
+        // 判定通りなら、リクエストの前の曲に戻す
+        bgm.play(prevKey && prevKey !== 'request_alarm' ? prevKey : 'day_normal', { toast: false });
         await sleep(700);
       } else if (player.upgraded) {
-        document.getElementById('boardFooterMsg').textContent = 'ベンチから監督が出てきた。リクエストだ';
-        await sleep(600);
+        // ★ リクエスト発生！！警報サイレン＋キュイーン音＆パトランプ回転発光！
+        const isRb = player.request && player.request.color === 'rainbow';
+        sfx.requestAlarmKyuin(isRb);
+        sfx.requestSiren(isRb);
+        bgm.play('request_alarm', { toast: true, customSub: isRb ? '🌈 監督リクエスト!! // 激熱緊急楽曲変化!!' : '🚨 監督リクエスト!! // 緊急楽曲変化!!' });
+        setPachiFrameGlow(isRb ? 'rainbow' : 'red');
+        triggerFlash(isRb ? 'bg-yellow-200' : 'bg-red-500');
+        triggerShake(true);
+        const bp = document.getElementById('boardPatoLamp');
+        if (bp) bp.classList.add('is-lit');
+        document.getElementById('boardFooterMsg').textContent = '🚨 緊急警報！！ベンチから監督が出てきた！リクエスト発動！！';
+        await sleep(1300); // サイレンを聞かせてから映像へ
         if (state.skipRequested) return;
 
         await showReplayModal(player);
+        // ★ 判定覆り成功！！パトランプ全開キュイーン＆確変フィーバーBGM『V入賞・レジェンド凱歌』へ楽曲変化！！
+        triggerKyuinPatoLamp();
+        setPachiFrameGlow('rainbow');
+        bgm.play('fever_victory', { toast: true, customSub: '🚨 OVERTURNED!! // 確変フィーバー楽曲突入!!' });
         sfx.fanfare();
         triggerFlash('bg-yellow-200');
         triggerShake(player.finalPlay.tier >= 3);
@@ -1990,7 +3371,16 @@
       const rb = document.getElementById('cardRarityBadge');
       rb.textContent = player.finalPlay.label;
       rb.className = `title-in font-led px-3 py-1 rounded-md text-base font-black tracking-wider ${player.finalPlay.badge}`;
-      if (player.finalPlay.tier >= 3) { triggerFlash(player.finalPlay.tier === 4 ? 'bg-white' : 'bg-yellow-200'); sfx.fanfare(); }
+      if (player.finalPlay.tier >= 3) {
+        triggerFlash(player.finalPlay.tier === 4 ? 'bg-white' : 'bg-yellow-200');
+        sfx.fanfare();
+        if (bgm.currentKey !== 'fever_victory') {
+          bgm.play('fever_victory', { toast: true, customSub: `🏆 ${player.finalPlay.label} 誕生!! // フィーバー楽曲!!` });
+        }
+      } else if (!player.upgraded) {
+        // 通常結果（N/R/SRでリクエスト覚醒なし）は結果画面で落ち着いて成績を見られるよう通常マーチへ戻す
+        if (bgm.currentKey !== 'day_normal') bgm.play('day_normal', { toast: false });
+      }
 
       document.getElementById('cardPlayBadge').textContent = player.finalPlay.short;
       document.getElementById('cardTimingBadge').textContent = player.tap.rule.short;
@@ -2122,14 +3512,18 @@
         };
         state.currentPlayer = player;
 
-        // 4. 3D の打球・投球（称号の段階で演出が変わる）
+        // 4. タップ直後〜スイング/投球の間のパチンコ演出（色×選手カットイン・群予告）＆ 3Dの打球・投球
         if (!state.skipRequested) {
+          document.getElementById('actionTriggerBtn').classList.add('hidden');
+
+          // タップを押してからバットを振る（投げる）までの間にカットイン＆群予告！
+          await playPostTapPachinkoFX(player);
+
           const jb = document.getElementById('timingJudgeBadge');
           jb.textContent = tap.label;
           jb.className = `inline-block px-5 py-2 rounded-2xl border-2 font-black text-base sm:text-2xl ${tap.rule.cls}`;
           document.getElementById('timingUpgradeChip').textContent = `リクエストが通る確率 ${Math.round(tap.rule.upgradeRate * 100)}%`;
           document.getElementById('timingJudgePopup').classList.remove('hidden');
-          document.getElementById('actionTriggerBtn').classList.add('hidden');
 
           const showTelop = () => {
             document.getElementById('timingJudgePopup').classList.add('hidden');
@@ -2145,7 +3539,10 @@
           } else {
             await stadium.playPitcherDelivery(initPlay.playTier, tap.course, showTelop);
           }
-          await sleep(360);
+          await sleep(320);
+
+          // 打球・投球後〜電光掲示板/リクエスト突入前の激アツ『次回予告』抽選
+          await maybePlayJikaiPreviewFX(player);
         }
 
         // 5. 電光掲示板で能力を開ける・リクエスト
@@ -3455,7 +4852,8 @@
 
       document.getElementById('soundToggleBtn').addEventListener('click', () => {
         sfx.enabled = !sfx.enabled;
-        document.getElementById('soundLabel').textContent = sfx.enabled ? '効果音 オン' : '効果音 オフ';
+        document.getElementById('soundLabel').textContent = sfx.enabled ? '🔊 音 オン' : '🔇 音 オフ';
+        bgm.syncMuteState();
       });
 
       document.getElementById('skipAnimBtn').addEventListener('click', () => { state.skipRequested = true; });

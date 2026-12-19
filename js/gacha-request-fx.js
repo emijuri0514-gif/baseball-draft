@@ -47,50 +47,46 @@
         try {
           this.init();
           const t = this.ctx.currentTime;
+          // 重低音インパクト
           const bass = this.ctx.createOscillator(), bg = this.ctx.createGain();
           bass.type = "triangle";
-          bass.frequency.setValueAtTime(150, t);
-          bass.frequency.exponentialRampToValueAtTime(34, t + 0.38);
-          bg.gain.setValueAtTime(0.58, t);
-          bg.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+          bass.frequency.setValueAtTime(165, t);
+          bass.frequency.exponentialRampToValueAtTime(34, t + 0.42);
+          bg.gain.setValueAtTime(0.55, t);
+          bg.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
           bass.connect(bg).connect(this.ctx.destination);
-          bass.start(t); bass.stop(t + 0.42);
+          bass.start(t); bass.stop(t + 0.46);
 
-          if (isRainbow) {
-            // パチンコ激熱「キュイーン！！」＋キラキラチャイム
-            [1, 1.015].forEach(function (det) {
+          // ★ リクエスト発生：緊急警報アラーム（「ウー！ウー！」）＋ パチンコ「キュイーン！！」融合音
+          const sweeps = isRainbow ? [0, 0.24, 0.48] : [0, 0.28];
+          sweeps.forEach(function (ofs, idx) {
+            [1, 1.018].forEach(function (det) {
               const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
               o.type = "sawtooth";
-              o.frequency.setValueAtTime(540 * det, t + 0.02);
-              o.frequency.exponentialRampToValueAtTime(3200 * det, t + 0.36);
-              g.gain.setValueAtTime(0.17, t + 0.02);
-              g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+              const st = t + ofs;
+              const topF = (isRainbow ? 3450 : 2850) * det + idx * 180;
+              o.frequency.setValueAtTime(520 * det, st);
+              o.frequency.exponentialRampToValueAtTime(topF, st + 0.21);
+              o.frequency.exponentialRampToValueAtTime(920 * det, st + 0.27);
+              g.gain.setValueAtTime(0.16, st);
+              g.gain.exponentialRampToValueAtTime(0.001, st + 0.29);
               o.connect(g).connect(sfx.ctx.destination);
-              o.start(t + 0.02); o.stop(t + 0.6);
+              o.start(st); o.stop(st + 0.31);
             });
-            [1568, 2093, 2637, 3136].forEach(function (freq, idx) {
-              const b = sfx.ctx.createOscillator(), g2 = sfx.ctx.createGain();
-              b.type = "sine";
-              const st = t + 0.13 + idx * 0.055;
-              b.frequency.setValueAtTime(freq, st);
-              g2.gain.setValueAtTime(0.17, st);
-              g2.gain.exponentialRampToValueAtTime(0.001, st + 0.24);
-              b.connect(g2).connect(sfx.ctx.destination);
-              b.start(st); b.stop(st + 0.26);
-            });
-          } else {
-            // 赤カットイン：重厚なスタジアムサイレンホーン
-            [440, 554.37].forEach(function (f) {
-              const o = sfx.ctx.createOscillator(), g = sfx.ctx.createGain();
-              o.type = "sawtooth";
-              o.frequency.setValueAtTime(f * 0.85, t + 0.02);
-              o.frequency.exponentialRampToValueAtTime(f * 1.45, t + 0.44);
-              g.gain.setValueAtTime(0.14, t + 0.02);
-              g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
-              o.connect(g).connect(sfx.ctx.destination);
-              o.start(t + 0.02); o.stop(t + 0.54);
-            });
-          }
+          });
+
+          // 警報ビーコンの高速ピピピッ（緊急事態感）
+          const alarmNotes = isRainbow ? [1760, 2349, 2637, 3520, 4186] : [1480, 987, 1480, 987];
+          alarmNotes.forEach(function (freq, idx) {
+            const b = sfx.ctx.createOscillator(), g2 = sfx.ctx.createGain();
+            b.type = isRainbow ? "sine" : "square";
+            const st = t + 0.08 + idx * (isRainbow ? 0.055 : 0.11);
+            b.frequency.setValueAtTime(freq, st);
+            g2.gain.setValueAtTime(isRainbow ? 0.18 : 0.10, st);
+            g2.gain.exponentialRampToValueAtTime(0.001, st + 0.14);
+            b.connect(g2).connect(sfx.ctx.destination);
+            b.start(st); b.stop(st + 0.16);
+          });
         } catch (e) {}
       },
       heartbeat: function () {
