@@ -1414,6 +1414,30 @@
           [49,2],[49,2],[52,2],[49,2], [45,2],[45,2],[45,4]
         ]
       },
+      // ★ 2026-12-19 運営者「次回予告入った時も専用の曲を」：次回予告の間だけ流す、映画の予告のようなゆっくり重い曲（オリジナル。Dマイナー）
+      jikai_theme: {
+        key: 'jikai_theme',
+        title: '🎬 次回予告『運命の判定、その先へ』',
+        sub: 'NEXT EPISODE PREVIEW // 次回予告テーマ',
+        icon: '🎬',
+        bpm: 96,
+        vol: 0.1,
+        harmonySemis: -5,
+        snareStyle: 'roll',
+        // 1小節目で「ダン・ダダ・ダーーン」と鳴らして、ゆっくり下りてまた上がる
+        melody: [
+          [62,3],[62,1],[65,2],[69,8],[0,2],
+          [70,4],[69,4],[67,4],[65,4],
+          [62,3],[62,1],[65,2],[74,8],[0,2],
+          [73,6],[76,2],[74,8]
+        ],
+        bass: [
+          [38,4],[38,2],[38,2],[45,4],[38,4],
+          [46,4],[45,4],[43,4],[41,4],
+          [38,4],[38,2],[38,2],[45,4],[50,4],
+          [45,4],[45,4],[38,8]
+        ]
+      },
       fever_victory: {
         key: 'fever_victory',
         title: '🌈 勝利の校歌・栄冠ファンファーレ『歓喜のアルプス凱歌』',
@@ -2977,8 +3001,8 @@
       ov.classList.remove('ov-hidden');
       ov.classList.add('ov-active');
       try {
-        bgm.duck(2500);
         sfx.puchun();
+        bgm.play('jikai_theme', { toast: false }); // 予告の画面に題名が出ているので、曲名の帯は出さない
         setTimeout(() => { if (!state.skipRequested) sfx.jikaiPreview(); }, 220);
         // 文字を読めるよう少し長く。上の「演出を飛ばす」でいつでも抜けられる
         const skipBtn = document.getElementById('jikaiSkipBtn');
