@@ -1244,6 +1244,14 @@
         [440, 554.37, 659.25, 880].forEach((f, i) => this.tone(f, null, 0.65, 'triangle', 0.15, 0.18 + i * 0.08));
       }
       // ★ パチンコ代名詞の一発告知「キュイーン！！キュイキュイーン！！」
+      // ★ リクエストの警告音：パトカーのような「ウー、ウー」を4回（約1.6秒）＋高いピピッ
+      requestSiren(isRainbow) {
+        for (let i = 0; i < 4; i++) {
+          this.tone(560, 980, 0.2, 'sawtooth', 0.11, i * 0.4);
+          this.tone(980, 560, 0.2, 'sawtooth', 0.11, i * 0.4 + 0.2);
+        }
+        [0, 0.12, 0.24].forEach(d => this.tone(isRainbow ? 2637 : 1976, null, 0.08, 'square', 0.07, 1.7 + d));
+      }
       kyuin() {
         if (!this.enabled) return;
         this.tone(620, 3150, 0.28, 'sawtooth', 0.24, 0);
@@ -1380,6 +1388,30 @@
           [39,2],[51,2],[41,2],[53,2], [43,2],[50,2],[43,2],[47,2],
           [36,2],[48,2],[48,2],[36,2], [44,2],[51,2],[46,2],[50,2],
           [41,2],[44,2],[43,2],[38,2], [43,2],[47,2],[48,4]
+        ]
+      },
+      // ★ 2026-12-18 運営者「リクエストが入ったら警告音が鳴って音楽を変えてほしい」：リクエストの映像を見ている間の曲（オリジナル）
+      request_alarm: {
+        key: 'request_alarm',
+        title: '🚨 緊急招集『リクエスト・アラート』',
+        sub: 'MANAGER REQUEST!! // 緊急楽曲変化!!',
+        icon: '🚨',
+        bpm: 176,
+        vol: 0.09,
+        harmonySemis: -5,
+        snareStyle: 'roll',
+        // 短2度を行き来する警報のような刻み（Aマイナー）。2小節目で下がって、3・4小節目は4度上で同じ形
+        melody: [
+          [69,1],[70,1],[69,1],[70,1],[69,2],[0,2], [69,1],[70,1],[69,1],[70,1],[72,2],[0,2],
+          [74,2],[72,2],[70,2],[69,2],              [68,2],[69,2],[0,4],
+          [74,1],[75,1],[74,1],[75,1],[74,2],[0,2], [74,1],[75,1],[74,1],[75,1],[77,2],[0,2],
+          [76,2],[77,2],[76,2],[74,2],              [73,4],[0,4]
+        ],
+        bass: [
+          [45,2],[45,2],[52,2],[45,2], [45,2],[45,2],[52,2],[45,2],
+          [44,2],[44,2],[52,2],[44,2], [45,2],[45,2],[52,2],[45,2],
+          [50,2],[50,2],[57,2],[50,2], [50,2],[50,2],[57,2],[50,2],
+          [49,2],[49,2],[52,2],[49,2], [45,2],[45,2],[45,4]
         ]
       },
       fever_victory: {
@@ -3207,33 +3239,38 @@
       if (player.request && player.request.show && !player.upgraded) {
         // ★ リクエスト発生！！警報サイレン＋キュイーン音＆赤ハザード発光！
         const isRb = player.request.color === 'rainbow';
-        bgm.duck(5200);
+        const prevKey = bgm.currentKey;
         sfx.requestAlarmKyuin(isRb);
+        sfx.requestSiren(isRb);
+        bgm.play('request_alarm', { toast: true, customSub: '🚨 監督リクエスト!! // 緊急楽曲変化!!' });
         setPachiFrameGlow('red');
         triggerFlash('bg-red-500');
         triggerShake(false);
         const bp = document.getElementById('boardPatoLamp');
         if (bp) bp.classList.add('is-lit');
         document.getElementById('boardFooterMsg').textContent = '🚨 緊急警報！！ベンチから監督が出てきた！リクエスト発動！！';
-        await sleep(780);
+        await sleep(1300); // サイレンを聞かせてから映像へ
         if (state.skipRequested) return;
         await showReplayModal(player);
         if (bp) bp.classList.remove('is-lit');
         setPachiFrameGlow(null);
         document.getElementById('boardFooterMsg').textContent = '判定通り。能力はそのまま';
+        // 判定通りなら、リクエストの前の曲に戻す
+        bgm.play(prevKey && prevKey !== 'request_alarm' ? prevKey : 'day_normal', { toast: false });
         await sleep(700);
       } else if (player.upgraded) {
         // ★ リクエスト発生！！警報サイレン＋キュイーン音＆パトランプ回転発光！
         const isRb = player.request && player.request.color === 'rainbow';
-        bgm.duck(5400);
         sfx.requestAlarmKyuin(isRb);
+        sfx.requestSiren(isRb);
+        bgm.play('request_alarm', { toast: true, customSub: isRb ? '🌈 監督リクエスト!! // 激熱緊急楽曲変化!!' : '🚨 監督リクエスト!! // 緊急楽曲変化!!' });
         setPachiFrameGlow(isRb ? 'rainbow' : 'red');
         triggerFlash(isRb ? 'bg-yellow-200' : 'bg-red-500');
         triggerShake(true);
         const bp = document.getElementById('boardPatoLamp');
         if (bp) bp.classList.add('is-lit');
         document.getElementById('boardFooterMsg').textContent = '🚨 緊急警報！！ベンチから監督が出てきた！リクエスト発動！！';
-        await sleep(780);
+        await sleep(1300); // サイレンを聞かせてから映像へ
         if (state.skipRequested) return;
 
         await showReplayModal(player);
