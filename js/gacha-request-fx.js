@@ -926,5 +926,11 @@
       });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
-    window.GachaRequestFX = { run: runRequestSequence, images: MANAGER_IMAGES.concat(OVERTURN_IMAGES, [UMPIRE_IMAGE]) };
+    // 演出の間は html に req-fx-open を付け、後ろの画面の動きを止める（gacha.html の CSS）。どの終わり方でも必ず外す
+    async function run(config) {
+      const root = document.documentElement;
+      root.classList.add('req-fx-open');
+      try { return await runRequestSequence(config); } finally { root.classList.remove('req-fx-open'); }
+    }
+    window.GachaRequestFX = { run: run, images: MANAGER_IMAGES.concat(OVERTURN_IMAGES, [UMPIRE_IMAGE]) };
 })();
