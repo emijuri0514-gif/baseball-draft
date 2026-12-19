@@ -108,6 +108,9 @@
        オーバーレイ＆パチンコ演出アニメーション（左寄りバグ完全ゼロのFlexbox中央配置）
        ========================================================================= */
     .ov-hidden { display: none !important; pointer-events: none !important; }
+    /* 監督リクエストの演出が出ている間は、後ろの画面（ほぼ見えない）の光る枠・パトランプ・風船の動きを止める。
+       全面の演出の後ろで影（box-shadow）の動きが毎フレーム描き直されると、スマホで演出がかくかくするため */
+    html.req-fx-open #appStage, html.req-fx-open #appStage * { animation-play-state: paused !important; }
     .ov-active {
       position: fixed;
       inset: 0;
@@ -520,7 +523,7 @@
   <!-- =====================================================================
        OVERLAY 1: プチュン暗転 ＆ 全9種ランダム監督シルエットカットイン
        ===================================================================== -->
-  <div id="cutinOverlay" class="ov-hidden" style="z-index:60; background:rgba(4,7,16,0.95); backdrop-filter:blur(10px); padding:16px; user-select:none;">
+  <div id="cutinOverlay" class="ov-hidden" style="z-index:60; background:rgba(4,7,16,0.97); padding:16px; user-select:none;">
     <button type="button" class="sub-btn req-skip-btn" style="position:fixed; top:46px; right:12px; z-index:78;">
       演出を飛ばす ⏭
     </button>
@@ -600,7 +603,7 @@
   <!-- =====================================================================
        OVERLAY 2: 引き＆ZOOM×4.0 完全光学同期スロー検証 ＆ 責任審判最終判定
        ===================================================================== -->
-  <div id="reqReplayOverlay" class="ov-hidden" style="z-index:60; background:rgba(4,7,16,0.95); backdrop-filter:blur(10px); padding:14px; user-select:none;">
+  <div id="reqReplayOverlay" class="ov-hidden" style="z-index:60; background:rgba(4,7,16,0.97); padding:14px; user-select:none;">
     <button type="button" class="sub-btn req-skip-btn" style="position:fixed; top:12px; right:12px; z-index:78;">
       演出を飛ばす ⏭
     </button>
