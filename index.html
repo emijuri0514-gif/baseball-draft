@@ -1073,9 +1073,16 @@
       2: { a: 84, s: 90 }, 3: { a: 81, s: 89 }, 4: { a: 79, s: 86 }, 5: { a: 78, s: 84 }, 6: { a: 79, s: 84 },
       7: { a: 78, s: 83 }, 8: { a: 77, s: 82 }, 9: { a: 75, s: 80 }, 10: { a: 74, s: 79 }, 11: { a: 71, s: 78 }, 12: { a: 70, s: 77 }
     };
+    // ★ 2026-12-19 OBモードのときだけ使う線（運営者の 12/18 の決定）。OBが入ると強い選手が増えて、AIだけでも S が2〜7割出ていた。
+    //   AIだけのドラフト（手軽・本格 × OB＋MLB組・OBだけ、各1000回）の平均で S が数%になる点。A は「A以上」の割合が OBなしの線と同じくらいになる点。
+    //   2・3球団は AI の最高点が 92〜93 なので S を 92 で止めた。OBなしの線（上）は変えない
+    const GRADE_LINES_OB = {
+      2: { a: 90, s: 92 }, 3: { a: 89, s: 92 }, 4: { a: 87, s: 90 }, 5: { a: 85, s: 89 }, 6: { a: 86, s: 88 },
+      7: { a: 85, s: 87 }, 8: { a: 84, s: 86 }, 9: { a: 82, s: 85 }, 10: { a: 80, s: 84 }, 11: { a: 77, s: 83 }, 12: { a: 75, s: 82 }
+    };
     function gradeLinesFor(teamCount) {
       const n = Math.min(12, Math.max(2, Math.round(Number(teamCount) || 4)));
-      return GRADE_LINES_BY_TEAMS[n];
+      return (typeof obModeOn !== 'undefined' && obModeOn ? GRADE_LINES_OB : GRADE_LINES_BY_TEAMS)[n];
     }
     // 球団数ごとの区切りで、S〜G の各段の min・max を作り直した表
     function gradeTableFor(teamCount) {
@@ -7998,7 +8005,8 @@
         //   AIのチームの分は送らない。友達対戦でも、それぞれの端末で自分のチーム（isUser）の分だけ送られる
         if (typeof gtag === 'function') {
           const userRank = ranked.findIndex(t => t.isUser) + 1;
-          const params = { rank: userRank, team_count: ranked.length, play_mode: mpRoomId ? 'friend' : 'solo' };
+          // ★ 2026-12-19 mode も送る（draft_start と同じ値。登録済みのカスタム定義なので増えない）。OB・本格・MLB組を分けて S の出方を数えるため
+          const params = { rank: userRank, team_count: ranked.length, play_mode: mpRoomId ? 'friend' : 'solo', mode: gaModeValue() };
           if (userTeam && userTeam.radarData) {
             params.grade = getGradeInfo(userTeam.finalScore, ranked.length).grade;
             // ★ 2026-11-28 区切りを合わせ直すため、点数も送る（新しいカスタム定義は増やさず、指名カードの共有で使っている result を使い回す）
