@@ -677,6 +677,23 @@
 
   <!-- SNSシェア画像（1200×675）モーダル -->
   <!-- ★ 保存が10人いっぱいのとき、誰と入れ替えるかを選ぶ -->
+  <!-- ★ 選手図鑑：ガチャで能力を受け継いだ実在の選手を、この端末に記録して埋めていく（dt9_gacha_zukan_v1） -->
+  <div id="zukanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base sm:text-lg font-black text-white">📖 選手図鑑 <span id="zukanCountText" class="text-yellow-300"></span></h3>
+        <button id="zukanCloseBtn" type="button" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3 leading-relaxed">ガチャで能力を受け継いだ選手が登録されます（抽選の掲示板に出た選手）。記録はこの端末のブラウザの中だけです。</p>
+      <div class="h-2 rounded-full bg-slate-800 overflow-hidden mb-3"><div id="zukanBar" class="h-full bg-yellow-400" style="width:0%"></div></div>
+      <div class="flex gap-2 mb-3">
+        <button type="button" data-zkind="batter" class="zukan-tab px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950">野手</button>
+        <button type="button" data-zkind="pitcher" class="zukan-tab px-3 py-1.5 rounded-lg text-xs font-black bg-slate-800 text-slate-300">投手</button>
+      </div>
+      <div id="zukanList" class="space-y-4"></div>
+    </div>
+  </div>
+
   <div id="savedFullModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <h3 class="text-base font-black text-white mb-1">保存は10人までです</h3>
@@ -845,6 +862,12 @@
       </div>
       <!-- 広告の枠（最初の画面の下。プレイボールのボタンからは間を空ける） -->
       <div class="ad-break" data-ad-place="gacha_setup" data-ad-auto hidden style="margin-top:72px !important"></div>
+
+      <!-- ★ 選手図鑑を開く -->
+      <button id="openZukanBtn" type="button" class="w-full flex items-center justify-between rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 p-4 transition text-left">
+        <span><span class="block text-sm font-black text-white">📖 選手図鑑</span><span class="block text-xs text-slate-400 mt-0.5">ガチャで能力を受け継いだ選手を集めよう</span></span>
+        <span id="zukanHomeCount" class="font-led text-lg font-black text-yellow-300 whitespace-nowrap"></span>
+      </button>
 
       <!-- ★ 保存した選手（この端末のブラウザの中だけ。10人まで）。AIドラフトの開始画面で3人まで入れられる -->
       <div id="savedPlayersBox" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
@@ -1028,6 +1051,11 @@
 
     <!-- ==================== 画面4：3Dホロカード ＆ 143試合シーズン成績 ==================== -->
     <section id="screenResult" class="hidden space-y-6">
+      <!-- ★ 図鑑に新しく登録された選手（結果を出したときに埋める） -->
+      <button id="zukanResultBox" type="button" class="hidden w-full rounded-2xl border border-yellow-400/60 bg-yellow-400/10 hover:bg-yellow-400/20 p-3 text-left transition">
+        <span id="zukanResultTitle" class="block text-sm font-black text-yellow-300"></span>
+        <span id="zukanResultNames" class="block text-xs text-slate-200 mt-1 leading-relaxed"></span>
+      </button>
       <div class="card-perspective flex justify-center">
         <div id="holoCard" class="holo-card w-full max-w-md rounded-3xl p-5 sm:p-6 select-none cursor-grab active:cursor-grabbing">
           <div class="holo-foil-pattern"></div>
@@ -3409,6 +3437,7 @@
 
     async function showResultScreen(player) {
       showScreen('screenResult');
+      try { showZukanResult(player); } catch (e) { /* 図鑑に書けなくても結果は出す */ }
       // ★ SSR・UR のときは、シェアのボタンを目立たせる（幅いっぱい・光る枠・文言）
       { const sh = document.getElementById('openShareCardBtn'); const lv = player.finalPlay.level;
         const rare = lv >= 3;
@@ -4809,6 +4838,89 @@
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
+    // ==========================================
+    // ★ 選手図鑑（dt9_gacha_zukan_v1）。キーは「野手か投手:名前」（大谷翔平は野手と投手の両方にいる）。
+    //   値は { c: 出た回数, f: 初めて出た日, k: いちばん高かった項目, v: その値 }。選手データから消えた選手は数えない
+    // ==========================================
+    const ZUKAN_KEY = 'dt9_gacha_zukan_v1';
+    let zukanKind = 'batter';
+    function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+    function storeZukan(z) { try { localStorage.setItem(ZUKAN_KEY, JSON.stringify(z)); return true; } catch (e) { return false; } }
+    function zukanAll() {
+      if (!state.data) return [];
+      return [...state.data.batters.map(p => ({ kind: 'batter', p })), ...state.data.pitchers.map(p => ({ kind: 'pitcher', p }))];
+    }
+    function zukanProgress(z) {
+      const all = zukanAll(); const got = all.filter(x => z[x.kind + ':' + x.p.n]).length;
+      return { got, total: all.length };
+    }
+    function zukanTodayJst() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+    // 結果を出したときに、掲示板に出た選手（最初の抽選＋リクエストで入れ替わった選手）を登録する。新しく登録された選手を返す
+    function zukanRegister(player) {
+      const z = loadZukan(); const fresh = []; const seen = new Set();
+      [...(player.initialParts || []), ...(player.finalParts || [])].forEach(part => {
+        if (!part || !part.name) return;
+        const key = player.mode + ':' + part.name;
+        const v = part.key === 'vel' ? (part.kmh || part.val) : part.val;
+        if (!seen.has(key)) {
+          seen.add(key);
+          if (!z[key]) { z[key] = { c: 0, f: zukanTodayJst() }; fresh.push(part); }
+          z[key].c += 1;
+        }
+        if (part.key !== 'vel' && (z[key].v == null || part.val > z[key].v)) { z[key].v = part.val; z[key].k = part.label; }
+      });
+      storeZukan(z);
+      return fresh;
+    }
+    function renderZukanHome() {
+      const el = document.getElementById('zukanHomeCount'); if (!el || !state.data) return;
+      const pr = zukanProgress(loadZukan()); el.textContent = `${pr.got}/${pr.total}`;
+    }
+    function showZukanResult(player) {
+      const box = document.getElementById('zukanResultBox');
+      if (player.zukanFresh == null) player.zukanFresh = zukanRegister(player).map(x => x.name);
+      const pr = zukanProgress(loadZukan());
+      const fresh = player.zukanFresh;
+      document.getElementById('zukanResultTitle').textContent = fresh.length
+        ? `📖 図鑑に${fresh.length}人が新しく登録されました（${pr.got}/${pr.total}）`
+        : `📖 選手図鑑 ${pr.got}/${pr.total}（今回は新しい選手なし）`;
+      document.getElementById('zukanResultNames').textContent = fresh.length ? fresh.map(n => 'NEW ' + n).join('　') : '図鑑を見る ▶';
+      box.classList.remove('hidden');
+      renderZukanHome();
+    }
+    const ZUKAN_GROUPS = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島', 'オリックス', 'ロッテ', 'ソフトバンク', '楽天', '日本ハム', '西武', 'MLB組', 'OB'];
+    function renderZukan() {
+      const z = loadZukan(); const pr = zukanProgress(z);
+      document.getElementById('zukanCountText').textContent = `${pr.got}/${pr.total}`;
+      document.getElementById('zukanBar').style.width = (pr.total ? pr.got / pr.total * 100 : 0).toFixed(1) + '%';
+      document.querySelectorAll('.zukan-tab').forEach(b => {
+        b.className = 'zukan-tab px-3 py-1.5 rounded-lg text-xs font-black ' + (b.dataset.zkind === zukanKind ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300');
+      });
+      const list = zukanAll().filter(x => x.kind === zukanKind);
+      const groupOf = t => String(t).startsWith('OB') ? 'OB' : t;
+      document.getElementById('zukanList').innerHTML = ZUKAN_GROUPS.map(g => {
+        const rows = list.filter(x => groupOf(x.p.t) === g);
+        if (!rows.length) return '';
+        const got = rows.filter(x => z[x.kind + ':' + x.p.n]).length;
+        const cells = rows.map(x => {
+          const e = z[x.kind + ':' + x.p.n];
+          if (!e) return '<li class="rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-xs text-slate-600 font-bold">？？？</li>';
+          const best = e.k ? `${escHtml(e.k)}${e.v}` : '';
+          return `<li class="rounded-lg border border-slate-600 bg-slate-800/80 px-2 py-1.5"><span class="block text-xs font-black text-white truncate">${escHtml(x.p.n)}</span><span class="block text-[10px] text-slate-400">${best ? best + '・' : ''}${e.c}回</span></li>`;
+        }).join('');
+        return `<div><div class="flex items-center justify-between mb-1.5"><span class="text-xs font-black text-slate-200">${escHtml(g)}</span><span class="text-[11px] font-bold ${got === rows.length ? 'text-yellow-300' : 'text-slate-400'}">${got}/${rows.length}${got === rows.length ? ' コンプリート！' : ''}</span></div><ul class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${cells}</ul></div>`;
+      }).join('');
+    }
+    function escHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function openZukan(kind) {
+      if (!state.data) return;
+      if (kind) zukanKind = kind;
+      track('gacha_zukan_open');
+      renderZukan();
+      const m = document.getElementById('zukanModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeZukan() { const m = document.getElementById('zukanModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
     function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
 
     function openShareModal() {
@@ -4879,6 +4991,7 @@
       playBtn.disabled = true;
       fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
         state.data = d;
+        renderZukanHome();
         state.realNameSet = PickCardSafety.buildRealNameSet(d.realNames || []);
         playBtn.disabled = false;
       }).catch(e => { console.error(e); playBtn.textContent = '選手のデータを読み込めませんでした'; });
@@ -4938,6 +5051,11 @@
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
       document.getElementById('saveGachaPlayerBtn').addEventListener('click', saveCurrentPlayer);
       document.getElementById('goDraftHomeBtn').addEventListener('click', () => track('gacha_home_to_draft'));
+      document.getElementById('openZukanBtn').addEventListener('click', () => openZukan(state.mode));
+      document.getElementById('zukanResultBox').addEventListener('click', () => openZukan(state.mode));
+      document.getElementById('zukanCloseBtn').addEventListener('click', closeZukan);
+      document.getElementById('zukanModal').addEventListener('click', e => { if (e.target.id === 'zukanModal') closeZukan(); });
+      document.querySelectorAll('.zukan-tab').forEach(b => b.addEventListener('click', () => { zukanKind = b.dataset.zkind; renderZukan(); }));
       document.getElementById('startDraftWithGachaBtn').addEventListener('click', startDraftWithGacha);
       document.getElementById('savedFullCancel').addEventListener('click', closeSavedFullModal);
       document.getElementById('savedFullList').addEventListener('click', e => {
