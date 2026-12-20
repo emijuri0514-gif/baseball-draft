@@ -1077,6 +1077,8 @@
             この選手を保存する（AIドラフトで使える）
           </button>
           <p id="saveGachaMsg" class="hidden text-center text-xs font-bold text-emerald-300 mt-2"></p>
+          <!-- ★ 保存した後に、その選手を選んだ状態で AIドラフトの最初の画面へ（ガチャの選手も入れる をオン） -->
+          <a id="startDraftWithGachaBtn" href="/" class="hidden mt-3 w-full text-center py-3.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm transition">この選手でAIドラフトを始める ▶</a>
         </div>
         <button id="simNextYearBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm transition">
           🔄 <span id="nextYearBtnText">翌年（2年目）をシミュレート</span>
@@ -3367,6 +3369,7 @@
     async function showResultScreen(player) {
       showScreen('screenResult');
       { const sb = document.getElementById('saveGachaPlayerBtn'); sb.disabled = !!player.savedSid; sb.textContent = player.savedSid ? '保存しました' : 'この選手を保存する（AIドラフトで使える）';
+        document.getElementById('startDraftWithGachaBtn').classList.toggle('hidden', !player.savedSid); document.getElementById('startDraftWithGachaBtn').classList.toggle('block', !!player.savedSid);
         document.getElementById('saveGachaMsg').classList.add('hidden'); }
       window.scrollTo({ top: 0 });
       if (window.dtAds) window.dtAds.show('gacha_result');
@@ -4718,7 +4721,20 @@
       btn.disabled = true; btn.textContent = '保存しました';
       const m = document.getElementById('saveGachaMsg');
       m.textContent = msg; m.classList.remove('hidden');
+      const go = document.getElementById('startDraftWithGachaBtn'); go.classList.remove('hidden'); go.classList.add('block');
       renderSavedPlayers();
+    }
+    // 「この選手でAIドラフトを始める」：AIドラフトの最初の画面が覚えている設定（ガチャの選手も入れる・選んだ選手）に、この選手を先頭で入れてから移る
+    function startDraftWithGacha() {
+      const p = state.currentPlayer;
+      try {
+        let picked = JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]');
+        picked = (Array.isArray(picked) ? picked : []).filter(x => p && x !== p.savedSid);
+        if (p && p.savedSid) picked.unshift(p.savedSid);
+        localStorage.setItem('dt9_gacha_pick_v1', JSON.stringify(picked.slice(0, 3)));
+        localStorage.setItem('dt9_gacha_mode_v1', '1');
+      } catch (e) { /* 覚えられなくても移る（最初の画面で選び直せる） */ }
+      track('gacha_to_draft');
     }
     function saveCurrentPlayer() {
       const p = state.currentPlayer;
@@ -4881,6 +4897,7 @@
 
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
       document.getElementById('saveGachaPlayerBtn').addEventListener('click', saveCurrentPlayer);
+      document.getElementById('startDraftWithGachaBtn').addEventListener('click', startDraftWithGacha);
       document.getElementById('savedFullCancel').addEventListener('click', closeSavedFullModal);
       document.getElementById('savedFullList').addEventListener('click', e => {
         const b = e.target.closest('.saved-swap-btn');
