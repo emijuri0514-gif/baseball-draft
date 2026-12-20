@@ -1078,9 +1078,10 @@
     // ★ 2026-12-19 OBモードのときだけ使う線（運営者の 12/18 の決定）。OBが入ると強い選手が増えて、AIだけでも S が2〜7割出ていた。
     //   AIだけのドラフト（手軽・本格 × OB＋MLB組・OBだけ、各1000回）の平均で S が数%になる点。A は「A以上」の割合が OBなしの線と同じくらいになる点。
     //   2・3球団は AI の最高点が 92〜93 なので S を 92 で止めた。OBなしの線（上）は変えない
+    // ★ 2026-12-20 OBを8人足したので、同じ決め方で合わせ直した（AIだけ4通り×各1000回）。2球団は 92 だと S が1割を超えたので 93
     const GRADE_LINES_OB = {
-      2: { a: 90, s: 92 }, 3: { a: 89, s: 92 }, 4: { a: 87, s: 90 }, 5: { a: 85, s: 89 }, 6: { a: 86, s: 88 },
-      7: { a: 85, s: 87 }, 8: { a: 84, s: 86 }, 9: { a: 82, s: 85 }, 10: { a: 80, s: 84 }, 11: { a: 77, s: 83 }, 12: { a: 75, s: 82 }
+      2: { a: 91, s: 93 }, 3: { a: 90, s: 92 }, 4: { a: 88, s: 91 }, 5: { a: 87, s: 90 }, 6: { a: 87, s: 89 },
+      7: { a: 86, s: 88 }, 8: { a: 85, s: 87 }, 9: { a: 83, s: 87 }, 10: { a: 82, s: 86 }, 11: { a: 78, s: 85 }, 12: { a: 77, s: 84 }
     };
     function gradeLinesFor(teamCount) {
       const n = Math.min(12, Math.max(2, Math.round(Number(teamCount) || 4)));
@@ -1312,16 +1313,72 @@
       11: [16.8, 7.8, 4.7, 7.6, 4.5, 4.3],
       12: [18.2, 9.5, 4.6, 7.6, 4.5, 4.2]
     };
+    // ★ 2026-12-20 OBモードの平均とばらつき。OBが入ると長打力などの平均が大きく上がり、OBなしの平均で比べると同じひと言に偏るため。
+    //   AIだけのドラフト（OB＋MLB組・OBだけ の各1000回の平均、OBを8人足した後の選手データ）から
+    const SHARE_STAT_MEANS_OB = {
+      2: [94.0, 94.0, 69.8, 88.3, 93.4, 93.9],
+      3: [93.9, 94.0, 67.2, 85.0, 92.7, 93.2],
+      4: [93.3, 94.0, 64.5, 83.7, 92.0, 91.7],
+      5: [90.9, 94.0, 62.5, 80.7, 90.9, 89.6],
+      6: [87.1, 94.0, 61.1, 77.7, 89.9, 88.3],
+      7: [83.6, 94.0, 60.3, 75.3, 88.8, 88.2],
+      8: [79.6, 94.0, 59.9, 73.5, 87.8, 88.0],
+      9: [75.6, 94.0, 59.5, 71.7, 86.8, 87.2],
+      10: [72.2, 94.0, 59.1, 70.2, 85.5, 86.7],
+      11: [68.2, 93.9, 58.6, 68.7, 84.1, 86.5],
+      12: [63.2, 93.7, 58.3, 67.3, 82.9, 86.2]
+    };
+    const SHARE_STAT_MEANS_OB_HONKAKU = {
+      2: [94.0, 94.0, 70.4, 88.8, 93.5, 94.0],
+      3: [93.9, 94.0, 67.8, 85.5, 92.1, 93.1],
+      4: [93.1, 94.0, 65.2, 84.1, 90.1, 92.9],
+      5: [90.7, 94.0, 63.5, 81.4, 87.8, 92.6],
+      6: [87.3, 94.0, 62.2, 78.5, 85.4, 92.4],
+      7: [83.9, 94.0, 61.4, 76.2, 82.9, 92.5],
+      8: [80.6, 94.0, 61.0, 74.3, 81.1, 92.3],
+      9: [77.5, 93.9, 60.7, 72.7, 79.2, 92.0],
+      10: [74.5, 93.7, 60.2, 70.9, 76.9, 91.8],
+      11: [71.1, 93.1, 59.9, 69.4, 75.2, 91.9],
+      12: [66.9, 92.5, 59.7, 68.5, 73.9, 92.1]
+    };
+    const SHARE_STAT_SDS_OB = {
+      2: [0.0, 0.0, 5.0, 5.2, 1.3, 0.5],
+      3: [0.4, 0.0, 5.1, 7.1, 2.2, 1.7],
+      4: [2.0, 0.0, 4.5, 6.5, 2.9, 3.4],
+      5: [4.7, 0.0, 4.6, 6.9, 3.6, 4.8],
+      6: [7.0, 0.0, 4.9, 6.9, 4.1, 6.2],
+      7: [8.1, 0.0, 4.9, 6.9, 4.7, 6.7],
+      8: [9.0, 0.0, 5.1, 7.0, 5.0, 6.7],
+      9: [10.1, 0.1, 5.2, 7.4, 5.4, 7.5],
+      10: [11.0, 0.3, 5.3, 7.2, 6.2, 8.1],
+      11: [11.8, 0.6, 5.1, 7.2, 6.8, 8.0],
+      12: [13.0, 1.2, 5.2, 7.5, 7.1, 8.0]
+    };
+    const SHARE_STAT_SDS_OB_HONKAKU = {
+      2: [0.0, 0.0, 4.8, 4.7, 1.0, 0.1],
+      3: [0.7, 0.0, 4.8, 6.5, 2.0, 1.6],
+      4: [2.6, 0.0, 4.5, 6.5, 3.4, 2.3],
+      5: [5.7, 0.0, 4.8, 6.9, 4.4, 2.4],
+      6: [8.5, 0.0, 4.9, 7.1, 5.1, 2.6],
+      7: [10.5, 0.0, 4.9, 7.4, 5.6, 2.7],
+      8: [11.8, 0.2, 5.2, 7.8, 5.9, 3.0],
+      9: [13.5, 0.7, 5.2, 7.9, 6.0, 3.4],
+      10: [14.2, 1.8, 5.2, 8.5, 6.1, 3.7],
+      11: [15.3, 3.4, 5.1, 8.8, 6.2, 3.7],
+      12: [17.6, 4.6, 5.2, 9.0, 6.3, 3.2]
+    };
     function nearestByTeams(table, teamCount) {
       const keys = Object.keys(table).map(Number);
       const k = keys.reduce((best, x) => Math.abs(x - teamCount) < Math.abs(best - teamCount) ? x : best, keys[0]);
       return table[k];
     }
     function shareStatMeans(teamCount) {
-      return nearestByTeams(typeof isHonkaku === 'function' && isHonkaku() ? SHARE_STAT_MEANS_HONKAKU : SHARE_STAT_MEANS, teamCount);
+      const hk = typeof isHonkaku === 'function' && isHonkaku(), ob = typeof obModeOn !== 'undefined' && obModeOn;
+      return nearestByTeams(ob ? (hk ? SHARE_STAT_MEANS_OB_HONKAKU : SHARE_STAT_MEANS_OB) : (hk ? SHARE_STAT_MEANS_HONKAKU : SHARE_STAT_MEANS), teamCount);
     }
     function shareStatSds(teamCount) {
-      return nearestByTeams(typeof isHonkaku === 'function' && isHonkaku() ? SHARE_STAT_SDS_HONKAKU : SHARE_STAT_SDS, teamCount);
+      const hk = typeof isHonkaku === 'function' && isHonkaku(), ob = typeof obModeOn !== 'undefined' && obModeOn;
+      return nearestByTeams(ob ? (hk ? SHARE_STAT_SDS_OB_HONKAKU : SHARE_STAT_SDS_OB) : (hk ? SHARE_STAT_SDS_HONKAKU : SHARE_STAT_SDS), teamCount);
     }
 
     // 戻り値：{ lines: [1行目, 2行目], focus: 黄色にするタイルの項目の番号（STAT_LABELSの添字。なければ-1）, id: 文言の番号 }
@@ -3738,7 +3795,7 @@
     //   ★ 12/9 守備のポジションごとの点数（defPos）は付けない（OBは今の成績がないので位置ごとの値を出せない。守備は本職が def、ほかの位置は def−3）
     // ★ 2026-12-09 決定：3人ずつ4回に分けて追加（王・落合・バース → 野村・長嶋・金田 → 古田・野茂・松井稼頭央 → イチロー・松井秀喜・松坂）。
     // from の日（日本時間）から指名できる。日にちはここだけで変える（12/9：12・13・14・15日の4日続けて）
-    const OB_STAGE = { 1: '2026-12-12', 2: '2026-12-13', 3: '2026-12-14', 4: '2026-12-15' };
+    const OB_STAGE = { 1: '2026-12-12', 2: '2026-12-13', 3: '2026-12-14', 4: '2026-12-15', 5: '2026-12-20' };
     const OB_DATABASE = [
       { id: 19400001, name: "王貞治", team: "巨人", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 85, pow: 91, run: 70, def: 79}, ob: {team: "巨人", from: OB_STAGE[1]} },
       { id: 19360001, name: "長嶋茂雄", team: "巨人", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 88, pow: 85, run: 79, def: 84}, ob: {team: "巨人", from: OB_STAGE[2]} },
@@ -3752,6 +3809,14 @@
       { id: 19330031, name: "金田正一", team: "ヤクルト", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 76, sta: 89}, ob: {team: "国鉄", from: OB_STAGE[2]} },
       { id: 19680069, name: "野茂英雄", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 55, sta: 86}, ob: {team: "近鉄", from: OB_STAGE[3]} },
       { id: 19800002, name: "松坂大輔", team: "西武", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 87, con: 75, sta: 85}, ob: {team: "西武", from: OB_STAGE[4]} },
+      { id: 19740001, name: "井口資仁", team: "ソフトバンク", pos: "内野手", bestPos: ["二", "遊", "一"], eval: "内野手", fStats: {meet: 77, pow: 74, run: 83, def: 75}, ob: {team: "ダイエー", from: OB_STAGE[5]} },
+      { id: 19730005, name: "中村紀洋", team: "オリックス", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 71, pow: 83, run: 69, def: 85}, ob: {team: "近鉄", from: OB_STAGE[5]} },
+      { id: 19730008, name: "小坂誠", team: "ロッテ", pos: "内野手", bestPos: ["遊", "二"], eval: "内野手", fStats: {meet: 66, pow: 65, run: 87, def: 87}, ob: {team: "ロッテ", from: OB_STAGE[5]} },
+      { id: 19670092, name: "ロバート・ローズ", team: "DeNA", pos: "内野手", bestPos: ["二"], eval: "内野手", fStats: {meet: 85, pow: 79, run: 72, def: 70}, ob: {team: "横浜", from: OB_STAGE[5]} },
+      { id: 19750029, name: "上原浩治", team: "巨人", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 82, con: 91, sta: 86}, ob: {team: "巨人", from: OB_STAGE[5]} },
+      { id: 19800033, name: "藤川球児", team: "阪神", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 91, con: 79, sta: 67}, ob: {team: "阪神", from: OB_STAGE[5]} },
+      { id: 19740003, name: "岩瀬仁紀", team: "中日", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 84, con: 89, sta: 66}, ob: {team: "中日", from: OB_STAGE[5]} },
+      { id: 19680004, name: "佐々木主浩", team: "DeNA", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 91, con: 81, sta: 65}, ob: {team: "横浜", from: OB_STAGE[5]} },
     ];
     function isObPlayer(p) { return !!(p && p.ob); }
     function obPlayersOn(dateStr) { return OB_DATABASE.filter(p => p.ob.from <= dateStr); }
