@@ -96,6 +96,10 @@
     .rarity-SSR { border: 3px solid #fbbf24; background: linear-gradient(145deg, #211908 0%, #0b0f1b 58%, #291c06 100%); box-shadow: 0 0 34px rgba(251,191,36,0.45); }
     .rarity-SR { border: 2px solid #cbd5e1; background: linear-gradient(145deg, #1b2234 0%, #0b101d 62%, #1e1633 100%); box-shadow: 0 0 24px rgba(203,213,225,0.32); }
     .rarity-R { border: 2px solid #38bdf8; background: linear-gradient(145deg, #0b1c2c 0%, #090e1a 100%); box-shadow: 0 0 18px rgba(56,189,248,0.24); }
+    /* SSR・UR のときのシェアのボタン（光る枠がゆっくり脈打つ。動きを減らす設定の人には動かさない） */
+    @keyframes shareRarePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.75); } 50% { box-shadow: 0 0 0 8px rgba(250,204,21,0); } }
+    .share-rare-btn { animation: shareRarePulse 1.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .share-rare-btn { animation: none; } }
     .rarity-N { border: 2px solid #64748b; background: linear-gradient(145deg, #141b26 0%, #0b0f17 100%); }
     .rank-S { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #1f2937; box-shadow: inset 0 0 0 1px #8b96a3; }
     .tv-scanlines { background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, transparent 2px, transparent 4px); }
@@ -689,9 +693,11 @@
       <div id="sharePreviewWrap" class="mx-auto rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-4 max-h-[60vh] overflow-y-auto">
         <img id="sharePreviewImg" alt="シェア用選手カード" class="w-full h-auto block" />
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button id="downloadCardLink" type="button" class="py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm text-center transition">画像を保存</button>
         <button id="postToXBtn" type="button" class="py-3 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition">X に投稿する</button>
+        <!-- ★ LINE で友達に送る（文とリンク。画像は「画像を保存」してから LINE で送る） -->
+        <button id="shareLineBtn" type="button" class="py-3 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white font-black text-sm transition">LINE で送る</button>
         <button id="copyShareTextBtn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">投稿の文をコピー</button>
       </div>
       <p id="copyFeedback" class="text-center text-xs text-yellow-300 font-bold mt-2 hidden">投稿の文をコピーしました</p>
@@ -3372,6 +3378,13 @@
 
     async function showResultScreen(player) {
       showScreen('screenResult');
+      // ★ SSR・UR のときは、シェアのボタンを目立たせる（幅いっぱい・光る枠・文言）
+      { const sh = document.getElementById('openShareCardBtn'); const lv = player.finalPlay.level;
+        const rare = lv >= 3;
+        sh.className = rare
+          ? 'sm:col-span-2 py-4 px-4 rounded-xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-black text-base transition share-rare-btn'
+          : 'py-3.5 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition';
+        sh.textContent = lv >= 4 ? '🌈 URが出た！シェア用の画像をつくる' : (lv === 3 ? '🎉 SSRが出た！シェア用の画像をつくる' : 'シェア用の画像をつくる'); }
       { const sb = document.getElementById('saveGachaPlayerBtn'); sb.disabled = !!player.savedSid; sb.textContent = player.savedSid ? '保存しました' : 'この選手を保存する（AIドラフトで使える）';
         document.getElementById('startDraftWithGachaBtn').classList.toggle('hidden', !player.savedSid); document.getElementById('startDraftWithGachaBtn').classList.toggle('block', !!player.savedSid);
         document.getElementById('saveGachaMsg').classList.add('hidden'); }
@@ -4927,6 +4940,11 @@
         track('gacha_share_x');
         const txt = buildShareString();
         if (txt) window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('shareLineBtn').addEventListener('click', () => {
+        track('gacha_share_line');
+        const txt = buildShareString();
+        if (txt) window.open(`https://line.me/R/share?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
       });
       document.getElementById('copyShareTextBtn').addEventListener('click', () => {
         const txt = buildShareString();
