@@ -839,6 +839,12 @@
         <p class="text-xs text-slate-400 mt-1 leading-relaxed">結果の画面で保存した選手は、<a href="/" class="text-yellow-300 underline">AIドラフト</a>の最初の画面で「ガチャの選手も入れる」にすると、3人まで指名できる選手に加わります（AIの球団も指名します）。保存はこの端末のブラウザの中だけです。</p>
         <ul id="savedPlayersList" class="mt-3 space-y-2"></ul>
       </div>
+
+      <!-- ★ AIドラフト（本編）の最初の画面へ -->
+      <a id="goDraftHomeBtn" href="/" class="block rounded-2xl border-2 border-yellow-400/70 bg-slate-900/80 hover:bg-slate-800 p-4 transition">
+        <span class="block text-base font-black text-yellow-300">⚾ AIドラフトで遊ぶ ▶</span>
+        <span class="block text-xs text-slate-300 mt-1 leading-relaxed">現役のNPB選手をAI球団と取り合って、自分だけのチームを作るドラフトゲームです。ガチャで保存した選手も3人まで入れられます。</span>
+      </a>
     </section>
 
     <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
@@ -4887,6 +4893,7 @@
 
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
       document.getElementById('saveGachaPlayerBtn').addEventListener('click', saveCurrentPlayer);
+      document.getElementById('goDraftHomeBtn').addEventListener('click', () => track('gacha_home_to_draft'));
       document.getElementById('startDraftWithGachaBtn').addEventListener('click', startDraftWithGacha);
       document.getElementById('savedFullCancel').addEventListener('click', closeSavedFullModal);
       document.getElementById('savedFullList').addEventListener('click', e => {
