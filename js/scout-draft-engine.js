@@ -12,8 +12,12 @@
   const BIAS = { a: 2, k: 0.35, hotAdd: 8, none: -40,
     // 投手は AI の見方（役割ごとの点）が野手と違い、同じ上乗せでは指名が遅れるので別の値
     pitcher: { a: 4, k: 0.45, hotAdd: 10 } };
-  // 育成：支配下で名前が呼ばれなかったとき、調査書が1通でもあればこの割合で育成指名（いちばん興味の高い球団）。0通ならこちら
-  const IKUSEI = { withLetter: 0.75, noLetter: 0.35 };
+  // 育成：支配下で名前が呼ばれなかったとき、進路ごとにこの割合で育成指名（いちばん興味の高い球団）。調査書が1通でもあれば withLetter、0通なら noLetter。
+  // 社会人は育成では指名されない（会社に残る。実際のドラフトでも社会人の育成指名はほぼ無い）
+  const IKUSEI = {
+    hs: { withLetter: 0.85, noLetter: 0.5 }, univ: { withLetter: 0.6, noLetter: 0.25 },
+    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.4 }
+  };
   const ROUNDS = 6; // 支配下は6巡まで。その後に育成
 
   let loading = null;
@@ -55,7 +59,7 @@
   }
 
   // 1回分のドラフト。events に指名を順に積む。作った選手が指名されたらそこで止める
-  // opts: { entry, inquiry (computeInquiry の結果), rnd }
+  // opts: { entry, inquiry (computeInquiry の結果), stage（hs・univ・indie・dokuritsu）, rnd }
   function simulate(w, opts) {
     const rnd = opts.rnd || Math.random;
     const me = playerOf(w, opts.entry);
@@ -122,7 +126,8 @@
     }
     // 育成：調査書の数で決める（育成の指名は球団ごとの事情が大きいので、AI の指名ではなく割合で）
     const cands = (opts.inquiry.sortedTeams || []).filter(t => t.arrived);
-    if (rnd() < (cands.length ? IKUSEI.withLetter : IKUSEI.noLetter)) {
+    const ik = IKUSEI[opts.stage] || IKUSEI.univ;
+    if (rnd() < (cands.length ? ik.withLetter : ik.noLetter)) {
       const t = cands.length ? cands[0] : (opts.inquiry.sortedTeams || [])[0];
       if (t) { out.finalRound = 7; out.team = t.name; ev({ round: 7, team: t.name, name: me.name, isMe: true }); }
     }

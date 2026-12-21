@@ -3562,7 +3562,7 @@ async function runInteractiveDraftConference(opts = {}) {
     statusEl.textContent = '📢 12球団の編成会議が始まります…';
     const w = await ScoutDraftEngine.load();
     const stats = {}; player.finalParts.forEach(x => { stats[x.key] = x.val; });
-    engineRes = ScoutDraftEngine.simulate(w, { entry: { sid: 'scout', mode: player.mode, name: player.name, position: player.position, rarity: player.finalPlay.code, stats }, inquiry: inq });
+    engineRes = ScoutDraftEngine.simulate(w, { entry: { sid: 'scout', mode: player.mode, name: player.name, position: player.position, rarity: player.finalPlay.code, stats }, inquiry: inq, stage: player.career });
     const tObj = n => inq.teams.find(t => t.name === n) || NPB_12_SCOUTS.find(t => t.name === n);
     decision = { bidCount: engineRes.bidCount, bidders: engineRes.bidders.map(tObj), finalRound: engineRes.finalRound, winner: engineRes.team ? tObj(engineRes.team) : null };
     if (engineRes.bidCount === 1) decision.winner = decision.bidders[0];
