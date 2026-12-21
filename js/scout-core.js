@@ -396,6 +396,7 @@
   }
 
   // 調査書の数から、指名のおおよその見込み（画面の予想とドラフトの決め方は同じ表）
+  // ※ 画面のドラフト会議は AIドラフトの12球団AIで行う（js/scout-draft-engine.js）。この表と decideDraft は、それを読み込めないときの代わり
   // 上位マーク（hot）の球団は TUNE.bidRate で1位入札。入札が無ければ、届いた球団の数で順位が決まる
   const ROUND_BY_COUNT = [
     // [最小の通数, [[順位, 割合], ...]]  1.5＝外れ1位、7＝育成、8＝指名漏れ
@@ -408,14 +409,16 @@
     [0, [[7, 0.4], [8, 0.6]]]
   ];
   function roundTable(count) { for (const [min, t] of ROUND_BY_COUNT) if (count >= min) return t; return ROUND_BY_COUNT[ROUND_BY_COUNT.length - 1][1]; }
+  // 見込みの文は、AIドラフトの12球団AIで指名したときの通数ごとの出方（js/scout-draft-engine.js、1万回）に合わせた
   function forecastOf(inq) {
-    if (inq.hotCount >= 3) return { key: 'kyogo', text: `ドラフト1位競合クラス（上位マーク ${inq.hotCount}球団）` };
+    if (inq.hotCount >= 3) return { key: 'kyogo', text: `ドラフト1位入札が濃厚（上位マーク ${inq.hotCount}球団）` };
     if (inq.hotCount >= 1) return { key: 'top', text: `ドラフト1位入札の可能性あり（上位マーク ${inq.hotCount}球団）` };
     const c = inq.count;
-    if (c >= 7) return { key: 'upper', text: '外れ1位〜3位の上位指名圏' };
-    if (c >= 5) return { key: 'middle', text: '2位〜4位の中位指名圏' };
-    if (c >= 3) return { key: 'lower', text: '4位〜6位の下位指名圏' };
-    if (c >= 1) return { key: 'edge', text: '6位〜育成のボーダー' };
+    if (c >= 9) return { key: 'upper', text: '1位〜3位の上位指名圏' };
+    if (c >= 7) return { key: 'upper', text: '2位〜3位中心の上位指名圏' };
+    if (c >= 5) return { key: 'middle', text: '2位〜4位の指名圏' };
+    if (c >= 3) return { key: 'lower', text: '3位〜6位（育成もありうる）' };
+    if (c >= 1) return { key: 'edge', text: '下位〜育成のボーダー' };
     return { key: 'none', text: '指名漏れの危機（調査書0通）' };
   }
 
