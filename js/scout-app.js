@@ -3438,9 +3438,9 @@ function evaluateDraftProfile(player) {
   forecastNote = {
     kyogo: '上位マークの球団が多く、1巡目入札での抽選が濃厚。',
     top: '上位マークの球団が1位入札に動く可能性がある。入札が無ければ外れ1位〜上位指名。',
-    upper: '1巡目の入札は無くても、外れ1位〜3位で名前が呼ばれる見込み。',
+    upper: '1巡目の入札が無くても、上位で名前が呼ばれる見込み。',
     middle: '補強ポイントが合う球団から、中位での指名が見込める。',
-    lower: '下位での指名争い。会議の終盤まで目が離せない。',
+    lower: '中位〜下位での指名争い。育成もありうる。会議の終盤まで目が離せない。',
     edge: '支配下の最後の枠か、育成指名か。ぎりぎりの立場。',
     none: '調査書が届いていない。指名漏れの覚悟が要る。'
   }[fc.key] || forecastNote;
@@ -3494,6 +3494,38 @@ function initDraftPanelUI(player) {
   document.getElementById('runDraftSimBtn').classList.add('hidden');
   }
 
+// 指名の速報：AIドラフトの12球団が実在の選手を指名していく様子を1人ずつ流す（作った選手の番が来たら止める。発表は会議の画面で）
+async function playPickTicker(events) {
+  const box = document.getElementById('draftPickTicker');
+  const statusEl = document.getElementById('draftRoundStatus');
+  if (!box) return;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rLabel = r => (r === 1 ? '1巡目（入札）' : r === 1.5 ? '外れ1位' : r === 7 ? '育成' : `${r}巡目`);
+  box.innerHTML = '<div class="text-[10px] text-slate-500 mb-1">タップで早送り</div>';
+  box.classList.remove('hidden');
+  let fast = false;
+  box.onclick = () => { fast = true; };
+  let cur = null;
+  for (const e of events) {
+    if (e.isMe) break;
+    if (e.round !== cur) {
+      cur = e.round;
+      box.insertAdjacentHTML('beforeend', `<div class="pt-1.5 text-amber-300 font-black">【${rLabel(cur)}】</div>`);
+      statusEl.textContent = cur === 1 ? '📢 第1巡選択希望選手…12球団が入札！' : `⏳ ${rLabel(cur)}の指名…名前はまだ呼ばれない…`;
+      if (!fast) await sleep(450);
+    }
+    const t = NPB_12_SCOUTS.find(x => x.name === e.team);
+    const idx = NPB_12_SCOUTS.findIndex(x => x.name === e.team);
+    const lot = e.bidders && e.bidders.length > 1 ? `<span class="text-rose-300">（${e.bidders.length}球団の抽選）</span>` : '';
+    box.insertAdjacentHTML('beforeend', `<div><span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" style="background:${t ? t.color : '#999'}"></span>${esc(e.team)}：<span class="text-white">${esc(e.name)}</span>${lot}</div>`);
+    box.scrollTop = box.scrollHeight;
+    const cell = idx >= 0 ? document.getElementById(`dTeamCell-${idx}`) : null;
+    if (cell && !fast) { cell.classList.add('is-scanning'); setTimeout(() => cell.classList.remove('is-scanning'), 140); }
+    if (!fast) { sfx.tick(); await sleep(e.round === 1 ? 260 : 120); }
+  }
+  box.onclick = null;
+}
+
 // ★ 12球団AI模擬ドラフト会議の実行！（1位競合くじ引き ／ 単独1位 ／ 外れ1位〜育成 ／ 順位縛り見送り＆指名漏れ→逆襲リベンジ！）
 async function runInteractiveDraftConference(opts = {}) {
   const player = state.currentPlayer;
@@ -3524,7 +3556,21 @@ async function runInteractiveDraftConference(opts = {}) {
   // 指名は調査書で決まる（js/scout-core.js の decideDraft）：上位マーク（🧧）の球団が1位入札、無ければ届いた球団の数で順位が決まる。
   // 縛りの宣言は指名のされ方を変えない
   const inq = player.inquiryInfo || computeInquiryLetters(player.mode, player.finalParts, player.career, player.focusKey);
-  const decision = SC.decideDraft(inq);
+  // AIドラフト本体の12球団AIで指名する（js/scout-draft-engine.js）。読み込めないときは調査書の表で決める
+  let decision, engineRes = null;
+  try {
+    statusEl.textContent = '📢 12球団の編成会議が始まります…';
+    const w = await ScoutDraftEngine.load();
+    const stats = {}; player.finalParts.forEach(x => { stats[x.key] = x.val; });
+    engineRes = ScoutDraftEngine.simulate(w, { entry: { sid: 'scout', mode: player.mode, name: player.name, position: player.position, rarity: player.finalPlay.code, stats }, inquiry: inq, stage: player.career });
+    const tObj = n => inq.teams.find(t => t.name === n) || NPB_12_SCOUTS.find(t => t.name === n);
+    decision = { bidCount: engineRes.bidCount, bidders: engineRes.bidders.map(tObj), finalRound: engineRes.finalRound, winner: engineRes.team ? tObj(engineRes.team) : null };
+    if (engineRes.bidCount === 1) decision.winner = decision.bidders[0];
+    if (engineRes.bidCount >= 2) decision.winner = null;
+  } catch (e) {
+    engineRes = null;
+    decision = SC.decideDraft(inq);
+  }
   let bidCount = decision.bidCount;
   let finalRound = decision.finalRound; // 1=1位, 1.5=外れ1位, 2..6=2〜6位, 7=育成1位, 8=指名漏れ
 
@@ -3544,6 +3590,8 @@ async function runInteractiveDraftConference(opts = {}) {
     const el = document.getElementById(`dTeamCell-${j}`);
     if (el) el.classList.remove('is-scanning');
   });
+
+  if (engineRes) await playPickTicker(engineRes.events);
 
   let winnerTeam = null;
   let rankLabel = '';
@@ -3609,7 +3657,7 @@ async function runInteractiveDraftConference(opts = {}) {
     sfx.whiff();
     await sleep(780);
 
-    const sequence = [
+    const sequence = engineRes ? [{ r: finalRound, label: SC.roundLabel(finalRound, 0) }].filter(x => x.r < 8) : [
       { r: 1.5, label: '外れ1位（1巡目再入札）' },
       { r: 2,   label: 'ドラフト2位' },
       { r: 3,   label: 'ドラフト3位' },
@@ -3675,10 +3723,22 @@ async function runInteractiveDraftConference(opts = {}) {
       statusEl.textContent = '💦「全球団、選択終了…」無念の指名漏れとなりました…';
       revSub.textContent = 'UNDRAFTED // 屈辱の指名漏れ…ここから這い上がれ！';
       revHead.textContent = `無念の指名漏れ…（事前調査書 ${prof.inquiryCount}球団）`;
-      revDesc.textContent = `待合室に名前が呼ばれることはありませんでした。しかしこの悔しさをバネに【${nextStageName}】へ進めば、リベンジ覚醒ボーナス付きで能力を鍛え直して再挑戦できます！`;
-      btnGoRev.textContent = `🔥 ${nextStageName}へ進み、スカウトを見返すリベンジ修行へ！！`;
-      btnFallback.textContent = '🌱 独立リーグ経由・育成ドラフト最終追加枠で執念のプロ入りを決める';
-      btnFallback.classList.toggle('hidden', player.career !== 'dokuritsu');
+      if (player.career === 'dokuritsu') {
+        // 独立Lでの指名漏れは最後：調査書が1通でもあれば育成の最後の枠、0通ならここで現役を終える
+        const canSlot = prof.inquiryCount >= 1;
+        revDesc.textContent = canSlot
+          ? '独立リーグでの最後の挑戦も、支配下では名前が呼ばれませんでした。調査書を送ってくれた球団が、育成の最後の枠で手を挙げています。'
+          : '独立リーグでの最後の挑戦でしたが、調査書は1通も届きませんでした。ここでユニフォームを脱ぎます。';
+        btnGoRev.textContent = '⚾ 現役を終える';
+        btnGoRev.classList.toggle('hidden', canSlot);
+        btnFallback.textContent = '🌱 育成の最後の枠でプロ入りする';
+        btnFallback.classList.toggle('hidden', !canSlot);
+      } else {
+        revDesc.textContent = `待合室に名前が呼ばれることはありませんでした。しかしこの悔しさをバネに【${nextStageName}】へ進めば、リベンジ覚醒ボーナス付きで能力を鍛え直して再挑戦できます！`;
+        btnGoRev.textContent = `🔥 ${nextStageName}へ進み、スカウトを見返すリベンジ修行へ！！`;
+        btnGoRev.classList.remove('hidden');
+        btnFallback.classList.add('hidden');
+      }
     } else {
       const bName = bound === 'top3' ? '上位3位縛り' : '支配下縛り';
       statusEl.textContent = `⚡【${bName}発動】${winnerTeam.name}が${rankLabel}で指名検討も、条件未達につきプロ入り拒否・見送り！`;
@@ -3686,6 +3746,7 @@ async function runInteractiveDraftConference(opts = {}) {
       revHead.textContent = `${winnerTeam.name}の${rankLabel}評価を蹴り、さらなる高みへ！`;
       revDesc.textContent = `宣言した「${bName}」に届かなかったため、入団を断りました。縛りは取り消せません。【${nextStageName}】で1年待ち、能力は入れ替えずに翌年のドラフトに出ます。断ったことで各球団の興味も少し下がります。`;
       btnGoRev.textContent = `🔥 ${nextStageName}へ進んで、もう一度ドラフトを目指す`;
+      btnGoRev.classList.remove('hidden');
       btnFallback.classList.add('hidden');
     }
 
@@ -3704,6 +3765,12 @@ async function runInteractiveDraftConference(opts = {}) {
 
     revBox.classList.add('hidden');
 
+    if (userChoice === 'revenge' && isUndrafted && player.career === 'dokuritsu') {
+      // 現役を終える（プロ入りならず）
+      state.draftRunning = false;
+      statusEl.textContent = '⚾ プロ入りはならなかった。それでも、ここまで追いかけた日々は消えない。';
+      return { accepted: false, ended: true };
+    }
     if (userChoice === 'revenge') {
       state.draftRunning = false;
       if (isBoundMiss) state.boundPenalty = SC.TUNE.boundMissPenalty;
@@ -3979,6 +4046,7 @@ async function showResultScreen(player) {
 
   await sleep(420);
   const draftOutcome = await runInteractiveDraftConference();
+  if (draftOutcome && draftOutcome.ended) return { status: 'ended' };
   if (draftOutcome && draftOutcome.accepted === false) {
     return { status: 'revenge', nextStage: draftOutcome.nextStage, undrafted: !!draftOutcome.undrafted, boundMiss: !!draftOutcome.boundMiss, entryAge: draftOutcome.entryAge };
   }
@@ -4067,6 +4135,7 @@ async function startGachaFlow() {
 
   sfx.init();
   track('scout_play');
+  ScoutDraftEngine.load().catch(() => {}); // ドラフト会議で使う AIドラフトを先に読み込んでおく
   state.skipRequested = false;
   state.slotSpinning = false;
   state.slotSkipRequested = false;
