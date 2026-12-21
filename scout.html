@@ -811,6 +811,8 @@
             <span id="draftInterestedHint" class="text-amber-300"></span>
           </div>
           <div id="draftTeamsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          <!-- 指名の速報（AIドラフトの12球団の指名を1人ずつ） -->
+          <div id="draftPickTicker" class="hidden mt-3 rounded-xl bg-slate-950/85 border border-slate-700 p-3 max-h-60 overflow-y-auto text-xs font-bold text-slate-200 space-y-0.5"></div>
         </div>
 
         <!-- 競合時の抽選封筒ステージ -->
@@ -1016,6 +1018,7 @@
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
   <script src="js/scout-core.js"></script>
+  <script src="js/scout-draft-engine.js"></script>
   <script src="js/gacha-request-fx.js"></script>
   <script src="js/gacha-names.js"></script>
   <script src="js/scout-app.js"></script>

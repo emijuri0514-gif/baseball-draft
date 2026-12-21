@@ -3494,6 +3494,38 @@ function initDraftPanelUI(player) {
   document.getElementById('runDraftSimBtn').classList.add('hidden');
   }
 
+// 指名の速報：AIドラフトの12球団が実在の選手を指名していく様子を1人ずつ流す（作った選手の番が来たら止める。発表は会議の画面で）
+async function playPickTicker(events) {
+  const box = document.getElementById('draftPickTicker');
+  const statusEl = document.getElementById('draftRoundStatus');
+  if (!box) return;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rLabel = r => (r === 1 ? '1巡目（入札）' : r === 1.5 ? '外れ1位' : r === 7 ? '育成' : `${r}巡目`);
+  box.innerHTML = '<div class="text-[10px] text-slate-500 mb-1">タップで早送り</div>';
+  box.classList.remove('hidden');
+  let fast = false;
+  box.onclick = () => { fast = true; };
+  let cur = null;
+  for (const e of events) {
+    if (e.isMe) break;
+    if (e.round !== cur) {
+      cur = e.round;
+      box.insertAdjacentHTML('beforeend', `<div class="pt-1.5 text-amber-300 font-black">【${rLabel(cur)}】</div>`);
+      statusEl.textContent = cur === 1 ? '📢 第1巡選択希望選手…12球団が入札！' : `⏳ ${rLabel(cur)}の指名…名前はまだ呼ばれない…`;
+      if (!fast) await sleep(450);
+    }
+    const t = NPB_12_SCOUTS.find(x => x.name === e.team);
+    const idx = NPB_12_SCOUTS.findIndex(x => x.name === e.team);
+    const lot = e.bidders && e.bidders.length > 1 ? `<span class="text-rose-300">（${e.bidders.length}球団の抽選）</span>` : '';
+    box.insertAdjacentHTML('beforeend', `<div><span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" style="background:${t ? t.color : '#999'}"></span>${esc(e.team)}：<span class="text-white">${esc(e.name)}</span>${lot}</div>`);
+    box.scrollTop = box.scrollHeight;
+    const cell = idx >= 0 ? document.getElementById(`dTeamCell-${idx}`) : null;
+    if (cell && !fast) { cell.classList.add('is-scanning'); setTimeout(() => cell.classList.remove('is-scanning'), 140); }
+    if (!fast) { sfx.tick(); await sleep(e.round === 1 ? 260 : 120); }
+  }
+  box.onclick = null;
+}
+
 // ★ 12球団AI模擬ドラフト会議の実行！（1位競合くじ引き ／ 単独1位 ／ 外れ1位〜育成 ／ 順位縛り見送り＆指名漏れ→逆襲リベンジ！）
 async function runInteractiveDraftConference(opts = {}) {
   const player = state.currentPlayer;
@@ -3524,7 +3556,21 @@ async function runInteractiveDraftConference(opts = {}) {
   // 指名は調査書で決まる（js/scout-core.js の decideDraft）：上位マーク（🧧）の球団が1位入札、無ければ届いた球団の数で順位が決まる。
   // 縛りの宣言は指名のされ方を変えない
   const inq = player.inquiryInfo || computeInquiryLetters(player.mode, player.finalParts, player.career, player.focusKey);
-  const decision = SC.decideDraft(inq);
+  // AIドラフト本体の12球団AIで指名する（js/scout-draft-engine.js）。読み込めないときは調査書の表で決める
+  let decision, engineRes = null;
+  try {
+    statusEl.textContent = '📢 12球団の編成会議が始まります…';
+    const w = await ScoutDraftEngine.load();
+    const stats = {}; player.finalParts.forEach(x => { stats[x.key] = x.val; });
+    engineRes = ScoutDraftEngine.simulate(w, { entry: { sid: 'scout', mode: player.mode, name: player.name, position: player.position, rarity: player.finalPlay.code, stats }, inquiry: inq });
+    const tObj = n => inq.teams.find(t => t.name === n) || NPB_12_SCOUTS.find(t => t.name === n);
+    decision = { bidCount: engineRes.bidCount, bidders: engineRes.bidders.map(tObj), finalRound: engineRes.finalRound, winner: engineRes.team ? tObj(engineRes.team) : null };
+    if (engineRes.bidCount === 1) decision.winner = decision.bidders[0];
+    if (engineRes.bidCount >= 2) decision.winner = null;
+  } catch (e) {
+    engineRes = null;
+    decision = SC.decideDraft(inq);
+  }
   let bidCount = decision.bidCount;
   let finalRound = decision.finalRound; // 1=1位, 1.5=外れ1位, 2..6=2〜6位, 7=育成1位, 8=指名漏れ
 
@@ -3544,6 +3590,8 @@ async function runInteractiveDraftConference(opts = {}) {
     const el = document.getElementById(`dTeamCell-${j}`);
     if (el) el.classList.remove('is-scanning');
   });
+
+  if (engineRes) await playPickTicker(engineRes.events);
 
   let winnerTeam = null;
   let rankLabel = '';
@@ -3609,7 +3657,7 @@ async function runInteractiveDraftConference(opts = {}) {
     sfx.whiff();
     await sleep(780);
 
-    const sequence = [
+    const sequence = engineRes ? [{ r: finalRound, label: SC.roundLabel(finalRound, 0) }].filter(x => x.r < 8) : [
       { r: 1.5, label: '外れ1位（1巡目再入札）' },
       { r: 2,   label: 'ドラフト2位' },
       { r: 3,   label: 'ドラフト3位' },
@@ -4067,6 +4115,7 @@ async function startGachaFlow() {
 
   sfx.init();
   track('scout_play');
+  ScoutDraftEngine.load().catch(() => {}); // ドラフト会議で使う AIドラフトを先に読み込んでおく
   state.skipRequested = false;
   state.slotSpinning = false;
   state.slotSkipRequested = false;
