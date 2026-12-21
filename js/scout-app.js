@@ -3723,10 +3723,22 @@ async function runInteractiveDraftConference(opts = {}) {
       statusEl.textContent = '💦「全球団、選択終了…」無念の指名漏れとなりました…';
       revSub.textContent = 'UNDRAFTED // 屈辱の指名漏れ…ここから這い上がれ！';
       revHead.textContent = `無念の指名漏れ…（事前調査書 ${prof.inquiryCount}球団）`;
-      revDesc.textContent = `待合室に名前が呼ばれることはありませんでした。しかしこの悔しさをバネに【${nextStageName}】へ進めば、リベンジ覚醒ボーナス付きで能力を鍛え直して再挑戦できます！`;
-      btnGoRev.textContent = `🔥 ${nextStageName}へ進み、スカウトを見返すリベンジ修行へ！！`;
-      btnFallback.textContent = '🌱 独立リーグ経由・育成ドラフト最終追加枠で執念のプロ入りを決める';
-      btnFallback.classList.toggle('hidden', player.career !== 'dokuritsu');
+      if (player.career === 'dokuritsu') {
+        // 独立Lでの指名漏れは最後：調査書が1通でもあれば育成の最後の枠、0通ならここで現役を終える
+        const canSlot = prof.inquiryCount >= 1;
+        revDesc.textContent = canSlot
+          ? '独立リーグでの最後の挑戦も、支配下では名前が呼ばれませんでした。調査書を送ってくれた球団が、育成の最後の枠で手を挙げています。'
+          : '独立リーグでの最後の挑戦でしたが、調査書は1通も届きませんでした。ここでユニフォームを脱ぎます。';
+        btnGoRev.textContent = '⚾ 現役を終える';
+        btnGoRev.classList.toggle('hidden', canSlot);
+        btnFallback.textContent = '🌱 育成の最後の枠でプロ入りする';
+        btnFallback.classList.toggle('hidden', !canSlot);
+      } else {
+        revDesc.textContent = `待合室に名前が呼ばれることはありませんでした。しかしこの悔しさをバネに【${nextStageName}】へ進めば、リベンジ覚醒ボーナス付きで能力を鍛え直して再挑戦できます！`;
+        btnGoRev.textContent = `🔥 ${nextStageName}へ進み、スカウトを見返すリベンジ修行へ！！`;
+        btnGoRev.classList.remove('hidden');
+        btnFallback.classList.add('hidden');
+      }
     } else {
       const bName = bound === 'top3' ? '上位3位縛り' : '支配下縛り';
       statusEl.textContent = `⚡【${bName}発動】${winnerTeam.name}が${rankLabel}で指名検討も、条件未達につきプロ入り拒否・見送り！`;
@@ -3734,6 +3746,7 @@ async function runInteractiveDraftConference(opts = {}) {
       revHead.textContent = `${winnerTeam.name}の${rankLabel}評価を蹴り、さらなる高みへ！`;
       revDesc.textContent = `宣言した「${bName}」に届かなかったため、入団を断りました。縛りは取り消せません。【${nextStageName}】で1年待ち、能力は入れ替えずに翌年のドラフトに出ます。断ったことで各球団の興味も少し下がります。`;
       btnGoRev.textContent = `🔥 ${nextStageName}へ進んで、もう一度ドラフトを目指す`;
+      btnGoRev.classList.remove('hidden');
       btnFallback.classList.add('hidden');
     }
 
@@ -3752,6 +3765,12 @@ async function runInteractiveDraftConference(opts = {}) {
 
     revBox.classList.add('hidden');
 
+    if (userChoice === 'revenge' && isUndrafted && player.career === 'dokuritsu') {
+      // 現役を終える（プロ入りならず）
+      state.draftRunning = false;
+      statusEl.textContent = '⚾ プロ入りはならなかった。それでも、ここまで追いかけた日々は消えない。';
+      return { accepted: false, ended: true };
+    }
     if (userChoice === 'revenge') {
       state.draftRunning = false;
       if (isBoundMiss) state.boundPenalty = SC.TUNE.boundMissPenalty;
@@ -4027,6 +4046,7 @@ async function showResultScreen(player) {
 
   await sleep(420);
   const draftOutcome = await runInteractiveDraftConference();
+  if (draftOutcome && draftOutcome.ended) return { status: 'ended' };
   if (draftOutcome && draftOutcome.accepted === false) {
     return { status: 'revenge', nextStage: draftOutcome.nextStage, undrafted: !!draftOutcome.undrafted, boundMiss: !!draftOutcome.boundMiss, entryAge: draftOutcome.entryAge };
   }
