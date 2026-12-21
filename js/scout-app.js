@@ -2793,9 +2793,25 @@ async function runCareerSlotProgression(mode, playerName, position, resumeCtx = 
       state.stageTrends.dokuritsu = pickRandomTrend(state.stageTrends.dokuritsu?.key);
     }
     updateCareerStepperUI(currentStage, playerName, position);
-    const rolledParts = rollStageParts(mode, currentStage, currentFocus, !!resumeCtx.undrafted); // 上乗せは指名漏れのときだけ
-    await spinCareerSlotRoulette(mode, currentStage, rolledParts, currentFocus);
-    baseParts = { __compareBase: resumeCtx.prevParts, __rolledNew: rolledParts };
+    if (resumeCtx.boundMiss) {
+      // 縛りで断った翌年：能力は入れ替えない（今の能力のまま）。抽選の演出はせず、調査書のボードだけ出す
+      baseParts = resumeCtx.prevParts.map(p => ({ ...p }));
+      const meta = STAGE_META[currentStage];
+      showScreen('screenBoard');
+      syncBoardTrendUI(currentStage, mode, baseParts, currentFocus);
+      document.getElementById('boardSubKicker').textContent = meta.kicker;
+      document.getElementById('boardMainTitle').textContent = '🔥 独立リーグ・翌年のドラフトへ（能力はそのまま）';
+      document.getElementById('boardTimingBadge').textContent = `独立L（${state.entryAgeOverride || meta.entryAge}歳）`;
+      document.getElementById('boardPlayBadge').textContent = '縛りで断った翌年';
+      document.getElementById('boardFooterMsg').textContent = '能力は入れ替えずに、翌年のドラフト会議を待つ';
+      buildSlotRowsSkeleton(baseParts);
+      baseParts.forEach((p, i) => applySlotUI(i, p, false));
+      document.getElementById('boardAvgPreview').textContent = `${G.scoreOf(baseParts)}点（${titleInfo(mode, G.scoreOf(baseParts)).label}）`;
+    } else {
+      const rolledParts = rollStageParts(mode, currentStage, currentFocus, !!resumeCtx.undrafted); // 上乗せは指名漏れのときだけ
+      await spinCareerSlotRoulette(mode, currentStage, rolledParts, currentFocus);
+      baseParts = { __compareBase: resumeCtx.prevParts, __rolledNew: rolledParts };
+    }
   } else {
     // 1) まずは高卒視察スロットを回して「基礎値」を決定！
     updateCareerStepperUI('hs', playerName, position);
@@ -3062,7 +3078,7 @@ function promptCareerDecisionUI(mode, stageKey, partsOrPair, currentFocusKey) {
           </span>`;
         }).join('');
       }
-      ageBadge.textContent = meta.ageLabel;
+      ageBadge.textContent = (stageKey === 'dokuritsu' && state.entryAgeOverride) ? `🔥 独立L（${state.entryAgeOverride}歳・縛りで断った翌年）` : meta.ageLabel;
       document.getElementById('careerScoutRankPreview').textContent = scout.rankText;
       document.getElementById('careerScoutAdviceText').textContent = scout.advice;
 
@@ -3642,8 +3658,11 @@ async function runInteractiveDraftConference(opts = {}) {
     sfx.whiff();
     triggerShake(false);
 
-    const nextRevengeStage = player.career === 'hs' ? 'univ' : (player.career === 'univ' ? 'indie' : 'dokuritsu');
-    const nextStageName = nextRevengeStage === 'univ' ? '🎓 大学野球（4年後・2枠更新）'
+    // 指名漏れは次の進路で出直す（上乗せ付き）。縛りで断ったときは独立Lで1年待ち、今の能力のまま翌年のドラフトへ
+    const curEntryAge = player.entryAge || (STAGE_META[player.career] || STAGE_META.hs).entryAge;
+    const nextRevengeStage = isBoundMiss ? 'dokuritsu' : (player.career === 'hs' ? 'univ' : (player.career === 'univ' ? 'indie' : 'dokuritsu'));
+    const nextStageName = isBoundMiss ? `🔥 独立リーグ（翌年・${curEntryAge + 1}歳。能力はそのまま）`
+      : nextRevengeStage === 'univ' ? '🎓 大学野球（4年後・2枠更新）'
       : (nextRevengeStage === 'indie' ? '🏢 社会人野球（3年後・1枠更新）' : '🔥 独立リーグ（翌年・背水の覚醒1枠更新）');
 
     const revSub = document.getElementById('draftRevengeSub');
@@ -3665,7 +3684,7 @@ async function runInteractiveDraftConference(opts = {}) {
       statusEl.textContent = `⚡【${bName}発動】${winnerTeam.name}が${rankLabel}で指名検討も、条件未達につきプロ入り拒否・見送り！`;
       revSub.textContent = `RANK BOUND TRIGGERED // ${bName}により入団見送り！`;
       revHead.textContent = `${winnerTeam.name}の${rankLabel}評価を蹴り、さらなる高みへ！`;
-      revDesc.textContent = `宣言した「${bName}」に届かなかったため、入団を断りました。縛りは取り消せません。【${nextStageName}】で出直します。断ったことで、この先の進路では各球団の興味が少し下がります（指名漏れからの再挑戦の上乗せも付きません）。`;
+      revDesc.textContent = `宣言した「${bName}」に届かなかったため、入団を断りました。縛りは取り消せません。【${nextStageName}】で1年待ち、能力は入れ替えずに翌年のドラフトに出ます。断ったことで各球団の興味も少し下がります。`;
       btnGoRev.textContent = `🔥 ${nextStageName}へ進んで、もう一度ドラフトを目指す`;
       btnFallback.classList.add('hidden');
     }
@@ -3688,7 +3707,7 @@ async function runInteractiveDraftConference(opts = {}) {
     if (userChoice === 'revenge') {
       state.draftRunning = false;
       if (isBoundMiss) state.boundPenalty = SC.TUNE.boundMissPenalty;
-      return { accepted: false, nextStage: nextRevengeStage, undrafted: isUndrafted };
+      return { accepted: false, nextStage: nextRevengeStage, undrafted: isUndrafted, boundMiss: isBoundMiss, entryAge: isBoundMiss ? curEntryAge + 1 : null };
     }
 
     // Fallback accepted (either retracted rank-bound, or dokuritsu final development slot!)
@@ -3950,7 +3969,7 @@ async function showResultScreen(player) {
   const lifeBody = document.getElementById('lifetimeResultBody');
   const lifeBtn = document.getElementById('runLifetimeSimBtn');
   const entryMeta = STAGE_META[player.career] || STAGE_META.hs;
-  document.getElementById('lifetimeEntryAgeChip').textContent = `${entryMeta.ageLabel}入団`;
+  document.getElementById('lifetimeEntryAgeChip').textContent = player.entryAge ? `${entryMeta.short}（${player.entryAge}歳）入団` : `${entryMeta.ageLabel}入団`;
   lifePanel.classList.add('opacity-50');
   lifeBody.classList.add('hidden');
   lifeBtn.disabled = true;
@@ -3961,7 +3980,7 @@ async function showResultScreen(player) {
   await sleep(420);
   const draftOutcome = await runInteractiveDraftConference();
   if (draftOutcome && draftOutcome.accepted === false) {
-    return { status: 'revenge', nextStage: draftOutcome.nextStage, undrafted: !!draftOutcome.undrafted };
+    return { status: 'revenge', nextStage: draftOutcome.nextStage, undrafted: !!draftOutcome.undrafted, boundMiss: !!draftOutcome.boundMiss, entryAge: draftOutcome.entryAge };
   }
 
   seasonBoard.classList.remove('opacity-50');
@@ -4054,6 +4073,7 @@ async function startGachaFlow() {
   state.currentYear = 1;
   state.draftBound = 'any';
   state.boundPenalty = 0;
+  state.entryAgeOverride = null;
   state.hasVisitedDokuritsu = false;
   state.sessionSeed = Math.floor(Math.random() * 100000) + 1;
   ensureStageTrends(false);
@@ -4111,6 +4131,7 @@ async function startGachaFlow() {
         focusKey: careerRes.lastFocusKey,
         weaponShort: weaponInfo ? weaponInfo.short : 'バランス',
         draftBound: careerRes.draftBound || 'any',
+        entryAge: state.entryAgeOverride || undefined, // 縛りで断った翌年に入ったときだけ
         isRevengeCandidate,
         isRevengeSuccess: false,
         tap: compatTap,
@@ -4156,9 +4177,11 @@ async function startGachaFlow() {
           prevParts: finalParts,
           careerPath: careerRes.careerPath,
           lastFocusKey: careerRes.lastFocusKey,
-          undrafted: res.undrafted
+          undrafted: res.undrafted,
+          boundMiss: res.boundMiss
           };
           state.draftBound = 'any';
+          state.entryAgeOverride = res.boundMiss ? res.entryAge : null;
           continue;
       }
       break;

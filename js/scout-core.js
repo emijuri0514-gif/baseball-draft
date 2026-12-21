@@ -27,7 +27,7 @@
     expAdd: { batter: { indie: 1.5, dokuritsu: 1.5 }, pitcher: { indie: 0.8, dokuritsu: 0.8 } },
     // 縛りが成功したときのごほうび
     bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 } },
-    // 縛りで入団を断ると、そのあとの進路ではずっと「扱いにくい」と見られて興味が下がる（指名漏れからの再挑戦の上乗せも付かない）
+    // 縛りで入団を断ると、独立Lで1年待ち、能力は入れ替えずに翌年のドラフトへ。「扱いにくい」と見られて興味も下がる
     boundMissPenalty: 8
   };
 
@@ -465,7 +465,7 @@
   }
   function simulateCareer(player, data, rnd = Math.random) {
     const meta = STAGE_META[player.career] || STAGE_META.hs;
-    const entryAge = meta.entryAge || 18;
+    const entryAge = player.entryAge || meta.entryAge || 18; // 縛りで断った翌年に入ったときは player.entryAge
     const mode = player.mode;
     const dr = player.draftResult;
     const boundOk = dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound);
