@@ -2209,7 +2209,7 @@ function syncBoardTrendUI(stageKey, mode, parts, focusKey) {
   const badgeEl = document.getElementById('boardTrendFitBadge');
   const hintEl = document.getElementById('boardTrendNextHint');
   if (pillEl) pillEl.textContent = stageKey === 'hs' ? '今年度・朝刊' : '年次経過・新紙面!';
-  if (titleEl) titleEl.textContent = `📰 ドラ1タイムズ（架空の新聞）｜${getStageNewspaperEditionLabel(stageKey)}`;
+  if (titleEl) titleEl.textContent = `📰 ドラ1タイムズ｜${getStageNewspaperEditionLabel(stageKey)}`;
   if (headEl) headEl.textContent = tr.headline;
   if (badgeEl) {
     badgeEl.textContent = fit.badge;
@@ -3750,7 +3750,7 @@ async function runInteractiveDraftConference(opts = {}) {
   document.getElementById('draftFinalHeadline').textContent =
     `祝・${winnerTeam.name} ${rankLabel}指名！（背番号${jerseyNo}）`;
   const quoteKind = player.isRevengeCandidate ? 'grit' : (finalRound <= 1 ? 'star' : (finalRound === 7 ? 'raw' : (player.career === 'hs' ? 'raw' : (inq.maxPart && inq.maxPart.val >= 80 ? 'tool' : 'ready'))));
-  document.getElementById('draftFinalScoutQuote').textContent = `スカウトのひと言（架空）「${SC.scoutQuote(quoteKind)}」`;
+  document.getElementById('draftFinalScoutQuote').textContent = `スカウトのひと言「${SC.scoutQuote(quoteKind)}」`;
   finBanner.classList.remove('hidden');
 
   if (bidCount >= 2 || finalRound <= 1.5) {
@@ -4868,7 +4868,7 @@ function renderNewspaperLandscape1200x675(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
   ctx.font = `italic 900 30px ${JP}`;
-  ctx.fillText('ドラ1タイムズ（架空）', nx + 118, ny + 34, 330);
+  ctx.fillText('ドラ1タイムズ', nx + 118, ny + 34, 330);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#fef08a';
@@ -5261,7 +5261,7 @@ function renderNewspaperPortrait1080x1920(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
   ctx.font = `italic 900 42px ${JP}`;
-  ctx.fillText('ドラ1タイムズ（架空）', nx + 160, ny + 45, 520);
+  ctx.fillText('ドラ1タイムズ', nx + 160, ny + 45, 520);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#fef08a';
@@ -5525,12 +5525,12 @@ function initScoutExtras() {
   document.getElementById('positionSelect').addEventListener('change', syncSetupTrendUI);
   document.getElementById('handednessSelect').addEventListener('change', syncSetupTrendUI);
 
-  document.getElementById('rerollSetupTrendBtn').addEventListener('click', () => {
+  document.getElementById('rerollSetupTrendBtn')?.addEventListener('click', () => {
     sfx.tick();
     ensureStageTrends(true);
     syncSetupTrendUI();
   });
-  document.getElementById('openSetupTrendModalBtn').addEventListener('click', () => {
+  document.getElementById('openSetupTrendModalBtn')?.addEventListener('click', () => {
     openTrendNewspaperModal('hs', null, state.focusKey);
   });
   document.getElementById('openBoardTrendModalBtn').addEventListener('click', () => {
@@ -5666,7 +5666,7 @@ function syncModeUI() {
   const opts = isB ? BATTER_POS : PITCHER_ROLES;
   document.getElementById('positionSelect').innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
   // キャリア育成ガイドの補足文言は野手・投手共通のまま維持
-  document.getElementById('partsCountText').textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナ・最速の4つ';
+  const pcEl = document.getElementById('partsCountText'); if (pcEl) pcEl.textContent = isB ? 'ミート・パワー・走力・守備・選球眼の5つ' : '球威・制球・スタミナ・最速の4つ';
 
   // アピール武器チップを野手／投手モードに合わせて切り替え
   const weapons = G.FOCUS_WEAPONS[state.mode] || [];
@@ -5718,7 +5718,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // ★ 2026-12-17 名前の欄ではなく、昇格率の説明から見せる（プレイボールまで少しスクロールする間に、最初の画面の下の広告が届くように）。
     //   下の広告は画面に近づくのを待たずに、ここで読み込みを始める
     requestAnimationFrame(() => {
-      document.getElementById('tapRateGuide').scrollIntoView({ block: 'start' });
+      document.getElementById('setupForm').scrollIntoView({ block: 'start' });
       if (window.dtAds && window.dtAds.fillNow) window.dtAds.fillNow('gacha_setup');
     });
   }

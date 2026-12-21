@@ -275,7 +275,7 @@
       <div class="sports-news-masthead px-4 py-2.5 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span id="gogaiTopPill" class="px-2 py-0.5 bg-yellow-300 text-red-950 font-black text-xs rounded-sm tracking-widest">号外</span>
-          <span class="font-black text-lg sm:text-2xl tracking-tight italic">ドラ1タイムズ</span><span class="text-[10px] font-bold ml-1 opacity-80">（架空の新聞）</span>
+          <span class="font-black text-lg sm:text-2xl tracking-tight italic">ドラ1タイムズ</span>
         </div>
         <div class="text-right leading-tight">
           <div id="gogaiDateLabel" class="text-[10px] font-bold text-yellow-200">特別編集 号外一面</div>
@@ -325,7 +325,7 @@
         <span class="px-2 py-1 rounded bg-red-700 text-amber-100 text-[10px] font-black tracking-widest border border-red-400/50">極秘調査</span>
         <div>
           <a href="/" class="text-[10px] text-amber-300/90 font-bold tracking-wider leading-none block">AI DRAFT SCOUTING DEPT.</a>
-          <h1 class="text-sm sm:text-base font-black tracking-tight text-amber-50">スカウト調査書ガチャ<span class="ml-1.5 text-[11px] font-bold text-amber-200/75">〜調査書＆新聞一面号外編〜</span></h1>
+          <h1 class="text-sm sm:text-base font-black tracking-tight text-amber-50">スカウト調査書ガチャ</h1>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -348,89 +348,22 @@
     <!-- ==================== 画面1：新規候補生エントリーシート（スカウト調査開始画面） ==================== -->
     <section id="screenSetup" class="space-y-5">
 
-      <!-- マニラフォルダ見出しタブ＋極秘調査ファイル表紙 -->
-      <div>
-        <div class="scout-folder-tab">
-          <span>📁</span>
-          <span>12球団編成部 共通ファイル // ドラフト候補生・極秘調査票</span>
+      <!-- 表紙：ひと言と遊び方へのリンクだけ（説明は scout-howto.html） -->
+      <div class="scout-paper rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <div class="hidden sm:flex hanko-stamp w-20 h-20 rounded-full absolute top-4 right-5 text-center leading-tight">
+          <span class="text-[10px] border-b border-red-600 px-1">編成部</span>
+          <span class="text-lg font-black">極秘</span>
+          <span class="text-[9px]">取扱注意</span>
         </div>
-        <div class="scout-paper rounded-b-2xl rounded-tr-2xl p-5 sm:p-7 relative overflow-hidden">
-          <div class="hidden sm:flex hanko-stamp w-20 h-20 rounded-full absolute top-5 right-6 text-center leading-tight">
-            <span class="text-[10px] border-b border-red-600 px-1">編成部</span>
-            <span class="text-lg font-black">極秘</span>
-            <span class="text-[9px]">取扱注意</span>
-          </div>
-
-          <div class="text-[11px] font-black tracking-widest text-red-800 mb-1">SCOUTING REPORT // NEW PROSPECT</div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-stone-900 leading-tight break-keep sm:pr-24">
-            現役・<wbr>MLB・<wbr>OBの才能を受け継ぐ<br>
-            <span class="text-red-700 underline decoration-red-400/60 decoration-4 underline-offset-4">1人のドラフト候補生</span>を追跡調査せよ
-          </h2>
-          <p class="text-xs sm:text-sm text-stone-700 mt-3 leading-relaxed font-bold">
-            まずは<b>高校編（18歳）</b>の実地視察で<span id="partsCountText">ミート・パワー・走力・守備・選球眼の5項目</span>を査定！<b>何球団から『調査書』が届いたか</b>を見て、すぐプロ志望届を出すか、<b>大学（2枠交換）・社会人（1枠交換）へ進んで調査書を増やすか</b>を決断します。逸材には<b>スカウト大集結の群予告</b>や<b>スポーツ紙の一面号外</b>が発生！
-          </p>
-        </div>
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight text-stone-900 leading-snug break-keep sm:pr-24">
+          1人の候補生を、<wbr><span class="text-red-700">ドラフト指名</span>まで<wbr>追いかけろ
+        </h2>
+        <p class="text-xs sm:text-sm text-stone-700 mt-2 leading-relaxed font-bold">
+          高校・大学・社会人と進路を選び、12球団の調査書を集めてドラフト会議へ。
+        </p>
+        <a href="scout-howto.html" class="inline-block mt-3 text-sm font-black text-red-700 underline underline-offset-4">📖 遊び方はこちら</a>
       </div>
 
-      <!-- 4つの調査ポイント案内カード（旧 #tapRateGuide ID維持） -->
-      <div id="tapRateGuide" class="scout-paper rounded-2xl p-4 scroll-mt-20">
-        <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5 border-b border-stone-300 pb-2">
-          <h3 class="text-xs sm:text-sm font-black text-red-800">📋 スカウト調査書ガチャ・4つの見どころ</h3>
-          <span class="text-[11px] text-stone-600 font-bold">調査書の枚数が多いほどドラフト上位指名の期待大！</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div class="rounded-xl bg-amber-50 border border-amber-400 p-2.5">
-            <div class="text-xs font-black text-amber-900">✉️ 調査書枚数</div>
-            <div class="font-led text-base font-black text-red-700 mt-0.5">0〜12球団から到着</div>
-            <div id="notePerfect" class="text-[10px] text-stone-600 font-bold mt-0.5">プロ志望判断の最重要指標</div>
-          </div>
-          <div class="rounded-xl bg-stone-50 border border-stone-300 p-2.5">
-            <div class="text-xs font-black text-stone-800">🕶️ スカウト群予告</div>
-            <div class="font-led text-base font-black text-stone-900 mt-0.5">視察団が大集結！</div>
-            <div id="noteGreat" class="text-[10px] text-stone-600 font-bold mt-0.5">A/Sランク能力発掘の激熱サイン</div>
-          </div>
-          <div class="rounded-xl bg-stone-50 border border-stone-300 p-2.5">
-            <div class="text-xs font-black text-sky-900">🎓 進学・社会人</div>
-            <div class="font-led text-base font-black text-stone-900 mt-0.5">弱点を交換補強</div>
-            <div id="noteGood" class="text-[10px] text-stone-600 font-bold mt-0.5">大学2枠・社会人1枠を入れ替え</div>
-          </div>
-          <div class="rounded-xl bg-red-50 border border-red-300 p-2.5">
-            <div class="text-xs font-black text-red-800">📰 新聞一面号外</div>
-            <div class="font-led text-base font-black text-red-700 mt-0.5">特大スクープ掲載</div>
-            <div id="noteMiss" class="text-[10px] text-stone-600 font-bold mt-0.5">ドラ1指名や下克上時に号外！</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ★ 新機能①：エントリー前に読める『今年の高校ドラフト市場トレンド新聞』 -->
-      <div id="setupTrendPaper" class="trend-news-strip rounded-xl overflow-hidden">
-        <div class="trend-news-header px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 bg-amber-300 text-slate-950 font-black text-[10px] rounded-sm tracking-wider">編成市場面</span>
-            <span class="font-black text-xs sm:text-sm italic tracking-tight">📰 ドラ1タイムズ（架空の新聞）｜今年の高校ドラフト市場トレンド</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="rerollSetupTrendBtn" type="button" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-[10px] font-black text-amber-200 border border-white/20 cursor-pointer">
-              🔄 別の年の新聞を見る
-            </button>
-            <button id="openSetupTrendModalBtn" type="button" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-[10px] font-black text-white border border-red-400/50 cursor-pointer">
-              📰 紙面を拡大
-            </button>
-          </div>
-        </div>
-        <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="setupTrendTag" class="px-2 py-0.5 rounded bg-stone-900 text-amber-300 text-[10px] font-black">高校編（18歳時）の市場空気</span>
-              <span id="setupTrendFitBadge" class="px-2 py-0.5 rounded-full bg-red-100 border border-red-400 text-red-800 text-[10px] font-black">🔥 現在の設定に追い風！</span>
-            </div>
-            <div id="setupTrendHeadline" class="text-sm sm:text-lg font-black text-stone-900 leading-snug break-keep"></div>
-            <p id="setupTrendSummary" class="text-xs text-stone-700 font-bold leading-relaxed"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 候補生エントリー記入用紙 -->
       <div id="setupForm" class="scout-clipboard rounded-2xl p-5 sm:p-6 space-y-5 scroll-mt-20">
         <div class="scout-clip-metal"></div>
 
@@ -486,6 +419,12 @@
       </div>
 
 
+      <!-- スクラップ帳と保存した選手（たたんでおく） -->
+      <details class="scout-paper rounded-2xl p-4 group">
+        <summary class="cursor-pointer text-sm font-black text-stone-900 list-none flex items-center justify-between">
+          <span>📒 スクラップ帳・保存した選手</span><span class="text-xs text-stone-500 group-open:hidden">ひらく ▼</span><span class="text-xs text-stone-500 hidden group-open:inline">とじる ▲</span>
+        </summary>
+        <div class="mt-3 space-y-4">
       <!-- ★ 新機能④：やり込みコレクション『編成部スクラップ帳（12球団ドラ1制覇 ＆ 号外実績バッジ）』 -->
       <div id="scrapbookBox" class="scout-paper rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-300 pb-2">
@@ -516,6 +455,8 @@
         <p class="text-xs text-stone-600 font-bold mt-1 leading-relaxed">保存した選手は、<a href="/" class="text-red-700 underline font-black">AIドラフト本編</a>の開始画面で「ガチャの選手も入れる」にすると3人までドラフト候補リストに登場します（保存はこの端末のブラウザ内のみ）。</p>
         <ul id="savedPlayersList" class="mt-3 space-y-2"></ul>
       </div>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
@@ -676,7 +617,7 @@
         <div class="trend-news-header px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span id="boardTrendEditionPill" class="px-2 py-0.5 bg-amber-300 text-slate-950 font-black text-[10px] rounded-sm">今期市場面</span>
-            <span id="boardTrendPaperTitle" class="font-black text-xs sm:text-sm italic">📰 ドラ1タイムズ（架空の新聞）｜今年のドラフト市場トレンド</span>
+            <span id="boardTrendPaperTitle" class="font-black text-xs sm:text-sm italic">📰 ドラ1タイムズ｜今年のドラフト市場トレンド</span>
           </div>
           <button id="openBoardTrendModalBtn" type="button" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-[10px] font-black text-white border border-red-400/50 cursor-pointer">
             📰 今期の新聞で詳しく確認
@@ -914,7 +855,7 @@
         <div class="sports-news-masthead px-4 py-2 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span id="newsEditionBadge" class="px-2 py-0.5 bg-yellow-300 text-red-950 font-black text-[11px] rounded-sm">ドラフト特報一面</span>
-            <span class="font-black text-base sm:text-xl italic tracking-tight">ドラ1タイムズ</span><span class="text-[10px] font-bold ml-1 opacity-80">（架空の新聞）</span>
+            <span class="font-black text-base sm:text-xl italic tracking-tight">ドラ1タイムズ</span>
           </div>
           <button id="replayGogaiBtn" type="button" class="px-2.5 py-1 rounded bg-black/30 hover:bg-black/50 text-[11px] font-black text-yellow-200 border border-white/25 cursor-pointer">
             📰 一面号外を拡大表示
@@ -1067,15 +1008,6 @@
     </section>
   </main>
 
-  <section id="gachaAbout" class="max-w-3xl mx-auto px-4 pb-16 text-sm text-stone-300 leading-relaxed space-y-6">
-    <div class="scout-paper rounded-2xl p-5 text-stone-800">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-2 border-b border-stone-300 pb-1.5">📋 スカウト調査書査定・調査書枚数・新聞号外の仕組み</h2>
-      <p class="text-xs sm:text-sm leading-relaxed">各能力は、ゲームの選手データ（現役・MLB組・OB）から項目ごとに抽選します。数値が高い選手（Aランク80以上・Sランク90以上）ほど段階的に出にくいリアルなピラミッド分布になっており、高卒（18歳）→大学（2枠交換/全採用）→社会人（1枠交換/全採用）の進路選択で弱点を補ったり一芸を磨いたりできます（OBには選球眼の値がないため選球眼の枠には出ません）。</p>
-      <p class="mt-2 text-xs sm:text-sm leading-relaxed">各ステージの査定後には、球団ごとの補強ポイントや好みと照合して<b>「NPB 12球団のうち何球団からドラフト調査書が届いたか（0〜12球団）」</b>が算出されます。調査書が8球団以上届いていれば上位指名の大チャンス、逆に2〜3球団以下なら進学・社会人入りで評価を高めるといった判断指標になります。</p>
-      <p class="mt-2 text-xs sm:text-sm leading-relaxed">また、A/Sランクの希少才能を発掘した際にはネット裏へスカウト陣が殺到する<b>『スカウト大集結（群予告）』</b>が発生し、目玉候補やドラフト1位指名・下克上タイトル獲得時には<b>架空の新聞『ドラ1タイムズ』の一面号外</b>が刷り上がります。シェア画像も新聞の一面風・調査書カード風で保存できます。</p>
-      <p class="mt-2 text-xs text-stone-600">能力値の決め方は<a href="ability-method.html" class="text-red-700 underline font-bold">「能力値の決め方」</a>、選球眼の計算は<a href="ability-method.html#eye" class="text-red-700 underline font-bold">こちら</a>をご覧ください。AI査定の推定年俸は成績から算出するゲーム内の目安であり、実在選手の年俸とは関係ありません。</p>
-    </div>
-  </section>
 
   <canvas id="shareCanvas" width="1200" height="675" class="hidden"></canvas>
 
