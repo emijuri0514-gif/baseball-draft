@@ -469,14 +469,32 @@
     if (age <= 31) return TUNE.peakAdd + Math.sin((age - 25) / 6 * Math.PI) * 1.4;
     return TUNE.peakAdd - 0.7 - (age - 31) * 1.15;
   }
-  function simulateCareer(player, data, rnd = Math.random) {
+  // 契約金（万円）。順位で決まり、上位縛りが成功すると上乗せ
+  function contractOf(player) {
+    const dr = player.draftResult;
+    const ok = dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound);
+    return (dr ? (dr.finalRound <= 1.5 ? 10000 : (dr.finalRound <= 3 ? 7000 : (dr.finalRound <= 6 ? 4000 : 300))) : 5000) + (ok ? TUNE.bound[player.draftBound].bonusMan : 0);
+  }
+  // 1年目の成績（143試合）。縛りのごほうびは年俸に入れてから返す
+  function simulateFirstSeason(player, rnd = Math.random) {
+    const sim = player.mode === 'batter' ? GC.simulateBatter(player.finalParts, rnd) : GC.simulatePitcher(player.finalParts, player.position, rnd);
+    const dr = player.draftResult;
+    if (dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound)) {
+      sim.salary = yen(Math.min(100000, Math.round(parseSalaryManYen(sim.salary) * TUNE.bound[player.draftBound].salaryMult)));
+    }
+    return sim;
+  }
+  // first：画面に出した1年目の成績（simulateFirstSeason の結果）。その成績・年俸・タイトルを、そのまま通算の1年目に入れる
+  function simulateCareer(player, data, rnd = Math.random, first = null) {
     const meta = STAGE_META[player.career] || STAGE_META.hs;
     const entryAge = player.entryAge || meta.entryAge || 18; // 縛りで断った翌年に入ったときは player.entryAge
     const mode = player.mode;
     const dr = player.draftResult;
     const boundOk = dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound);
     const bReward = boundOk ? TUNE.bound[player.draftBound] : { bonusMan: 0, salaryMult: 1 };
-    let totalManYen = (dr ? (dr.finalRound <= 1.5 ? 10000 : (dr.finalRound <= 3 ? 7000 : (dr.finalRound <= 6 ? 4000 : 300))) : 5000) + bReward.bonusMan;
+    const contractMan = contractOf(player);
+    let totalManYen = contractMan;
+    const seasons = []; // 年ごとに通算へ足した数字
     const tot = { h: 0, hr: 0, rbi: 0, sb: 0, ab: 0, bb: 0, w: 0, l: 0, sv: 0, hld: 0, so: 0, ip: 0, er: 0, g: 0 };
     let titles = 0; const titleCounts = {};
     let best = { score: -1, age: entryAge, summary: '' };
@@ -493,10 +511,22 @@
       const play = clamp((st - TUNE.playLo) / (TUNE.playHi - TUNE.playLo), 0.15, 1);
       years++;
       if (play < 0.35) benchYears++; else benchYears = 0;
-      const sim = mode === 'batter' ? GC.simulateBatter(aged, rnd) : GC.simulatePitcher(aged, role, rnd);
+      const isFirst = first && years === 1;
+      const sim = isFirst ? first : mode === 'batter' ? GC.simulateBatter(aged, rnd) : GC.simulatePitcher(aged, role, rnd);
       const r = sim.raw;
+      if (isFirst) {
+        const add = { salary: parseSalaryManYen(first.salary) };
+        Object.keys(tot).forEach(k => { add[k] = r[k] || 0; tot[k] += add[k]; });
+        totalManYen += add.salary; seasons.push({ age, ...add });
+        first.titles.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
+        const sc = mode === 'batter' ? r.ops : role === '先発' ? r.w * 10 - r.era : (r.sv + r.hld) * 10 - r.era;
+        best = { score: sc, age, summary: `${age}歳シーズン（${sim.summary}）` };
+        continue;
+      }
+      const before = { ...tot };
       const sal = Math.round(parseSalaryManYen(sim.salary) * play * bReward.salaryMult);
-      totalManYen += Math.max(420, sal);
+      const paid = Math.max(420, sal);
+      totalManYen += paid;
       if (play >= 0.85) sim.titles.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
       if (mode === 'batter') {
         tot.h += Math.round(r.h * play); tot.hr += Math.round(r.hr * play); tot.rbi += Math.round(r.rbi * play);
@@ -511,6 +541,9 @@
         const sc = role === '先発' ? r.w * 10 - r.era : (r.sv + r.hld) * 10 - r.era;
         if (play >= 0.85 && sc > best.score) best = { score: sc, age, summary: `${age}歳シーズン（${sim.summary}）` };
       }
+      const s1 = { age, salary: paid };
+      Object.keys(tot).forEach(k => { s1[k] = tot[k] - before[k]; });
+      seasons.push(s1);
       // 3年続けて出番がほとんど無ければ、26歳を過ぎたところで引退（戦力外）
       if (benchYears >= 3 && age >= 26) break;
     }
@@ -518,8 +551,17 @@
     const recs = RECORDS[mode].filter(([k, n]) => tot[k] >= n).map(x => x[2]);
     const legs = LEGENDS[mode].filter(([k, n]) => tot[k] >= n).map(x => x[2]);
     const isRecord = recs.length > 0, isLegend = legs.length > 0 || (isRecord && titles >= 8);
-    return { entryAge, retireAge, yearsCount: years, totalManYen, tot, titles, titleCounts, best, records: recs, legends: legs, isRecord, isLegend, boundOk };
+    return { entryAge, retireAge, yearsCount: years, totalManYen, contractMan, seasons, tot, titles, titleCounts, best, records: recs, legends: legs, isRecord, isLegend, boundOk };
   }
+
+  // 能力値のランクと色（ゲーム本編と同じ：90以上は銀・80以上はピンク・70以上は赤…）
+  function letterRank(v) {
+    const r = v >= 90 ? ['S', '#c9d1da', '#1f2937'] : v >= 80 ? ['A', '#ec4899', '#fff'] : v >= 70 ? ['B', '#ef4444', '#fff'] : v >= 60 ? ['C', '#f97316', '#fff']
+      : v >= 50 ? ['D', '#eab308', '#1c1917'] : v >= 40 ? ['E', '#22c55e', '#1c1917'] : ['F', '#3b82f6', '#fff'];
+    return { rank: r[0], hex: r[1], ink: r[2] };
+  }
+  // 進学・再挑戦で、選んだ能力だけを新しく引いた値に入れ替える
+  function swapParts(prev, rolled, idx) { return prev.map((p, i) => (idx.includes(i) ? rolled[i] : p)); }
 
   // ---------- 架空の名前のチェック ----------
   // 実在の選手の名前（空白・中黒を外して比べる）と同じなら使わない
@@ -528,7 +570,7 @@
   const api = {
     TUNE, RARITY, RARITY_CUTS, CAREER_PROFILES, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, RECORDS, LEGENDS, ROUND_BY_COUNT,
     rarityOf, yen, parseSalaryManYen, seeded, rollPartsWithBuild, rollStageParts, strengthOf, teamTastes, computeInquiry,
-    forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, simulateCareer, normName
+    forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, simulateFirstSeason, simulateCareer, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

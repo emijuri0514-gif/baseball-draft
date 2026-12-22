@@ -59,7 +59,11 @@
     return p;
   }
 
-  // 1回分のドラフト。events に指名を順に積む。作った選手が指名されたらそこで止める
+  // 1回分のドラフト。events に、画面で発表する順に経過を積む（画面は js/scout-app.js）。作った選手が指名されたらそこで止める
+  //   { type:'bids', lap, bids:[{team,name,pos,from,isMe}] }        1巡目の入札（lap 0）・外れ1位の入札（lap 1〜）。その回に入札した球団を全部
+  //   { type:'lot', lap, name, pos, from, isMe, teams, win }         2球団以上が重なった選手の抽選（作った選手の抽選は、その回の最後に置く）
+  //   { type:'pick', round, team, name, pos, from, isMe }            2〜6巡目の指名
+  //   { type:'ikusei', order:[球団], team }                          育成。team は作った選手を指名した球団（いなければ null）。ほかの球団は「選択終了」
   // opts: { entry, inquiry (computeInquiry の結果), stage（hs・univ・indie・dokuritsu）, rnd }
   function simulate(w, opts) {
     const rnd = opts.rnd || Math.random;
@@ -93,7 +97,7 @@
     };
     const take = (team, p) => { team.roster.push(p); setAvail(avail.filter(x => x.id !== p.id)); };
     const events = [];
-    const ev = (o) => { events.push(o); };
+    const info = p => ({ name: p.name, pos: p.pos, from: p.scoutMe ? '' : (typeof w.teamLabelOf === 'function' ? w.teamLabelOf(p) : p.team || ''), isMe: !!p.scoutMe });
     const out = { events, finalRound: 8, team: null, bidders: [], bidCount: 0, order: names };
 
     // 1巡目：入札 → 重複は抽選 → 外れた球団は再入札
@@ -101,17 +105,18 @@
     while (waiting.length && lap < 12) {
       const bids = new Map();
       waiting.forEach(t => { const p = pickFor(t); if (!p) return; if (!bids.has(p.id)) bids.set(p.id, { p, ts: [] }); bids.get(p.id).ts.push(t); });
-      const next = [];
+      const next = [], shown = [], lots = [];
       for (const { p, ts } of bids.values()) {
+        ts.forEach(t => shown.push({ team: t.baseName, ...info(p) }));
         const win = ts[Math.floor(rnd() * ts.length)];
         take(win, p);
-        ev({ round: lap === 0 ? 1 : 1.5, team: win.baseName, name: p.name, from: p.team || '', isMe: !!p.scoutMe, bidders: ts.map(t => t.baseName) });
-        if (p.scoutMe) {
-          out.finalRound = lap === 0 ? 1 : 1.5; out.team = win.baseName; out.bidders = ts.map(t => t.baseName); out.bidCount = lap === 0 ? ts.length : 0;
-          return out;
-        }
+        if (ts.length >= 2) lots.push({ type: 'lot', lap, ...info(p), teams: ts.map(t => t.baseName), win: win.baseName });
+        if (p.scoutMe) { out.finalRound = lap === 0 ? 1 : 1.5; out.team = win.baseName; out.bidders = ts.map(t => t.baseName); out.bidCount = lap === 0 ? ts.length : 0; }
         ts.filter(t => t !== win).forEach(t => next.push(t));
       }
+      shown.sort((a, b) => names.indexOf(a.team) - names.indexOf(b.team));
+      events.push({ type: 'bids', lap, bids: shown }, ...lots.filter(l => !l.isMe), ...lots.filter(l => l.isMe));
+      if (out.team) return out;
       waiting = next; lap++;
     }
     // 2〜6巡：ウェーバー（偶数巡は逆の順）
@@ -121,7 +126,7 @@
         const p = pickFor(t);
         if (!p) continue;
         take(t, p);
-        ev({ round: r, team: t.baseName, name: p.name, from: p.team || '', isMe: !!p.scoutMe });
+        events.push({ type: 'pick', round: r, team: t.baseName, ...info(p) });
         if (p.scoutMe) { out.finalRound = r; out.team = t.baseName; return out; }
       }
     }
@@ -130,8 +135,9 @@
     const ik = IKUSEI[opts.stage] || IKUSEI.univ;
     if (rnd() < (cands.length ? ik.withLetter : ik.noLetter)) {
       const t = cands.length ? cands[0] : (opts.inquiry.sortedTeams || [])[0];
-      if (t) { out.finalRound = 7; out.team = t.name; ev({ round: 7, team: t.name, name: me.name, isMe: true }); }
+      if (t) { out.finalRound = 7; out.team = t.name; }
     }
+    events.push({ type: 'ikusei', order: names.slice(), team: out.team });
     return out;
   }
 
