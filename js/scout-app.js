@@ -1,4 +1,4 @@
-// スカウト調査書ガチャ（scout.html）の画面の動き。1つのページの中で画面を順に切り替える（1画面に出す情報は1つか2つ）。
+// ドラフト候補ガチャ（draft-candidate.html）の画面の動き。1つのページの中で画面を順に切り替える（1画面に出す情報は1つか2つ）。
 // 計算は js/scout-core.js、ドラフト会議の指名は js/scout-draft-engine.js、1年の成績は js/gacha-core.js、シェアの画像は js/scout-share.js
 // ・遊んでいる途中の状態（run）は、画面を変えるたびに localStorage に置く。抽選やドラフトの結果は見せる前に決めて入れてあるので、
 //   読み直しても「戻る」を押しても、結果は変わらず続きから始まる
@@ -215,7 +215,7 @@
         </div>
         ${btn('toSetup2', '次へ')}
         ${old && old.name && VIEW[old.screen] ? btn('resume', '前回の続きから', `${esc(old.name)}（${esc(posLabel(old.position))}）`, 'ghost') : ''}
-        <div class="sg-links"><a class="sg-link" href="scout-howto.html">📖 遊び方</a><button type="button" class="sg-link" data-act="collection">📒 スクラップ帳・保存した選手</button></div>`;
+        <div class="sg-links"><a class="sg-link" href="draft-candidate-howto.html">📖 遊び方</a><button type="button" class="sg-link" data-act="collection">📒 スクラップ帳・保存した選手</button></div>`;
     },
     // 2. 登録：守備位置と投打、伸ばす武器
     setup2() {
@@ -754,7 +754,7 @@
   }
   // スマホは <a download> だと写真に入らないので、まず OS の共有シートを開く（「画像を保存」で写真に入る）。使えない端末だけダウンロード
   function saveImage() {
-    const name = `dreamteam9-scout${shareFormat === 'landscape' ? '' : '-' + shareFormat}.png`;
+    const name = `dreamteam9-candidate${shareFormat === 'landscape' ? '' : '-' + shareFormat}.png`;
     try {
       const bin = atob(shareUrl.split(',')[1]), arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -765,7 +765,7 @@
   }
   function shareText() {
     const r = run.result, c = run.career;
-    return `【スカウト調査書ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}\n📊 1年目 ${run.season.summary}\n🏆 ${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/scout.html`;
+    return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}\n📊 1年目 ${run.season.summary}\n🏆 ${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/draft-candidate.html`;
   }
 
   // ---------- 画面を出した後の動き ----------

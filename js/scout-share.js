@@ -1,4 +1,4 @@
-// スカウト調査書ガチャ（scout.html）のシェア用の画像。新聞の一面（横長 1200×675・縦長 1080×1920）と、調査書だけ（1080×1350）
+// ドラフト候補ガチャ（draft-candidate.html）のシェア用の画像。新聞の一面（横長 1200×675・縦長 1080×1920）と、調査書だけ（1080×1350）
 (function (root) {
   'use strict';
   const getLetterRank = v => root.ScoutCore.letterRank(v);
@@ -1029,7 +1029,7 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#fef3c7';
   ctx.font = `900 30px ${JP}`;
-  ctx.fillText('📋 AIドラフト｜スカウト調査書ガチャ', 56, H - 32);
+  ctx.fillText('📋 AIドラフト｜ドラフト候補ガチャ', 56, H - 32);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#fde047';
   ctx.font = '700 26px Oswald, sans-serif';
@@ -1191,7 +1191,7 @@ function renderNewspaperPortrait1080x1920(ctx, data) {
   drawFittedText(ctx, titleTxt, sx + 36, sy + sh - 30, sw - 72, 25, '900', JP, 18);
 
   ctx.fillStyle = '#fef3c7'; ctx.font = `900 28px ${JP}`;
-  ctx.fillText('📰 AIドラフト｜スカウト調査書ガチャ', 48, H - 32);
+  ctx.fillText('📰 AIドラフト｜ドラフト候補ガチャ', 48, H - 32);
   ctx.textAlign = 'right'; ctx.fillStyle = '#fde047'; ctx.font = '700 26px Oswald, sans-serif';
   ctx.fillText('dreamteam9.com', W - 48, H - 32);
 }

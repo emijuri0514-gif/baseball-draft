@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- ★ 確認用（ドラフト候補ガチャ）。検索に出さない・広告・GA4・canonical・サイトマップ・ほかのページからのリンクなし。本番にするときに外す -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>ドラフト候補ガチャ（確認用）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/scout.css?v=20261222">
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body>
+  <!-- 画面の中身は js/scout-app.js が #app に1つずつ出す -->
+  <header class="sg-header"><a href="/" class="sg-home" aria-label="AIドラフトのトップへ">⚾</a><b>ドラフト候補ガチャ</b><button type="button" id="soundBtn" class="sg-mini" data-act="sound">🔊 音 オン</button></header>
+  <div id="steps" class="sg-steps" aria-hidden="true"></div>
+  <main id="app"></main>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="toast" role="status" hidden></div>
+  <canvas id="shareCanvas" width="1200" height="675" hidden></canvas>
+  <noscript><p style="color:#fff;padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+
+  <script src="js/pick-card-safety.js?v=20261222"></script>
+  <script src="js/gacha-core.js?v=20261222"></script>
+  <script src="js/scout-core.js?v=20261222"></script>
+  <script src="js/scout-draft-engine.js?v=20261222"></script>
+  <script src="js/gacha-names.js?v=20261222"></script>
+  <script src="js/scout-share.js?v=20261222"></script>
+  <script src="js/scout-app.js?v=20261222"></script>
+</body>
+</html>
