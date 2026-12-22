@@ -1,4 +1,4 @@
-// スカウト調査書ガチャ（scout.html）の中身：進路ごとの能力の抽選・市場トレンド・調査書・ドラフト・引退までの通算成績。
+// ドラフト候補ガチャ（draft-candidate.html）の中身：進路ごとの能力の抽選・市場トレンド・調査書・ドラフト・引退までの通算成績。
 // 画面（js/scout-app.js）と、確かめ用の node のプログラム（vm で js/gacha-core.js → このファイルの順に読む）の両方から使う。画面（DOM）は触らない。
 // ・作る選手は架空（名前は入力か、js/gacha-names.js の架空の名前）。能力は data/gacha-players.json の選手から受け継ぐ（能力値ガチャと同じ）
 // ・1季の成績は能力値ガチャと同じ js/gacha-core.js の式を使う。gacha-core.js の値（レア度の区切りなど）は変えない
@@ -469,17 +469,38 @@
     if (age <= 31) return TUNE.peakAdd + Math.sin((age - 25) / 6 * Math.PI) * 1.4;
     return TUNE.peakAdd - 0.7 - (age - 31) * 1.15;
   }
-  function simulateCareer(player, data, rnd = Math.random) {
+  // 契約金（万円）。順位で決まり、上位縛りが成功すると上乗せ
+  function contractOf(player) {
+    const dr = player.draftResult;
+    const ok = dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound);
+    return (dr ? (dr.finalRound <= 1.5 ? 10000 : (dr.finalRound <= 3 ? 7000 : (dr.finalRound <= 6 ? 4000 : 300))) : 5000) + (ok ? TUNE.bound[player.draftBound].bonusMan : 0);
+  }
+  // 1年目の成績（143試合）。縛りのごほうびは年俸に入れてから返す
+  function simulateFirstSeason(player, rnd = Math.random) {
+    const sim = player.mode === 'batter' ? GC.simulateBatter(player.finalParts, rnd) : GC.simulatePitcher(player.finalParts, player.position, rnd);
+    const dr = player.draftResult;
+    if (dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound)) {
+      sim.salary = yen(Math.min(100000, Math.round(parseSalaryManYen(sim.salary) * TUNE.bound[player.draftBound].salaryMult)));
+    }
+    return sim;
+  }
+  // first：画面に出した1年目の成績（simulateFirstSeason の結果）。その成績・年俸・タイトルを、そのまま通算の1年目に入れる
+  function simulateCareer(player, data, rnd = Math.random, first = null) {
     const meta = STAGE_META[player.career] || STAGE_META.hs;
     const entryAge = player.entryAge || meta.entryAge || 18; // 縛りで断った翌年に入ったときは player.entryAge
     const mode = player.mode;
     const dr = player.draftResult;
     const boundOk = dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound);
     const bReward = boundOk ? TUNE.bound[player.draftBound] : { bonusMan: 0, salaryMult: 1 };
-    let totalManYen = (dr ? (dr.finalRound <= 1.5 ? 10000 : (dr.finalRound <= 3 ? 7000 : (dr.finalRound <= 6 ? 4000 : 300))) : 5000) + bReward.bonusMan;
+    const contractMan = contractOf(player);
+    let totalManYen = contractMan;
+    const seasons = []; // 年ごとに通算へ足した数字
     const tot = { h: 0, hr: 0, rbi: 0, sb: 0, ab: 0, bb: 0, w: 0, l: 0, sv: 0, hld: 0, so: 0, ip: 0, er: 0, g: 0 };
     let titles = 0; const titleCounts = {};
-    let best = { score: -1, age: entryAge, summary: '' };
+    let best = { score: -99, age: entryAge, summary: '' };
+    const rate = r => (mode === 'batter' ? r.ops : (player.position === '先発' ? r.w : r.sv + r.hld) * 10 - r.era * 10);
+    const line = (a, x) => `${a}歳（${mode === 'batter' ? `打率${(x.h / Math.max(1, x.ab)).toFixed(3).replace(/^0/, '')} ${x.hr}本 ${x.rbi}打点`
+      : `防御率${(x.er * 9 / Math.max(1, x.ip)).toFixed(2)} ${player.position === '先発' ? `${x.w}勝${x.l}敗` : player.position === '抑え' ? `${x.sv}セーブ` : `${x.hld}ホールド`}`}）`;
     const role = player.position;
     const staKey = mode === 'batter' ? 'def' : 'sta';
     const staPart = player.finalParts.find(p => p.key === staKey);
@@ -493,24 +514,38 @@
       const play = clamp((st - TUNE.playLo) / (TUNE.playHi - TUNE.playLo), 0.15, 1);
       years++;
       if (play < 0.35) benchYears++; else benchYears = 0;
-      const sim = mode === 'batter' ? GC.simulateBatter(aged, rnd) : GC.simulatePitcher(aged, role, rnd);
+      const isFirst = first && years === 1;
+      const sim = isFirst ? first : mode === 'batter' ? GC.simulateBatter(aged, rnd) : GC.simulatePitcher(aged, role, rnd);
       const r = sim.raw;
+      if (isFirst) {
+        const add = { salary: parseSalaryManYen(first.salary) };
+        Object.keys(tot).forEach(k => { add[k] = r[k] || 0; tot[k] += add[k]; });
+        totalManYen += add.salary; seasons.push({ age, ...add });
+        first.titles.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
+        if (rate(r) > best.score) best = { score: rate(r), age, summary: line(age, add) };
+        continue;
+      }
+      const before = { ...tot };
       const sal = Math.round(parseSalaryManYen(sim.salary) * play * bReward.salaryMult);
-      totalManYen += Math.max(420, sal);
+      const paid = Math.max(420, sal);
+      totalManYen += paid;
       if (play >= 0.85) sim.titles.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
       if (mode === 'batter') {
         tot.h += Math.round(r.h * play); tot.hr += Math.round(r.hr * play); tot.rbi += Math.round(r.rbi * play);
         tot.sb += Math.round(r.sb * play); tot.ab += Math.round(r.ab * play); tot.bb += Math.round(r.bb * play);
-        if (play >= 0.85 && r.ops > best.score) best = { score: r.ops, age, summary: `${age}歳シーズン（${sim.summary}）` };
       } else {
         tot.g += Math.round(r.g * play); tot.w += Math.round(r.w * play); tot.l += Math.round(r.l * play);
         // 勝ちパターン（セーブ・ホールドの場面）を任されるのは、救援の中でも強い投手だけ
         const lev = role === '先発' ? 1 : clamp((st - TUNE.relLo) / (TUNE.relHi - TUNE.relLo), 0, 1);
         tot.sv += Math.round(r.sv * play * lev); tot.hld += Math.round(r.hld * play * lev); tot.so += Math.round(r.so * play);
         tot.ip += r.ip * play; tot.er += r.er * play;
-        const sc = role === '先発' ? r.w * 10 - r.era : (r.sv + r.hld) * 10 - r.era;
-        if (play >= 0.85 && sc > best.score) best = { score: sc, age, summary: `${age}歳シーズン（${sim.summary}）` };
       }
+      const s1 = { age, salary: paid };
+      Object.keys(tot).forEach(k => { s1[k] = tot[k] - before[k]; });
+      seasons.push(s1);
+      // いちばん良かった年：半分より多く出た年の中から、通算に足した数字で選ぶ
+      const v = rate(mode === 'batter' ? r : { ...r, w: s1.w, sv: s1.sv, hld: s1.hld });
+      if (play >= 0.6 && v > best.score) best = { score: v, age, summary: line(age, s1) };
       // 3年続けて出番がほとんど無ければ、26歳を過ぎたところで引退（戦力外）
       if (benchYears >= 3 && age >= 26) break;
     }
@@ -518,8 +553,17 @@
     const recs = RECORDS[mode].filter(([k, n]) => tot[k] >= n).map(x => x[2]);
     const legs = LEGENDS[mode].filter(([k, n]) => tot[k] >= n).map(x => x[2]);
     const isRecord = recs.length > 0, isLegend = legs.length > 0 || (isRecord && titles >= 8);
-    return { entryAge, retireAge, yearsCount: years, totalManYen, tot, titles, titleCounts, best, records: recs, legends: legs, isRecord, isLegend, boundOk };
+    return { entryAge, retireAge, yearsCount: years, totalManYen, contractMan, seasons, tot, titles, titleCounts, best, records: recs, legends: legs, isRecord, isLegend, boundOk };
   }
+
+  // 能力値のランクと色（ゲーム本編と同じ：90以上は銀・80以上はピンク・70以上は赤…）
+  function letterRank(v) {
+    const r = v >= 90 ? ['S', '#c9d1da', '#1f2937'] : v >= 80 ? ['A', '#ec4899', '#fff'] : v >= 70 ? ['B', '#ef4444', '#fff'] : v >= 60 ? ['C', '#f97316', '#fff']
+      : v >= 50 ? ['D', '#eab308', '#1c1917'] : v >= 40 ? ['E', '#22c55e', '#1c1917'] : ['F', '#3b82f6', '#fff'];
+    return { rank: r[0], hex: r[1], ink: r[2] };
+  }
+  // 進学・再挑戦で、選んだ能力だけを新しく引いた値に入れ替える
+  function swapParts(prev, rolled, idx) { return prev.map((p, i) => (idx.includes(i) ? rolled[i] : p)); }
 
   // ---------- 架空の名前のチェック ----------
   // 実在の選手の名前（空白・中黒を外して比べる）と同じなら使わない
@@ -528,7 +572,7 @@
   const api = {
     TUNE, RARITY, RARITY_CUTS, CAREER_PROFILES, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, RECORDS, LEGENDS, ROUND_BY_COUNT,
     rarityOf, yen, parseSalaryManYen, seeded, rollPartsWithBuild, rollStageParts, strengthOf, teamTastes, computeInquiry,
-    forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, simulateCareer, normName
+    forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, simulateFirstSeason, simulateCareer, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

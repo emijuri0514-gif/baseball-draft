@@ -7,17 +7,17 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!-- ★ 確認用（スカウト調査書ガチャの遊び方）。検索に出さない・広告・GA4・canonical・サイトマップなし。scout.html からだけリンク -->
+  <!-- ★ 確認用（ドラフト候補ガチャの遊び方）。検索に出さない・広告・GA4・canonical・サイトマップなし。draft-candidate.html からだけリンク -->
   <meta name="robots" content="noindex, nofollow">
-  <title>遊び方｜スカウト調査書ガチャ（確認用）</title>
-  <link rel="stylesheet" href="css/scout.css">
+  <title>遊び方｜ドラフト候補ガチャ（確認用）</title>
+  <link rel="stylesheet" href="css/scout.css?v=20261222">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="selection:bg-yellow-400 selection:text-slate-950">
   <header class="sticky top-0 z-30 bg-[#1c140d]/95 border-b-2 border-[#78553a] text-stone-100 shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-      <h1 class="text-sm sm:text-base font-black tracking-tight text-amber-50">スカウト調査書ガチャ｜遊び方</h1>
-      <a href="scout.html" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-600 text-xs font-black text-white">▶ ゲームへ</a>
+      <h1 class="text-sm sm:text-base font-black tracking-tight text-amber-50">ドラフト候補ガチャ｜遊び方</h1>
+      <a href="draft-candidate.html" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-600 text-xs font-black text-white">▶ ゲームへ</a>
     </div>
   </header>
 
@@ -28,11 +28,12 @@
       <ol class="text-sm font-bold space-y-1 list-decimal list-inside">
         <li><a href="#flow" class="underline underline-offset-2">ゲームの流れ</a></li>
         <li><a href="#letters" class="underline underline-offset-2">調査書と指名</a></li>
+        <li><a href="#draft" class="underline underline-offset-2">ドラフト会議</a></li>
         <li><a href="#course" class="underline underline-offset-2">進路（高校・大学・社会人）</a></li>
-        <li><a href="#times" class="underline underline-offset-2">ドラ1タイムズ（その年のドラフト市場）</a></li>
-        <li><a href="#bound" class="underline underline-offset-2">順位縛り</a></li>
+        <li><a href="#times" class="underline underline-offset-2">ドラ1タイムズ（その年の指名傾向）</a></li>
+        <li><a href="#bound" class="underline underline-offset-2">縛り（入団の条件）</a></li>
         <li><a href="#retry" class="underline underline-offset-2">指名漏れからの再挑戦</a></li>
-        <li><a href="#career" class="underline underline-offset-2">プロ入りの後と、引退までの通算</a></li>
+        <li><a href="#career" class="underline underline-offset-2">1年目の成績と、引退までの通算</a></li>
         <li><a href="#scrap" class="underline underline-offset-2">スクラップ帳と、選手の保存</a></li>
       </ol>
     </nav>
@@ -40,13 +41,15 @@
     <section id="flow" class="scout-paper rounded-2xl p-5 scroll-mt-16">
       <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">1. ゲームの流れ</h2>
       <ol class="space-y-2 text-sm leading-relaxed list-decimal list-inside">
-        <li><b>候補生を登録する</b>：野手か投手か、名前（空欄ならおまかせ）、ポジション、投打、伸ばしたい武器を選んで「プレイボール」。</li>
-        <li><b>高校3年の視察</b>：能力が決まります。野手はミート・パワー・走力・守備・選球眼、投手は球威・制球・スタミナ・最速。それぞれ、現役・MLB組・OBの選手の誰かの能力を受け継ぎます。</li>
-        <li><b>調査書が届く</b>：12球団のうち何球団から調査書が届いたかが出ます。これが指名の見込みです。</li>
-        <li><b>進路を決める</b>：プロ志望届を出してドラフトへ進むか、大学・社会人へ進んで能力を入れ替えるかを選びます。</li>
-        <li><b>ドラフト会議</b>：指名された球団と順位が決まります。競合したら封筒を選んで抽選。</li>
-        <li><b>プロ入りの後</b>：1年目からの成績と、引退までの通算を見られます。</li>
+        <li><b>登録</b>：名前（空欄ならおまかせ）と、野手か投手か。次の画面で、守備位置と投打、伸ばしたい武器を選びます。</li>
+        <li><b>能力値の抽選</b>：能力が1つずつ決まります。野手はミート・パワー・走力・守備・選球眼、投手は球威・制球・スタミナ・最速。それぞれ、現役・MLB組・OBの選手の誰かの能力を受け継ぎます。</li>
+        <li><b>調査書</b>：12球団のうち、どの球団から調査書が届いたかが出ます。</li>
+        <li><b>進路を選ぶ</b>：「ドラフトに挑む」か「進学する」か。「今年の指名傾向を見る」で、その年の新聞も読めます。</li>
+        <li><b>進学したとき</b>：伸ばす武器を選んでもう一度能力値の抽選。新しい能力を見て、今の能力と入れ替えるものを選びます。</li>
+        <li><b>ドラフトに挑むとき</b>：入団の条件（縛り）を付けるかを選んで、ドラフト会議へ。</li>
+        <li><b>プロ入りの後</b>：1年目の成績、引退までの通算と進み、最後に選手の保存とシェアができます。</li>
       </ol>
+      <p class="mt-3 text-sm leading-relaxed">途中でスマホの「戻る」を押したり、ページを読み直したりしても、進み具合は残ります。抽選やドラフトの結果は、読み直しても変わりません。</p>
     </section>
 
     <section id="letters" class="scout-paper rounded-2xl p-5 scroll-mt-16">
@@ -54,16 +57,27 @@
       <ul class="space-y-2 text-sm leading-relaxed">
         <li>✉️ <b>調査書</b>：その球団が興味を持っている印。能力の強さ、進路、その年の市場、球団ごとの好みで決まります。球団の好みは遊ぶたびに変わります。</li>
         <li>🧧 <b>上位マーク</b>：特に高く評価している球団。1巡目の入札で名前が挙がりやすくなります。2球団以上が入札したら抽選です。</li>
-        <li>🎤 <b>ドラフト会議</b>：AIドラフトの12球団AIが、現役のプロ野球選手たちと同じ候補の中から、あなたの選手も含めて指名していきます。指名は1人ずつ速報で流れます。調査書を送った球団ほどあなたの選手を高く見るので、<b>届いた調査書が多いほど、早い巡で名前が呼ばれやすく</b>なります。送っていない球団は、まず指名しません。</li>
-        <li>6巡目までに名前が呼ばれなければ、育成指名を待ちます。調査書が届いていれば、育成で拾われることが多くなります。</li>
+        <li>調査書を送った球団ほどあなたの選手を高く見るので、<b>届いた調査書が多いほど、早い巡で名前が呼ばれやすく</b>なります。送っていない球団は、支配下ではまず指名しません。</li>
       </ul>
       <div class="mt-3 rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs font-bold leading-relaxed">
         めやす：9通以上＝1位〜3位 ／ 7〜8通＝2位〜3位が中心 ／ 5〜6通＝2位〜4位 ／ 3〜4通＝3位〜6位（育成も） ／ 1〜2通＝下位〜育成 ／ 0通＝指名漏れの危機。同じ通数でも、その年に各球団が欲しいポジションや、ほかの候補の顔ぶれで前後します。
       </div>
     </section>
 
+    <section id="draft" class="scout-paper rounded-2xl p-5 scroll-mt-16">
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">3. ドラフト会議</h2>
+      <p class="text-sm leading-relaxed">AIドラフトの12球団AIが、現役のプロ野球選手たちと同じ候補の中から、あなたの選手も含めて指名していきます。</p>
+      <ul class="mt-2 space-y-2 text-sm leading-relaxed">
+        <li><b>1巡目</b>：12球団の1位指名を、1球団ずつ開票します。同じ選手を2球団以上が指名したら抽選。あなたの選手が重なったときは、球団が引く結果を見守ります。外れた球団は、もう一度入札します。</li>
+        <li><b>2〜6巡目</b>：1球団ずつ順番に指名します。</li>
+        <li><b>育成</b>：6巡目までに名前が呼ばれなければ、育成ドラフトへ。指名しない球団は「選択終了」と発表されます。</li>
+        <li>📨 の印が付いているのは、調査書をくれた球団です。</li>
+        <li>「次の巡まで進む」で先に進められます。あなたの選手が呼ばれるところでは必ず止まります。画面をタップすると、発表が少し早くなります。</li>
+      </ul>
+    </section>
+
     <section id="course" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">3. 進路（高校・大学・社会人）</h2>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">4. 進路（高校・大学・社会人）</h2>
       <ul class="space-y-2 text-sm leading-relaxed">
         <li>🧢 <b>高校（18歳）</b>：粗削りだけど、ときどき大物が出ます。将来性を買われて、調査書が届きやすく、育成でも拾われやすい進路です。プロに入るのがいちばん早く、現役が長くなります。</li>
         <li>🎓 <b>大学（22歳）</b>：新しく引いた能力と比べて、<b>2つ</b>入れ替えるか、全部入れ替えるかを選べます。まわりのレベルも上がるので、同じ能力なら高卒より調査書は届きにくくなります。</li>
@@ -73,14 +87,14 @@
     </section>
 
     <section id="times" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">4. ドラ1タイムズ（その年のドラフト市場）</h2>
-      <p class="text-sm leading-relaxed">進路を決める画面で読める新聞です。その年に各球団が欲しがっている選手の傾向が載っていて、合う選手には調査書が届きやすく、合わない選手には届きにくくなります。進路を変えると年が進み、紙面も変わります。</p>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">5. ドラ1タイムズ（その年の指名傾向）</h2>
+      <p class="text-sm leading-relaxed">進路を選ぶ画面の「今年の指名傾向を見る」で読める新聞です。その年に各球団が欲しがっている選手の傾向が載っていて、合う選手には調査書が届きやすく、合わない選手には届きにくくなります。進路を変えると年が進み、紙面も変わります。</p>
       <p class="mt-2 text-sm leading-relaxed">「空前の投手難」「スラッガー争奪戦」「堅守速攻トレンド」「剛速球＆奪三振主義」「高校生10年に1度の豊作」「即戦力＆データ重視」「左腕・左打者枯渇」「特A一芸ロマン主義」の8つがあります。</p>
     </section>
 
     <section id="bound" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">5. 順位縛り</h2>
-      <p class="text-sm leading-relaxed">プロ志望届を出すときに、入団する条件を付けられます。条件を付けても、指名のされ方は変わりません。</p>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">6. 縛り（入団の条件）</h2>
+      <p class="text-sm leading-relaxed">ドラフトに挑むときに、入団する条件を付けられます。条件を付けても、指名のされ方は変わりません。</p>
       <ul class="mt-2 space-y-2 text-sm leading-relaxed">
         <li>🔥 <b>上位縛り（3位以内）</b>：3位以内で指名されたら、契約金が上乗せされ、年俸もずっと2割増し。4位以下なら入団を断ります。</li>
         <li>📋 <b>支配下縛り</b>：支配下で指名されたら、年俸がずっと少し増えます。育成指名なら入団を断ります。</li>
@@ -89,30 +103,29 @@
     </section>
 
     <section id="retry" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">6. 指名漏れからの再挑戦</h2>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">7. 指名漏れからの再挑戦</h2>
       <p class="text-sm leading-relaxed">指名漏れになったら、次の進路（高校→大学→社会人→独立リーグ）で出直せます。悔しさをバネに、次の能力は2回引いて良い方が残ります。独立リーグは最後のチャンス。調査書が届いていれば、育成で名前が呼ばれやすくなります。それでも指名漏れになったとき、調査書が<b>2通以上</b>届いていれば育成の最後の枠でプロ入り、<b>1通以下</b>ならそこで現役を終えます。</p>
     </section>
 
     <section id="career" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">7. プロ入りの後と、引退までの通算</h2>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">8. 1年目の成績と、引退までの通算</h2>
       <ul class="space-y-2 text-sm leading-relaxed">
-        <li>1年目から1年ずつ、143試合の成績を見られます。</li>
-        <li>「引退までの通算」で、引退するまでの成績と生涯年俸がわかります。20代で能力が伸び、30代に入ると少しずつ落ちていきます。力が足りない年は出番が減り、出番の少ない年が続くと引退です。</li>
+        <li>1年目は、143試合に出た成績と年俸が出ます。</li>
+        <li>通算には、その1年目の成績と年俸がそのまま入ります。生涯年俸には契約金も入ります。20代で能力が伸び、30代に入ると少しずつ落ちていきます。力が足りない年は出番が減り、出番の少ない年が続くと引退です。</li>
         <li>🏆 <b>金字塔</b>：野手は通算2000安打・400本塁打・300盗塁、投手は通算200勝・250セーブ・250ホールド・2000奪三振のどれか。さらに上の記録や、たくさんのタイトルで <b>伝説級</b>。</li>
-        <li>通算は1人につき1回だけです。</li>
       </ul>
     </section>
 
     <section id="scrap" class="scout-paper rounded-2xl p-5 scroll-mt-16">
-      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">8. スクラップ帳と、選手の保存</h2>
+      <h2 class="text-base sm:text-lg font-black text-red-900 mb-3 border-b border-stone-300 pb-1.5">9. スクラップ帳と、選手の保存</h2>
       <ul class="space-y-2 text-sm leading-relaxed">
-        <li>📒 <b>スクラップ帳</b>：12球団すべてからドラフト1位で指名されるのと、8つの実績を集めるのが目標です。最初の画面の「スクラップ帳・保存した選手」から見られます。</li>
+        <li>📒 <b>スクラップ帳</b>：12球団すべてからドラフト1位で指名されるのと、8つの実績を集めるのが目標です。最初の画面と最後の画面の「スクラップ帳・保存した選手」から見られます。</li>
         <li>🗄️ <b>選手の保存</b>：作った選手は10人まで保存でき、AIドラフトに3人まで連れていけます。</li>
         <li>能力値の決め方は<a href="ability-method.html" class="text-red-700 underline font-bold">「能力値の決め方」</a>のページにあります。年俸はゲームの中の目安です。</li>
       </ul>
     </section>
 
-    <a href="scout.html" class="block w-full text-center py-4 rounded-2xl bg-gradient-to-r from-red-800 via-red-700 to-red-800 text-white font-black text-base shadow-lg">▶ ゲームをはじめる</a>
+    <a href="draft-candidate.html" class="block w-full text-center py-4 rounded-2xl bg-gradient-to-r from-red-800 via-red-700 to-red-800 text-white font-black text-base shadow-lg">▶ ゲームをはじめる</a>
   </main>
 </body>
 </html>
