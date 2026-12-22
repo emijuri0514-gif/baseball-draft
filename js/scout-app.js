@@ -359,7 +359,7 @@
       const s = run.season;
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">プロ1年目の成績</span><span>${run.result.team}・${esc(run.name)}</span></div>
-          ${s.none ? '<div class="sg-none"><b>一軍出場なし</b><p>プロの壁は厚く、二軍で力をつける1年になった。</p></div>'
+          ${s.none ? `<div class="sg-none ${run.mode}" style="background-image:url('${PHOTO.farm[run.mode]}')"><b>一軍出場なし</b><p>プロの壁は厚く、二軍で力をつける1年になった。</p></div>`
         : `<div class="sg-stats">${s.metrics.map(m => `<div class="${m.hi ? 'hi' : ''}"><small>${m.label}</small>${statB(m.value)}</div>`).join('')}</div>
           <p class="sg-titles">${s.titles.length ? s.titles.map(t => `<span>🏆 ${esc(t)}</span>`).join('') : '<i>タイトルなし</i>'}</p>`}
           <div class="sg-total"><span>年俸</span><b>${s.salary}</b></div>
@@ -372,7 +372,7 @@
       const c = run.career, m = careerMetrics(c);
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">引退までの通算</span><span>${c.entryAge}歳〜${c.retireAge}歳・${c.yearsCount}年</span></div>
-          <p class="sg-head2">${esc(careerHeadline(c))}</p>
+          <div class="sg-bye" style="background-image:url('${c.best.summary ? PHOTO.retire : PHOTO.farm.pitcher}')"><p>${esc(careerHeadline(c))}</p></div>
           <div class="sg-stats">${m.map(x => `<div class="${x.hi ? 'hi' : ''}"><small>${x.label}</small>${statB(x.value)}</div>`).join('')}</div>
           <div class="sg-total"><span>生涯年俸<small>契約金こみ</small></span><b>${SC.yen(c.totalManYen)}</b></div>
           <p class="sg-note">${c.best.summary ? `いちばん良かった年：${esc(c.best.summary)}` : '一軍のレギュラーには届かなかった'}</p>
@@ -560,10 +560,10 @@
     return out;
   }
   // ドラフト中の演出（見せ方だけ。指名の結果は変えない）
-  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', rival: { batter: 'images/gacha/cutin-batter.webp', pitcher: 'images/gacha/cutin-pitcher.webp' } };
+  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: 'images/candidate/not-picked.webp', farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-field.webp' }, retire: 'images/candidate/paper-retire.webp', rival: { batter: 'images/gacha/cutin-batter.webp', pitcher: 'images/gacha/cutin-pitcher.webp' } };
   // 紙面の写真は右打ち・右投げなので、左の選手は裏返す
   const isLefty = () => (run.mode === 'pitcher' ? /^左投/ : /左打/).test(run.hand || '');
-  function preloadPhotos() { window.ScoutPaper.preload(run.mode); [PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.rival[run.mode]].forEach(u => { new Image().src = u; }); }
+  function preloadPhotos() { window.ScoutPaper.preload(run.mode); [PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss, PHOTO.rival[run.mode]].forEach(u => { new Image().src = u; }); }
   const RIVAL = { '捕手': [['捕'], '捕手'], '一塁': [['一'], '一塁手'], '二塁': [['二'], '二塁手'], '三塁': [['三'], '三塁手'], '遊撃': [['遊'], '遊撃手'], '左翼': [['外', '左', '中', '右'], '外野手'], '中堅': [['外', '左', '中', '右'], '外野手'], '右翼': [['外', '左', '中', '右'], '外野手'],
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
@@ -683,7 +683,7 @@
         await next(SC.boundMissed(run.bound, d.finalRound) ? '返事をする' : '号外を見る'); if (tok !== token) return;
       } else {
         title.textContent = '全球団、選択終了'; status.textContent = ''; sfx.miss();
-        stage.innerHTML = `<p class="dr-wait">${esc(run.name)}の名前は、<br>最後まで呼ばれませんでした</p>`;
+        stage.innerHTML = `<div class="dr-scene wait miss ${run.mode}" style="background-image:url('${PHOTO.miss}')"><p><small>ドラフト会議、終了</small><b>${esc(run.name)}の名前は、<br>最後まで呼ばれなかった</b></p></div>`;
         await next('結果へ'); if (tok !== token) return;
       }
     }
@@ -698,7 +698,8 @@
       <div class="lo-name"><small>競合発生 ─ 抽選へ</small><div><b>${nameHTML(run.name)}</b><em>${ev.teams.length}球団競合</em></div></div>
       <p id="loMsg">球団の代表が、封筒を引いていきます</p>
       <div class="lo-envs ${ev.teams.length > 4 ? 'many' : ''}">${ev.teams.map((t, n) => `<div class="lo-slot" id="ls-${n}"><div class="lo-env"><div class="body"></div><div class="flap"></div><div class="letter">${n === winIdx ? '<span class="stamp">交渉権<br>確定</span>' : ''}</div><div class="pocket"></div></div><div class="who" style="${teamCss(t)}">${t}</div></div>`).join('')}</div></div>`;
-    await wait(1100);
+    sfx.push(); await cutin('draw', PHOTO.draw, '運命の抽選！', `${ev.teams.length}球団が、${esc(run.name)}の交渉権をかけて箱の前へ`, 2200); if (tok !== token) return;
+    await wait(500);
     for (let n = 0; n < ev.teams.length; n++) { if (tok !== token) return; $(`ls-${n}`).classList.add('drawn'); $('loMsg').textContent = `${ev.teams[n]}が引いた`; sfx.call(); await wait(650); }
     if (tok !== token) return;
     $('loMsg').textContent = '一斉に、開封！'; if (!quiet) sfx.drum();
@@ -826,11 +827,12 @@
     if (kind === 'share') o.body = `${pick1}1年目は${s.none ? '一軍出場なし' : s.summary}。${c.yearsCount}年の現役で${careerLine(c)}、生涯年俸は${SC.yen(c.totalManYen)}。`;
     if (kind === 'legend' || (kind === 'share' && c.isRecord)) {
       const rec = c.legends[0] || c.records[0];
-      Object.assign(o, { main: rec, kicker: c.isLegend ? '球史に刻む伝説' : '金字塔！ 大記録達成', sub: `${r.team}ひと筋${c.yearsCount}年、${c.retireAge}歳で引退`, lead: 'さらばスター', top: '引退 特別号', body: `${r.team}の${p.name}が${c.retireAge}歳でユニフォームを脱いだ。${r.rankLabel.replace(/（.*）/, '')}で入団して${c.yearsCount}年。${careerLine(c)}を残し、獲得したタイトルは${c.titles}回。いちばん良かった年は${c.best.summary}。` });
+      Object.assign(o, { photo: 'retire', badge: '特別号', main: rec, kicker: c.isLegend ? '球史に刻む伝説' : '金字塔！ 大記録達成', sub: `${r.team}ひと筋${c.yearsCount}年、${c.retireAge}歳で引退`, lead: 'さらばスター', top: '引退 特別号', body: `${r.team}の${p.name}が${c.retireAge}歳でユニフォームを脱いだ。${r.rankLabel.replace(/（.*）/, '')}で入団して${c.yearsCount}年。${careerLine(c)}を残し、獲得したタイトルは${c.titles}回。いちばん良かった年は${c.best.summary}。` });
     }
     return o;
   }
   async function showNews(kind, tok) {
+    [PHOTO.farm[run.mode], PHOTO.retire].forEach(u => { new Image().src = u; }); // このあとの画面の写真
     const cv = document.createElement('canvas'); await window.ScoutPaper.draw(cv, newsOf(kind), 'tall'); if (tok !== token) return;
     const im = $('newsImg'); im.src = cv.toDataURL('image/jpeg', 0.9); await im.decode().catch(() => {}); if (tok !== token) return;
     im.classList.add('in'); sfx.spin(); setTimeout(() => { if (tok === token) flash(); }, reduced() ? 0 : 860);
