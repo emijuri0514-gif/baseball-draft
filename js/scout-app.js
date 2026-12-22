@@ -655,7 +655,7 @@
         if (mine && !fast && i >= resume && (st.isMe || cut.key !== st.rk)) hype = dice < (st.isMe ? 0.5 : t.hot ? 0.24 : 0.11) ? 'push' : dice > (st.isMe ? 0.78 : 0.92) ? 'time' : '';
         if (hype) {
           cut.key = st.rk; await pause(650); if (tok !== token) return;
-          if (hype === 'push') { sfx.push(); await cutin('push', pick(PHOTO.push), '担当スカウト猛プッシュ！', `${e.team}のテーブルで、${esc(run.name)}の名前を推している`, 2100); }
+          if (hype === 'push') { sfx.push(); await cutin('push', pick(PHOTO.push), '担当スカウト猛プッシュ！', `${e.team}が${esc(run.name)}を強く推している`, 2100); }
           else { sfx.whistle(); await cutin('time', PHOTO.time[0], 'タイム！', `${e.team}のテーブルで、話し合いが続いている`, 2100); }
           if (tok !== token) return; status.innerHTML = `<span class="gold">${hype === 'push' ? '猛プッシュは、届くのか…' : 'まもなく、指名が決まる…'}</span>`; sfx.push();
         }

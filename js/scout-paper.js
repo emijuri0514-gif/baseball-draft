@@ -98,7 +98,7 @@
   function table(c, d, x, y, w, h) {
     c.fillStyle = '#111827'; c.fillRect(x, y, w, h * 0.17); c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 ${h * 0.1}px ${JP}`; c.fillText(d.tableTitle, x + 10, y + h * 0.09, w - 20);
     const n = d.parts.length, rh = (h * 0.83) / n; c.strokeStyle = '#78716c'; c.lineWidth = 1.5;
-    d.parts.forEach((p, i) => { const yy = y + h * 0.17 + rh * i; c.fillStyle = i % 2 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.35)'; c.fillRect(x, yy, w, rh); c.fillStyle = '#1c1917'; c.textAlign = 'left'; c.font = `900 ${rh * 0.56}px ${JP}`; c.fillText(p.label, x + 10, yy + rh / 2, w * 0.36); c.font = `700 ${rh * 0.4}px ${JP}`; c.fillStyle = '#57534e'; c.fillText(p.name, x + w * 0.37, yy + rh / 2, w * (p.value.length > 3 ? 0.33 : 0.42)); c.textAlign = 'right'; c.font = `900 ${rh * (p.value.length > 3 ? 0.62 : 0.74)}px ${JP}`; c.fillStyle = p.hot ? '#c8102e' : '#1c1917'; c.fillText(p.value, x + w - 10, yy + rh / 2, w * 0.27); });
+    d.parts.forEach((p, i) => { const yy = y + h * 0.17 + rh * i; c.fillStyle = i % 2 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.35)'; c.fillRect(x, yy, w, rh); c.fillStyle = '#1c1917'; c.textAlign = 'left'; c.font = `900 ${rh * 0.56}px ${JP}`; c.fillText(p.label, x + 10, yy + rh / 2, w * 0.31); c.font = `700 ${rh * 0.4}px ${JP}`; c.fillStyle = '#57534e'; c.fillText(p.name, x + w * 0.38, yy + rh / 2, w * (p.value.length > 3 ? 0.31 : 0.41)); c.textAlign = 'right'; c.font = `900 ${rh * (p.value.length > 3 ? 0.62 : 0.74)}px ${JP}`; c.fillStyle = p.hot ? '#c8102e' : '#1c1917'; c.fillText(p.value, x + w - 10, yy + rh / 2, w * 0.27); });
     c.strokeRect(x, y, w, h);
   }
 
