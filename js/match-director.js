@@ -60,12 +60,12 @@
         odo += s;
       }
       let kind = null, p = 0, extra = null; for (const A of this.acts) if (t >= A.t0 && t < A.t1) { kind = A.kind; p = (t - A.t0) / (A.t1 - A.t0); extra = A; }
-      let fade = 1; if (this.fadeIn) fade = Math.min(fade, sm((t - this.fadeIn[0]) / (this.fadeIn[1] - this.fadeIn[0]))); if (this.fadeOut) fade = Math.min(fade, 1 - sm((t - this.fadeOut[0]) / (this.fadeOut[1] - this.fadeOut[0])));
+      let fade = 1; if (this.fadeIn) fade = Math.min(fade, sm((t - this.fadeIn[0]) / (this.fadeIn[1] - this.fadeIn[0]))); if (this.fadeOut) fade = Math.min(fade, 1 - sm((t - this.fadeOut[0]) / Math.max(1, this.fadeOut[1] - this.fadeOut[0])));
       return { a: this, x, y, sp, dirx, diry, slide, walk, odo, kind, p, extra, fade };
     }
     settle(t) { const s = this.at(t); this.x = s.x; this.y = s.y; this.odo = s.odo; this.legs = []; this.tip = null; this.acts = []; this.fadeIn = null; if (this.fadeOut) { this.fadeOut = null; this.on = false; } }
     // アウトになった打者・走者は、次の打席が始まってもベンチへ向かって歩き、画面から静かに消える
-    leave(t, side) { const s = this.at(t), f = this.fadeOut, rem = f[1] - t; if (this.role !== '去') { this.role = '去'; if (t >= this.dropAt) this.bat = false; this.dropAt = Infinity; } Object.assign(this, { x: s.x, y: s.y, odo: s.odo, legs: [], tip: null, acts: [], fadeIn: null, fadeOut: [f[0] - t, rem] }); const b = [side * 23, 4.5], d = dist(s, b); this.go(0, Math.max(rem, d * 110), [b], { walk: true, a: 0.02 }); }
+    leave(t, side) { const s = this.at(t), f = this.fadeOut, rem = f[1] - t; if (this.role !== '去') { this.role = '去'; if (t >= this.dropAt) this.bat = false; this.dropAt = Infinity; } Object.assign(this, { x: s.x, y: s.y, odo: s.odo, legs: [], tip: null, acts: [], fadeIn: null, fadeOut: [f[0] - t, rem] }); const b = [side * 23, 4.5], home = Math.hypot(s.x, s.y) < 6, d = dist(s, b); this.go(0, Math.max(rem, d * 110), home ? [[s.x * 0.3, -4.6], b] : [b], { walk: true, a: 0.02 }); }
   }
 
   const mitt0 = (t0, d) => t0 + d * 0.3;
@@ -91,7 +91,7 @@
       const occ = (ev.steal ? [{ name: ev.steal.name }, null, ev.basesAtBat[2]] : ev.basesAtBat);
       for (let i = 0; i < 3; i++) { if (!occ[i]) this.bases[i] = null; else if (!this.bases[i]) { const p = this.lead(i), a = this.bases[i] = new Actor(this.nextId++, '走', 0, p[0], p[1]); a.name = occ[i].name; } }
       const live = Math.min(o.pre, T), slowly = o.slow || o.pre > 1000, back = slowly ? 1500 : Math.min(420, T * 0.42);
-      this.def.forEach(a => { const h = this.spot(a.role); if (dist(a.pos(), h) > 0.3) a.go(0, clamp(dist(a.pos(), h) * (slowly ? 115 : 12), 120, Math.max(back, live * 0.95, slowly ? T * 0.9 : T * 0.6)), [h]); });
+      this.def.forEach(a => { const h = this.spot(a.role); if (dist(a.pos(), h) > 0.3) a.go(0, clamp(slowly ? Math.max(dist(a.pos(), h) * 115, Math.min(dist(a.pos(), h) * 330, 640)) : dist(a.pos(), h) * 12, 120, Math.max(back, live * 0.95, slowly ? T * 0.9 : T * 0.6)), [h]); });
       this.bases.forEach((a, i) => { if (a) { const p = this.lead(i); if (dist(a.pos(), p) > 0.3) a.go(0, back, [p], { walk: true }); } });
 
       const L = o.hands && o.hands.bat === 'L', um = this.umps[0], ux = L ? 0.35 : -0.35; if (Math.abs(um.x - ux) > 0.05 || Math.abs(um.y - UMP[0][1]) > 0.05) um.go(0, slowly ? 700 : 160, [[ux, UMP[0][1]]], { walk: true });
@@ -133,7 +133,7 @@
       const reach = { '1b': 1, '2b': 2, '3b': 3, hr: 4, bb: 1, error: 1 }[p.kind];
       const drop = t => { b.dropAt = t; if (!this.quick) { const q = b.at(t); this.props.push({ t0: t, x: q.x + ux * 0.25, y: q.y - 0.55, side: ux }); } };
       // 三振：捕手は構えたまま、球審が横へ半歩出て拳を引く
-      if (p.kind === 'so') { const u = this.umps[0]; u.go(U(0.06), U(0.26), [[-ux * 0.95, UMP[0][1] + 0.1]], { walk: true }); u.act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72), U(1)]; this.gone.push(b); this.batter = null; pit.go(U(0.45), U(1.1), [[0.7, 16.4]], { walk: true }); return; }
+      if (p.kind === 'so') { const u = this.umps[0]; u.go(U(0.06), U(0.26), [[-ux * 0.95, UMP[0][1] + 0.1]], { walk: true }); u.act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = slow ? [U(0.93), T + 20] : [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72), U(1)]; this.gone.push(b); this.batter = null; pit.go(U(0.45), U(1.1), [[0.7, 16.4]], { walk: true }); return; }
       drop(p.kind === 'bb' ? U(0.12) : swingAt + sw * 0.62);
       // 打った後の捕手：走路をあけて、本塁の前（本塁打なら脇）へ
       if (p.kind === 'hr') cat.go(U(0.1), U(0.4), [[-2.7, -1.5]], { walk: true }); else if (p.kind !== 'bb' && !(p.hit && p.hit.pos === '捕')) cat.go(U(0.05), U(0.3), [[1.15, 1.2]]);
@@ -156,7 +156,7 @@
         const path = this.round(from0, pts, m.to); 
         if (m.to === 3) r.home = t1; r.go(m.from < 0 ? U(jog ? 0.16 : 0.05) : U(0.0), t1, path, { a: 0.12, b: m.to === 3 ? 0.05 : 0.16, walk: jog, slide: !jog && p.kind !== 'hr' && m.to > 0 && R() < 0.35 && m.from < 0 });
       }
-      const nb = [null, null, null]; if (reach) { for (const m of mv) { const r = m.from < 0 ? b : this.bases[m.from]; if (!r) continue; if (m.to === 3) { const h1 = r.home || U(0.9), t2 = T + (ev.change ? 0 : 420); if (t2 - h1 > 40) r.go(h1, h1 + (slow ? 1500 : 420), [[2.6, -2.6]], { walk: true, a: 0.01, b: 0.2 }); r.fadeOut = [Math.max(U(0.92), h1 + (slow ? 500 : 120)), Math.max(t2, h1 + 200)]; this.gone.push(r); } else nb[m.to] = r; } this.bases = nb; this.batter = null; }
+      const nb = [null, null, null]; if (reach) { for (const m of mv) { const r = m.from < 0 ? b : this.bases[m.from]; if (!r) continue; if (m.to === 3) { const h1 = r.home || U(0.9), t2 = T + (ev.change ? 0 : 420); if (t2 - h1 > 40) r.go(h1, h1 + (slow ? 1500 : 420), [[2.6, -2.6]], { walk: true, a: 0.01, b: 0.2 }); const f1 = Math.max(t2, h1 + 200); r.fadeOut = [Math.min(Math.max(U(0.92), h1 + (slow ? 500 : 120)), f1 - 120), f1]; this.gone.push(r); } else nb[m.to] = r; } this.bases = nb; this.batter = null; }
     }
     // 走者の通り道：塁をふくらんで回る
     round(from, pts, to) { const out = []; let prev = from; pts.forEach((b, i) => { const last = i === pts.length - 1; if (!last) { const nx = pts[i + 1], dx = b[0] - prev[0], dy = b[1] - prev[1], l = Math.hypot(dx, dy) || 1; const cx = b[0] - (S * 0), ox = b[0] - 0, oy = b[1] - BASE, ol = Math.hypot(ox, oy) || 1; const m = [b[0] - dx / l * 6 + ox / ol * 2.1, b[1] - dy / l * 6 + oy / ol * 2.1], q = [b[0] + (nx[0] - b[0]) * 0.14 + ox / ol * 1.3, b[1] + (nx[1] - b[1]) * 0.14 + oy / ol * 1.3]; out.push(m, [b[0] + ox / ol * 0.15, b[1] + oy / ol * 0.15], q); } else out.push(to === 3 ? [b[0] + 0.05, b[1] + 0.05] : [b[0], b[1]]); prev = b; }); return out; }
