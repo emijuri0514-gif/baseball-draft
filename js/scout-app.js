@@ -357,7 +357,7 @@
           <p class="sg-head2">${esc(careerHeadline(c))}</p>
           <div class="sg-stats">${m.map(x => `<div class="${x.hi ? 'hi' : ''}"><small>${x.label}</small>${statB(x.value)}</div>`).join('')}</div>
           <div class="sg-total"><span>生涯年俸<small>契約金こみ</small></span><b>${SC.yen(c.totalManYen)}</b></div>
-          <p class="sg-note">いちばん良かった年：${esc(c.best.summary || `${c.entryAge}歳シーズン`)}</p>
+          <p class="sg-note">いちばん良かった年：${esc(c.best.summary)}</p>
         </div>
         ${btn('toFinish', '保存・シェアへ')}${backLink()}`;
     },

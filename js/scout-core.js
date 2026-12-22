@@ -497,7 +497,10 @@
     const seasons = []; // 年ごとに通算へ足した数字
     const tot = { h: 0, hr: 0, rbi: 0, sb: 0, ab: 0, bb: 0, w: 0, l: 0, sv: 0, hld: 0, so: 0, ip: 0, er: 0, g: 0 };
     let titles = 0; const titleCounts = {};
-    let best = { score: -1, age: entryAge, summary: '' };
+    let best = { score: -99, age: entryAge, summary: '' };
+    const rate = r => (mode === 'batter' ? r.ops : (player.position === '先発' ? r.w : r.sv + r.hld) * 10 - r.era * 10);
+    const line = (a, x) => `${a}歳（${mode === 'batter' ? `打率${(x.h / Math.max(1, x.ab)).toFixed(3).replace(/^0/, '')} ${x.hr}本 ${x.rbi}打点`
+      : `防御率${(x.er * 9 / Math.max(1, x.ip)).toFixed(2)} ${player.position === '先発' ? `${x.w}勝${x.l}敗` : player.position === '抑え' ? `${x.sv}セーブ` : `${x.hld}ホールド`}`}）`;
     const role = player.position;
     const staKey = mode === 'batter' ? 'def' : 'sta';
     const staPart = player.finalParts.find(p => p.key === staKey);
@@ -519,8 +522,7 @@
         Object.keys(tot).forEach(k => { add[k] = r[k] || 0; tot[k] += add[k]; });
         totalManYen += add.salary; seasons.push({ age, ...add });
         first.titles.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
-        const sc = mode === 'batter' ? r.ops : role === '先発' ? r.w * 10 - r.era : (r.sv + r.hld) * 10 - r.era;
-        best = { score: sc, age, summary: `${age}歳シーズン（${sim.summary}）` };
+        if (rate(r) > best.score) best = { score: rate(r), age, summary: line(age, add) };
         continue;
       }
       const before = { ...tot };
@@ -531,19 +533,19 @@
       if (mode === 'batter') {
         tot.h += Math.round(r.h * play); tot.hr += Math.round(r.hr * play); tot.rbi += Math.round(r.rbi * play);
         tot.sb += Math.round(r.sb * play); tot.ab += Math.round(r.ab * play); tot.bb += Math.round(r.bb * play);
-        if (play >= 0.85 && r.ops > best.score) best = { score: r.ops, age, summary: `${age}歳シーズン（${sim.summary}）` };
       } else {
         tot.g += Math.round(r.g * play); tot.w += Math.round(r.w * play); tot.l += Math.round(r.l * play);
         // 勝ちパターン（セーブ・ホールドの場面）を任されるのは、救援の中でも強い投手だけ
         const lev = role === '先発' ? 1 : clamp((st - TUNE.relLo) / (TUNE.relHi - TUNE.relLo), 0, 1);
         tot.sv += Math.round(r.sv * play * lev); tot.hld += Math.round(r.hld * play * lev); tot.so += Math.round(r.so * play);
         tot.ip += r.ip * play; tot.er += r.er * play;
-        const sc = role === '先発' ? r.w * 10 - r.era : (r.sv + r.hld) * 10 - r.era;
-        if (play >= 0.85 && sc > best.score) best = { score: sc, age, summary: `${age}歳シーズン（${sim.summary}）` };
       }
       const s1 = { age, salary: paid };
       Object.keys(tot).forEach(k => { s1[k] = tot[k] - before[k]; });
       seasons.push(s1);
+      // いちばん良かった年：半分より多く出た年の中から、通算に足した数字で選ぶ
+      const v = rate(mode === 'batter' ? r : { ...r, w: s1.w, sv: s1.sv, hld: s1.hld });
+      if (play >= 0.6 && v > best.score) best = { score: v, age, summary: line(age, s1) };
       // 3年続けて出番がほとんど無ければ、26歳を過ぎたところで引退（戦力外）
       if (benchYears >= 3 && age >= 26) break;
     }
