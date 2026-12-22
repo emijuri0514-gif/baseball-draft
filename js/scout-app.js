@@ -114,7 +114,7 @@
   function startRun() {
     const hs = pick(SC.TRENDS).key, univ = otherTrend(hs), indie = otherTrend(univ), dokuritsu = otherTrend(indie);
     run = { v: 3, mode: form.mode, name: form.name || randomName(form.mode), position: form.position, hand: form.hand, focus: form.focus,
-      stage: 'hs', path: ['hs'], seed: newSeed(), trends: { hs, univ, indie, dokuritsu }, penalty: 0, entryAge: null, bound: 'any', revenge: false, boost: false };
+      stage: 'hs', path: ['hs'], seed: newSeed(), shot: Math.random() < 0.5 ? 0 : 1, trends: { hs, univ, indie, dokuritsu }, penalty: 0, entryAge: null, bound: 'any', revenge: false, boost: false };
     run.parts = SC.rollStageParts(run.mode, data, 'hs', run.focus, false);
     run.before = null; run.rolled = null; run.rollDone = false; run.lettersDone = false; run.hasRoll = true;
     track('scout_play');
@@ -216,7 +216,7 @@
     setup1() {
       const old = !run && store.get(RUN_KEY);
       return `<div class="scout-paper sg-card">
-          <h1 class="sg-lead">1人のアマチュア選手を、<wbr><em>ドラフト指名</em>まで<wbr>導け</h1>
+          <div class="sg-hero"><h1>1人のアマチュア選手を、<br><em>ドラフト指名</em>まで導け</h1></div>
           <label class="sg-label" for="nameInput">名前<small>空欄ならおまかせ</small></label>
           <div class="sg-row"><input id="nameInput" class="sg-input" type="text" autocomplete="off" placeholder="例：神宮 太郎" value="${esc(form.name)}"><button type="button" class="sg-mini" data-act="random">おまかせ</button></div>
           <p id="nameError" class="sg-error" hidden></p>
@@ -289,7 +289,7 @@
       const q = inquiry(), t = q.trend, f = q.trendFit;
       return `<article class="sg-paper">
           <header><span>${stageLine()}・秋</span><span>ドラフト市場 特集</span></header>
-          <div class="photo ${run.mode}${isLefty() ? ' flip' : ''}"><b class="mast">ドラ１タイムズ</b><p class="tag">${esc(t.tag)}</p></div>
+          <div class="photo ${shotOf(0)}${isLefty() !== (shotOf(0) === 'batter2') ? ' flip' : ''}"><b class="mast">ドラ１タイムズ</b><p class="tag">${esc(t.tag)}</p></div>
           <h2>${esc(t.headline.replace(/[『』]/g, ''))}</h2>
           <p>${esc(t.summary)}</p>
           <p class="sg-fit ${f.tone}">${esc(run.name)}には：${esc(f.badge)}</p>
@@ -372,7 +372,7 @@
       const c = run.career, m = careerMetrics(c);
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">引退までの通算</span><span>${c.entryAge}歳〜${c.retireAge}歳・${c.yearsCount}年</span></div>
-          <div class="sg-bye" style="background-image:url('${c.best.summary ? PHOTO.retire : PHOTO.farm.pitcher}')"><p>${esc(careerHeadline(c))}</p></div>
+          <div class="sg-bye" style="background-image:url('${c.best.summary ? PHOTO.retire : PHOTO.field}')"><p>${esc(careerHeadline(c))}</p></div>
           <div class="sg-stats">${m.map(x => `<div class="${x.hi ? 'hi' : ''}"><small>${x.label}</small>${statB(x.value)}</div>`).join('')}</div>
           <div class="sg-total"><span>生涯年俸<small>契約金こみ</small></span><b>${SC.yen(c.totalManYen)}</b></div>
           <p class="sg-note">${c.best.summary ? `いちばん良かった年：${esc(c.best.summary)}` : '一軍のレギュラーには届かなかった'}</p>
@@ -560,17 +560,19 @@
     return out;
   }
   // ドラフト中の演出（見せ方だけ。指名の結果は変えない）
-  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: 'images/candidate/not-picked.webp', farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-field.webp' }, retire: 'images/candidate/paper-retire.webp', rival: { batter: 'images/gacha/cutin-batter.webp', pitcher: 'images/gacha/cutin-pitcher.webp' } };
-  // 紙面の写真は右打ち・右投げなので、左の選手は裏返す
+  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: { batter: 'images/candidate/not-picked.webp', pitcher: 'images/candidate/not-picked-p.webp' }, farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-pitcher.webp' }, field: 'images/candidate/farm-field.webp', retire: 'images/candidate/paper-retire.webp', rival: 'images/candidate/rival-first.webp' };
+  // 一面の写真は2種類。指名傾向の紙面と号外で、同じ写真が続かないようにする
+  const shotOf = n => run.mode + (((run.shot || 0) + n) % 2 ? '2' : '');
+  // 左の選手は、写真を裏返して合わせる
   const isLefty = () => (run.mode === 'pitcher' ? /^左投/ : /左打/).test(run.hand || '');
-  function preloadPhotos() { window.ScoutPaper.preload(run.mode); [PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss, PHOTO.rival[run.mode]].forEach(u => { new Image().src = u; }); }
+  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
   const RIVAL = { '捕手': [['捕'], '捕手'], '一塁': [['一'], '一塁手'], '二塁': [['二'], '二塁手'], '三塁': [['三'], '三塁手'], '遊撃': [['遊'], '遊撃手'], '左翼': [['外', '左', '中', '右'], '外野手'], '中堅': [['外', '左', '中', '右'], '外野手'], '右翼': [['外', '左', '中', '右'], '外野手'],
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
   // 画面を横切る帯。写真の上に大きな文字
   async function cutin(kind, img, text, sub, ms) {
     const el = document.createElement('div'); el.className = `dr-cut ${kind}`;
-    el.innerHTML = `<div class="band">${kind === 'rival' ? `<img src="${img}" alt="">` : `<i style="background-image:url('${img}')"></i>`}<div class="tx"><b>${text}</b><span>${sub}</span></div></div>`;
+    el.innerHTML = `<div class="band"><i style="background-image:url('${img}')"></i><div class="tx"><b>${text}</b><span>${sub}</span></div></div>`;
     $('app').appendChild(el); await wait(ms); el.classList.add('out'); await wait(reduced() ? 0 : 160); el.remove();
   }
   async function playDraft(tok) {
@@ -669,7 +671,7 @@
           rivals++; const w = RIVAL[run.position][1];
           if (!fast && i >= resume && cut.rival < 4 && cut.last !== st.rk && (mine || rivals === 1)) {
             cut.rival++; cut.last = st.rk; await pause(450); if (tok !== token) return; sfx.hit();
-            await cutin('rival', PHOTO.rival[run.mode], 'ライバルが先に指名！', mine ? `同じ${w}の${esc(e.name)}。${e.team}からの指名は、遠のいたか…` : `同じ${w}の${esc(e.name)}が、${e.team}へ`, 2100); if (tok !== token) return;
+            await cutin('rival', PHOTO.rival, 'ライバルが先に指名！', mine ? `同じ${w}の${esc(e.name)}。${e.team}からの指名は、遠のいたか…` : `同じ${w}の${esc(e.name)}が、${e.team}へ`, 2100); if (tok !== token) return;
           } else if (!hype) status.innerHTML = `<b class="red">同じ${w}が指名された（${rivals}人目）</b>`;
         }
         recent.push([e.team, e.name ? `${nameHTML(e.name)}（${esc(e.pos)}）` : '選択終了']);
@@ -683,7 +685,7 @@
         await next(SC.boundMissed(run.bound, d.finalRound) ? '返事をする' : '号外を見る'); if (tok !== token) return;
       } else {
         title.textContent = '全球団、選択終了'; status.textContent = ''; sfx.miss();
-        stage.innerHTML = `<div class="dr-scene wait miss ${run.mode}" style="background-image:url('${PHOTO.miss}')"><p><small>ドラフト会議、終了</small><b>${esc(run.name)}の名前は、<br>最後まで呼ばれなかった</b></p></div>`;
+        stage.innerHTML = `<div class="dr-scene wait miss ${run.mode}" style="background-image:url('${PHOTO.miss[run.mode]}')"><p><small>ドラフト会議、終了</small><b>${esc(run.name)}の名前は、<br>最後まで呼ばれなかった</b></p></div>`;
         await next('結果へ'); if (tok !== token) return;
       }
     }
@@ -818,7 +820,7 @@
   function newsOf(kind) {
     const p = playerOf(), r = run.result, pro = SC.proCompare(run.mode, data, run.parts, run.position), c = run.career, s = run.season, top = run.parts.slice().sort((a, b) => b.val - a.val)[0];
     const label = r.finalRound === 1 ? '1位' : r.finalRound === 1.5 ? '外れ1位' : r.finalRound === 7 ? '育成1位' : `${r.finalRound}位`, who = `${p.name}（${p.careerShort}・${posLabel(p.position)}）`, weapon = `${top.name}${top.like ? 'タイプ' : '級'}の${top.label}`;
-    const o = { mode: run.mode, flip: isLefty(), color: TEAM[r.team][0], name: p.name, tableTitle: `${p.name}の能力`, parts: run.parts.map(lineOfPart), top: 'ドラフト会議 特別号外', main: `${r.team}${label.length > 2 ? ' ' : ''}${label}`,
+    const o = { mode: run.mode, photo: shotOf(1), lefty: isLefty(), color: TEAM[r.team][0], name: p.name, tableTitle: `${p.name}の能力`, parts: run.parts.map(lineOfPart), top: 'ドラフト会議 特別号外', main: `${r.team}${label.length > 2 ? ' ' : ''}${label}`,
       kicker: run.revenge ? `${p.careerShort}から逆襲のプロ入り` : r.bidCount >= 2 ? `${r.bidCount}球団競合！ 運命の抽選` : r.finalRound === 1 ? '単独1位！ 鮮やか一本釣り' : r.finalRound === 1.5 ? '外れ1位で射止めた大器' : r.finalRound <= 3 ? '上位指名！ 期待の星' : r.finalRound <= 6 ? 'プロの門をこじ開けた' : '育成から下克上へ',
       sub: pro.rank === 1 ? `現役の${pro.role}${pro.total}人と比べても「いちばん上」` : pro.rank <= pro.total * 0.45 ? `現役の${pro.role}${pro.total}人と比べて上から${pro.rank}番目級` : `武器は${weapon}`,
       lead: run.revenge ? '涙の指名' : r.finalRound <= 1.5 ? '控室に歓声' : r.finalRound === 7 ? '三ケタ番号の出発' : '控室に笑顔' };
@@ -832,7 +834,7 @@
     return o;
   }
   async function showNews(kind, tok) {
-    [PHOTO.farm[run.mode], PHOTO.retire].forEach(u => { new Image().src = u; }); // このあとの画面の写真
+    [PHOTO.farm[run.mode], PHOTO.retire, PHOTO.field].forEach(u => { new Image().src = u; }); // このあとの画面の写真
     const cv = document.createElement('canvas'); await window.ScoutPaper.draw(cv, newsOf(kind), 'tall'); if (tok !== token) return;
     const im = $('newsImg'); im.src = cv.toDataURL('image/jpeg', 0.9); await im.decode().catch(() => {}); if (tok !== token) return;
     im.classList.add('in'); sfx.spin(); setTimeout(() => { if (tok === token) flash(); }, reduced() ? 0 : 860);
