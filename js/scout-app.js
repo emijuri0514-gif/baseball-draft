@@ -490,8 +490,8 @@
     $('rollFoot').innerHTML = rollNext();
   }
 
-  // 殺到の出やすさ（見せ方だけで、能力値は変えない）。出たときの約8割が覚醒ラッシュ、残りは84以上の飛び抜けた値。gold はラッシュ確定の形
-  const MOB = { rush: 0.9, odd: 0.08, gold: 0.33 };
+  // 殺到の出やすさ（見せ方だけで、能力値は変えない）。高校の抽選では、出たときの約5割が覚醒ラッシュ、残りは84以上の飛び抜けた値。gold はラッシュ確定の形
+  const MOB = { rush: 0.9, odd: 0.27, gold: 0.33 };
   // 群れが画面を横切り、正面から押し寄せる
   async function stampede(gold) {
     const el = document.createElement('div'); el.className = `sg-mob ${gold ? 'gold' : ''}`;
