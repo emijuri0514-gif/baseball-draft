@@ -2,8 +2,8 @@
 // 使い方：
 //   const v = new MatchView(要素, { home: { name, color }, away: { name, color }, night: true, seed: 1 });
 //   await v.start();
-//   const { ms, reveal } = v.play(ev, { mode: 'normal'|'fast'|'slow', hands, defense, score });  // ev は MatchEvents.derive() の結果
-//   ms 後に次の打席へ。reveal は、結果（得点板・実況）を出してよい時刻。v.skip() で今の演出を終わらせる
+//   const { ms, reveal } = v.play(ev, { mode: 'normal'|'fast'|'slow', hands, defense, score, last });  // ev は MatchEvents.derive() の結果
+//   last は、これで試合が終わる打席か（終わったら v.end('home'|'away', [先攻, 後攻]) を呼ぶ）。ms 後に次の打席へ。reveal は、結果（得点板・実況）を出してよい時刻。v.skip() で今の演出を終わらせる
 (function (root) {
   'use strict';
   const NAME = { hr: 'ホームラン', '3b': 'スリーベース', '2b': 'ツーベース', '1b': 'ヒット', bb: 'フォアボール', so: '空振り三振' };
@@ -30,7 +30,7 @@
     frame0() { this.dir.T = 0; this.last = 0; if (!this.dir.ev) { this.dir.marks = []; this.dir.hr = null; } this.draw(performance.now()); }
 
     play(ev, o) {
-      const mode = o.mode || 'normal', ms = root.MatchEvents.pace(ev, mode), slow = mode === 'slow', fast = mode === 'fast', pre = !ev.play ? 0 : fast ? 0 : slow ? 2100 : this.wiped ? 340 : 235; const chg = ev.change ? (fast ? 0 : slow ? 560 : 230) : 0;
+      const mode = o.mode || 'normal', ms = root.MatchEvents.pace(ev, mode), slow = mode === 'slow', fast = mode === 'fast', pre = !ev.play ? 0 : fast ? 0 : slow ? 2100 : this.wiped ? 340 : 235; const chg = ev.change && !o.last ? (fast ? 0 : slow ? 560 : 230) : 0;
       if (this.sideTop !== ev.isTop) { this.sideTop = ev.isTop; this.sides(ev.isTop); if (this.bd) this.updateBoard({ ...this.bd, inning: ev.inning, isTop: ev.isTop, outs: 0 }); }
       this.dir.begin(ev, { ms, pre, slow, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
       c.cut = slow && ev.play && this.mode3d ? (k === 'so' ? Infinity : k === 'bb' ? D.contact + 760 : D.contact + 190) : 0; c.cf0 = slow && ev.steal && ev.play ? 1400 : slow && this.wiped ? 620 : 0; const end = ms - chg; c.reveal = !ev.play ? end * 0.86 : fast ? 0 : D.contact + (end - D.contact) * ({ hr: 0.6, '3b': 0.62, '2b': 0.5, '1b': 0.4, so: 0.2, bb: 0.2, out: 0.66, dp: 0.82, error: 0.62, fine: 0.56 }[k] || 0.6);
@@ -44,9 +44,11 @@
       who.innerHTML = `<small>${p.order}番</small>${esc(p.batter)}`; r.hidden = !res; if (!res) return; let t = NAME[p.kind]; const lab = p.hit ? { 投: 'ピッチャー', 捕: 'キャッチャー', 一: 'ファースト', 二: 'セカンド', 三: 'サード', 遊: 'ショート', 左: 'レフト', 中: 'センター', 右: 'ライト' }[p.hit.pos] + p.hit.type : ''; if (p.kind === 'out') t = lab; else if (p.kind === 'dp') t = `${lab} 併殺`; else if (p.kind === 'error') t = `${lab} 失策`; else if (p.kind === 'fine') t = '好守でアウト';
       if (ev.runs) t += `　${ev.runs}点`; if (ev.walkoff) t += '　サヨナラ'; r.textContent = t; r.className = 'res' + (ev.runs ? ' hot' : '');
     }
-    // 攻守交代の帯：次の回・攻撃側・得点
-    wipeIn(ev) { const w = this.wipe, q = s => w.querySelector(s), nx = ev.isTop ? this.o.home : this.o.away, s = this.cur.score; q('i').style.background = nx.color; q('b').textContent = ev.isTop ? `${ev.inning}回裏` : `${ev.inning + 1}回表`; q('span').textContent = `${nx.name}の攻撃`; q('em').textContent = s ? `${this.o.away.name} ${s[0]} − ${s[1]} ${this.o.home.name}` : ''; w.style.transition = `transform ${this.cur.mode === 'slow' ? 260 : 130}ms cubic-bezier(.3,.7,.3,1)`; w.style.transform = 'translateX(0)'; this.wiped = true; }
-    wipeOut() { if (!this.wiped) return; this.wiped = false; const w = this.wipe, slow = this.cur.mode === 'slow', d = slow ? 280 : 130; setTimeout(() => { w.style.transition = `transform ${d}ms cubic-bezier(.4,0,.7,.6)`; w.style.transform = 'translateX(102%)'; setTimeout(() => { if (this.wiped) return; w.style.transition = 'none'; w.style.transform = 'translateX(-102%)'; }, d + 30); }, slow ? 330 : 50); }
+    // 攻守交代の帯：次の回・攻撃側・得点。試合が終わったら「試合終了」と勝った球団を出して残す
+    band(color, title, sub, score, ms) { const w = this.wipe, q = s => w.querySelector(s), o = this.o; q('i').style.background = color; q('b').textContent = title; q('span').textContent = sub; q('em').textContent = score ? `${o.away.name} ${score[0]} − ${score[1]} ${o.home.name}` : ''; w.style.transition = ms ? `transform ${ms}ms cubic-bezier(.3,.7,.3,1)` : 'none'; w.style.transform = 'translateX(0)'; this.wiped = true; }
+    wipeIn(ev) { const nx = ev.isTop ? this.o.home : this.o.away; this.band(nx.color, ev.isTop ? `${ev.inning}回裏` : `${ev.inning + 1}回表`, `${nx.name}の攻撃`, this.cur.score, this.cur.mode === 'slow' ? 260 : 130); }
+    end(winner, score, note) { const o = this.o[winner]; this.band(o.color, '試合終了', `${o.name}の勝ち${note ? `（${note}）` : ''}`, score, this.reduced ? 0 : 260); }
+    wipeOut() { if (!this.wiped) return; this.wiped = false; const w = this.wipe, slow = this.cur.mode === 'slow', d = slow ? 280 : 130; setTimeout(() => { if (this.wiped) return; w.style.transition = `transform ${d}ms cubic-bezier(.4,0,.7,.6)`; w.style.transform = 'translateX(102%)'; setTimeout(() => { if (this.wiped) return; w.style.transition = 'none'; w.style.transform = 'translateX(-102%)'; }, d + 30); }, slow ? 330 : 50); }
 
     kick() { if (this.raf || this.dead) return; this.raf = requestAnimationFrame(t => { this.raf = 0; this.draw(performance.now()); if (this.cur || (this.view.bakes && Object.values(this.view.bakes).some(b => b.n < root.MatchView3D.SAMPLES))) this.kick(); }); }
     draw(now) {
