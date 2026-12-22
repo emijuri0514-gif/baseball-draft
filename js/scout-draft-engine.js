@@ -16,7 +16,7 @@
   // 社会人は育成では指名されない（会社に残る。実際のドラフトでも社会人の育成指名はほぼ無い）
   const IKUSEI = {
     hs: { withLetter: 0.85, noLetter: 0.5 }, univ: { withLetter: 0.6, noLetter: 0.25 },
-    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.4 }
+    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.25 }
   };
   const ROUNDS = 6; // 支配下は6巡まで。その後に育成
 
