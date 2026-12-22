@@ -734,10 +734,10 @@ function renderNewspaperLandscape1200x675(ctx, data) {
   ctx.fillStyle = '#ffffff';
   ctx.font = `900 14px ${JP}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`📊 プロ${data.seasonYear}年目（143試合フル完走）公式成績`, nx + 28, sy + 19);
+  ctx.fillText(`📊 プロ${data.seasonYear}年目の成績`, nx + 28, sy + 19);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#fde047';
-  ctx.fillText(`推定年俸：${data.salary}`, nx + nw - 28, sy + 19);
+  ctx.fillText(`年俸：${data.salary}`, nx + nw - 28, sy + 19);
 
   const stList = data.stats.slice(0, 6);
   const cols = 3;
@@ -1019,7 +1019,7 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#57534e';
   ctx.font = `900 30px ${JP}`;
-  ctx.fillText('1年目活躍査定・推定年俸', lx + 10, yy + 62);
+  ctx.fillText('1年目の年俸', lx + 10, yy + 62);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#b91c1c';
   ctx.font = `900 58px ${JP}`;
@@ -1153,7 +1153,7 @@ function renderNewspaperPortrait1080x1920(ctx, data) {
     ctx.fillText(rk.rank, rbx + 21, cy + 2);
   });
 
-  // 3) 下段：1年目143試合シーズン成績
+  // 3) 下段：1年目の成績
   const sx = 36, sy = 1320, sw = W - 72, sh = 510;
   pathRoundRect(ctx, sx, sy, sw, sh, 24);
   ctx.fillStyle = '#fbf7ee'; ctx.fill();
@@ -1161,9 +1161,9 @@ function renderNewspaperPortrait1080x1920(ctx, data) {
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#991b1b'; ctx.font = `900 28px ${JP}`;
-  ctx.fillText(`📊 プロ${data.seasonYear}年目・143試合フルシーズン成績`, sx + 36, sy + 52);
+  ctx.fillText(`📊 プロ${data.seasonYear}年目の成績`, sx + 36, sy + 52);
   ctx.textAlign = 'right'; ctx.fillStyle = '#b91c1c'; ctx.font = `900 34px ${JP}`;
-  ctx.fillText(`推定年俸 ${data.salary}`, sx + sw - 36, sy + 52);
+  ctx.fillText(`年俸 ${data.salary}`, sx + sw - 36, sy + 52);
 
   const stList = data.stats.slice(0, 6);
   const cw = (sw - 72 - 24) / 3, ch = 156;
