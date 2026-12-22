@@ -5,10 +5,10 @@
   'use strict';
   const JP = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif';
   const MIN = '"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif';
-  const SRC = { stadium: 'images/gacha/jikai-bg.webp', batter: 'images/gacha/cutin-batter.webp', pitcher: 'images/gacha/cutin-pitcher.webp' };
+  const SRC = { batter: 'images/candidate/paper-batter.webp', pitcher: 'images/candidate/paper-pitcher.webp' };
   const cache = {};
   const load = k => cache[k] || (cache[k] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = SRC[k]; }));
-  const preload = () => Promise.all(Object.keys(SRC).map(load));
+  const preload = mode => load(mode === 'pitcher' ? 'pitcher' : 'batter');
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   // 毎回同じ紙の汚れになるように、決まった乱数を使う
   const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -54,26 +54,19 @@
   }
 
   // ---- 写真 ----
+  // 写真は右打ち・右投げ。左打ち・左投げの選手は裏返す（flip）
   function photo(c, img, d, x, y, w, h, wide) {
-    const [stadium, man] = img; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-    c.fillStyle = '#0b1220'; c.fillRect(x, y, w, h);
-    if (stadium) { const s = Math.max(w / stadium.width, h / stadium.height) * (wide ? 1 : 1.12), sw = stadium.width * s, sh = stadium.height * s; c.filter = 'brightness(1.65) contrast(1.12) saturate(1.3)'; c.drawImage(stadium, x + (w - sw) / 2, y - sh * (wide ? 0.16 : 0.09), sw, sh); c.filter = 'none'; }
-    const cx = x + w * (wide ? 0.46 : 0.5), cy = y + h * 0.46;
-    // 球団の色の光を、うしろからうっすらと
-    c.globalCompositeOperation = 'screen';
-    let g = c.createRadialGradient(cx, cy, 10, cx, cy, h * 0.55); g.addColorStop(0, 'rgba(255,250,235,.7)'); g.addColorStop(0.2, rgba(d.color, 0.55)); g.addColorStop(0.6, rgba(d.color, 0.2)); g.addColorStop(1, rgba(d.color, 0)); c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.globalCompositeOperation = 'source-over';
-    if (man) {
-      const mh = h * (wide ? (d.mode === 'pitcher' ? 0.96 : 0.9) : d.mode === 'pitcher' ? 0.84 : 0.74), mw = man.width * mh / man.height, mx = cx - mw * 0.5, my = y + h * (wide ? 0.05 : 0.1);
-      c.save(); c.shadowColor = 'rgba(255,246,220,.95)'; c.shadowBlur = wide ? 13 : 18; for (let i = 0; i < 2; i++) c.drawImage(man, mx, my, mw, mh); c.restore();
-      // 影の中に、照明の当たった明るみを少し入れて立体に見せる
-      const t = document.createElement('canvas'); t.width = Math.ceil(mw); t.height = Math.ceil(mh); const q = t.getContext('2d'); q.drawImage(man, 0, 0, mw, mh); q.globalCompositeOperation = 'source-atop';
-      let l = q.createLinearGradient(0, 0, mw, mh); l.addColorStop(0, rgba(d.color, 0.75)); l.addColorStop(0.35, 'rgba(30,41,59,.55)'); l.addColorStop(1, 'rgba(2,6,23,0)'); q.fillStyle = l; q.fillRect(0, 0, mw, mh);
-      l = q.createLinearGradient(0, 0, 0, mh); l.addColorStop(0, 'rgba(255,255,255,.28)'); l.addColorStop(0.3, 'rgba(255,255,255,0)'); q.fillStyle = l; q.fillRect(0, 0, mw, mh); c.drawImage(t, mx, my);
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#0b1220'; c.fillRect(x, y, w, h);
+    if (img) {
+      const s = Math.max(w / img.width, h / img.height) * (wide ? 1.04 : 1.02), iw = img.width * s, ih = img.height * s, top = Math.min(ih - h, ih * (d.mode === 'pitcher' ? 0.015 : 0.05));
+      c.save(); c.translate(x + w / 2, y - top); if (d.flip) c.scale(-1, 1); c.drawImage(img, -iw / 2, 0, iw, ih); c.restore();
     }
-    // 土ぼこりと、下に行くほど暗く（見出しを読みやすく）
-    const r = seeded(7); for (let i = 0; i < 26; i++) { const px = cx + (r() - 0.5) * w * 0.9, py = y + h * (0.8 + r() * 0.16), pr = h * (0.05 + r() * 0.1); g = c.createRadialGradient(px, py, 2, px, py, pr); g.addColorStop(0, 'rgba(214,186,148,.2)'); g.addColorStop(1, 'rgba(214,186,148,0)'); c.fillStyle = g; c.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
-    g = c.createLinearGradient(0, y + h * 0.55, 0, y + h); g.addColorStop(0, 'rgba(2,6,23,0)'); g.addColorStop(1, 'rgba(2,6,23,.86)'); c.fillStyle = g; c.fillRect(x, y, w, h);
+    // 照明の光に、球団の色をうっすらと
+    c.globalCompositeOperation = 'screen'; let g;
+    [[0.2, 0.42], [0.86, 0.36]].forEach(([px, a]) => { g = c.createRadialGradient(x + w * px, y, 10, x + w * px, y, h * 0.62); g.addColorStop(0, rgba(d.color, a)); g.addColorStop(1, rgba(d.color, 0)); c.fillStyle = g; c.fillRect(x, y, w, h); });
+    c.globalCompositeOperation = 'source-over';
+    // 下に行くほど暗く（見出しを読みやすく）
+    g = c.createLinearGradient(0, y + h * 0.55, 0, y + h); g.addColorStop(0, 'rgba(2,6,23,0)'); g.addColorStop(1, 'rgba(2,6,23,.8)'); c.fillStyle = g; c.fillRect(x, y, w, h);
     // 印刷の網点
     c.globalAlpha = 0.1; c.fillStyle = '#000'; for (let py = y; py < y + h; py += 5) for (let px = x + ((py - y) / 5 % 2) * 2.5; px < x + w; px += 5) c.fillRect(px, py, 1.5, 1.5);
     c.restore();
@@ -139,7 +132,7 @@
     paper(c, W, H, true);
   }
   async function draw(canvas, data, format) {
-    const img = await Promise.all([load('stadium'), load(data.mode === 'pitcher' ? 'pitcher' : 'batter')]), w = format === 'wide';
+    const img = await preload(data.mode), w = format === 'wide';
     canvas.width = w ? 1200 : 1080; canvas.height = w ? 675 : 1350; (w ? wide : tall)(canvas.getContext('2d'), data, img);
   }
   root.ScoutPaper = { draw, preload };
