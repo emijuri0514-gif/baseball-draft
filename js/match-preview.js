@@ -35,7 +35,7 @@
     step(skip) {
       this.timers.forEach(clearTimeout); this.timers = []; if (this.pend) { this.pend(); this.pend = null; } if (this.dead) return; if (this.done) return this.finish(); if (skip) this.view.skip();
       const s = this.s, a = E.snap(s), logs = [], r = W.eval('gameTick')(s, t => logs.push(t)); if (!logs.length && r.done) { this.done = true; return this.finish(); } const ev = E.derive(a, E.snap(s), logs), def = ev.isTop ? s.lineupB : s.lineupA; this.done = r.done; this.ev = ev;
-      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), score: [s.scoreA, s.scoreB], defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
+      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), score: [s.scoreA, s.scoreB], last: E.isOver(s, r.done), defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
       const after = { scoreA: s.scoreA, scoreB: s.scoreB, inning: s.inning, isTop: s.isTop, outs: s.outs, bases: s.bases.slice() }; this.pend = () => { logs.forEach(t => this.log(t)); this.paint(after); this.view.updateBoard({ ...this.board(after, a), outs: ev.change ? 3 : after.outs }); };
       this.timers.push(setTimeout(() => { if (this.pend) { this.pend(); this.pend = null; } }, reveal), setTimeout(() => this.step(), ms));
     }
@@ -45,7 +45,7 @@
     }
     toEnd() { this.timers.forEach(clearTimeout); if (this.pend) { this.pend(); this.pend = null; } let g = 0; while (!this.done && g++ < 700) { const logs = [], r = W.eval('gameTick')(this.s, t => logs.push(t)); logs.forEach(t => this.log(t)); this.done = r.done; } this.paint(this.s); this.view.updateBoard(this.board(this.s)); this.finish(); }
     finish() {
-      if (this.fin) return; this.fin = true; const s = this.s, T = W.eval('generateBattingTable'), P = W.eval('generatePitchingTable'); this.log(`<span class="text-xl text-red-600">試合終了！ ${s.scoreA} - ${s.scoreB}</span>`); $('inn').textContent = '試合終了'; $('outs').textContent = ''; $('toEnd').hidden = true; $('again').hidden = false; this.view.updateBoard({ ...this.board(s), inning: 0, big: '試合終了' });
+      if (this.fin) return; this.fin = true; const s = this.s, T = W.eval('generateBattingTable'), P = W.eval('generatePitchingTable'); this.log(`<span class="text-xl text-red-600">試合終了！ ${s.scoreA} - ${s.scoreB}</span>`); $('inn').textContent = '試合終了'; $('outs').textContent = ''; $('toEnd').hidden = true; $('again').hidden = false; this.view.updateBoard({ ...this.board(s), inning: 0, big: '試合終了' }); const tie = s.scoreA === s.scoreB; this.view.end((tie ? s.tiebreakWinnerIsA : s.scoreA > s.scoreB) ? 'away' : 'home', [s.scoreA, s.scoreB], tie ? '延長規定' : '');
       $('book').innerHTML = [[s.teamA, s.lineupA, '先攻'], [s.teamB, s.lineupB, '後攻']].map(([t, l, k]) => `<div class="mb-4 rounded bg-gray-800 p-2"><h3 class="mb-2 text-sm font-black text-yellow-400">${k}：${t.name}</h3>${T(l)}${P(l)}</div>`).join(''); $('book').hidden = false;
     }
     end() { this.dead = true; this.timers.forEach(clearTimeout); $('field').removeEventListener('click', this.onTap); this.view.destroy(); }
