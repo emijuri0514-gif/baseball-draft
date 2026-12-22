@@ -2,23 +2,19 @@
 // ・index.html を画面に出さない iframe に読み込み、その中の getAIPick（AIの指名）と選手データをそのまま使う。
 //   読み込むときに GA4・エラーの送信・広告・Firebase の読み込みは外す（外せなかったときは使わない＝呼び出し側は今までの決め方に戻す）
 // ・作った選手を現役の選手たちと同じ候補に入れ、12球団が1巡目の入札（重複は抽選・外れ1位）→ 2〜6巡（ウェーバー）→ 育成 の順に指名する
-// ・調査書（js/scout-core.js の computeInquiry）は球団の評価に効く：上位マークの球団は高く、調査書を送った球団は少し高く、
-//   送っていない球団は低く見る（その球団が指名を考えるときだけ、作った選手の能力を上げ下げして AI に渡す）
+// ・作った選手は能力値どおりに、現役の選手と同じ物差しで比べる。調査書（js/scout-core.js の computeInquiry）を送っていない球団は、支配下ではまず指名しない
 (function (root) {
   'use strict';
-  // 評価の上げ下げ（能力値に足す。js/scout-draft-engine.js の確かめ用の集計で決めた）
-  // 調査書を送った球団は、興味の強さ（調査書の線をどれだけ上回ったか）に比べて高く見る：a + k ×（興味 − 調査書の線）。
-  // 上位マークの球団はさらに hotAdd。調査書を送っていない球団は none（支配下では、まず指名しない）
-  const BIAS = { a: 2, k: 0.35, hotAdd: 8, none: -40,
-    // 投手は AI の見方（役割ごとの点）が野手と違い、同じ上乗せでは指名が遅れるので別の値
-    pitcher: { a: 4, k: 0.45, hotAdd: 10 } };
-  // 育成：支配下で名前が呼ばれなかったとき、進路ごとにこの割合で育成指名（いちばん興味の高い球団）。調査書が1通でもあれば withLetter、0通なら noLetter。
-  // 独立Lは、ここで漏れても調査書が2通以上（js/scout-core.js の lastStandLetters）なら画面側で育成の最後の枠に入る。プロ入りのしやすさは 0通＜1通＜2通以上 の順になる
+  // 作った選手は、能力値どおりに現役の選手と比べる。AIドラフトは、現役の選手には一軍での実績のぶんも足して見ているので、
+  // 実績のない作った選手には、同じくらいの能力の現役選手と同じくらいの巡で呼ばれるだけの点を足す（進路や調査書の数では変えない）。
+  // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は none（支配下ではまず指名しない）
+  const EVEN = { '野手': { a: 2.35, from: 72, k: 1.06, max: 11 }, '先発': { a: 5.2, from: 99, k: 0, max: 5.2 }, '救援': { a: 7.4, from: 99, k: 0, max: 7.4 } }, NONE = -40;
+  const evenOf = pro => { const e = EVEN[pro.role]; return Math.min(e.max, e.a + Math.max(0, pro.v - e.from) * e.k); };
+  // 育成：支配下で名前が呼ばれなかったとき、現役と比べた強さ（支配下の線からの離れ具合 z）で決まる割合で育成指名（いちばん興味の高い球団）。
+  // 独立Lは調査書の有無で決まる（1通でもあれば60%、0通なら25%）
+  // 独立Lは、ここで漏れても調査書が2通以上（js/scout-core.js の lastStandLetters）なら画面側で育成の最後の枠に入る
   // 社会人は育成では指名されない（会社に残る。実際のドラフトでも社会人の育成指名はほぼ無い）
-  const IKUSEI = {
-    hs: { withLetter: 0.85, noLetter: 0.5 }, univ: { withLetter: 0.6, noLetter: 0.25 },
-    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.25 }
-  };
+  const ikuseiRate = (stage, z, letters) => (stage === 'indie' ? 0 : stage === 'dokuritsu' ? (letters ? 0.6 : 0.25) : Math.max(0.03, Math.min(0.9, 0.6 + 0.3 * z)));
   const ROUNDS = 6; // 支配下は6巡まで。その後に育成
 
   let loading = null;
@@ -81,13 +77,8 @@
     const setAvail = a => { avail = a; w.eval('(v => { availablePlayers = v; })')(a); };
     setAvail(avail);
     const getAIPick = w.eval('getAIPick');
-    const line = (root.ScoutCore && root.ScoutCore.TUNE.arrive) || 64;
-    const bias = team => {
-      const t = tInfo[team.baseName] || {};
-      if (!t.arrived) return BIAS.none;
-      const B = stKey === 'pStats' ? BIAS.pitcher : BIAS;
-      return B.a + B.k * Math.max(0, t.interest - line) + (t.hot ? B.hotAdd : 0);
-    };
+    const even = evenOf(opts.inquiry.pro);
+    const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE);
     const pickFor = team => {
       const b = bias(team);
       for (const k in baseStats) me[stKey][k] = Math.max(1, Math.min(99, baseStats[k] + b));
@@ -130,10 +121,8 @@
         if (p.scoutMe) { out.finalRound = r; out.team = t.baseName; return out; }
       }
     }
-    // 育成：調査書の数で決める（育成の指名は球団ごとの事情が大きいので、AI の指名ではなく割合で）
     const cands = (opts.inquiry.sortedTeams || []).filter(t => t.arrived);
-    const ik = IKUSEI[opts.stage] || IKUSEI.univ;
-    if (rnd() < (cands.length ? ik.withLetter : ik.noLetter)) {
+    if (rnd() < ikuseiRate(opts.stage, opts.inquiry.pro.z, cands.length)) {
       const t = cands.length ? cands[0] : (opts.inquiry.sortedTeams || [])[0];
       if (t) { out.finalRound = 7; out.team = t.name; }
     }
@@ -141,5 +130,5 @@
     return out;
   }
 
-  root.ScoutDraftEngine = { load, simulate, BIAS, IKUSEI, ROUNDS };
+  root.ScoutDraftEngine = { load, simulate, EVEN, ikuseiRate, ROUNDS };
 })(typeof window !== 'undefined' ? window : globalThis);
