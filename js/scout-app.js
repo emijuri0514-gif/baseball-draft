@@ -175,6 +175,7 @@
     const same = s === screen, y = window.scrollY; // 同じ画面の描き直し（選び直しなど）では、見ている位置を変えない
     if (s === 'collection' && !same) backTo = screen;
     token++; hurry = null; screen = s; save();
+    if (s === 'letters' && STAGE[run.stage].next) new Image().src = PHOTO.next[STAGE[run.stage].next]; // 進学の画面の写真を先に
     guard();
     document.body.classList.toggle('is-draft', s === 'draft');
     const bar = $('steps'); bar.innerHTML = PHASE[s] < 0 ? '' : [0, 1, 2, 3, 4, 5].map(i => `<span class="${i <= PHASE[s] ? 'on' : ''}"></span>`).join('');
@@ -264,7 +265,7 @@
       const q = inquiry(), done = run.lettersDone;
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">${stageLine()}</span><span>${esc(run.name)}</span></div>
-          <div class="sg-count"><span>調査書</span><b id="letterCount">${done ? q.count : 0}</b><span>/ 12球団</span></div>
+          <div class="sg-ph sg-count" style="background-image:url('${PHOTO.letters}')"><span>調査書</span><b id="letterCount">${done ? q.count : 0}</b><span>/ 12球団</span></div>
           <div class="sg-letters">${q.teams.map((t, i) => `<div id="lt-${i}" class="${done ? letterCls(t) : ''}"><i>${done ? letterIcon(t) : ''}</i>${t.name}</div>`).join('')}</div>
           <p class="sg-note">✉️ 調査書が届いた球団<br>🧧 1位で指名するかもしれない球団</p>
         </div>
@@ -314,7 +315,7 @@
       const st = STAGE[run.stage], next = st.next, max = SC.STAGE_META[next].maxSwaps;
       if (!run.plan || run.plan.stage !== next) run.plan = { stage: next, focus: run.focus };
       return `<div class="scout-paper sg-card">
-          <div class="sg-top"><span class="red">${STAGE[next].school}・${st.years === 1 ? '翌年' : st.years + '年後'}のドラフトへ</span></div>
+          <div class="sg-ph sg-road" style="background-image:url('${PHOTO.next[next]}')"><p><b>${STAGE[next].school}へ</b><small>${st.years === 1 ? '翌年' : st.years + '年後'}のドラフトを目指す</small></p></div>
           <div class="sg-label">今の能力</div>
           <div class="sg-now">${run.parts.map(p => `<div><small>${p.label}</small>${rankChip(p.val)}<b>${p.kmh || p.val}</b></div>`).join('')}</div>
           <div class="sg-label">伸ばす武器<small>高い値が出やすくなる</small></div>${chips('planFocus', weapons(run.mode), run.plan.focus, 'c2')}
@@ -335,7 +336,7 @@
       if (r.kind === 'pro') {
         const p = playerOf(), ok = run.bound !== 'any';
         return `<div class="sg-won"><div class="team" style="${teamCss(r.team)}">${r.team}</div>
-            <div class="body"><p class="rank">${r.rankLabel}</p><p class="who">${esc(run.name)}</p>
+            <div class="ph" style="background-image:url('${PHOTO.sign}')"><p class="rank">${r.rankLabel}</p><p class="who">${esc(run.name)}</p></div><div class="body">
             <dl><div><dt>背番号</dt><dd>${r.jerseyNo}</dd></div><div><dt>契約金</dt><dd>${SC.yen(SC.contractOf(p))}</dd></div><div><dt>1年目の年俸</dt><dd>${SC.yen(SC.rookiePay(p))}</dd></div></dl>
             ${ok ? `<p class="ok">${run.bound === 'top3' ? '上位縛り' : '支配下縛り'}が実った！ 年俸はずっと${Math.round((SC.TUNE.bound[run.bound].salaryMult - 1) * 100)}%増し${run.bound === 'top3' ? '（1年目は1,600万円まで）' : ''}</p>` : ''}
             <p class="quote">スカウト「${esc(r.quote)}」</p></div></div>
@@ -360,7 +361,7 @@
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">プロ1年目の成績</span><span>${run.result.team}・${esc(run.name)}</span></div>
           ${s.none ? `<div class="sg-none ${run.mode}" style="background-image:url('${PHOTO.farm[run.mode]}')"><b>一軍出場なし</b><p>プロの壁は厚く、二軍で力をつける1年になった。</p></div>`
-        : `<div class="sg-stats">${s.metrics.map(m => `<div class="${m.hi ? 'hi' : ''}"><small>${m.label}</small>${statB(m.value)}</div>`).join('')}</div>
+        : `${s.titles.length || s.metrics.some(m => m.hi) ? `<div class="sg-ph sg-star" style="background-image:url('${PHOTO.star}')"><p>${s.titles.length ? '1年目からタイトル獲得！' : '1年目から一軍で活躍！'}</p></div>` : ''}<div class="sg-stats">${s.metrics.map(m => `<div class="${m.hi ? 'hi' : ''}"><small>${m.label}</small>${statB(m.value)}</div>`).join('')}</div>
           <p class="sg-titles">${s.titles.length ? s.titles.map(t => `<span>🏆 ${esc(t)}</span>`).join('') : '<i>タイトルなし</i>'}</p>`}
           <div class="sg-total"><span>年俸</span><b>${s.salary}</b></div>
           ${s.next ? `<p class="sg-next">来季の年俸 → <b>${s.next}</b></p>` : ''}
@@ -480,7 +481,7 @@
   }
 
   async function rushBanner(text, ms, dull) {
-    const el = document.createElement('div'); el.className = `sg-rush ${dull ? 'dull' : ''}`; el.innerHTML = `<b>${text}</b>`;
+    const el = document.createElement('div'); el.className = `sg-rush ${dull ? 'dull' : run.mode}`; el.innerHTML = `${dull ? '' : `<i style="background-image:url('${PHOTO.rush}')"></i>`}<b>${text}</b>`;
     $('app').appendChild(el); if (!dull) { flash(); sfx.rush(); }
     await wait(ms); el.remove();
   }
@@ -560,12 +561,13 @@
     return out;
   }
   // ドラフト中の演出（見せ方だけ。指名の結果は変えない）
-  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: { batter: 'images/candidate/not-picked.webp', pitcher: 'images/candidate/not-picked-p.webp' }, farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-pitcher.webp' }, field: 'images/candidate/farm-field.webp', retire: 'images/candidate/paper-retire.webp', rival: 'images/candidate/rival-first.webp' };
+  const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: { batter: 'images/candidate/not-picked.webp', pitcher: 'images/candidate/not-picked-p.webp' }, farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-pitcher.webp' }, field: 'images/candidate/farm-field.webp', retire: 'images/candidate/paper-retire.webp', rival: 'images/candidate/rival-first.webp',
+    letters: 'images/candidate/letters.webp', next: { univ: 'images/candidate/next-univ.webp', indie: 'images/candidate/next-indie.webp', dokuritsu: 'images/candidate/next-dokuritsu.webp' }, sign: 'images/candidate/signing.webp', star: 'images/candidate/hero-interview.webp', rush: 'images/candidate/rush.webp' };
   // 一面の写真は2種類。指名傾向の紙面と号外で、同じ写真が続かないようにする
   const shotOf = n => run.mode + (((run.shot || 0) + n) % 2 ? '2' : '');
   // 左の選手は、写真を裏返して合わせる
   const isLefty = () => (run.mode === 'pitcher' ? /^左投/ : /左打/).test(run.hand || '');
-  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
+  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.rush, PHOTO.letters, PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
   const RIVAL = { '捕手': [['捕'], '捕手'], '一塁': [['一'], '一塁手'], '二塁': [['二'], '二塁手'], '三塁': [['三'], '三塁手'], '遊撃': [['遊'], '遊撃手'], '左翼': [['外', '左', '中', '右'], '外野手'], '中堅': [['外', '左', '中', '右'], '外野手'], '右翼': [['外', '左', '中', '右'], '外野手'],
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
@@ -834,7 +836,7 @@
     return o;
   }
   async function showNews(kind, tok) {
-    [PHOTO.farm[run.mode], PHOTO.retire, PHOTO.field].forEach(u => { new Image().src = u; }); // このあとの画面の写真
+    [PHOTO.sign, run.season.none ? PHOTO.farm[run.mode] : PHOTO.star, PHOTO.retire, PHOTO.field].forEach(u => { new Image().src = u; }); // このあとの画面の写真
     const cv = document.createElement('canvas'); await window.ScoutPaper.draw(cv, newsOf(kind), 'tall'); if (tok !== token) return;
     const im = $('newsImg'); im.src = cv.toDataURL('image/jpeg', 0.9); await im.decode().catch(() => {}); if (tok !== token) return;
     im.classList.add('in'); sfx.spin(); setTimeout(() => { if (tok === token) flash(); }, reduced() ? 0 : 860);
