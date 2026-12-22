@@ -13,10 +13,11 @@
     // 投手は AI の見方（役割ごとの点）が野手と違い、同じ上乗せでは指名が遅れるので別の値
     pitcher: { a: 4, k: 0.45, hotAdd: 10 } };
   // 育成：支配下で名前が呼ばれなかったとき、進路ごとにこの割合で育成指名（いちばん興味の高い球団）。調査書が1通でもあれば withLetter、0通なら noLetter。
+  // 独立Lは、ここで漏れても調査書が2通以上（js/scout-core.js の lastStandLetters）なら画面側で育成の最後の枠に入る。プロ入りのしやすさは 0通＜1通＜2通以上 の順になる
   // 社会人は育成では指名されない（会社に残る。実際のドラフトでも社会人の育成指名はほぼ無い）
   const IKUSEI = {
     hs: { withLetter: 0.85, noLetter: 0.5 }, univ: { withLetter: 0.6, noLetter: 0.25 },
-    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.4 }
+    indie: { withLetter: 0, noLetter: 0 }, dokuritsu: { withLetter: 0.6, noLetter: 0.25 }
   };
   const ROUNDS = 6; // 支配下は6巡まで。その後に育成
 

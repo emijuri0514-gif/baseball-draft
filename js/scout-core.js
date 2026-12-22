@@ -29,7 +29,9 @@
     // 縛りが成功したときのごほうび
     bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 } },
     // 縛りで入団を断ると、独立Lで1年待ち、能力は入れ替えずに翌年のドラフトへ。「扱いにくい」と見られて興味も下がる
-    boundMissPenalty: 8
+    boundMissPenalty: 8,
+    // 独立Lで指名漏れしたとき、育成の最後の枠でプロ入りできるのは調査書がこの数以上のとき（足りなければ現役を終える）
+    lastStandLetters: 2
   };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

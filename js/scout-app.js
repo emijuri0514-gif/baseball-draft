@@ -3724,11 +3724,11 @@ async function runInteractiveDraftConference(opts = {}) {
       revSub.textContent = 'UNDRAFTED // 屈辱の指名漏れ…ここから這い上がれ！';
       revHead.textContent = `無念の指名漏れ…（事前調査書 ${prof.inquiryCount}球団）`;
       if (player.career === 'dokuritsu') {
-        // 独立Lでの指名漏れは最後：調査書が1通でもあれば育成の最後の枠、0通ならここで現役を終える
-        const canSlot = prof.inquiryCount >= 1;
+        // 独立Lでの指名漏れは最後：調査書が SC.TUNE.lastStandLetters 通以上なら育成の最後の枠、足りなければここで現役を終える
+        const canSlot = prof.inquiryCount >= SC.TUNE.lastStandLetters;
         revDesc.textContent = canSlot
           ? '独立リーグでの最後の挑戦も、支配下では名前が呼ばれませんでした。調査書を送ってくれた球団が、育成の最後の枠で手を挙げています。'
-          : '独立リーグでの最後の挑戦でしたが、調査書は1通も届きませんでした。ここでユニフォームを脱ぎます。';
+          : (prof.inquiryCount ? `独立リーグでの最後の挑戦でしたが、調査書は${prof.inquiryCount}通だけ。手を挙げる球団は現れませんでした。ここでユニフォームを脱ぎます。` : '独立リーグでの最後の挑戦でしたが、調査書は1通も届きませんでした。ここでユニフォームを脱ぎます。');
         btnGoRev.textContent = '⚾ 現役を終える';
         btnGoRev.classList.toggle('hidden', canSlot);
         btnFallback.textContent = '🌱 育成の最後の枠でプロ入りする';
