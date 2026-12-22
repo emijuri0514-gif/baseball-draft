@@ -19,7 +19,7 @@
   const teamOf = n => ({ name: n, baseName: n, isUser: false, finalScore: 70, roster: W.eval('initialDatabase').filter(p => p.team === n) });
   async function begin() {
     const nA = $('selA').value, nB = $('selB').value, night = set.time === 'auto' ? Math.random() < 0.6 : set.time === 'night';
-    $('setup').hidden = true; $('game').hidden = false; $('book').hidden = $('again').hidden = true; $('toEnd').hidden = false; $('gTitle').textContent = `${nA} 対 ${nB}`; $('nA').textContent = nA; $('nB').textContent = nB; window.scrollTo(0, 0);
+    $('setup').hidden = true; $('game').hidden = false; $('book').hidden = $('again').hidden = true; $('toEnd').hidden = false; $('gTitle').innerHTML = `<span>${nA}</span> <span>対 ${nB}</span>`; $('nA').textContent = nA; $('nB').textContent = nB; window.scrollTo(0, 0);
     G = new Game(nA, nB, night); await G.start();
   }
 
@@ -35,7 +35,7 @@
     step(skip) {
       this.timers.forEach(clearTimeout); this.timers = []; if (this.pend) { this.pend(); this.pend = null; } if (this.dead) return; if (this.done) return this.finish(); if (skip) this.view.skip();
       const s = this.s, a = E.snap(s), logs = [], r = W.eval('gameTick')(s, t => logs.push(t)); if (!logs.length && r.done) { this.done = true; return this.finish(); } const ev = E.derive(a, E.snap(s), logs), def = ev.isTop ? s.lineupB : s.lineupA; this.done = r.done; this.ev = ev;
-      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
+      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), score: [s.scoreA, s.scoreB], defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
       const after = { scoreA: s.scoreA, scoreB: s.scoreB, inning: s.inning, isTop: s.isTop, outs: s.outs, bases: s.bases.slice() }; this.pend = () => { logs.forEach(t => this.log(t)); this.paint(after); this.view.updateBoard({ ...this.board(after, a), outs: ev.change ? 3 : after.outs }); };
       this.timers.push(setTimeout(() => { if (this.pend) { this.pend(); this.pend = null; } }, reveal), setTimeout(() => this.step(), ms));
     }

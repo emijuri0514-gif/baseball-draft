@@ -14,8 +14,9 @@
     body { margin: 0; background: #111827; color: #f3f4f6; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif; }
     .m3-field { width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; }
     @media (min-width: 640px) { .m3-field { aspect-ratio: 16 / 9; } }
-    .m3-seg { display: inline-flex; border: 1px solid #4b5563; border-radius: 6px; overflow: hidden; }
-    .m3-seg button { min-height: 36px; padding: 0 12px; background: #1f2937; color: #d1d5db; font-size: 12px; font-weight: 700; border-left: 1px solid #4b5563; }
+    .m3-seg { display: inline-flex; flex: none; border: 1px solid #4b5563; border-radius: 6px; overflow: hidden; }
+    .m3-seg button { min-height: 36px; padding: 0 12px; background: #1f2937; color: #d1d5db; font-size: 12px; font-weight: 700; white-space: nowrap; border-left: 1px solid #4b5563; }
+    #gTitle span { display: inline-block; white-space: nowrap; }
     .m3-seg button:first-child { border-left: 0; }
     .m3-seg button.on { background: #f3f1ea; color: #15171c; }
     .m3-go { width: 100%; min-height: 48px; border-radius: 8px; background: #b3281d; color: #fff; font-size: 16px; font-weight: 800; }
@@ -27,7 +28,7 @@
     .scorebook-table td { font-size: 0.75rem; padding: 4px; border: 1px solid #4b5563; text-align: center; }
     [hidden] { display: none !important; }
   </style>
-  <link rel="stylesheet" href="css/match-view.css?v=1">
+  <link rel="stylesheet" href="css/match-view.css?v=2">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body>
@@ -50,7 +51,7 @@
     <!-- 試合（並びは本編の試合画面と同じ。得点板の下に立体表示を足した形） -->
     <section id="game" hidden>
       <div class="mb-3 flex items-center justify-between">
-        <h2 id="gTitle" class="text-base font-black text-gray-100"></h2>
+        <h2 id="gTitle" class="text-sm font-black leading-tight text-gray-100"></h2>
         <div class="m3-seg" data-key="speed"><button type="button" data-v="slow">じっくり</button><button type="button" data-v="normal" class="on">通常</button><button type="button" data-v="fast">早送り</button></div>
       </div>
       <div class="mb-3 rounded-lg border border-gray-600 bg-gray-800 px-4 py-3">
@@ -75,14 +76,14 @@
       <div id="book" class="mt-5" hidden></div>
     </section>
   </main>
-  <script src="js/scout-draft-engine.js?v=1"></script>
-  <script src="js/match-events.js?v=1"></script>
-  <script src="js/match-director.js?v=1"></script>
-  <script src="js/match-stadium.js?v=1"></script>
-  <script src="js/match-figure.js?v=1"></script>
-  <script src="js/match-view2d.js?v=1"></script>
-  <script src="js/match-view3d.js?v=1"></script>
-  <script src="js/match-view.js?v=1"></script>
-  <script src="js/match-preview.js?v=1"></script>
+  <script src="js/scout-draft-engine.js?v=2"></script>
+  <script src="js/match-events.js?v=2"></script>
+  <script src="js/match-director.js?v=2"></script>
+  <script src="js/match-stadium.js?v=2"></script>
+  <script src="js/match-figure.js?v=2"></script>
+  <script src="js/match-view2d.js?v=2"></script>
+  <script src="js/match-view3d.js?v=2"></script>
+  <script src="js/match-view.js?v=2"></script>
+  <script src="js/match-preview.js?v=2"></script>
 </body>
 </html>
