@@ -88,7 +88,7 @@
     };
     const take = (team, p) => { team.roster.push(p); setAvail(avail.filter(x => x.id !== p.id)); };
     const events = [];
-    const info = p => ({ name: p.name, pos: p.pos, from: p.scoutMe ? '' : (typeof w.teamLabelOf === 'function' ? w.teamLabelOf(p) : p.team || ''), isMe: !!p.scoutMe });
+    const info = p => ({ name: p.name, pos: p.pos, bp: (p.bestPos || [])[0] || '', from: p.scoutMe ? '' : (typeof w.teamLabelOf === 'function' ? w.teamLabelOf(p) : p.team || ''), isMe: !!p.scoutMe });
     const out = { events, finalRound: 8, team: null, bidders: [], bidCount: 0, order: names };
 
     // 1巡目：入札 → 重複は抽選 → 外れた球団は再入札
