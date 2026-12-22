@@ -4,7 +4,7 @@
 // 使い方：ScoutJersey.draw(要素, { src, name: 'JINGU', no: 18, team: '阪神' })。要素の中に、名前と番号の canvas を1枚ずつ入れる
 (function (root) {
   'use strict';
-  const W = 1080, H = 700;                           // signing.webp と同じ大きさ
+  const W = 1080, H = 700;                           // uniform-back.webp と同じ大きさ
   const X = 540, BODY = 346;                         // 背中の中心と身幅
   const NAME = { y: 350, h: 45, max: 262 }, NO = { y: 468, h: 125, max: 262 };
   const BOX = [360, 300, 720, 560], BW = BOX[2] - BOX[0], BH = BOX[3] - BOX[1]; // 布を読む範囲
