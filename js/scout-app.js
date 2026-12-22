@@ -43,6 +43,9 @@
     drum() { for (let i = 0; i < 22; i++) this.tone(120, 60, 0.07, 'triangle', 0.1 + i * 0.006, i * 0.06); },
     omen() { this.tone(70, 62, 1.3, 'sine', 0.3); this.tone(140, 118, 1.3, 'triangle', 0.1); },
     rush() { for (let i = 0; i < 7; i++) this.tone(520 + i * 130, 760 + i * 150, 0.12, 'sawtooth', 0.1, i * 0.07); [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, null, 0.5, 'triangle', 0.18, 0.5 + i * 0.06)); },
+    // 大勢の足音が近づいてくる
+    mob() { for (let i = 0; i < 26; i++) { const d = i * 0.055, v = 0.06 + i * 0.013; this.tone(88 + (i % 3) * 14, 44, 0.07, 'sine', v, d); if (i % 2) this.tone(210 + (i % 5) * 30, 90, 0.04, 'triangle', v * 0.35, d + 0.02); } },
+    shutter() { [0, 0.09, 0.2, 0.27, 0.41, 0.5, 0.66, 0.74].forEach(d => { this.tone(3200, 1500, 0.025, 'square', 0.05, d); this.tone(1900, 800, 0.03, 'square', 0.04, d + 0.03); }); this.tone(130, 45, 0.5, 'sawtooth', 0.2); },
     push() { [0, 0.34, 0.68].forEach(d => { this.tone(74, 46, 0.16, 'sine', 0.42, d); this.tone(62, 40, 0.14, 'sine', 0.3, d + 0.14); }); },
     whistle() { this.tone(2300, 2380, 0.5, 'sine', 0.13); this.tone(2380, 2300, 0.4, 'sine', 0.1, 0.1); },
     hit() { this.tone(180, 40, 0.5, 'sawtooth', 0.22); this.tone(90, 35, 0.6, 'sine', 0.35); },
@@ -436,7 +439,7 @@
   async function playRoll(tok) {
     if (run.rollDone) return;
     const pool = run.mode === 'batter' ? data.batters : data.pitchers;
-    const list = rollParts(); let cur = -1;
+    const list = rollParts(); let cur = -1, mobbed = false;
     const timer = setInterval(() => {
       if (tok !== token) { clearInterval(timer); return; }
       if (cur < 0) return;
@@ -450,7 +453,14 @@
       const p = list[i], inRush = p.kind === 'rush', was = i > 0 && list[i - 1].kind === 'rush';
       $(`ab-${i}`).className = 'sg-ab now'; $(`abWho-${i}`).textContent = '視察中…'; cur = i;
       // 予兆：ラッシュの前は必ず、飛び抜けた値の前はよく、ふつうの値の前でもたまに出る
-      if (!was && (inRush || Math.random() < (p.kind === 'odd' ? 0.6 : 0.04))) {
+      // 記者とスカウトの殺到：ラッシュの前か、84以上の飛び抜けた値の前だけ。1回の抽選で1度まで
+      const mob = !was && !mobbed && (inRush ? Math.random() < MOB.rush : p.kind === 'odd' && p.val >= 84 && Math.random() < MOB.odd);
+      if (mob) {
+        mobbed = true; await wait(450); if (tok !== token) break;
+        $(`abWho-${i}`).textContent = '…足音が近づいてくる'; $('rows').parentElement.classList.add('omen'); sfx.omen(); await wait(700); if (tok !== token) break;
+        cur = -1; await stampede(inRush && Math.random() < MOB.gold); if (tok !== token) break;
+        $('rows').parentElement.classList.remove('omen');
+      } else if (!was && (inRush || Math.random() < (p.kind === 'odd' ? 0.6 : 0.04))) {
         await wait(500); if (tok !== token) break;
         $(`abWho-${i}`).textContent = '…空気が変わった'; $('rows').parentElement.classList.add('omen'); sfx.omen(); await wait(1500);
         if (tok !== token) break;
@@ -480,6 +490,19 @@
     $('rollFoot').innerHTML = rollNext();
   }
 
+  // 殺到の出やすさ（見せ方だけで、能力値は変えない）。出たときの約8割が覚醒ラッシュ、残りは84以上の飛び抜けた値。gold はラッシュ確定の形
+  const MOB = { rush: 0.9, odd: 0.08, gold: 0.33 };
+  // 群れが画面を横切り、正面から押し寄せる
+  async function stampede(gold) {
+    const el = document.createElement('div'); el.className = `sg-mob ${gold ? 'gold' : ''}`;
+    if (!reduced()) {
+      el.innerHTML = `<div class="run">${['back', 'mid', 'front'].map(k => `<div class="${k}"><i style="background-image:url('${PHOTO.mobRun}')"></i></div>`).join('')}</div>`;
+      $('app').appendChild(el); sfx.mob(); await wait(1500);
+      if (!el.isConnected) return;
+    } else $('app').appendChild(el);
+    el.innerHTML = `<div class="come"><i style="background-image:url('${gold ? PHOTO.mobGold : PHOTO.mobFront}')"></i></div><p>${gold ? '<small>覚醒ラッシュ確定</small><b>報道陣に囲まれた！！</b>' : '<b>記者・スカウト殺到！！</b>'}</p>`;
+    flash(); sfx.shutter(); await wait(gold ? 1900 : 1500); el.remove();
+  }
   async function rushBanner(text, ms, dull) {
     const el = document.createElement('div'); el.className = `sg-rush ${dull ? 'dull' : run.mode}`; el.innerHTML = `${dull ? '' : `<i style="background-image:url('${PHOTO.rush}')"></i>`}<b>${text}</b>`;
     $('app').appendChild(el); if (!dull) { flash(); sfx.rush(); }
@@ -562,12 +585,13 @@
   }
   // ドラフト中の演出（見せ方だけ。指名の結果は変えない）
   const PHOTO = { stage: 'images/hero-draft-stage.webp', wait: 'images/candidate/waiting.webp', called: 'images/candidate/called.webp', push: 'images/candidate/draft-push.webp', time: 'images/candidate/draft-time.webp', draw: 'images/candidate/lottery-draw.webp', miss: { batter: 'images/candidate/not-picked.webp', pitcher: 'images/candidate/not-picked-p.webp' }, farm: { batter: 'images/candidate/farm-batter.webp', pitcher: 'images/candidate/farm-pitcher.webp' }, field: 'images/candidate/farm-field.webp', retire: 'images/candidate/paper-retire.webp', rival: 'images/candidate/rival-first.webp',
-    letters: 'images/candidate/letters.webp', next: { univ: 'images/candidate/next-univ.webp', indie: 'images/candidate/next-indie.webp', dokuritsu: 'images/candidate/next-dokuritsu.webp' }, sign: 'images/candidate/signing.webp', star: 'images/candidate/hero-interview.webp', rush: 'images/candidate/rush.webp' };
+    letters: 'images/candidate/letters.webp', next: { univ: 'images/candidate/next-univ.webp', indie: 'images/candidate/next-indie.webp', dokuritsu: 'images/candidate/next-dokuritsu.webp' }, sign: 'images/candidate/signing.webp', star: 'images/candidate/hero-interview.webp', rush: 'images/candidate/rush.webp',
+    mobRun: 'images/candidate/mob-run.webp', mobFront: 'images/candidate/mob-front.webp', mobGold: 'images/candidate/mob-gold.webp' };
   // 一面の写真は2種類。指名傾向の紙面と号外で、同じ写真が続かないようにする
   const shotOf = n => run.mode + (((run.shot || 0) + n) % 2 ? '2' : '');
   // 左の選手は、写真を裏返して合わせる
   const isLefty = () => (run.mode === 'pitcher' ? /^左投/ : /左打/).test(run.hand || '');
-  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.rush, PHOTO.letters, PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
+  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.mobRun, PHOTO.mobFront, PHOTO.mobGold, PHOTO.rush, PHOTO.letters, PHOTO.stage, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.draw, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
   const RIVAL = { '捕手': [['捕'], '捕手'], '一塁': [['一'], '一塁手'], '二塁': [['二'], '二塁手'], '三塁': [['三'], '三塁手'], '遊撃': [['遊'], '遊撃手'], '左翼': [['外', '左', '中', '右'], '外野手'], '中堅': [['外', '左', '中', '右'], '外野手'], '右翼': [['外', '左', '中', '右'], '外野手'],
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
