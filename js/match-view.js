@@ -32,7 +32,7 @@
     play(ev, o) {
       const mode = o.mode || 'normal', ms = root.MatchEvents.pace(ev, mode), slow = mode === 'slow', fast = mode === 'fast', pre = !ev.play ? 0 : fast ? 0 : slow ? 2100 : 235; const chg = ev.change ? (fast ? 0 : slow ? 560 : 230) : 0;
       if (this.sideTop !== ev.isTop) { this.sideTop = ev.isTop; this.sides(ev.isTop); }
-      this.dir.begin(ev, { ms, pre, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
+      this.dir.begin(ev, { ms, pre, slow, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
       c.cut = slow && ev.play && this.mode3d ? (k === 'so' ? Infinity : k === 'bb' ? D.contact + 760 : D.contact + 95) : 0; c.cf0 = slow && ev.steal && ev.play ? 1400 : 0; const end = ms - chg; c.reveal = !ev.play ? end * 0.86 : fast ? 0 : D.contact + (end - D.contact) * ({ hr: 0.6, '3b': 0.62, '2b': 0.5, '1b': 0.4, so: 0.2, bb: 0.2, out: 0.66, dp: 0.82, error: 0.62, fine: 0.56 }[k] || 0.6);
       this.wipeOut(); c.wipeAt = chg ? ms - (slow ? 420 : 150) : 0; this.caption(ev, false); if (o.board) this.board = o.board; this.kick(); return { ms, reveal: Math.min(c.reveal, ms - 10) };
     }
