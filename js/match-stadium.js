@@ -21,7 +21,7 @@ float shade(vec3 p, vec3 n){
   if(uShadowOn<.5) return 1.; vec4 q=uShadowM*vec4(p+n*.12,1.); vec3 s=q.xyz/q.w*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.;
   float a=h21(gl_FragCoord.xy+uSeed*37.)*6.283, k=0.; vec2 r=vec2(cos(a),sin(a))/2048.*1.3;
   k+=step(s.z-.0006,texture(uShadow,s.xy).r); k+=step(s.z-.0006,texture(uShadow,s.xy+r).r); k+=step(s.z-.0006,texture(uShadow,s.xy-r).r); k+=step(s.z-.0006,texture(uShadow,s.xy+vec2(-r.y,r.x)).r); return k*.25; }
-vec3 lampAt(int i, vec3 p, vec3 n){ vec3 d=uLamp[i]-p; float r2=dot(d,d); vec3 l=d*inversesqrt(r2); float aim=smoothstep(150.,60.,length(p.xz-vec2(0.,-48.))); return uLampCol*(max(dot(n,l),0.)*.86+.14*max(l.y,0.))*(9500./(r2+3800.))*(.16+.84*aim); }
+vec3 lampAt(int i, vec3 p, vec3 n){ vec3 d=uLamp[i]-p; float r2=dot(d,d); vec3 l=d*inversesqrt(r2); float aim=smoothstep(155.,38.,length(p.xz-vec2(0.,-44.))); return uLampCol*(max(dot(n,l),0.)*.86+.14*max(l.y,0.))*(9500./(r2+3800.))*(.16+.84*aim); }
 vec3 light(vec3 p, vec3 n, float ao){
   vec3 L=mix(uGnd,uSky,n.y*.5+.5)*ao; if(uDay>.5){ float d=max(dot(n,uSun),0.); if(d>0.) L+=uSunCol*d*shade(p,n); }
   else if(uLampOne>=0){ L+=6.*lampAt(uLampOne,p,n)*shade(p,n)*mix(1.,ao,.6); } else for(int i=0;i<6;i++) L+=lampAt(i,p,n)*mix(1.,ao,.6); return L; }
@@ -120,7 +120,7 @@ void main(){ vec3 n=vec3(sin(aPos.w),0.,cos(aPos.w)); vec3 tc=uCam-aPos.xyz; vec
     const off = (i, d) => { i = (i + N) % N; return [wall[i][0] + nor[i][0] * d, wall[i][1] + nor[i][1] * d]; };
     const depth = i => -wall[(i + N) % N][1], ofK = wall.map(p => sm(62, 76, -p[1])); // 0=内野側、1=外野側
     const ang = wall.map(p => Math.atan2(p[0], -p[1])), isEye = i => ofK[i] > 0.9 && Math.abs(ang[i]) < 0.112;
-    const navy = lin('#101b36'), navyD = lin('#0a1226'), red = lin('#a5281f'), conc = lin('#8d9096'), concD = lin('#6a6d74'), steel = lin('#5b6470'), white = lin('#dfe1e2'), dark = lin('#14161b'), seat = lin('#1c2c56');
+    const navy = lin('#101b36'), navyD = lin('#0a1226'), red = lin('#a5281f'), conc = lin('#8d9096'), concD = lin('#6a6d74'), steel = lin('#5b6470'), white = lin('#dfe1e2'), dark = lin('#14161b'), seat = lin('#1d3058');
     const FH = 4.2, fh = i => 1.25 + (FH - 1.25) * ofK[(i + N) % N], base = i => 1.05 + 2.75 * ofK[(i + N) % N], ROWS = 27, TR = 0.84, rise = r => 0.36 + r * 0.0052, off0 = i => 0.75 + 1.0 * ofK[(i + N) % N];
     const rowY = (i, r) => { let y = base(i); for (let k = 0; k < r; k++) y += rise(k); return y; };
     const RY = wall.map((_, i) => Array.from({ length: ROWS + 1 }, (_, r) => rowY(i, r)));
@@ -138,7 +138,7 @@ void main(){ vec3 n=vec3(sin(aPos.w),0.,cos(aPos.w)); vec3 tc=uCam-aPos.xyz; vec
       // 段々のスタンド
       for (let r = 0; r < ROWS; r++) {
         const a0 = off0(i) + r * TR, a1 = a0 + TR, b0 = off0(j) + r * TR, b1 = b0 + TR, u0 = under(i, r), u1 = under(j, r), col = r % 9 === 8 ? conc : concD;
-        G.quad(P(i, a0, RY[i][r]), P(i, a1, RY[i][r]), P(j, b1, RY[j][r]), P(j, b0, RY[j][r]), col, [u0, 0.55 * u0, 0.55 * u1, u1]); G.quad(P(i, a1, RY[i][r]), P(i, a1, RY[i][r + 1]), P(j, b1, RY[j][r + 1]), P(j, b1, RY[j][r]), concD, [0.5 * u0, u0, u1, 0.5 * u1]);
+        G.quad(P(i, a0, RY[i][r]), P(i, a1, RY[i][r]), P(j, b1, RY[j][r]), P(j, b0, RY[j][r]), col, [u0, 0.55 * u0, 0.55 * u1, u1]); G.quad(P(i, a1, RY[i][r]), P(i, a1, RY[i][r + 1]), P(j, b1, RY[j][r + 1]), P(j, b1, RY[j][r]), concD, [0.5 * u0, u0, u1, 0.5 * u1]); { const h = 0.44 - 0.26 * ofK[i], q = TR * 0.36, sc = seat.map(v => v * (0.86 + 0.28 * ((r * 7 + i * 3) % 5) / 4)); G.quad(P(i, a0 + q, RY[i][r]), P(i, a0 + q, RY[i][r] + h), P(j, b0 + q, RY[j][r] + h), P(j, b0 + q, RY[j][r]), sc, [0.45 * u0, u0, u1, 0.45 * u1]); G.quad(P(i, a0 + q, RY[i][r] + h), P(i, a0 + q + 0.34, RY[i][r] + h + 0.02), P(j, b0 + q + 0.34, RY[j][r] + h + 0.02), P(j, b0 + q, RY[j][r] + h), sc, [u0, 0.8 * u0, 0.8 * u1, u1]); }
       }
       const D0 = off0(i) + ROWS * TR, D1 = off0(j) + ROWS * TR, ti = RY[i][ROWS], tj = RY[j][ROWS], w0 = 1 - 0.5 * deck(i), w1 = 1 - 0.5 * deck(j); // 通路と外まわりの壁
       G.quad(P(i, D0, ti), P(i, D0 + 3.4, ti), P(j, D1 + 3.4, tj), P(j, D1, tj), conc, [w0, 0.6 * w0, 0.6 * w1, w1]); G.quad(P(i, D0 + 3.4, ti), P(i, D0 + 3.4, ti + 1.15), P(j, D1 + 3.4, tj + 1.15), P(j, D1 + 3.4, tj), white, [0.7, 1, 1, 0.7]); G.quad(P(j, D1 + 3.6, 0), P(j, D1 + 3.6, tj + 1.15), P(i, D0 + 3.6, ti + 1.15), P(i, D0 + 3.6, 0), concD, [0.6, 1, 1, 0.6]); G.quad(P(i, D0 + 3.4, ti + 1.15), P(i, D0 + 3.6, ti + 1.15), P(j, D1 + 3.6, tj + 1.15), P(j, D1 + 3.4, tj + 1.15), white, 1);
@@ -189,8 +189,8 @@ void main(){ vec3 n=vec3(sin(aPos.w),0.,cos(aPos.w)); vec3 tc=uCam-aPos.xyz; vec
     function noiseJ(a, b) { return 0.5 + 0.5 * Math.sin(a * 3.1 + Math.sin(b * 2.3) * 1.7) * Math.cos(b * 2.7 + a); }
     for (let i = 0; i < N; i++) {
       if (isEye(i)) continue; const j = (i + 1) % N, of = ofK[i] > 0.5;
-      const dug = Math.min(Math.hypot(wall[i][0] - 25.4, wall[i][1] - 0.2), Math.hypot(wall[i][0] + 25.4, wall[i][1] - 0.2)) < 8.8; const rowsOf = (n, f) => { for (let r = 0; r < n; r++) { const row = f(r); if (!row) continue; const [d, y0, y1, ao] = row, a = off(i, d), b = off(j, d), L = Math.hypot(b[0] - a[0], b[1] - a[1]), seg = Math.hypot(wall[j][0] - wall[i][0], wall[j][1] - wall[i][1]), cnt = Math.floor(L / 0.56 + R()); for (let k = 0; k < cnt; k++) { const t = (k + 0.5 + (R() - 0.5) * 0.2) / cnt, s = (arcs[i] + t * seg) % 10.4; if (s < 1.05) continue; put(a[0] + (b[0] - a[0]) * t, y0 + (y1 - y0) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(-nor[i][0], -nor[i][1]), i, ao, of, seat); } } };
-      rowsOf(ROWS, r => dug && r < 2 ? null : [off0(i) + (r + 0.62) * TR, RY[i][r], RY[j][r], 0.92 * under(i, r) * (r % 9 === 8 ? 0 : 1) || 0.9]);
+      const dug = Math.min(Math.hypot(wall[i][0] - 25.4, wall[i][1] - 0.2), Math.hypot(wall[i][0] + 25.4, wall[i][1] - 0.2)) < 8.8; const rowsOf = (n, f) => { for (let r = 0; r < n; r++) { const row = f(r); if (!row) continue; const [d, y0, y1, ao] = row, a = off(i, d), b = off(j, d), L = Math.hypot(b[0] - a[0], b[1] - a[1]), seg = Math.hypot(wall[j][0] - wall[i][0], wall[j][1] - wall[i][1]), cnt = Math.floor(L / (of ? 0.56 : 0.5) + R()); for (let k = 0; k < cnt; k++) { const t = (k + 0.5 + (R() - 0.5) * 0.2) / cnt, s = (arcs[i] + t * seg) % 10.4; if (s < 1.05) continue; put(a[0] + (b[0] - a[0]) * t, y0 + (y1 - y0) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(-nor[i][0], -nor[i][1]), i, ao, of, seat); } } };
+      rowsOf(ROWS, r => dug && r < 2 ? null : [off0(i) + (r + 0.56) * TR, RY[i][r], RY[j][r], 0.92 * under(i, r) * (r % 9 === 8 ? 0 : 1) || 0.9]);
       if (deck(i) > 0.02 && deck(j) > 0.02 && depth(i) < 40) { const E0 = off0(i) + ROWS * TR - 4.6; rowsOf(15, r => [E0 + 0.6 + (r + 0.6) * 0.82, 16.6 + r * 0.56, 16.6 + r * 0.56, 1 - 0.5 * sm(5, 14, r)]); }
     }
     out.count = pos.length / 4 + lp.length / 4;

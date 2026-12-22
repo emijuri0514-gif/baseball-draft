@@ -13,7 +13,7 @@
 
   class MatchView {
     constructor(el, o) {
-      this.el = el; this.o = o; el.classList.add('mv'); el.innerHTML = ''; this.dir = new root.MatchDirector(o.seed || 1); this.cur = null; this.stat = { n: 0, sum: 0, slow: 0 }; this.mode3d = false;
+      this.el = el; this.o = o; el.classList.add('mv'); el.innerHTML = ''; this.reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); this.dir = new root.MatchDirector(o.seed || 1); this.cur = null; this.stat = { n: 0, sum: 0, slow: 0 }; this.mode3d = false;
       const mk = (c, h = '') => { const d = document.createElement('div'); d.className = c; d.innerHTML = h; el.appendChild(d); return d; };
       this.stage = mk('mv-stage'); this.stage.style.cssText = 'position:absolute;inset:0'; this.tags = [0, 1, 2, 3].map(() => { const t = mk('mv-tag'); t.hidden = true; return t; }); this.cap = mk('mv-cap', '<i class="bar"></i><span class="who"></span><span class="res" hidden></span>'); this.cap.hidden = true; this.wipe = mk('mv-wipe', '<b></b><span></span>'); this.loadEl = mk('mv-load', '球場を準備しています');
       this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (this.view) { this.view.resize(); this.kick(); } }) : null; if (this.ro) this.ro.observe(el);
@@ -34,7 +34,7 @@
       if (this.sideTop !== ev.isTop) { this.sideTop = ev.isTop; this.sides(ev.isTop); }
       this.dir.begin(ev, { ms, pre, slow, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
       c.cut = slow && ev.play && this.mode3d ? (k === 'so' ? Infinity : k === 'bb' ? D.contact + 760 : D.contact + 95) : 0; c.cf0 = slow && ev.steal && ev.play ? 1400 : 0; const end = ms - chg; c.reveal = !ev.play ? end * 0.86 : fast ? 0 : D.contact + (end - D.contact) * ({ hr: 0.6, '3b': 0.62, '2b': 0.5, '1b': 0.4, so: 0.2, bb: 0.2, out: 0.66, dp: 0.82, error: 0.62, fine: 0.56 }[k] || 0.6);
-      this.wipeOut(); c.wipeAt = chg ? ms - (slow ? 420 : 150) : 0; this.caption(ev, false); if (o.board) this.board = o.board; this.kick(); return { ms, reveal: Math.min(c.reveal, ms - 10) };
+      c.veil = chg && !fast ? [ms - chg, slow ? 260 : 120] : null; c.unveil = this.wiped ? (slow ? 420 : 190) : 0; this.wipeOut(); c.wipeAt = chg ? ms - chg : 0; this.caption(ev, false); if (o.board) this.board = o.board; this.kick(); return { ms, reveal: Math.min(c.reveal, ms - 10) };
     }
     skip() { if (this.cur) this.cur.t0 = -1e9; }
     updateBoard(b) { if (this.view) this.view.drawBoard(b); }
@@ -45,16 +45,17 @@
       if (ev.runs) t += `　${ev.runs}点`; if (ev.walkoff) t += '　サヨナラ'; r.textContent = t; r.className = 'res' + (ev.runs ? ' hot' : '');
     }
     wipeIn(ev) { const w = this.wipe, nx = ev.isTop ? `${ev.inning}回裏` : `${ev.inning + 1}回表`; w.querySelector('b').textContent = nx; w.querySelector('span').textContent = `${(ev.isTop ? this.o.home : this.o.away).name}の攻撃`; const d = this.cur.mode === 'slow' ? 260 : 130; w.style.transition = `transform ${d}ms cubic-bezier(.3,.7,.3,1)`; w.style.transform = 'translateX(0)'; this.wiped = true; }
-    wipeOut() { if (!this.wiped) return; this.wiped = false; const w = this.wipe, d = this.cur.mode === 'slow' ? 300 : 170; setTimeout(() => { w.style.transition = `transform ${d}ms cubic-bezier(.5,0,.8,.5)`; w.style.transform = 'translateX(102%)'; setTimeout(() => { if (this.wiped) return; w.style.transition = 'none'; w.style.transform = 'translateX(-102%)'; }, d + 30); }, this.cur.mode === 'slow' ? 420 : 40); }
+    wipeOut() { if (!this.wiped) return; this.wiped = false; const w = this.wipe, d = this.cur.mode === 'slow' ? 320 : 180; setTimeout(() => { w.style.transition = `transform ${d}ms cubic-bezier(.5,0,.8,.5)`; w.style.transform = 'translateX(102%)'; setTimeout(() => { if (this.wiped) return; w.style.transition = 'none'; w.style.transform = 'translateX(-102%)'; }, d + 30); }, this.cur.mode === 'slow' ? 700 : 190); }
 
     kick() { if (this.raf || this.dead) return; this.raf = requestAnimationFrame(t => { this.raf = 0; this.draw(performance.now()); if (this.cur || (this.view.bakes && Object.values(this.view.bakes).some(b => b.n < root.MatchView3D.SAMPLES))) this.kick(); }); }
     draw(now) {
       const v = this.view, c = this.cur; if (!v || this.dead) return; const dt = clampDt((now - (this.last || now)) / 1000); const real = now - (this.last || now); this.last = now; let t = c ? now - c.t0 : 0; const cap = c ? c.ms + 700 : 0; if (t > cap) t = cap;
-      if (c) { if (c.wipeAt && t >= c.wipeAt && !c.wiped) { c.wiped = true; if (c.mode !== 'fast') this.wipeIn(c.ev); } if (!c.shown && t >= c.reveal) { c.shown = true; this.caption(c.ev, true); } v.shot = c.cut && t >= c.cf0 && t < c.cut ? 'cf' : 'high'; }
+      if (c) { if (c.wipeAt && t >= c.wipeAt && !c.wiped) { c.wiped = true; if (c.mode !== 'fast' && !this.reduced) this.wipeIn(c.ev); } if (!c.shown && t >= c.reveal) { c.shown = true; this.caption(c.ev, true); } v.shot = c.cut && t >= c.cf0 && t < c.cut ? 'cf' : 'high'; }
+      let veil = 1; if (c) { if (c.veil && t > c.veil[0]) veil = Math.max(0, 1 - (t - c.veil[0]) / c.veil[1]); else if (c.unveil && t < c.unveil) veil = t / c.unveil; }
       const f = c || this.dir.ev ? this.dir.frame(t) : { t: 0, ball: null, actors: this.dir.actors().map(a => a.at(0)), marks: [], hr: null };
-      v.render(f, { dt, comp: c ? c.comp : 1, live: !!c && t < (this.dir.contact || 0), cheer: c && c.ev.play && ['hr', '3b', '2b'].includes(c.ev.play.kind) && t > c.reveal ? 1 : c && c.ev.runs ? (t > c.reveal ? 0.8 : 0.12) : 0.12, bake: this.o.debug ? 24 : 2 });
+      v.render(f, { dt, comp: c ? c.comp : 1, live: !!c && t < (this.dir.contact || 0), cheer: c && c.ev.play && ['hr', '3b', '2b'].includes(c.ev.play.kind) && t > c.reveal ? 1 : c && c.ev.runs ? (t > c.reveal ? 0.8 : 0.12) : 0.12, bake: this.o.debug ? 24 : 2, calm: this.reduced, veil });
       // 走者の名前
-      let i = 0; const cf = v.shot === 'cf'; if (!cf && c && c.mode !== 'fast') for (const a of v.tops) { if (a.role !== '走' && !(a.role === '打' && c.shown && a.y > 6) || !a.A.name || a.fade < 0.6 || i > 3) continue; const g = this.tags[i++], p = v.project(a.x, a.y, a.z); if (g.dataset.n !== a.A.name) { g.dataset.n = a.A.name; g.textContent = a.A.name; g._w = 0; } g.hidden = false; const hw = (g._w = g._w || g.offsetWidth) / 2; g.style.transform = `translate(${Math.round(Math.max(2, Math.min(v.w - hw * 2 - 2, p[0] - hw)))}px,${Math.round(Math.max(2, p[1] - 19))}px)`; } for (; i < 4; i++) this.tags[i].hidden = true;
+      let i = 0; const cf = v.shot === 'cf'; if (!cf && c && c.mode !== 'fast') for (const a of v.tops) { if (a.role !== '走' && !(a.role === '打' && c.shown && a.y > 6 && c.ev.moves.some(m => m.from < 0 && !m.out)) || !a.A.name || a.fade < 0.6 || i > 3) continue; const g = this.tags[i++], p = v.project(a.x, a.y, a.z); if (g.dataset.n !== a.A.name) { g.dataset.n = a.A.name; g.textContent = a.A.name; g._w = 0; } g.hidden = false; const hw = (g._w = g._w || g.offsetWidth) / 2; g.style.transform = `translate(${Math.round(Math.max(2, Math.min(v.w - hw * 2 - 2, p[0] - hw)))}px,${Math.round(Math.max(2, p[1] - 19))}px)`; } for (; i < 4; i++) this.tags[i].hidden = true;
       if (c && t >= cap) { this.cur = null; }
       this.watch(real);
     }

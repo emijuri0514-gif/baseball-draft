@@ -9,22 +9,23 @@
   // 部位の色の番号
   const Z = { jersey: 0, sleeve: 1, skin: 2, pants: 3, shin: 4, shoe: 5, cap: 6, hair: 7, front: 8, tool: 9, trim: 10, brim: 11 };
 
-  function bodyGeometry(THREE) {
+  function bodyGeometry(THREE, detail = 1) {
+    const sg = n => Math.max(5, Math.round(n * detail)); // 俯瞰と影では、輪の数を減らして軽くする
     const P = [], B = [], I = [];
     // 輪を積み上げて筒を作る。ring: { c:中心, r:[横, 前後], b:[骨1, 骨2, 骨2の重み], z:色, ex:角ばり }
-    const loft = (rings, seg = 14, capA = true, capB = true, zf) => {
+    const loft = (rings, seg = 14, capA = true, capB = true, zf) => { seg = sg(seg);
       const start = P.length / 3; rings.forEach(R => { for (let k = 0; k < seg; k++) { const a = k / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = R.ex || 1, x = Math.sign(c) * Math.pow(Math.abs(c), e) * R.r[0], y = Math.sign(s) * Math.pow(Math.abs(s), e) * R.r[1]; const ux = R.u || [1, 0, 0], uz = R.v || [0, 0, 1]; P.push(R.c[0] + ux[0] * x + uz[0] * y, R.c[1] + ux[1] * x + uz[1] * y, R.c[2] + ux[2] * x + uz[2] * y); B.push(R.b[0], R.b[1], R.b[2], zf ? zf(R, c, s) : R.z); } });
       for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < seg; k++) { const a = start + j * seg + k, b = start + j * seg + (k + 1) % seg; I.push(a, a + seg, b, b, a + seg, b + seg); }
       const cap = (j, up) => { const R = rings[j], c = P.length / 3; P.push(...R.c); B.push(R.b[0], R.b[1], R.b[2], R.z); for (let k = 0; k < seg; k++) { const a = start + j * seg + k, b = start + j * seg + (k + 1) % seg; if (up) I.push(a, c, b); else I.push(b, c, a); } }; if (capA) cap(0, false); if (capB) cap(rings.length - 1, true);
     };
-    const ell = (c, r, bone, z, seg = 14, n = 8, y0 = -1, y1 = 1, zf) => { const rings = []; for (let i = 0; i <= n; i++) { const t = y0 + (y1 - y0) * i / n, q = Math.sin(t * Math.PI / 2), k = Math.sqrt(Math.max(0, 1 - q * q)); rings.push({ c: [c[0], c[1] + q * r[1], c[2]], r: [r[0] * k + 1e-4, r[2] * k + 1e-4], b: [bone, bone, 0], z }); } loft(rings, seg, true, true, zf); };
+    const ell = (c, r, bone, z, seg = 14, n = 8, y0 = -1, y1 = 1, zf) => { n = Math.max(3, Math.round(n * Math.min(1, detail * 1.3))); const rings = []; for (let i = 0; i <= n; i++) { const t = y0 + (y1 - y0) * i / n, q = Math.sin(t * Math.PI / 2), k = Math.sqrt(Math.max(0, 1 - q * q)); rings.push({ c: [c[0], c[1] + q * r[1], c[2]], r: [r[0] * k + 1e-4, r[2] * k + 1e-4], b: [bone, bone, 0], z }); } loft(rings, seg, true, true, zf); };
     // 胴（ズボン → ベルト → 上着）。前側だけ色を変えられる（捕手・球審の胸当て）
     const r = (y, x, d, b, z, dz = 0, ex = 0.86) => ({ c: [0, y, dz], r: [x, d], b, z, ex }), F = (R, c, s) => (R.z === Z.jersey && s > 0.34 && R.c[1] > 1.06 ? Z.front : R.z);
     loft([r(0.83, 0.10, 0.085, [0, 0, 0], Z.pants), r(0.88, 0.158, 0.118, [0, 0, 0], Z.pants), r(0.94, 0.176, 0.13, [0, 0, 0], Z.pants), r(1.0, 0.168, 0.122, [0, 1, 0.3], Z.pants), r(1.012, 0.166, 0.121, [0, 1, 0.35], Z.hair), r(1.05, 0.164, 0.12, [0, 1, 0.5], Z.hair), r(1.044, 0.176, 0.13, [0, 1, 0.5], Z.jersey), r(1.09, 0.174, 0.13, [0, 1, 0.75], Z.jersey), r(1.17, 0.176, 0.128, [1, 1, 0], Z.jersey), r(1.27, 0.19, 0.133, [1, 1, 0], Z.jersey, 0.004), r(1.36, 0.2, 0.132, [1, 1, 0], Z.jersey, 0.002), r(1.425, 0.188, 0.118, [1, 1, 0], Z.jersey, -0.004), r(1.468, 0.15, 0.1, [1, 1, 0], Z.jersey, -0.01, 0.95), r(1.497, 0.085, 0.078, [1, 1, 0], Z.jersey, -0.012, 1), r(1.505, 0.066, 0.066, [1, 1, 0], Z.jersey, -0.012, 1), r(1.505, 0.064, 0.063, [1, 2, 0.3], Z.skin, -0.012, 1), r(1.55, 0.059, 0.061, [1, 2, 0.7], Z.skin, -0.006, 1), r(1.60, 0.055, 0.06, [2, 2, 0], Z.skin, 0.0, 1)], 20, true, true, F);
     // 頭・髪・帽子
     ell([0, 1.643, 0.014], [0.079, 0.118, 0.095], 2, Z.skin, 16, 10); ell([0, 1.656, -0.01], [0.0835, 0.108, 0.094], 2, Z.hair, 16, 8, -0.28, 0.7, (R, c, s) => Z.hair);
     ell([0, 1.686, 0.002], [0.0945, 0.098, 0.111], 15, Z.cap, 18, 7, -0.06, 1);
-    { const s0 = P.length / 3, n = 11; for (const [k, y] of [[0, 1.678], [1, 1.67]]) for (let i = 0; i <= n; i++) { const a = -1.12 + 2.24 * i / n, sx = Math.sin(a), cz = Math.cos(a); P.push(sx * 0.093, y, 0.0 + cz * 0.109); B.push(15, 15, 0, Z.brim); P.push(sx * 0.098, y - 0.02 - 0.012 * sx * sx, 0.02 + Math.pow(cz, 0.75) * 0.178); B.push(15, 15, 0, Z.brim); } const w = 2 * (n + 1); for (let i = 0; i < n; i++) { const a = s0 + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); I.push(a + w, a + w + 2, a + w + 1, a + w + 2, a + w + 3, a + w + 1); } }
+    { const s0 = P.length / 3, n = detail < 1 ? 5 : 11; for (const [k, y] of [[0, 1.678], [1, 1.67]]) for (let i = 0; i <= n; i++) { const a = -1.12 + 2.24 * i / n, sx = Math.sin(a), cz = Math.cos(a); P.push(sx * 0.093, y, 0.0 + cz * 0.109); B.push(15, 15, 0, Z.brim); P.push(sx * 0.098, y - 0.02 - 0.012 * sx * sx, 0.02 + Math.pow(cz, 0.75) * 0.178); B.push(15, 15, 0, Z.brim); } const w = 2 * (n + 1); for (let i = 0; i < n; i++) { const a = s0 + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); I.push(a + w, a + w + 2, a + w + 1, a + w + 2, a + w + 3, a + w + 1); } }
     // 腕と脚
     for (const s of [1, -1]) {
       const m = p => (s > 0 ? p : mir(p)), bu = s > 0 ? 3 : 5, bf = bu + 1, bt = s > 0 ? 7 : 9, bs = bt + 1, bft = s > 0 ? 11 : 12, q = (c, a, d, b, z) => ({ c: m(c), r: [a, d], b, z });
