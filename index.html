@@ -9200,7 +9200,7 @@
     // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
     // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
     // ==========================================
-    const MATCH_VIEW_VER = '20261223b';
+    const MATCH_VIEW_VER = '20261223c';
     function loadMatchView() {
       return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
         const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'match-view3d', 'match-view']; let left = files.length + 1;

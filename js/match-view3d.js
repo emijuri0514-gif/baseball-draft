@@ -128,7 +128,7 @@ ${proj ? 'vec3 s=w; float g=.03; for(int i=0;i<3;i++){ s=uL.w<.5?w-uL.xyz*((w.y-
     // ---------- 1コマ ----------
     // f: Director.frame() の結果。dt: 前のコマからの秒。k: 時間の縮め具合（早いほど向きもすばやく変える）
     render(f, o) {
-      const T = this.T, F = root.MatchFigure, U = this.U, r = this.r, shot = this.shot, cam = this.cams[shot], dt = o.dt, comp = o.comp || 1; if (this.lost) return; this.time += dt;
+      const T = this.T, F = root.MatchFigure, U = this.U, r = this.r, shot = this.shot, cam = this.cams[shot], dt = o.dt, comp = o.comp || 1; if (this.lost) return; this.time += dt; if (this.poseShot !== shot) { this.poseShot = shot; this.poses.clear(); } // 画面が切り替わったら、前の場面の姿勢からの続きにしない（構えに変わる途中が見えないように）
       const sizeAt = y => (shot === 'cf' ? 1 : 1.70 + 0.36 * clamp((y + 4) / 96, 0, 1)), N = F.BONES * 12, B = this.boneData; let n = 0; const seen = new Set();
       const bl = f.ball, ballP = bl ? [bl.x, bl.y] : null, watch = ballP && bl.seg.kind !== 'pitch' ? ballP : [0, 0];
       this.tops = [];
