@@ -96,7 +96,7 @@
 
       const L = o.hands && o.hands.bat === 'L', um = this.umps[0], ux = L ? 0.35 : -0.35; if (Math.abs(um.x - ux) > 0.05 || Math.abs(um.y - UMP[0][1]) > 0.05) um.go(0, slowly ? 700 : 160, [[ux, UMP[0][1]]], { walk: true });
       let t = 0;
-      if (ev.steal) t = this.playSteal(ev, 0, ev.play ? Math.min(MatchPace.steal(o), T * 0.45) : T, o);
+      if (ev.steal) t = this.playSteal(ev, 0, ev.play ? Math.min(MatchPace.steal(o), T * 0.45) : T, o); this.stealEnd = t;
       if (ev.play) this.playBat(ev, t, T, o, live);
       return this;
     }
