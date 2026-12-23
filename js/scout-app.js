@@ -1045,11 +1045,11 @@
     return `${c.yearsCount}年のプロ野球人生を駆け抜けた`;
   }
   const careerNext = () => btn(run.career.isRecord ? 'toLegend' : 'toFinish', run.career.isRecord ? '引退の一面を見る' : 'まとめ・保存・シェアへ') + backLink();
-  // 1年1行。一軍初出場・タイトル・いちばん良かった年は赤い字で、少し止める
+  // 1年1行。一軍初出場・タイトル・キャリアハイの年は赤い字で、少し止める
   function yearRows() {
     const c = run.career, first = c.seasons.findIndex(x => x.play);
     return c.seasons.map((x, i) => {
-      const won = x.won || [], best = c.best.summary && c.best.age === x.age, big = i === first || won.length > 0 || best, tag = won.length ? won.join('・') : i === first ? (i ? '一軍初出場' : '1年目から一軍') : best ? 'いちばん良かった年' : '';
+      const won = x.won || [], best = c.best.summary && c.best.age === x.age, big = i === first || won.length > 0 || best, tag = won.length ? won.join('・') : i === first ? (i ? '一軍初出場' : '1年目から一軍') : best ? 'キャリアハイ' : '';
       return { big, html: `<li class="${big ? 'big' : ''} ${x.play ? '' : 'farm'}"><b>${x.age}歳</b><span>${tag ? `<em>${esc(tag)}</em>` : ''}${x.play ? esc(x.line || '') : first >= 0 && i > first ? '二軍で調整' : '二軍で鍛える'}</span></li>` };
     });
   }
