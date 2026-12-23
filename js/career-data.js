@@ -1,4 +1,4 @@
-// スカウト20年記（scout-career.html）の決まった材料：47都道府県の地図・1年の予定・球団・同僚・補強の題・言い回し。
+// スカウト20年記（scout-career.html）の決まった材料：47都道府県の地図・1年の予定・球団・同僚・補強ポイント・言い回し。
 // ・学校や会社の名前は出さない（「岩手の県立校」のように書く）。選手は全員、架空の名前
 (function (root) {
   'use strict';
@@ -56,7 +56,7 @@
     { name: 'チーフスカウト', act: 3, say: 4, fund: 6, at: 140 }, { name: '編成顧問', act: 4, say: 4, fund: 7, at: 240 }
   ];
 
-  // 補強の題。f：候補が合うか
+  // 補強ポイント。f：候補が合うか
   const isP = c => c.m === 'p', isB = c => c.m === 'b', ready = c => c.cat !== 'hs';
   const NEEDS = [
     { id: 'lsp', name: '即戦力の左腕先発', f: c => isP(c) && c.hand === '左' && c.pos === '先発' && ready(c) },

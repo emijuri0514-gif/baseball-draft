@@ -82,7 +82,7 @@
   function nextYear(S) {
     S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.done = {};
     for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); S.F = Array.from({ length: 70 }, () => filler(S, S.nid++));
-    // 補強の題：合う候補が2人以上いるものから、主と副
+    // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], sub = L.find(n => n.id !== main.id && !/sp$/.test(n.id + main.id)) || L[1]; S.need = { main: main.id, sub: sub.id };
     // 同僚の推し
     S.fav = {}; D.MATES.forEach(m => { S.fav[m.id] = shuffle(S, S.C).sort((a, b) => mateScore(S, m, b) - mateScore(S, m, a)).slice(0, 3).map(c => c.id); }); paper(S); return S;
@@ -103,7 +103,7 @@
   function warm(S, c, n) { c.like = clamp(Math.round(c.like + n), 0, 100); if (!c.open && c.like >= LIKE.open) { c.open = 1; return 1; } return 0; }
   // 試合を見る：能力が1段階分かる
   function watch(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'see'); count(S, 'r' + D.PREFS[c.pref].region); count(S, 'k' + c.cat); const up = look(S, c, 1), op = warm(S, c, 11 + rnd(S) * 5); return { id, up, lv: c.lv, like: c.like, open: op, kind: 'watch' }; }
-  // 後輩に任せる：残りの回数で、題に合う選手と評判の選手を順に見てきてもらう（能力は分かるが、本人との信頼は深まらない）
+  // 後輩に任せる：残りの回数で、補強ポイントに合う選手と評判の選手を順に見てきてもらう（能力は分かるが、本人との信頼は深まらない）
   function send(S) { const got = []; while (S.act > 0) { const c = S.C.filter(x => x.seen && !x.out && x.lv < LV).map(x => [x, (x.lv ? topSeen(x) : 60 + x.fame * 0.06) + fits(S, x) * 4 + (x.lv === 2 ? 3 : 0) - got.filter(q => q.id === x.id).length * 5]).sort((a, b) => b[1] - a[1])[0]; if (!c) break; spend(S); count(S, 'send'); const up = look(S, c[0], 1); got.push({ id: c[0].id, up, lv: c[0].lv }); } return got; }
   const topSeen = c => (c.lv >= LV ? topOf(c) : nowOf(c) / { hs: 0.7, univ: 0.9, corp: 1, ind: 0.88 }[c.cat]); // 見て分かっている数字からの見立て
   // 会って話す：気持ちが分かる
