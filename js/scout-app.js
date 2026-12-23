@@ -110,7 +110,7 @@
 
   const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 早送り（オンにすると、次に開いたときもオンのまま）：待ち時間を短くし、途中の演出を省く。覚醒ラッシュだけは見せる
-  let fastOn = store.get('dt9_scout_fast_v1') === true;
+  let fastOn = store.get('dt9_scout_fast_v2') === true;
   // 待つ。画面をタップすると、その待ちだけ短くなる。full は早送りでも短くしない
   function wait(ms, full) {
     return new Promise(res => {
@@ -118,6 +118,9 @@
       let t = setTimeout(end, (fastOn || allOut) && !full ? (allOut ? 12 : ms >= 1300 ? 420 : Math.max(16, ms * 0.16)) : ms); hurry = end;
     });
   }
+
+  // カットインなど、読み切ってほしい場面の待ち。keep のあいだは、画面を押しても飛ばない
+  async function hold(ms, keep = 1300) { hurry = null; await new Promise(r => setTimeout(r, keep)); await wait(ms - keep); }
 
   // ---------- 名前 ----------
   function nameProblem(raw) {
@@ -672,7 +675,6 @@
   }
 
   // ---------- 8. ドラフト会議（見せ方は AIドラフト本編の「開票」と「ウェーバー指名」と同じ。決め方は js/scout-draft-engine.js） ----------
-  const GAP = { normal: 500, letter: 1400, hold: 680, openGap: 560, openLetter: 1300, openHold: 260 };
   async function decide() {
     const q = inquiry(), stats = SC.draftStats(run.mode, run.parts);
     let out;
@@ -691,13 +693,11 @@
     run.draft = { events: out.events, finalRound: out.finalRound, team: out.team, bidCount: out.bidCount, letters: q.count, i: 0, sv: STEPS_V };
     save();
   }
-  // 会議の見せ方の並び。調査書をくれた球団は1つずつ、ほかの球団は3つか6つずつまとめて流す（まとめ方は、自分が呼ばれるかどうかに関係なく決める）
-  const STEPS_V = 4;
+  // 会議の見せ方の並び。2巡目からは、どの球団も1つずつ（AIドラフト本編と同じ）
+  const STEPS_V = 5;
   function draftSteps(d, letters, hot) {
-    const steps = []; let buf = [];
-    const flush = () => { const n = buf.length && (buf[0].round > 2 || !letters.size) ? 6 : 3; for (let i = 0; i < buf.length; i += n) steps.push({ k: 'flash', rk: buf[0].round, evs: buf.slice(i, i + n) }); buf = []; };
+    const steps = [], no = {}; // no：その巡で何番目の指名か
     d.events.forEach(ev => {
-      if (ev.type !== 'pick') flush();
       if (ev.type === 'bids') {
         const idx = ev.bids.map((_, n) => n), quick = idx.filter(n => !letters.has(ev.bids[n].team) && !ev.bids[n].isMe);
         const slow = idx.filter(n => !quick.includes(n)).sort((a, b) => hot.has(ev.bids[a].team) - hot.has(ev.bids[b].team) || a - b);
@@ -709,9 +709,7 @@
       } else if (ev.type === 'lot') {
         if (ev.isMe) steps.push({ k: 'mylot', rk: 1, ev, isMe: true }, { k: 'named', rk: 1, isMe: true });
       } else if (ev.type === 'pick') {
-        if (buf.length && buf[0].round !== ev.round) flush();
-        if (!letters.has(ev.team) && !ev.isMe) { buf.push(ev); return; }
-        flush(); steps.push({ k: 'pick', rk: ev.round, ev, isMe: ev.isMe });
+        no[ev.round] = (no[ev.round] || 0) + 1; steps.push({ k: 'pick', rk: ev.round, ev, no: no[ev.round], isMe: ev.isMe });
         if (ev.isMe) steps.push({ k: 'named', rk: ev.round, isMe: true });
       } else {
         steps.push({ k: 'seats', rk: 7, order: ev.order }); let g = null;
@@ -723,10 +721,9 @@
         steps.push(ev.team ? { k: 'named', rk: 7, isMe: true } : { k: 'none', rk: 7, isMe: true });
       }
     });
-    flush();
     // 最初の会場と、巡の切れ目の控室を挟む
     const out = [{ k: 'opening', rk: 0 }]; let last = null;
-    steps.forEach(st => { if (last !== null && st.rk !== last && (letters.size || last === 1 || last === 6)) out.push({ k: 'between', rk: st.rk, done: last }); out.push(st); last = st.rk; });
+    steps.forEach(st => { if (last !== null && st.rk !== last) out.push({ k: 'between', rk: st.rk, done: last }); out.push(st); last = st.rk; });
     return out;
   }
   // ドラフト中の演出（見せ方だけ。指名の結果は変えない）
@@ -743,11 +740,13 @@
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
   const stageBox = () => (show && show.open ? show.root : $('app')); // 演出を重ねる相手（会議のあいだは会場）
+  // 2巡目からの1球団の長さ。AIドラフト本編と同じ（球団名を見せる → 名前と選手紹介）
+  const PACE = { call: 900, name: 1420 };
   // 画面を横切る帯。写真の上に大きな文字
   async function cutin(kind, img, text, sub, ms) {
     const el = document.createElement('div'); el.className = `dr-cut ${kind}`;
     el.innerHTML = `<div class="band"><i style="background-image:url('${img}')"></i><div class="tx"><b>${text}</b><span>${sub}</span></div></div>`;
-    stageBox().appendChild(el); await wait(ms); el.classList.add('out'); await wait(reduced() ? 0 : 160); el.remove();
+    stageBox().appendChild(el); await hold(ms); el.classList.add('out'); await new Promise(r => setTimeout(r, reduced() ? 0 : 160)); el.remove();
   }
   // 控室の場面（巡の切れ目ごと）。[写真, 小さい文]
   const ROOM = {
@@ -762,8 +761,8 @@
   // 着信：家族や友だちから。指名の知らせではない
   async function phoneCall() {
     const [who, msg] = pick(CALLS), el = document.createElement('div'); el.className = 'dr-phone';
-    el.innerHTML = '<div class="ph ring"><small>着信中…</small><i>？</i><b>だれかから、電話だ</b><p><s class="ng"></s><s class="ok"></s></p></div>'; stageBox().appendChild(el); sfx.ring(); await wait(1700); if (!el.isConnected) return;
-    el.innerHTML = `<div class="ph talk"><small>${who}</small><b>「${msg}」</b><p>…球団からでは、なかった</p></div>`; sfx.call(); await wait(1800); el.remove();
+    el.innerHTML = '<div class="ph ring"><small>着信中…</small><i>？</i><b>だれかから、電話だ</b><p><s class="ng"></s><s class="ok"></s></p></div>'; stageBox().appendChild(el); sfx.ring(); await hold(1900, 1100); if (!el.isConnected) return;
+    el.innerHTML = `<div class="ph talk"><small>${who}</small><b>「${msg}」</b><p>…球団からでは、なかった</p></div>`; sfx.call(); await hold(2300, 1300); el.remove();
   }
   // 会場（js/scout-show.js）に渡す、選手の表示のしかた
   const showGame = { pos: p => p.pos, belong: p => p.from || '', kind: p => (p.isMe ? '候補生' : '現役'), stats: p => p.st || [] };
@@ -786,13 +785,13 @@
     const d = run.draft; if (d.sv !== STEPS_V) { d.sv = STEPS_V; d.i = 0; } // 前の並びの途中だったときは、会議の頭から（結果は同じ）
     const q = inquiry(), letters = new Set(q.teams.filter(t => t.arrived).map(t => t.name)), hot = new Set(q.teams.filter(t => t.arrived && t.hot).map(t => t.name)), tmap = Object.fromEntries(q.teams.map(t => [t.name, t]));
     const steps = draftSteps(d, letters, hot), me = showP({ isMe: true }), myName = esc(run.name);
-    let fast = false, past = false, skipKey = null, lastKey = null, rivals = 0, cut = { key: null, rival: 0 }, gone = new Set(), slowSet = new Set(), extra = null, shown = 0, phoned = false, cheers = 0, board = null, mineAt = 0, turn = new Set(), cur = null, recent = [];
+    let fast = false, past = false, skipKey = null, lastKey = null, rivals = 0, cut = { key: null, rival: 0 }, gone = new Set(), slowSet = new Set(), extra = null, shown = 0, phoned = false, cheers = 0, board = null, mineAt = 0, turn = new Set(), cur = null;
 // 読み直したときは、その巡（1巡目はその回の開票）の頭から早送りで並べ直して、続きから
-    const resume = Math.min(d.i || 0, steps.length - 1), same = { open: ['open', 'burst'], burst: ['open', 'burst'], pick: ['pick', 'flash'], flash: ['pick', 'flash'], leave: ['leave'] }[steps[resume].k];
+    const resume = Math.min(d.i || 0, steps.length - 1), same = { open: ['open', 'burst'], burst: ['open', 'burst'], pick: ['pick'], leave: ['leave'] }[steps[resume].k];
     let start = resume;
     if (same) { while (start > 0 && same.includes(steps[start - 1].k) && steps[start - 1].rk === steps[resume].rk) start--; if (!same.includes('pick') && start > 0) start--; }
-    // 飛ばしている巡は待たない。早送りのときは、流れが目で追えるだけの短い間を置く
-    const pause = ms => (!fast ? wait(ms) : fastOn && !past ? wait(Math.max(12, Math.min(60, ms * 0.06)), true) : Promise.resolve());
+    // 飛ばしている巡は待たない。早送りのときは、4分の1の長さにする
+    const pause = ms => (!fast ? wait(ms) : fastOn && !past ? wait(ms * 0.25, true) : Promise.resolve());
     const mark = t => (letters.has(t) ? `<em class="sh-env">${envIcon(hot.has(t))}</em>` : '');
     const kindOf = p => (/投手|先発|中継|抑え/.test(p) ? '投手' : /捕手/.test(p) ? '捕手' : /外野|左翼|中堅|右翼/.test(p) ? '外野手' : '内野手'), myKind = kindOf(posLabel(run.position));
     const focus = t => S.focus(t ? TEAM[t][0] : null);
@@ -825,8 +824,8 @@
       const t = b.team, letter = letters.has(t); S.telopOff(); const p = S.call(T12[t], round, '<div class="ds-wait">選択希望選手</div>', label), who = p.querySelector('.ds-who'); S.callTeam = t;
       if (letter) p.insertAdjacentHTML('beforeend', `<span class="sh-tag">${envIcon(hot.has(t))}調査書をくれた球団</span>`);
       if (slow && !fast) { focus(t); sfx.heart(); }
-      return { p, who, read: async () => { if (fast || (!slow && round > 2)) return; const k = kindOf(b.pos), hit = k === myKind; who.innerHTML = `<div class="sh-read ${hit ? 'same' : ''}">${k}…</div>`; sfx.read(); await pause(slow ? (hit ? 1150 : 700) : 360); },
-        name: () => { const x = showP(b); who.innerHTML = S.name(x); focus(null); if (!fast) { sfx.call(); S.speak(`第${round}巡 ${t} ${b.name}`); if (slow && x.st.length) S.telop(T12[t], x, 1700); } } };
+      return { p, who, read: async () => { if (fast || !letter) return; const k = kindOf(b.pos), hit = k === myKind; who.innerHTML = `<div class="sh-read ${hit ? 'same' : ''}">${k}…</div>`; sfx.read(); await pause(slow ? (hit ? 1150 : 800) : 480); },
+        name: () => { const x = showP(b); who.innerHTML = S.name(x); focus(null); if (!fast) { sfx.call(); S.speak(`第${round}巡 ${t} ${b.name}`); if (x.st.length) setTimeout(() => { if (tok === token && who.isConnected && S.cur === p) S.telop(T12[t], x, 2300); }, 240); } } };
     };
 
     S.show(); S.telopOff(true); S.rain(null); S.lower(''); S.status('');
@@ -835,24 +834,24 @@
       const st = steps[i];
       if (i >= resume && i !== d.i) { d.i = i; save(); }
       if (st.rk !== lastKey) {
-        lastKey = st.rk; shown = 0; turn = new Set(); cur = null; recent = [];
+        lastKey = st.rk; shown = 0; turn = new Set(); cur = null;
         // この巡でじっくり見せる球団（予想した球団と、くじで1つか2つ）と、途中で挟む場面。どちらも、自分が呼ばれるかどうかは見ないで決める
         slowSet = new Set([d.guess, ...[...letters].sort(() => Math.random() - 0.5).slice(0, letters.size > 3 ? 1 : 2)]);
-        const r = Math.random(); extra = st.rk >= 2 && st.rk <= 6 ? { at: 1 + Math.floor(Math.random() * 4), kind: r < 0.3 && !phoned ? 'phone' : r < 0.66 && cheers < 2 ? 'cheer' : '' } : null;
+        const r = Math.random(); extra = st.rk >= 2 && st.rk <= 6 ? { at: 3 + Math.floor(Math.random() * 7), kind: r < 0.3 && !phoned ? 'phone' : r < 0.66 && cheers < 2 ? 'cheer' : '' } : null;
       }
       past = i < resume; fast = past || (!st.isMe && (skipKey === st.rk || fastOn));
       if (st.isMe) skipKey = null; // 自分が呼ばれる所では必ず止める
-      focus(null); drCtl.st = st; drCtl();
+      focus(null); S.roomOff(); drCtl.st = st; drCtl();
 
       if (st.k === 'opening') {
-        S.head('ドラフト会議', '12球団'); S.live({ img: PHOTO.room.wait, cls: 'wait', small: 'プロ志望届は、出した', big: 'あとは、名前が<br>呼ばれるのを待つだけ' });
+        S.head('ドラフト会議', '12球団'); S.room({ img: PHOTO.room.wait, cls: 'wait', small: 'プロ志望届は、出した', big: 'あとは、名前が<br>呼ばれるのを待つだけ' });
         S.status(''); S.lower(''); if (letters.size === 1) d.guess = [...letters][0];
-        if (letters.size > 1 && !fastOn) await ask(true); else await (fastOn ? wait(420, true) : pause(2300));
+        if (letters.size > 1 && !fastOn) await ask(true); else await (fastOn ? wait(700, true) : hold(2700, 1000));
       } else if (st.k === 'between') {
         const left = 6 - st.done, line = [0, '1位では呼ばれなかった。<br>勝負は2巡目から', '上位の候補が、<br>次々と消えていく', '控室の空気が、<br>重くなってきた', '支配下は、残り2巡', '次が、支配下の<br>最後の巡', '支配下では呼ばれなかった。<br>望みは、育成ドラフト'][st.done], [ph, small] = pick(ROOM[st.done]), asks = letters.size > 1 && !d.noGuess && !fastOn && skipKey === null && st.done % 2 === 1;
-        S.telopOff(); S.head(`第${st.done}巡　終了`, left > 0 ? `残り${left}巡` : '育成へ'); sfx.hit(); S.live({ img: PHOTO.room[ph], cls: ph, small, big: line });
-        S.lower(''); S.status(letters.size ? `調査書をくれた球団は、${letters.size}球団` : '調査書は、届いていない');
-        if (asks) await ask(false); else await (fastOn && !past ? wait(420, true) : pause(skipKey === null ? 2200 : 900));
+        S.telopOff(); S.head(`第${st.done}巡　終了`, left > 0 ? `残り${left}巡` : '育成へ'); if (!past) sfx.hit(); S.room({ img: PHOTO.room[ph], cls: ph, small, big: line, foot: asks ? '' : `${letters.size ? `調査書をくれたのは${letters.size}球団` : '調査書は、届いていない'}${left > 0 ? `　残り${left}巡` : ''}` });
+        S.lower(''); S.status('');
+        if (past) await pause(0); else if (asks) await ask(false); else await (fastOn ? wait(700, true) : skipKey === null ? hold(2700, 1000) : wait(1300));
       } else if (st.k === 'grid') {
         const cap = st.ev.lap ? '外れ1位の入札' : '選択希望選手'; S.head(`第1巡　${cap}`, `${st.ev.bids.length}球団`); mineAt = 0;
         board = { cap: `<b>第1巡</b>${cap}`, flag: {}, list: st.ev.bids.map(b => ({ team: TS[b.team], player: showP(b), done: false, b })) };
@@ -862,27 +861,27 @@
         for (const n of st.ns) {
           const e = board.list[n], t = tileOf(e); e.done = true; S.fill(t, e); if (!fast) sfx.tick();
           if (isRival(e.b)) { t.classList.add('hit'); board.flag[e.team.id] = 'hit'; if (!fast) S.status(red(`同じ${RIVAL[run.position][1]}のライバル、${esc(e.b.name)}が1位指名`)); }
-          await pause(130); if (tok !== token) return;
+          await pause(isRival(e.b) ? 1300 : 340); if (tok !== token) return;
         }
-        await pause(st.last ? 1100 : st.ns.length ? 700 : 0);
+        await pause(st.last ? 1500 : st.ns.length ? 900 : 0);
       } else if (st.k === 'open') {
         // 予想した球団と、最後に開く3つは、1球団ずつモニターいっぱいに。ほかは一覧の中で開く
         const e = board.list[st.n], b = e.b, big = !fast && (st.big || d.guess === b.team); cur = b.team; track();
         if (big) {
           S.status(gold(d.guess === b.team && letters.size > 1 ? 'あなたが予想した球団です' : `${b.team}の1位指名は…`));
           const c = await callOne(b, 1, true, i); await pause(900); if (tok !== token) return; await c.read(); if (tok !== token) return; if (!b.isMe) { c.name(); if (d.guess === b.team && letters.size > 1) { S.status(red(`${b.team}が呼んだのは、別の選手だった`)); sfx.miss(); } else S.status(kindOf(b.pos) === myKind ? red(`同じ${myKind}が、先に呼ばれた`) : `${b.team}は、${esc(b.name)}`); await pause(1000); if (tok !== token) return; }
-        } else { const t = tileOf(e); board.el.querySelectorAll('.now').forEach(x => x.classList.remove('now')); t.classList.add('now'); S.status(`${b.team}、開票…`); await pause(520); if (tok !== token) return; }
+        } else { const t = tileOf(e); board.el.querySelectorAll('.now').forEach(x => x.classList.remove('now')); t.classList.add('now'); S.status(`${b.team}、開票…`); await pause(800); if (tok !== token) return; }
         focus(null); e.done = true; turn.add(b.team); cur = null;
         if (b.isMe && i >= resume) {
           mineAt++; await callMe(b.team, 1, '', mineAt > 1 ? `${mineAt}球団目！ ${b.team}も、${myName}を指名` : `${b.team}が、${myName}を${st.ev.lap ? '外れ1位' : '1位'}指名！`); if (tok !== token) return; S.telopOff();
         }
         if (b.isMe) board.flag[e.team.id] = 'me'; else if (isRival(b)) { board.flag[e.team.id] = 'hit'; if (!fast) S.status(red(`同じ${RIVAL[run.position][1]}のライバル、${esc(b.name)}が1位指名`)); }
         if (big || b.isMe) { S.telopOff(); grid(); } else { S.fill(tileOf(e), e); if (board.flag[e.team.id]) tileOf(e).classList.add(board.flag[e.team.id]); if (!fast) sfx.call(); }
-        track(); await pause(st.last ? 900 : isRival(b) ? 800 : 260);
+        track(); await pause(st.last ? 1300 : isRival(b) ? 1400 : 700);
       } else if (st.k === 'lots') {
         S.capHtml = '<b>第1巡</b>抽選'; S.lower(''); S.head('第1巡　抽選', `${st.lots.length}件`); S.telopOff();
-        const rows = st.lots.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('重なった選手は、抽選で決まる'); await pause(1000); if (tok !== token) return;
-        mark1(); if (!fast) sfx.stamp(false); S.status('抽選の結果'); await pause(1500); if (tok !== token) return;
+        const rows = st.lots.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('重なった選手は、抽選で決まる'); await pause(1700); if (tok !== token) return;
+        mark1(); if (!fast) sfx.stamp(false); S.status('抽選の結果'); await pause(2100); if (tok !== token) return;
         S.telopOff();
       } else if (st.k === 'mylot') {
         const ts = st.ev.teams.map(t => T12[t]), w = st.ev.teams.indexOf(st.ev.win); S.lower(''); S.telopOff(); S.head('第1巡　抽選', `${ts.length}球団競合`); S.capHtml = '<b>第1巡</b>抽選'; S.versus({ player: me, teams: ts }); S.status(gold('交渉権は、抽選で決まる')); S.ctlHtml(''); sfx.push(); await wait(1500); if (tok !== token) return;
@@ -894,70 +893,59 @@
         if (S.canLot()) await new Promise(res => S.mine({ teams: ts, win: w, player: me, hope: st.ev.teams.indexOf(d.hope), sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(true); else { sfx.fanfare(); flash(); } } }, res));
         else { sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); flash(); await wait(1900); S.telopOff(); }
         if (tok !== token) return;
-      } else if (st.k === 'flash') {
-        // 速報：調査書のない球団は、3つずつ流す
-        S.head(`第${st.rk}巡　指名速報`, st.rk === 6 ? '支配下の最後の巡' : ''); S.telopOff(); S.status(''); track();
-        S.capHtml = `<b>第${st.rk}巡</b>指名速報`; const list = st.evs.map(b => ({ team: TS[b.team], player: showP(b), done: false, b })), old = recent.slice(list.length - 3).filter(() => list.length < 3).map(e => ({ ...e, done: true })), box = S.all('', [...old, ...list], Object.fromEntries(old.map(e => [e.team.id, 'dim']))); let hit = null; recent.push(...list);
-        for (const e of list) {
-          await pause(70); if (tok !== token) return; const t = box.querySelector(`[data-id="${e.team.id}"]`); e.done = true; S.fill(t, e); if (!fast) sfx.tick();
-          if (isRival(e.b)) { rivals++; hit = e.b; t.classList.add('hit'); }
-          await pause(150); if (tok !== token) return;
-        }
-        if (hit) {
-          S.status(red(`同じ${RIVAL[run.position][1]}が指名された（${rivals}人目）`));
-          if (!fast && i >= resume && rivals === 1 && cut.rival < 2 && cut.last !== st.rk) { cut.rival++; cut.last = st.rk; await pause(300); if (tok !== token) return; sfx.hit(); await cutin('rival', PHOTO.rival, 'ライバルが先に指名！', `同じ${RIVAL[run.position][1]}の${esc(hit.name)}が、${hit.team}へ`, 2100); if (tok !== token) return; }
-        }
-        await pause(hit ? 760 : 440);
       } else if (st.k === 'pick') {
-        const e = st.ev, mine = letters.has(e.team), aim = d.guess === e.team && letters.size > 1, t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team; track();
-        S.head(`第${e.round}巡　選択希望選手`, st.rk === 6 ? '支配下の最後の巡' : ''); S.status(mine ? gold(letters.size - turn.size === 1 && st.rk === 6 ? '調査書をくれた球団は、これが最後' : aim ? 'あなたが予想した球団の番です' : letters.size - turn.size > 1 ? `調査書をくれた球団　この巡は残り${letters.size - turn.size}球団` : '調査書をくれた球団　この巡はこれが最後') : '');
+        const e = st.ev, mine = letters.has(e.team), aim = d.guess === e.team && letters.size > 1, t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team;
+        S.head(`第${e.round}巡　選択希望選手`, `${st.no}／12`);
+        if (st.no === 1) { S.telopOff(); S.status(''); track(); S.page(S.title(`第${e.round}巡`, st.rk === 6 ? '支配下の最後の巡' : '選択希望選手')); await pause(700); if (tok !== token) return; }
+        track(); S.status(mine ? gold(letters.size - turn.size === 1 && st.rk === 6 ? '調査書をくれた球団は、これが最後' : aim ? 'あなたが予想した球団の番です' : letters.size - turn.size > 1 ? `調査書をくれた球団　この巡は残り${letters.size - turn.size}球団` : '調査書をくれた球団　この巡はこれが最後') : '');
         // 調査書をくれた球団の番だけ、ときどき演出が入る。入っても呼ばれるとは限らない
         let hype = '';
         if (mine && !fast && i >= resume && (st.isMe || cut.key !== st.rk)) hype = dice < (st.isMe ? 0.5 : t.hot ? 0.24 : 0.11) ? 'push' : dice > (st.isMe ? 0.78 : 0.92) ? 'time' : '';
-        const c = await callOne(e, e.round, slow || !!hype, i); await pause(hype ? 650 : slow ? 950 : 380); if (tok !== token) return;
+        const c = await callOne(e, e.round, slow || !!hype, i); await pause(hype ? 700 : slow ? 1150 : PACE.call); if (tok !== token) return;
         if (hype) {
           cut.key = st.rk;
-          if (hype === 'push') { sfx.push(); await cutin('push', PHOTO.push, '担当スカウト猛プッシュ！', `${e.team}が${myName}を強く推している`, 2100); }
-          else { sfx.whistle(); await cutin('time', PHOTO.time, 'タイム！', `${e.team}のテーブルで、話し合いが続いている`, 2100); }
-          if (tok !== token) return; S.status(gold(hype === 'push' ? '猛プッシュは、届くのか…' : 'まもなく、指名が決まる…')); sfx.heart(); await pause(800); if (tok !== token) return;
+          if (hype === 'push') { sfx.push(); await cutin('push', PHOTO.push, '担当スカウト猛プッシュ！', `${e.team}が${myName}を強く推している`, 2600); }
+          else { sfx.whistle(); await cutin('time', PHOTO.time, 'タイム！', `${e.team}のテーブルで、話し合いが続いている`, 2600); }
+          if (tok !== token) return; S.status(gold(hype === 'push' ? '猛プッシュは、届くのか…' : 'まもなく、指名が決まる…')); sfx.heart(); await pause(1000); if (tok !== token) return;
         }
         await c.read(); if (tok !== token) return; focus(null);
         if (!e.isMe) c.name(); else { await callMe(e.team, e.round, '', `${e.team}が、${myName}を${e.round}位指名！`); if (tok !== token) return; }
-        turn.add(e.team); cur = null; track(); recent.push({ team: TS[e.team], player: showP(e), b: e });
-        if ((hype || aim) && !e.isMe && !fast) { S.status(red(aim ? `${e.team}が呼んだのは、別の選手だった` : '呼ばれたのは、別の選手だった')); sfx.miss(); await pause(650); if (tok !== token) return; }
+        turn.add(e.team); cur = null; track();
+        if ((hype || aim) && !e.isMe && !fast) { S.status(red(aim ? `${e.team}が呼んだのは、別の選手だった` : '呼ばれたのは、別の選手だった')); sfx.miss(); await pause(700); if (tok !== token) return; }
         if (isRival(e)) {
           rivals++; const w = RIVAL[run.position][1];
           if (!fast && i >= resume && cut.rival < 2 && cut.last !== st.rk) {
-            cut.rival++; cut.last = st.rk; await pause(350); if (tok !== token) return; sfx.hit();
-            await cutin('rival', PHOTO.rival, 'ライバルが先に指名！', `同じ${w}の${esc(e.name)}。${e.team}からの指名は、遠のいたか…`, 2100); if (tok !== token) return;
-          } else if (!hype && !aim) S.status(red(`同じ${w}が指名された（${rivals}人目）`));
+            cut.rival++; cut.last = st.rk; await pause(1000); if (tok !== token) return; sfx.hit();
+            await cutin('rival', PHOTO.rival, 'ライバルが先に指名！', `同じ${w}の${esc(e.name)}が、${e.team}へ`, 2900); if (tok !== token) return;
+            S.status(red(`同じ${w}が指名された（${rivals}人目）`)); await pause(500); continue;
+          }
+          if (!hype && !aim) { S.status(red(`同じ${w}が指名された（${rivals}人目）`)); if (!fast) sfx.tick(); await pause(500); if (tok !== token) return; }
         }
-        if (!e.isMe) await pause(slow ? 800 : 400);
+        if (!e.isMe) await pause(slow ? 1700 : PACE.name);
       } else if (st.k === 'seats') {
         gone = new Set(); S.telopOff(); S.head('育成選択会議', '残り12球団'); S.seats(st.order.map(t => TS[t]), '<b>育成</b>選択を終えた球団から、席を立つ');
         S.cur.querySelectorAll('.ds-slab').forEach(x => { if (letters.has(x.dataset.t)) x.insertAdjacentHTML('beforeend', mark(x.dataset.t)); if (d.guess === x.dataset.t && letters.size > 1) x.classList.add('aim'); });
         S.lower(''); S.status(letters.size ? '調査書をくれた球団は、残っている' : '会場に、12球団が残っている'); await pause(1500);
       } else if (st.k === 'leave') {
         const t = st.teams[0], slab = x => S.cur.querySelector(`[data-t="${x}"]`);
-        if (st.slow && !fast) { const el = slab(t); S.cur.querySelectorAll('.now').forEach(x => x.classList.remove('now')); el.classList.add('now'); S.status(gold(`${t}、育成の指名は…`)); if (slowSet.has(t)) { focus(t); sfx.heart(); } await pause(slowSet.has(t) ? 1500 : 700); if (tok !== token) return; }
+        if (st.slow && !fast) { const el = slab(t); S.cur.querySelectorAll('.now').forEach(x => x.classList.remove('now')); el.classList.add('now'); S.status(gold(`${t}、育成の指名は…`)); if (slowSet.has(t)) { focus(t); sfx.heart(); } await pause(slowSet.has(t) ? 1700 : 1000); if (tok !== token) return; }
         if (!st.isMe) {
-          for (const x of st.teams) { const w = slab(x); w.classList.remove('now'); w.classList.add('off'); gone.add(x); S.status(`${x}、選択終了`); S.head('育成選択会議', `残り${12 - gone.size}球団`); if (!fast) sfx.seat(); await pause(st.slow ? 480 : 230); if (tok !== token) return; }
-          await pause(st.slow ? 200 : 260);
+          for (const x of st.teams) { const w = slab(x); w.classList.remove('now'); w.classList.add('off'); gone.add(x); S.status(`${x}、選択終了`); S.head('育成選択会議', `残り${12 - gone.size}球団`); if (!fast) sfx.seat(); await pause(st.slow ? 900 : 620); if (tok !== token) return; }
         } else { await pause(300); if (tok !== token) return; focus(null); await callMe(t, 1, '育成1位', `${t}が、${myName}を育成1位指名！`); if (tok !== token) return; }
       } else if (st.k === 'named') {
         const label = d.finalRound === 1 ? '1位' : d.finalRound === 1.5 ? '外れ1位' : d.finalRound === 7 ? '育成1位' : `${d.finalRound}位`;
         S.telopOff(); if (!S.cur || !S.cur.classList.contains('mine') || S.callTeam) { const p = S.call(T12[d.team], 1, S.name(me), label); p.classList.add('mine'); } S.cur.querySelector('.ds-club em').textContent = label;
-        S.head(d.team, `${label}指名`); S.rain(TEAM[d.team][0]); S.status(gold(d.hope === d.team ? `希望どおり、${d.team}へ！` : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！')); S.lower(`<div class="sh-wipe"><i style="background-image:url('${PHOTO.called}')"></i><em>控室</em></div>`);
+        S.head(d.team, `${label}指名`); S.status(''); S.lower(''); S.room({ img: PHOTO.called, cls: 'called', html: `<div class="tm" style="${shCss(d.team)}">${d.team}</div><p class="rk">${label}指名</p><p class="nm">${nameHTML(run.name)}</p><p class="tx">${d.hope === d.team ? `希望どおり、${d.team}へ！` : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！'}</p>` }); S.rain(TEAM[d.team][0]);
         if (st.sound !== false && past) sfx.fanfare();
         await next(SC.boundMissed(run.bound, d.finalRound) ? '返事をする' : '号外を見る'); if (tok !== token) return;
       } else {
-        S.telopOff(); S.lower(''); S.head('全球団、選択終了', ''); sfx.miss(); S.live({ img: PHOTO.miss[run.mode], cls: `miss ${run.mode}`, tag: '会議のあと', big: '' }); S.status(`${myName}の名前は、<wbr>最後まで呼ばれなかった`);
+        S.telopOff(); S.lower(''); S.head('全球団、選択終了', ''); S.status(''); sfx.miss(); S.room({ img: PHOTO.miss[run.mode], cls: `miss ${run.mode}`, small: 'ドラフト会議、終了', big: `${myName}の名前は、<br>最後まで呼ばれなかった` });
         await next('結果へ'); if (tok !== token) return;
       }
       // 巡の途中の場面（着信・隣の歓声）。決めておいた番目を過ぎたら挟む
-      if (['flash', 'pick'].includes(st.k) && !st.isMe && extra && ++shown === extra.at && !fast && i >= resume && steps[i + 1] && steps[i + 1].rk === st.rk) {
-        const e = st.evs ? st.evs[st.evs.length - 1] : st.ev; await pause(200); if (tok !== token) return;
-        if (extra.kind === 'phone') { phoned = true; await phoneCall(); } else if (extra.kind === 'cheer' && cut.last !== st.rk) { cheers++; sfx.cheer(); await cutin('cheer', PHOTO.cheer, '隣の控室から、歓声', `呼ばれたのは、${esc(e.name)}`, 2000); }
+      if (st.k === 'pick' && !st.isMe && extra && ++shown === extra.at && !fast && i >= resume && steps[i + 1] && steps[i + 1].rk === st.rk) {
+        const e = st.ev; await pause(200); if (tok !== token) return;
+        if (extra.kind === 'phone') { phoned = true; await phoneCall(); } else if (extra.kind === 'cheer' && cut.last !== st.rk) { cheers++; sfx.cheer(); await cutin('cheer', PHOTO.cheer, '隣の控室から、歓声', `呼ばれたのは、${esc(e.name)}`, 2600); }
         if (tok !== token) return;
       }
     }
@@ -1225,7 +1213,7 @@
     sound2() { ACT.sound(); closeSheet(); },
     back() { const t = backOf(screen); if (t) go(t); },
     random() { form.name = randomName(form.mode); $('nameInput').value = form.name; $('nameError').hidden = true; fillBack(); },
-    fast() { fastOn = !fastOn; store.set('dt9_scout_fast_v1', fastOn); tools(screen); if (screen === 'draft') { if (drCtl) drCtl(); } if (fastOn && hurry) hurry(); toast(fastOn ? '早送りをオンにしました。途中の演出を省きます' : '早送りをオフにしました'); },
+    fast() { fastOn = !fastOn; store.set('dt9_scout_fast_v2', fastOn); tools(screen); if (screen === 'draft') { if (drCtl) drCtl(); } if (fastOn && hurry) hurry(); toast(fastOn ? '早送りをオンにしました。途中の演出を省きます' : '早送りをオフにしました'); },
     // 続きが消える操作は、2回押したときだけ
     sure(el) { if (el.classList.contains('really')) { ACT[el.dataset.v](); return; } document.querySelectorAll('#sheet .really').forEach(b => b.classList.remove('really')); el.classList.add('really'); el.querySelector('span').textContent = `もう一度押すと、${run.name}の続きは消えます`; },
     allOut() { allOut = true; if (hurry) hurry(); },
@@ -1305,5 +1293,5 @@
     } else { go('setup1'); ready.then(() => { if (screen === 'setup2') go('setup2'); }).catch(fail); }
     function fail(e) { console.error(e); $('app').innerHTML = '<div class="scout-paper sg-card"><p>選手のデータを読み込めませんでした。時間をおいて、もう一度開いてください。</p></div>'; }
   });
-  window.ScoutApp = { get run() { return run; }, get screen() { return screen; }, get data() { return data; }, go, draftSteps, inquiry, GAP };
+  window.ScoutApp = { get run() { return run; }, get screen() { return screen; }, get data() { return data; }, go, draftSteps, inquiry };
 })();
