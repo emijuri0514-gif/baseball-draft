@@ -318,6 +318,7 @@
 <details class="mb-2 text-[11px] text-gray-300" ontoggle="if(this.open&&typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'defpos_players'})"><summary class="cursor-pointer text-blue-400">守備位置を見る</summary>遊 57 ／ 二 55 ／ 三 55</details><div class="flex items-center justify-between gap-2 flex-wrap"><a href="https://sp.baseball.findfriends.jp/player/20010144/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-400 hover:underline">選手詳細を見る（週刊ベースボールONLINE）</a><a href="rankings.html#pos-ss" class="text-[11px] text-blue-400 hover:underline">ランキングを見る</a></div>
 </div>
 </div>
+<aside class="ad-break col-span-full" data-ad-place="list_top" data-ad-auto hidden></aside>
 <div class="bg-gray-800 rounded-lg overflow-hidden shadow" data-name="才木浩人" data-team="阪神" data-pos="投手">
 <div class="bg-[#eab308] text-gray-900 text-xs font-black px-3 py-1 flex justify-between items-center"><span>阪神</span><span>先発</span></div>
 <div class="p-3">
@@ -2721,6 +2722,8 @@
       const team = document.getElementById('team-filter').value;
       const pos = document.getElementById('pos-filter').value;
       let visibleCount = 0;
+      const listAd = document.querySelector('.ad-break[data-ad-place="list_top"]');
+      if (listAd) listAd.style.display = q || team || pos ? 'none' : ''; // 絞り込んだときは、入力欄のすぐ下に広告が来ないように隠す
       cards.forEach(card => {
         // 名前は括弧を除いても当たるようにする（「大谷翔平」で「大谷翔平（打者）」も出す）
         const name = card.dataset.name;
