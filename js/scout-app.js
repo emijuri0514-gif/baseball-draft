@@ -882,9 +882,17 @@
         if (big || b.isMe) { S.telopOff(); grid(); } else { S.fill(tileOf(e), e); if (board.flag[e.team.id]) tileOf(e).classList.add(board.flag[e.team.id]); if (!fast) sfx.call(); }
         track(); await pause(st.last ? 1300 : isRival(b) ? 1400 : 700);
       } else if (st.k === 'lots') {
-        S.capHtml = '<b>第1巡</b>抽選'; S.lower(''); S.head('第1巡　抽選', `${st.lots.length}件`); S.telopOff();
-        const rows = st.lots.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('重なった選手は、抽選で決まる'); await pause(1700); if (tok !== token) return;
-        mark1(); if (!fast) sfx.stamp(false); S.status('抽選の結果'); await pause(2100); if (tok !== token) return;
+        // 重なった選手を1人ずつ、代表が並んで封筒を開ける場面で見せる。飛ばしているとき・早送り・立体を描けない端末では、1枚の表にまとめる
+        let rest = st.lots.slice(); S.lower(''); S.telopOff(); S.status('');
+        if (!fast && S.canLot()) {
+          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); S.page(S.title('第1巡 抽選', `${rest.length}人の指名が重なった`)); await pause(1100); if (tok !== token) return; S.lotAll = rest.length; S.lotN = 0;
+          while (rest.length) { const l = rest[0], r = await new Promise(res => S.other({ teams: l.teams.map(t => T12[t]), win: l.teams.indexOf(l.win), player: showP(l), rest: rest.length > 1, sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(false); else sfx.call(); } }, res)); if (tok !== token) return; if (r === 'all') break; rest.shift(); }
+          S.lotAll = 0; drCtl();
+        }
+        if (rest.length) {
+          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); const rows = rest.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('重なった選手は、抽選で決まる'); await pause(1700); if (tok !== token) return;
+          mark1(); if (!fast) sfx.stamp(false); S.status('抽選の結果'); await pause(2100); if (tok !== token) return;
+        }
         S.telopOff();
       } else if (st.k === 'mylot') {
         const ts = st.ev.teams.map(t => T12[t]), w = st.ev.teams.indexOf(st.ev.win); S.lower(''); S.telopOff(); S.head('第1巡　抽選', `${ts.length}球団競合`); S.capHtml = '<b>第1巡</b>抽選'; S.versus({ player: me, teams: ts }); S.status(gold('交渉権は、抽選で決まる')); S.ctlHtml(''); sfx.push(); await wait(1500); if (tok !== token) return;
