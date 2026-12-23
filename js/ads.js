@@ -11,16 +11,20 @@
   var CLIENT = 'ca-pub-8902892637129231';
   var SLOTS = {
     top_reading: '8649808210', // トップの読み物
-    ranking: '2912451712',     // ドラフトの後（AI採点の結果）。友達対戦でも同じ。12/18 順位の一覧の直後に移した
-    stamen: '2912451712',      // スタメン発表（12/18。見出しの下。カードが並ぶ間に届くように）
+    ranking: '2912451712',     // ドラフトの後（AI採点の結果）。友達対戦でも同じ。1位の球団のカードの後
+    ranking_end: '2912451712', // 同じ画面の、順位の一覧の後
+    stamen: '2912451712',      // スタメン発表（打者と投手陣の間）
     match: '9438652417',       // 試合の結果。友達対戦でも同じ
     playoff: '6291238185',     // プレーオフの結果。友達対戦でも同じ
     // ★ 2026-12-14 夜に足した場所。場所ごとの広告ユニットができるまで、近い役割のものを仮に使う（ページごとの数字は GA4 で分けて見られる）。
     // 場所ごとのユニットを作ったら、ここの番号を差し替えるだけでよい
-    top_second: '8649808210',  // トップの2か所目（「こんな人におすすめ」の後）
+    top_second: '8649808210',  // トップの説明の後
+    top_third: '8649808210',   // トップの「こんな人におすすめ」の後
     article_end: '8649808210', // 文章のページの記事の終わり
-    article_mid: '8649808210', // 長い記事の途中（見出しの間に1か所）
-    list_mid: '8649808210',    // 選手名鑑（12球団の一覧の後）
+    article_mid: '8649808210', // 記事の途中（見出しの間）
+    article_mid2: '8649808210', // 長い記事の途中の2か所目
+    list_top: '8649808210',    // 選手名鑑（最初の球団の後）・ポジション別ランキング（捕手・一塁手の後）
+    list_mid: '8649808210',    // 選手名鑑（12球団の一覧の後）・ポジション別ランキング（右翼手の後）
     anything: '8649808210',    // なんでもドラフト（遊ぶ前の説明の節の間）
     pickcard: '8649808210',    // 指名カードメーカー（説明の節の間）
     mp_lobby: '2912451712',    // 友達対戦の待つ画面（カードの外の下）
@@ -42,11 +46,12 @@
     '.ad-break[hidden]{display:none;}' +
     '.ad-break-label{margin:0 0 6px;font-size:11px;line-height:1.4;letter-spacing:.08em;color:#9ca3af;text-align:left;}' +
     '.ad-break-box{min-height:280px;border-top:1px solid rgba(156,163,175,.35);}' +
-    '.ad-break-box ins.adsbygoogle{display:block;width:100%;height:280px;}' +
+    '.ad-break-box ins{display:block;width:100%;height:280px;}' +
     '.ad-break:has(ins[data-ad-status="unfilled"]){display:none;}';
 
-  var scriptLoaded = false, scriptFailed = false;
-  var observer = null;
+  var scriptLoaded = false, scriptReady = false, scriptFailed = false;
+  var waiting = []; // adsbygoogle.js が届くのを待っている枠
+  var observers = []; // スクロールする入れ物ごとに1つ
 
   // ★ 2026-12-14 広告が届かなかったとき（枠が空のまま）は、「広告」の見出しごと枠を隠す：
   // ①AdSense が「埋まらなかった」（data-ad-status="unfilled"）と書いたら隠す（:has が使えない古いブラウザのために JS でも見る）
@@ -57,13 +62,16 @@
     el.hidden = true;
   }
   function watch(el) {
-    var ins = el.querySelector('ins.adsbygoogle');
-    if (!ins) return;
+    var ins = el.querySelector('.ad-break-box ins');
+    if (!ins || ins.getAttribute('data-ad-watch')) return;
+    ins.setAttribute('data-ad-watch', '1');
     var check = function () { if (ins.getAttribute('data-ad-status') === 'unfilled') collapse(el); };
     if ('MutationObserver' in window) new MutationObserver(check).observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
     setTimeout(function () {
       check();
-      if (!dryRun() && (scriptFailed || !ins.getAttribute('data-adsbygoogle-status'))) collapse(el);
+      if (dryRun() || ins.getAttribute('data-adsbygoogle-status')) return;
+      ins.removeAttribute('data-ad-watch');
+      if (!scriptFailed && el.getBoundingClientRect().width <= 0) release(el); else collapse(el); // 処理される前に画面が変わった枠は、次に出たときにやり直す
     }, 15000);
   }
 
@@ -90,17 +98,41 @@
     if (scriptLoaded || dryRun()) return;
     scriptLoaded = true;
     // 文章のページは、自動広告のために adsbygoogle.js をもう読み込んでいる。2回読み込まない
-    if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
+    if (document.querySelector('script[src*="adsbygoogle.js"]')) { scriptReady = true; return; }
     var s = document.createElement('script');
     s.async = true;
     s.src = ANCHOR_PAGE ? SCRIPT_SRC + '?client=' + CLIENT : SCRIPT_SRC;
     s.crossOrigin = 'anonymous';
+    s.onload = function () {
+      scriptReady = true;
+      waiting.splice(0).forEach(push);
+    };
     s.onerror = function () {
       scriptFailed = true;
+      waiting.length = 0;
       var list = document.querySelectorAll('.ad-break[data-ad-filled]');
       for (var i = 0; i < list.length; i++) collapse(list[i]);
     };
     document.head.appendChild(s);
+  }
+
+  // adsbygoogle の push は「どの枠に」を選べず、ページの中でまだ埋まっていない最初の ins.adsbygoogle を埋める。
+  // 隠れた画面（最初の画面の読み物など）に空の枠が残っていると、そちらが選ばれて幅0で止まり、いま見えている枠には広告が届かない。
+  // そこで、読み込む番が来た枠にだけ class="adsbygoogle" を付ける。処理される前に隠れた枠からは外して、次に出たときにやり直す
+  function release(el) {
+    var ins = el.querySelector('.ad-break-box ins');
+    if (!ins || ins.getAttribute('data-adsbygoogle-status')) return;
+    ins.classList.remove('adsbygoogle');
+    el.removeAttribute('data-ad-filled');
+    observe(el);
+  }
+  function push(el) {
+    if (el.hidden || el.getBoundingClientRect().width <= 0) { release(el); return; }
+    var list = document.querySelectorAll('.ad-break ins.adsbygoogle:not([data-adsbygoogle-status])');
+    for (var i = 0; i < list.length; i++) if (list[i].getBoundingClientRect().width <= 0) release(list[i].closest('.ad-break'));
+    el.querySelector('.ad-break-box ins').classList.add('adsbygoogle');
+    watch(el);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 広告が出なくてもゲームは止めない */ }
   }
 
   function fill(el) {
@@ -118,23 +150,37 @@
       return;
     }
     if (scriptFailed) { collapse(el); return; }
-    watch(el);
     loadScript();
-    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* 広告が出なくてもゲームは止めない */ }
+    if (scriptReady) push(el); else waiting.push(el);
   }
 
-  function getObserver() {
-    if (observer || !('IntersectionObserver' in window)) return observer;
-    observer = new IntersectionObserver(function (entries) {
+  // 「近づいたら読み込む」の200pxは、スクロールする入れ物を root に渡さないと効かない（ゲームの画面は、ページではなく中の入れ物がスクロールする）
+  function scrollerOf(el) {
+    for (var p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      var o = window.getComputedStyle(p).overflowY;
+      if (o === 'auto' || o === 'scroll') return p;
+    }
+    return null;
+  }
+  function observerOf(el) {
+    if (!('IntersectionObserver' in window)) return null;
+    var root = scrollerOf(el);
+    for (var i = 0; i < observers.length; i++) if (observers[i].root === root) return observers[i].ob;
+    var ob = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         // 幅0（隠れた画面の中）では読み込まない
         if (en.isIntersecting && en.boundingClientRect.width > 0) {
-          observer.unobserve(en.target);
+          ob.unobserve(en.target);
           fill(en.target);
         }
       });
-    }, { rootMargin: '200px 0px' });
-    return observer;
+    }, { root: root, rootMargin: '200px 0px' });
+    observers.push({ root: root, ob: ob });
+    return ob;
+  }
+  function observe(el) {
+    var ob = observerOf(el);
+    if (ob) { ob.unobserve(el); ob.observe(el); } else if (!el.hidden && el.getBoundingClientRect().width > 0) fill(el);
   }
 
   function build(el, place) {
@@ -147,7 +193,6 @@
     var box = document.createElement('div');
     box.className = 'ad-break-box';
     var ins = document.createElement('ins');
-    ins.className = 'adsbygoogle';
     ins.setAttribute('data-ad-client', CLIENT);
     ins.setAttribute('data-ad-slot', SLOTS[place]);
     // ★ 2026-12-14 画面がずれないように：高さを 280px に決めて出す（Google の「レスポンシブ広告の高さを CSS で決める」書き方。
@@ -166,8 +211,7 @@
     injectCss();
     build(el, place);
     el.hidden = false;
-    var ob = getObserver();
-    if (ob) ob.observe(el); else fill(el);
+    if (!el.getAttribute('data-ad-filled')) observe(el);
   }
 
   // ★ 2026-12-17 画面に近づくのを待たずに、すぐ読み込みを始める（ガチャの「もう一度」で読み直したときの、最初の画面の下の枠）。
@@ -176,8 +220,13 @@
     var el = find(place);
     if (!el || el.hidden || !el.getAttribute('data-ad-built') || el.getAttribute('data-ad-filled')) return;
     if (el.getBoundingClientRect().width <= 0) return;
-    if (observer) observer.unobserve(el);
+    var ob = observerOf(el);
+    if (ob) ob.unobserve(el);
     fill(el);
+  }
+  // 広告の枠がある画面に入る少し前に、adsbygoogle.js だけ先に読んでおく（広告はまだ頼まない）。画面が出てから読むと、広告が届く前に次へ進まれる
+  function prepare() {
+    if (allowed()) loadScript();
   }
   function hide(place) {
     var el = find(place);
@@ -226,7 +275,7 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.dtAds = { show: show, hide: hide, fillNow: fillNow };
+  window.dtAds = { show: show, hide: hide, fillNow: fillNow, prepare: prepare };
 
   // トップの読み物の枠は、ページを開いたときに枠だけ作る（読み込みは近づいてから）
   // ★ 2026-12-17 開いてすぐ見える枠があるページでは、広告の通信の相手に先につないでおく（つなぐだけで、広告は読み込まない）。

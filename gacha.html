@@ -1187,7 +1187,7 @@
 
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
-  <script src="js/gacha-core.js"></script>
+  <script src="js/gacha-core.js?v=20261224"></script>
   <script src="js/gacha-request-fx.js"></script>
   <script src="js/gacha-names.js"></script>
   <script>
@@ -4990,7 +4990,7 @@
       const playBtn = document.getElementById('playBallBtn');
       playBtn.disabled = true;
       fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
-        state.data = d;
+        d = GachaCore.released(d); state.data = d;
         renderZukanHome();
         state.realNameSet = PickCardSafety.buildRealNameSet(d.realNames || []);
         playBtn.disabled = false;

@@ -1298,7 +1298,7 @@
     $('soundBtn').textContent = sfx.on ? '音 オン' : '音 オフ';
     const old = store.get(RUN_KEY);
     let sameTab = false; try { sameTab = sessionStorage.getItem('dt9_scout_tab') === '1'; sessionStorage.setItem('dt9_scout_tab', '1'); } catch (e) { /* 使えなくても続ける */ }
-    const ready = fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => { data = d; realNames = Safety.buildRealNameSet(d.realNames || []); });
+    const ready = fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => { data = window.GachaCore ? GachaCore.released(d) : d; realNames = Safety.buildRealNameSet(d.realNames || []); });
     if (old && old.v === 3 && sameTab && (VIEW[old.screen] || old.screen === 'season')) {
       // 読み直し・戻って来たとき：続きの画面から
       ready.then(() => { run = migrate(old); if (!run) { go('setup1'); return; } if (run.stage) { Engine.load().catch(() => {}); preloadPhotos(); } go(run.screen); }).catch(fail);
