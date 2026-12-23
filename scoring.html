@@ -19,10 +19,10 @@
   <script defer src="js/ads.js"></script>
   <script async src="js/error-tracking.js"></script>
   <title>採点の仕組み｜ランク・コンボ・守れる位置の考え方｜AIドラフト</title>
-  <meta name="description" content="AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、打順と守備位置の適性、コンボの効果、守れる位置の考え方まで。">
+  <meta name="description" content="AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、守備位置の適性、コンボの効果、守れる位置の考え方まで。">
   <meta property="og:site_name" content="AIドラフト">
   <meta property="og:title" content="採点の仕組み｜ランク・コンボ・守れる位置の考え方｜AIドラフト">
-  <meta property="og:description" content="AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、打順と守備位置の適性、コンボの効果、守れる位置の考え方まで。">
+  <meta property="og:description" content="AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、守備位置の適性、コンボの効果、守れる位置の考え方まで。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dreamteam9.com/scoring.html">
   <link rel="canonical" href="https://dreamteam9.com/scoring.html">
@@ -41,7 +41,7 @@
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": "採点の仕組み｜ランク・コンボ・守れる位置の考え方",
-    "description": "AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、打順と守備位置の適性、コンボの効果、守れる位置の考え方まで。",
+    "description": "AIドラフトでチームのランク（S〜G）がどう決まるかを解説します。6つの項目の点数の出し方、守備位置の適性、コンボの効果、守れる位置の考え方まで。",
     "image": "https://dreamteam9.com/images/ogp-top.jpg",
     "mainEntityOfPage": "https://dreamteam9.com/scoring.html",
     "inLanguage": "ja",
@@ -120,7 +120,7 @@
     <section class="mb-8">
       <h2 class="p-h2 text-lg mb-3">① 採点の流れ</h2>
       <p class="text-sm md:text-base leading-relaxed mb-2">採点は、次の3つの段階で行います。</p>
-      <ol class="list-decimal pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">6つの項目の素点を出す</span>：パワー・ミート・機動力・守備力・先発陣・救援陣</li><li><span class="p-em">打順と守備位置の適性で、素点を少し上げ下げする</span></li><li><span class="p-em">6つの項目を0〜100点に直して平均し、その点数でランクを決める</span></li></ol>
+      <ol class="list-decimal pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">6つの項目の素点を出す</span>：パワー・ミート・機動力・守備力・先発陣・救援陣</li><li><span class="p-em">守備位置の適性で、素点を少し上げ下げする</span></li><li><span class="p-em">6つの項目を0〜100点に直して平均し、その点数でランクを決める</span></li></ol>
       <p class="text-sm md:text-base leading-relaxed mb-2">結果画面のレーダーチャートに出ている6つの数字が、3.の「0〜100点に直した各項目の点数」です。チームの総合点（pt）は、この6つの平均です。</p>
     </section>
 
@@ -132,10 +132,10 @@
     </section>
 
     <section class="mb-8">
-      <h2 class="p-h2 text-lg mb-3">③ 打順と守備位置の適性</h2>
-      <p class="text-sm md:text-base leading-relaxed mb-2">同じ選手を集めても、並べ方で点数は変わります。</p>
-      <ul class="list-disc pl-5 text-sm md:text-base space-y-1 leading-relaxed"><li><span class="p-em">守備位置の適性</span>：全員がそれぞれの適性に合った位置に就いているほど、6つの項目すべてが少しずつ上がります</li><li><span class="p-em">打順の適性</span>：打順ごとに、求める能力の配分を決めています。たとえば1番は「出塁と足で流れを作る」ので走力とミート、4番は「チーム最強の長打力」なのでパワーを一番重く見ます。8番は守備を重めに見るなど、下位打線にも役割があります。2番は、今の野球に合わせて、ミートに加えてパワーも見ています（2026年12月から）。その打順に合った選手を置くほど、打線の4つの項目が上がります。ただ、打順で点数が大きく上下しないよう、2026年12月に効き方を小さくしました。打順をでたらめに並べたときの下がり方は、12球団でおよそ3点から1点になっています（AIだけの試算）</li></ul>
-      <p class="text-sm md:text-base leading-relaxed mb-2">スタメン編成の画面で、打順と守備位置のところに出る「◎○△▲✕」の印は、この適性の目安です。◎や○が多いほど、採点も試合も有利になります。</p>
+      <h2 class="p-h2 text-lg mb-3">③ 守備位置の適性</h2>
+      <p class="text-sm md:text-base leading-relaxed mb-2">同じ選手を集めても、どの位置を守らせるかで点数は変わります。全員が自分に合った位置に就いているほど、6つの項目すべてが少しずつ上がる仕組みです。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2">スタメン編成の画面で、選手の名前の横に出る「守◎」「守○」などの印が、この適性の目安です。◎や○が多いほど、採点も試合も有利になります。</p>
+      <p class="text-sm md:text-base leading-relaxed mb-2"><span class="p-em">打順は採点に響きません</span>。前は「1番は足のある選手」「4番は長打のある選手」のように、打順に合った選手を置くと点が上がる決まりがありましたが、2026年12月になくしました。好きな並びで組んでも、点数は同じです。プレーオフの試合は組んだ打順のとおりに打席が回るので、上位に置いた選手ほど打席が多くなります。</p>
     </section>
 
     <div class="ad-break" data-ad-place="article_mid" data-ad-auto hidden></div>
