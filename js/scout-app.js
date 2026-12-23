@@ -140,11 +140,13 @@
   }
   const newSeed = () => Math.floor(Math.random() * 100000) + 1;
   function otherTrend(key) { return pick(SC.TRENDS.filter(t => t.key !== key)).key; }
+  // 「おまかせ」は、その場で武器を1つ選ぶ
+  const realFocus = f => (f === 'any' ? pick(cats(form.mode)).key : f);
   // 候補生を1人作る（最初の抽選の結果まで決める）
   function makeRun() {
     const hs = pick(SC.TRENDS).key, univ = otherTrend(hs), indie = otherTrend(univ), dokuritsu = otherTrend(indie);
     const name = form.name || randomName(form.mode);
-    run = { v: 3, mode: form.mode, name, back: form.name || form.backMine ? form.back.trim() : BackName.of(name).text, position: form.position, hand: form.hand, focus: form.focus, focus0: form.focus,
+    run = { v: 3, mode: form.mode, name, back: form.name || form.backMine ? form.back.trim() : BackName.of(name).text, position: form.position, hand: form.hand, focus: realFocus(form.focus), focus0: form.focus,
       stage: 'hs', path: ['hs'], seed: newSeed(), shot: Math.random() < 0.5 ? 0 : 1, trends: { hs, univ, indie, dokuritsu }, penalty: 0, entryAge: null, bound: 'any', revenge: false, boost: false, log: [] };
     run.parts = SC.rollStageParts(run.mode, data, 'hs', run.focus, false);
     run.before = null; run.rolled = null; run.rollDone = false; run.lettersDone = false; run.hasRoll = true;
@@ -153,7 +155,8 @@
     preloadPhotos();
   }
   // 次の進路へ：能力を新しく引く。このあと「入れ替える能力」の画面で、前の能力とどれを入れ替えるかを選ぶ
-  function stepStage(focus) {
+  function stepStage(f0) {
+    const focus = f0 === 'any' ? pick(cats(run.mode)).key : f0;
     const next = STAGE[run.stage].next;
     if (!run.result && logNow()) logNow().out = `${STAGE[next].school}へ`;
     run.before = run.parts; run.stage = next; run.path.push(next); run.focus = focus;
@@ -273,7 +276,7 @@
   const btn = (act, label, sub = '', cls = 'primary', attr = '') => `<button type="button" class="sg-btn ${cls}" data-act="${act}" ${attr}><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</button>`;
   const backLink = () => '<button type="button" class="sg-link" data-act="back">← 戻る</button>';
   const chips = (act, list, cur, cls = '') => `<div class="sg-chips ${cls}">${list.map(([v, l]) => `<button type="button" class="sg-chip ${v === cur ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const weapons = m => SC.FOCUS_WEAPONS[m].map(w => { const c = cats(m).find(x => x.key === w.key); return [w.key, w.key === 'any' ? 'おまかせ<small>決めない</small>' : `${w.label.replace(/^[^\p{L}]+/u, '').replace(/（.*）/, '')}<small>${w.key === 'eye' ? '四球・出塁' : c.label}</small>`]; });
+  const weapons = m => SC.FOCUS_WEAPONS[m].map(w => { const c = cats(m).find(x => x.key === w.key); return [w.key, w.key === 'any' ? 'おまかせ<small>1つ選ばれる</small>' : `${w.label.replace(/^[^\p{L}]+/u, '').replace(/（.*）/, '')}<small>${w.key === 'eye' ? '四球・出塁' : c.label}</small>`]; });
   const weaponCat = key => { const c = cats(run ? run.mode : form.mode).find(x => x.key === key); return c ? c.label : ''; };
   const rankChip = v => { const r = SC.letterRank(v); return `<b class="sg-rank" style="background:${r.hex};color:${r.ink}">${r.rank}</b>`; };
   // 現役の選手と比べて、上から何番目くらいか
@@ -289,9 +292,9 @@
     const p = q.pro, at = z => Math.max(2, Math.min(98, (z + 4) / 6.5 * 100)).toFixed(1), gap = p.line - p.v, w = SC.WEIGHTS[p.role].map(([k, n]) => `${weaponCat(k)}${n}%`).join('・');
     return `<div class="sg-gauge"><p><span>スカウトの評価</span><b>${p.v.toFixed(1)}</b><em class="${gap > 0 ? 'down' : 'up'}">${gap > 0 ? `支配下の目安まで、あと${Math.max(0.1, gap).toFixed(1)}` : `支配下の目安を${(-gap).toFixed(1)}上回る`}</em></p>
         <div class="bar"><i style="left:${at(0)}%"></i><b style="left:${at(p.z)}%"></b><small style="left:${at(0)}%">目安 ${p.line.toFixed(1)}</small></div>
-        <p class="how">${p.role}の見方：${w}<br>${run.mode === 'pitcher' ? '最速が球威' : '選球眼がミート'}より高いと、そのぶんも上がる</p></div>`;
+        <p class="how">${p.role}の見方：${w}<br>80を超える一芸と、${run.mode === 'pitcher' ? '球威より高い最速' : 'ミートより高い選球眼'}は上乗せ</p></div>`;
   }
-  const focusNote = (mode, stage, key) => { const f = key !== 'any' && SC.focusInfo(mode, stage, key, data), c = cats(mode).find(x => x.key === key); if (stage !== 'hs') return f ? `<b>${c.label}</b>は、必ず今より上がる。ほかの能力は、${run.boost ? '3回' : '2回'}引いていちばん良い値になる` : `どの能力も、${run.boost ? '3回' : '2回'}引いていちばん良い値になる`; return f ? `<b>${c.label}</b>が、ふつうの${f.mid}前後から<b>${f.up}前後</b>に上がって出やすい。ほかの能力は変わらない` : 'どの能力も、同じ条件で決まる'; };
+  const focusNote = (mode, stage, key) => { const f = key !== 'any' && SC.focusInfo(mode, stage, key, data), c = cats(mode).find(x => x.key === key); if (stage !== 'hs') return f ? `<b>${c.label}</b>は、${run.parts.find(x => x.key === key).val >= f.top ? 'もういちばん上の値' : '必ず今より上がる'}。ほかの能力は、${run.boost ? '3回' : '2回'}引いていちばん良い値になる` : '武器が1つ選ばれて、その能力は必ず今より上がる'; return f ? `<b>${c.label}</b>が、ふつうの${f.mid}前後から<b>${f.up}前後</b>に上がって出やすい。ほかの能力は変わらない` : '武器が1つ選ばれて、その能力が高く出やすくなる'; };
   const nowStrip = () => `<div class="sg-now">${run.parts.map(p => `<div><small>${p.label}</small>${rankChip(p.val)}<b>${p.kmh || p.val}</b></div>`).join('')}</div>`;
   const stageLine = () => `${STAGE[run.stage].when}${run.entryAge ? `・${run.entryAge}歳` : ''}`;
 
@@ -362,7 +365,7 @@
     },
     // 5. 進路を選ぶ
     course() {
-      const q = inquiry(), st = STAGE[run.stage], swaps = st.next ? SC.STAGE_META[st.next].maxSwaps : 0;
+      const q = inquiry(), st = STAGE[run.stage];
       const canGo = run.stage === 'hs' || run.stage === 'univ';
       return `<div class="scout-paper sg-card">
           <div class="sg-top"><span class="red">${stageLine()}・進路を決める</span></div>
@@ -373,7 +376,7 @@
             <ul><li>いちばん大きいのは、上の「スカウトの評価」。高いほど多くの球団から届く</li><li>今年の指名傾向：${esc(q.trendFit.badge.replace(/^[^\s]+\s/, ''))}</li><li>球団ごとの好みもある（遊ぶたびに変わる）</li><li>評価は毎年つけ直される。進学すると、今の調査書は残らない</li></ul></details>
         </div>
         ${btn('toDraft', 'ドラフトに挑む', run.stage === 'dokuritsu' ? 'これが最後のチャンス' : 'プロ志望届を出す（次に縛りを選べます）')}
-        ${canGo ? btn('toAdvance', st.go, `${st.years}年後に能力を引き直して、${swaps}つまで選べる`, 'blue') : ''}
+        ${canGo ? btn('toAdvance', st.go, `${st.years}年後のドラフトへ。伸ばす武器は必ず上がる`, 'blue') : ''}
         ${btn('toTrend', '今年の指名傾向を新聞で見る', '', 'ghost')}<div class="sg-links">${backLink()}</div>`;
     },
     // 5の別画面：ドラ1タイムズ
@@ -523,8 +526,8 @@
   }
   function whoHTML(p, i) {
     const b = run.before && run.before[i];
-    const rush = p.kind === 'rush' ? '⚡覚醒ラッシュ　' : '', was = b ? `前は ${valText(b)}` : '';
-    return `<small>${rush}${was || esc(p.team)}</small>${nameHTML(p.name)}<small class="kyu">級</small>`;
+    const gain = b ? (b.kmh ? p.kmh - b.kmh : p.val - b.val) : 0, was = b ? `前は ${valText(b)}${gain > 0 ? `<b class="up">+${gain}</b>` : ''}` : '';
+    return `<small>${p.kind === 'rush' ? `覚醒ラッシュ${gain > 0 ? `<b class="up">+${gain}</b>` : ''}` : was || esc(p.team)}</small>${nameHTML(p.name)}<small class="kyu">級</small>`;
   }
   // 抽選のあとの説明：伸ばす武器の効き目と、「級」の読み方
   function rollNote() {
@@ -537,6 +540,7 @@
   const totalHTML = ps => { const a = GC.scoreOf(ps); return `${a}<small>点</small><em>${SC.rarityOf(run.mode, a).code}</em>`; };
   function setRow(i, p, final) {
     const row = $(`ab-${i}`); if (!row) return;
+    const tag = row.querySelector('.plus'); if (tag) tag.remove();
     row.className = `sg-ab set ${final && p.kind === 'rush' ? 'rush' : final && p.val >= 80 ? 'great' : ''}`;
     $(`abWho-${i}`).innerHTML = whoHTML(p, i); $(`abRank-${i}`).innerHTML = rankChip(p.val); $(`abVal-${i}`).innerHTML = valHTML(p) + (final && p.val >= 80 ? penCircle() : '');
     if (final && p.val >= 80) sfx.pen();
@@ -590,7 +594,7 @@
   const AGAIN = { batter: { meet: 'もう1打席、立たせると…', pow: '次の一打が、場外へ…', run: 'タイムを計り直すと…', def: '難しい打球を、さばいた…', eye: 'きわどい球を、見送った…' }, pitcher: { pow: '次の球で、空振りを奪った…', con: 'ミットが、動かない…', sta: '9回も、球が落ちない…', vel: 'スピードガンを見直すと…' } };
   function riseOf(i, p, pool, grown) {
     const b = run.rolled && run.before[i], gain = b ? p.val - b.val : 0, dice = Math.random();
-    if (b && gain >= 5 && (p.isFocus || (grown < 2 && dice < 0.6))) return { kind: 'grow', from: b, gain: b.kmh ? p.kmh - b.kmh : gain };
+    if (b && gain >= 5 && (p.isFocus || (grown < 3 && (gain >= 10 || dice < 0.6)))) return { kind: 'grow', from: b, gain: b.kmh ? p.kmh - b.kmh : gain };
     const kind = p.val >= 80 ? (dice < 0.4 ? 'pen' : dice < 0.7 ? 'again' : '') : p.val >= 72 && dice < 0.35 ? 'again' : ''; if (!kind) return null;
     const lows = pool.filter(x => x[p.key] != null && x[p.key] <= (kind === 'pen' ? 66 : p.val - 7) && x[p.key] >= p.val - 22); if (!lows.length) return null;
     const f = pick(lows); return { kind, from: { ...p, kind: '', name: f.n, team: f.t, val: f[p.key], kmh: p.kmh ? f.kmh : undefined } };
@@ -605,7 +609,7 @@
     // 数字とランクが、一緒に駆け上がる
     row.className = 'sg-ab now up'; const lo = p.kmh ? a.kmh : a.val, hi = p.kmh || p.val, n = up.kind === 'grow' ? 7 : 9; sfx.rewrite();
     for (let s = 1; s <= n; s++) { const v = Math.round(lo + (hi - lo) * s / n), q = Math.round(a.val + (p.val - a.val) * s / n); $(`abVal-${i}`).innerHTML = p.kmh ? `${v}<small>km/h</small>` : String(v); $(`abRank-${i}`).innerHTML = rankChip(q); row.style.setProperty('--rise', s / n); await wait(55); if (off()) return; }
-    if (up.kind === 'grow') { row.insertAdjacentHTML('beforeend', `<i class="plus">+${up.gain}</i>`); await wait(260); }
+    if (up.kind === 'grow') { row.insertAdjacentHTML('beforeend', `<i class="plus">+${up.gain}</i>`); await wait(420); }
   }
 
   // 照明が落ちて、いま決まる能力だけが照らされる
@@ -985,7 +989,7 @@
       if (k === 'last') takeLastSpot();
       else if (k === 'refused') stepWait();
       else {
-        if (k === 'miss') { if (!await flushRows()) return; stepStage(run.focus); }
+        if (k === 'miss') { if (!await flushRows()) return; stepStage(run.focus0 === 'any' ? 'any' : run.focus); }
         run.rollDone = true; if (run.rolled && !run.swapSet) fixSwap();
         run.lettersDone = true; logStage();
         if (!run.draft && STAGE[run.stage].next && run.stage !== 'indie' && inquiry().count < RUSH_LETTERS) { stepStage(run.focus); save(); if (!await flushRows()) return; continue; }

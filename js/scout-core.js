@@ -277,9 +277,9 @@
   // 伸ばす武器の効き方（高校の抽選。画面に出す）：その能力の、ふつうの平均と、武器に選んだときの平均。本編のいちばん低い値より下は引き直すぶんも入れる
   function focusInfo(mode, stageKey, key, data) {
     const t = ROLL[mode][stageKey] || ROLL[mode].hs; if (!t[key]) return null;
-    const [m, sd] = t[key], low = data ? Math.min(...poolFor(poolOf(mode, data), key).map(p => p[key])) : 0;
-    const mean = c => { let a = 0, b = 0; for (let v = Math.max(low, 42); v <= m + 14; v++) { const w = Math.exp(-((v - c) ** 2) / (2 * sd * sd)); a += v * w; b += w; } return Math.round(a / b); };
-    return { mid: mean(m), up: mean(m + t.focus) };
+    const [m, sd] = t[key], all = data ? poolFor(poolOf(mode, data), key).map(p => p[key]) : [42, 99]; let a = 0, b = 0;
+    for (let v = Math.max(Math.min(...all), 42); v <= m + 14; v++) { const w = Math.exp(-((v - m) ** 2) / (2 * sd * sd)); a += v * w; b += w; }
+    return { mid: Math.round(a / b), up: Math.round(a / b + t.focus), top: Math.max(...all) };
   }
   function rollOnce(mode, data, stageKey, focusKey, rnd, before) {
     const t = ROLL[mode][stageKey] || ROLL[mode].hs, pool = poolOf(mode, data);
@@ -292,10 +292,11 @@
       let v, kind = '';
       if (rush) { v = top(RUSH); kind = 'rush'; }
       else if (rnd() < t.odd * (isFocus ? 2 : 1)) { v = top({ ...ODD, from: t.oddFrom || ODD.from }); kind = 'odd'; }
-      else for (let n = 0; n < 30; n++) { v = Math.round(clamp(m + (isFocus ? t.focus : 0) + gauss(rnd) * sd, 42, m + 14)); if (v >= lowest) break; }
+      else for (let n = 0; n < 30; n++) { v = Math.round(clamp(m + gauss(rnd) * sd, 42, m + 14)); if (v >= lowest) break; }
+      if (isFocus && !kind) v = Math.max(v, lowest) + t.focus;
       // 進学のとき、伸ばす武器は必ず前より上がる
-      if (isFocus && before) v = Math.max(v, before[i].val + GROW.min + Math.floor(rnd() * GROW.wide));
-      const pt = partAt(c, its, Math.max(v, lowest), rnd);
+      const up = isFocus && before ? its.filter(p => p[c.key] > before[i].val) : []; if (isFocus && before) v = Math.max(v, before[i].val + GROW.min + Math.floor(rnd() * GROW.wide));
+      const pt = partAt(c, up.length ? up : its, Math.round(Math.max(v, lowest)), rnd);
       if (isFocus) pt.isFocus = true;
       if (kind) pt.kind = kind;
       return pt;
@@ -315,9 +316,11 @@
   // AIドラフトが指名のときに見る能力の重みと同じ配分で1つの点にして、同じ役割の現役選手（MLB組・OB は除く）と比べる
   // AIドラフトの指名は最速と選球眼を見ないので、最速が球威より（選球眼がミートより）高いときは、その差の半分を球威（ミート）に足して見る
   const LIFT = 0.5, lift = (a, b) => (b > a ? a + (b - a) * LIFT : a);
+  // 80を超える一芸があると、いちばん高い能力が80を超えたぶんの0.35倍を足す
+  const toolOf = m => Math.max(0, Math.max(...['meet', 'pow', 'run', 'def', 'eye', 'con', 'sta', 'vel'].map(k => m[k] || 0)) - 80) * 0.35;
   function valueOf(role, m) {
-    if (role === '野手') return (m.pow * 1.65 + lift(m.meet, m.eye) * 1.45 + m.run * 0.4 + m.def * 0.5) / 4;
-    const pow = lift(m.pow, m.vel); return role === '先発' ? m.con * 0.4 + m.sta * 0.35 + pow * 0.25 : pow * 0.55 + m.con * 0.3 + m.sta * 0.15;
+    if (role === '野手') return (m.pow * 1.65 + lift(m.meet, m.eye) * 1.45 + m.run * 0.4 + m.def * 0.5) / 4 + toolOf(m);
+    const pow = lift(m.pow, m.vel); return (role === '先発' ? m.con * 0.4 + m.sta * 0.35 + pow * 0.25 : pow * 0.55 + m.con * 0.3 + m.sta * 0.15) + toolOf(m);
   }
   // ドラフト会議（12球団AI）に渡す能力値
   function draftStats(mode, parts) { const m = {}; parts.forEach(p => { m[p.key] = p.val; }); if (mode === 'batter') m.meet = Math.round(lift(m.meet, m.eye)); else m.pow = Math.round(lift(m.pow, m.vel)); return m; }
@@ -338,7 +341,7 @@
   function proCompare(mode, data, parts, position) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; });
     const role = mode === 'batter' ? '野手' : position === '先発' ? '先発' : '救援', t = proTable(data)[role], v = valueOf(role, m);
-    return { role, v, line: t.line, z: (v - t.line) / t.sd, rank: t.filter(x => x > v).length + 1, total: t.length, play: clamp((v - t.low) / (t.full - t.low), 0, 1) };
+    return { role, v, tool: toolOf(m), line: t.line, z: (v - t.line) / t.sd, rank: t.filter(x => x > v).length + 1, total: t.length, play: clamp((v - t.low) / (t.full - t.low), 0, 1) };
   }
 
   // ---------- 12球団（指名先として名前と色だけ使う。好みは遊ぶたびにくじで決まる架空の設定） ----------
@@ -486,7 +489,7 @@
     const seasons = [], titleCounts = {}; let totalManYen = contractMan, titles = 0, best = null, first = null;
     const stay = player.finalParts.find(p => p.key === (mode === 'batter' ? 'def' : 'sta'));
     const maxAge = Math.min(43, Math.round(36.5 + Math.max(0, (stay.val - 66) * 0.12) + gauss(rnd) * 1.6));
-    const luck = gauss(rnd) * 2.2 - (mode === 'batter' ? 2.6 : 3.6); // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
+    const luck = gauss(rnd) * 2.2 - (mode === 'batter' ? 2.6 : 4.1); // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
     let pay = rookiePay(player), ikusei = !!(player.draftResult && player.draftResult.finalRound === 7), bench = 0, sub = 0, age = entryAge;
     for (; age <= maxAge; age++) {
       const i = age - entryAge, mod = ageMod(stage, entryAge, age) + luck * Math.min(1, i / 4) + (i ? gauss(rnd) * 1.2 : 0); // 年ごとの調子の波

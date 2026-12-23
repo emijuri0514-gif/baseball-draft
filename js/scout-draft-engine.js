@@ -77,7 +77,7 @@
     const setAvail = a => { avail = a; w.eval('(v => { availablePlayers = v; })')(a); };
     setAvail(avail);
     const getAIPick = w.eval('getAIPick');
-    const even = evenOf(opts.inquiry.pro);
+    const even = evenOf(opts.inquiry.pro) + (opts.inquiry.pro.tool || 0); // 80を超える一芸のぶんも足す
     const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE);
     const pickFor = team => {
       const b = bias(team);
