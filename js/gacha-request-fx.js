@@ -773,7 +773,16 @@
       puchunStg.classList.remove('ov-active'); puchunStg.classList.add('ov-hidden');
       if (isSkip(config)) { closeAllOverlays(); return 'close'; }
 
-      // 2. 監督のカットイン（1.4秒）。写真は毎回1枚を選ぶ
+      // 2. 監督のカットイン（1.4秒）。写真は毎回1枚を選ぶ。config.cutin があれば、絵を出すのはそちらに任せる
+      let k = Math.floor(Math.random() * MANAGER_IMAGES.length);
+      if (MANAGER_IMAGES.length > 1 && k === lastImg) k = (k + 1) % MANAGER_IMAGES.length;
+      lastImg = k;
+      const quote = MANAGER_QUOTES[Math.floor(Math.random() * MANAGER_QUOTES.length)];
+      if (config.cutin) {
+        cutinOv.classList.remove('ov-active'); cutinOv.classList.add('ov-hidden');
+        await config.cutin({ rainbow: isRainbow, img: MANAGER_IMAGES[k], quote: quote, skipped: function () { return isSkip(config); } });
+        if (isSkip(config)) { closeAllOverlays(); return 'close'; }
+      } else {
       document.getElementById('hazTop').className = 'hazard-strip ' + (isRainbow ? 'hazard-gold' : 'hazard-red');
       document.getElementById('hazBot').className = 'hazard-strip ' + (isRainbow ? 'hazard-gold' : 'hazard-red');
       const outerBdr = document.getElementById('cutinOuterBorder');
@@ -789,10 +798,7 @@
         bigText.className = 'slam-stamp'; bigText.style.color = '#fde047';
       }
       document.getElementById('cutinPoseNameChip').textContent = config.tapLabel || '';
-      document.getElementById('cutinQuoteSub').innerHTML = wrapJa(MANAGER_QUOTES[Math.floor(Math.random() * MANAGER_QUOTES.length)]);
-      let k = Math.floor(Math.random() * MANAGER_IMAGES.length);
-      if (MANAGER_IMAGES.length > 1 && k === lastImg) k = (k + 1) % MANAGER_IMAGES.length;
-      lastImg = k;
+      document.getElementById('cutinQuoteSub').innerHTML = wrapJa(quote);
       const rimCol = isRainbow ? '#fde047' : '#fb7185', neonCol = isRainbow ? '#fef08a' : '#fde047';
       document.getElementById('cutinVisualStage').innerHTML =
         '<div style="position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center;">' +
@@ -807,6 +813,7 @@
       await waitMs(1400);
       cutinOv.classList.remove('ov-active'); cutinOv.classList.add('ov-hidden');
       if (isSkip(config)) { closeAllOverlays(); return 'close'; }
+      }
 
       // 3. スロー映像（2.65秒）。0.72 までは当たり外れを見せない
       verdPanel.classList.remove('ov-active'); verdPanel.classList.add('ov-hidden');
