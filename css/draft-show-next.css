@@ -1,0 +1,182 @@
+/* ドラフト会議の放送風の見せ方（js/draft-show.js）
+   モニターの中の大きさは --u（モニターの幅 ÷ 344）を単位にする。
+   色は、会場（黒・灰色の壁・赤いステージ）、モニター（白地に黒い字）、放送の帯（濃紺・朱赤）と、球団の色だけ */
+.ds { position: fixed; inset: 0; z-index: 55; overflow: hidden; background: #050608; color: #f3f1ea; font-weight: 700; line-height: 1.25; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity .22s ease; }
+.ds[hidden] { display: none; }
+.ds.out { opacity: 0; pointer-events: none; }
+.ds b { font-weight: 800; }
+.ds-scene { position: absolute; inset: 0; transform-origin: var(--ox, 50%) var(--oy, 30%); transition: transform 1.6s cubic-bezier(.22, .6, .2, 1); }
+.ds-scene.far { transform: scale(.94); transition-duration: 0s; }
+.ds-hall { position: absolute; left: -4%; top: -4%; width: 108%; height: 108%; display: block; }
+.ds.lot .ds-scene { visibility: hidden; }
+
+/* 上の帯 */
+.ds-top { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; background: #0a1122; letter-spacing: .05em; }
+.ds-top b { font-size: 14px; }
+.ds-top span { color: #c5ccd9; font-size: 13px; }
+
+/* モニター */
+.ds-mon { position: absolute; overflow: hidden; background: #e2e8f6; color: #15171c; contain: strict; box-shadow: 0 0 0 2px #08090c; }
+.ds-page { position: absolute; inset: 0; background: #e2e8f6; visibility: hidden; }
+.ds-page.on { visibility: visible; z-index: 1; animation: dsWipe .26s cubic-bezier(.3, .7, .2, 1) both; }
+.ds-page.was { visibility: visible; z-index: 0; }
+@keyframes dsWipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* 発光面のつなぎ目と粒。文字のじゃまにならない濃さ */
+.ds-led { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgba(40,56,96,var(--led, .10)) 0 1px, transparent 1px) 0 0 / calc(100% / 6) 100%, linear-gradient(rgba(40,56,96,var(--led, .10)) 0 1px, transparent 1px) 0 0 / 100% 20%, repeating-linear-gradient(0deg, rgba(40,56,96,.045) 0 .5px, transparent .5px 2px), radial-gradient(120% 120% at 50% 45%, transparent 55%, rgba(60,76,120,.13)); }
+/* 表のある画面では、罫線とまぎれないように薄くする */
+.ds-mon.tab, .dsb-in { --led: .03; }
+.ds-mark { position: absolute; left: calc(var(--u) * 24); bottom: calc(var(--u) * 14); color: #b3281d; font-size: calc(var(--u) * 25); font-weight: 900; line-height: 1; letter-spacing: .02em; }
+
+/* 巡の表紙 */
+.ds-title { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: calc(var(--u) * 24); }
+.ds-title b { font-size: calc(var(--u) * 66); line-height: 1.15; letter-spacing: .06em; }
+.ds-title span { margin-top: calc(var(--u) * 6); color: #4b5263; font-size: calc(var(--u) * 18); letter-spacing: .12em; }
+
+/* 1球団の指名 */
+.ds-club { display: flex; align-items: center; height: calc(var(--u) * 58); padding: calc(var(--u) * 12) calc(var(--u) * 24) 0; white-space: nowrap; }
+.ds-club i { flex: none; width: calc(var(--u) * 40); height: calc(var(--u) * 26); margin-right: calc(var(--u) * 11); }
+.ds-club b { font-size: calc(var(--u) * 21); font-weight: 700; letter-spacing: .02em; }
+.ds-club em { margin-left: auto; color: #4b5263; font-size: calc(var(--u) * 15); font-style: normal; }
+.ds-who { padding: 0 calc(var(--u) * 24); }
+.ds-call .ds-who { position: absolute; left: 0; right: 0; top: calc(var(--u) * 92); }
+.ds-wait { padding-top: calc(var(--u) * 14); color: #7b8499; font-size: calc(var(--u) * 26); letter-spacing: .10em; }
+.ds-name { display: flex; gap: .85em; font-weight: 800; line-height: 1.18; white-space: nowrap; letter-spacing: .02em; animation: dsWipe .30s cubic-bezier(.3, .7, .2, 1) both; }
+.ds-sub { margin-top: calc(var(--u) * 10); color: #2b303b; font-size: calc(var(--u) * 19); font-weight: 600; line-height: 1.5; animation: dsWipe .28s .12s cubic-bezier(.3, .7, .2, 1) both; }
+
+/* 1巡目：全球団の一覧 */
+.ds-cap { display: flex; align-items: center; height: calc(var(--u) * 40); padding: 0 calc(var(--u) * 14); color: #4b5263; font-size: calc(var(--u) * 14); letter-spacing: .06em; white-space: nowrap; }
+.ds-cap b { margin-right: .7em; color: #15171c; font-size: calc(var(--u) * 16); }
+.ds-cap em { margin-left: auto; font-style: normal; }
+.ds-cap em.hot { padding: 0 .7em; background: #b3281d; color: #fff; font-size: calc(var(--u) * 16); line-height: 1.7; }
+.ds-all { display: flex; flex-direction: column; }
+.ds-tiles { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.ds-tile { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 14); border-top: 1px solid #b9c2d6; border-left: 1px solid #b9c2d6; }
+.ds-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--u) * 6); background: var(--c); }
+.ds-tile > span { color: #3f4656; font-size: calc(var(--u) * 13); line-height: 1.3; white-space: nowrap; }
+.ds-tile > div { height: calc(var(--u) * 39); }
+.ds-tile b, .ds-tile small { display: block; white-space: nowrap; animation: dsWipe .22s cubic-bezier(.3, .7, .2, 1) both; }
+.ds-tile b { font-size: calc(var(--u) * 18); line-height: calc(var(--u) * 24); }
+.ds-tile small { color: #3f4656; font-size: calc(var(--u) * 12); line-height: 1.3; overflow: hidden; }
+.ds-tiles.one .ds-tile { flex-direction: row; align-items: center; justify-content: flex-start; padding-left: calc(var(--u) * 24); }
+.ds-tiles.one .ds-tile > span { width: calc(var(--u) * 92); font-size: calc(var(--u) * 15); }
+.ds-tiles.one .ds-tile > div { height: auto; min-height: calc(var(--u) * 48); }
+.ds-tiles.one .ds-tile b { font-size: calc(var(--u) * 26); line-height: 1.25; }
+.ds-tiles.one .ds-tile small { font-size: calc(var(--u) * 12); }
+.ds-tile.dim > * { opacity: .62; }
+.ds-out { position: absolute; right: 0; top: 0; padding: 0 calc(var(--u) * 5); background: #7b8499; color: #fff; font-size: calc(var(--u) * 11); font-style: normal; line-height: 1.5; }
+.ds-out.got { background: #15171c; }
+.ds-tile.hit { background: #f3d3cd; }
+.ds-tile.hit b { color: #a1221a; }
+
+/* 競合 */
+.ds-vs { display: grid; grid-template-rows: calc(var(--u) * 40) auto minmax(0, 1fr); }
+.ds-vs.again { grid-template-rows: calc(var(--u) * 40) minmax(0, 1fr); }
+.ds-vs .ds-who { padding-top: calc(var(--u) * 4); padding-bottom: calc(var(--u) * 14); }
+.ds-vs .ds-sub { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 16); line-height: 1.4; }
+.ds-sub span { display: block; }
+.ds-vs .ds-sub { display: flex; }
+.ds-vs .ds-sub span + span { margin-left: .8em; padding-left: .8em; border-left: 1px solid #8a93a8; }
+.ds-slabs { display: grid; gap: calc(var(--u) * 3); min-height: 0; }
+.ds-slab { display: flex; align-items: center; justify-content: center; min-width: 0; font-weight: 800; animation: dsRise .34s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes dsRise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* 締めくくりの一覧 */
+.ds-roster ol { position: absolute; left: calc(var(--u) * 18); right: calc(var(--u) * 18); top: calc(var(--u) * 62); bottom: calc(var(--u) * 48); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: calc(var(--u) * 14); margin: 0; padding: 0; list-style: none; }
+.ds-roster li { display: flex; align-items: center; min-width: 0; border-bottom: 1px solid #b9c2d6; white-space: nowrap; }
+.ds-roster li small { width: calc(var(--u) * 16); margin-right: calc(var(--u) * 6); color: #5a6274; font-size: calc(var(--u) * 11); text-align: right; }
+.ds-roster li span { margin-left: auto; color: #3f4656; font-size: calc(var(--u) * 12); }
+
+/* 選手紹介（画面の下に出る帯） */
+.ds-l3 { position: absolute; z-index: 6; display: grid; grid-template-columns: 6px minmax(0, 1fr); background: #0c1324; clip-path: inset(0 100% 0 0); visibility: hidden; transition: clip-path .28s cubic-bezier(.3, .7, .2, 1), visibility 0s .28s; }
+.ds-l3.on { clip-path: inset(0 0 0 0); visibility: visible; transition-delay: 0s; }
+.ds-l3 > i { background: var(--c); }
+.ds-l3 .r1 { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; background: #17223f; white-space: nowrap; }
+.ds-l3 .r1 b { font-size: 21px; letter-spacing: .03em; }
+.ds-l3 .r1 span { overflow: hidden; color: #c5ccd9; font-size: 13px; text-overflow: ellipsis; }
+.ds-l3 .r1 em { margin-left: auto; padding: 0 8px; border: 1px solid #5d6a8c; color: #dfe4ee; font-size: 11px; font-style: normal; line-height: 20px; }
+.ds-l3 .r2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; height: 42px; padding: 0 12px; }
+.ds-l3 .r2 div { display: flex; align-items: baseline; gap: 6px; }
+.ds-l3 .r2 small { color: #a9b3c8; font-size: 11px; }
+.ds-l3 .r2 b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ds-l3 .r2 .win { justify-content: flex-start; gap: 12px; }
+.ds-l3 .r2 .win b, .ds-l3 .r2 .win i { flex: none; white-space: nowrap; }
+.ds-l3 .r2 .win span { min-width: 0; color: #c5ccd9; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-l3 .r2 .win i { margin-left: auto; padding: 0 8px; background: #f3f1ea; color: #15171c; font-size: 12px; font-style: normal; line-height: 20px; }
+.ds-l3 .r1 em.hot { margin-right: -12px; padding: 0 12px; border: 0; background: #b3281d; color: #fff; font-size: 15px; font-weight: 800; line-height: 44px; }
+
+/* 下の操作 */
+.ds-ctl { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.ds-ctl button { flex: 1; min-width: 0; height: 44px; border: 1px solid #6b7690; border-radius: 6px; background: #0c1324; color: #f3f1ea; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.ds-ctl button.main { border-color: #c5ccd9; background: #2a3860; color: #fff; }
+.ds-ctl button:focus-visible, .ds-env:focus-visible { outline: 3px solid #f3f1ea; outline-offset: 2px; }
+.ds-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* 抽選
+   ★ 立体の絵に重ねる物の地色は、わずかに透かす（.97）。不透明だと、ブラウザが「下は見えない」と省く範囲を上下逆に取り違え、絵に黒い帯が出る */
+.ds.lot .ds-top { background: rgba(10, 17, 34, .97); }
+.ds.lot .ds-l3, .ds.lot .ds-ctl button { background: rgba(12, 19, 36, .97); }
+.ds.lot .ds-l3 .r1 { background: rgba(23, 34, 63, .97); }
+.ds.lot .ds-ctl button.main { background: rgba(42, 56, 96, .97); }
+.ds-lot { position: absolute; inset: 0; z-index: 2; display: none; }
+.ds.lot .ds-lot { display: block; }
+.ds-lot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ds-env { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.ds-env[disabled] { cursor: default; }
+.ds-elab { position: absolute; transform: translate(-50%, 0); padding: 0 8px 0 12px; background: rgba(12, 19, 36, .97); font-size: 12px; line-height: 22px; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
+.ds-elab::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.ds-ask { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 15px; pointer-events: none; transition: opacity .2s; }
+.ds.wide .ds-ask { left: 58%; }
+.ds-ask span { display: inline-block; padding: 0 14px; background: rgba(12, 19, 36, .97); line-height: 36px; }
+.ds-ask span:empty { padding: 0; }
+.ds.wide .ds-ask.no { left: auto; }
+.ds-ask.no span { padding: 0 20px; font-size: 20px; font-weight: 800; letter-spacing: .08em; line-height: 46px; }
+.ds-reps { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ds-rep { position: absolute; left: 0; top: 0; padding: 0 6px 0 8px; border-left: 3px solid var(--c); background: rgba(12, 19, 36, .97); font-size: 11px; line-height: 18px; white-space: nowrap; }
+.ds-rep.me { border-left-color: #b3281d; background: rgba(243, 241, 234, .97); color: #15171c; }
+.ds.wide .ds-rep { font-size: 14px; line-height: 24px; }
+.ds-rep.won { padding: 0 9px 0 10px; border-left-width: 5px; font-size: 14px; line-height: 24px; z-index: 1; }
+
+/* 締めの画面のあいだ、下の帯も同じ見た目にする */
+.ds-end #draft-end-bar { border-top: 0; background: #0a1122; }
+.ds-end #draft-end-bar button { border-radius: 6px; background: #b3281d; box-shadow: none; text-shadow: none; }
+
+/* 指名ボード（ドラフト画面の中）。会場のモニターと同じ見た目 */
+.dsb-host { padding: 0 !important; background: #1c1b1a; }
+.dsb { padding: 10px; color: #15171c; font-weight: 700; }
+.dsb b { font-weight: 800; }
+.dsb-in { position: relative; overflow: hidden; border: 3px solid #08090c; background: #e2e8f6; }
+.dsb-bar { display: flex; align-items: center; height: 52px; padding: 0 2px 0 10px; border-bottom: 1px solid #b9c2d6; }
+.dsb-seg { display: inline-flex; border: 1px solid #15171c; }
+.dsb-seg button { height: 34px; padding: 0 13px; color: #15171c; font-size: 13px; font-weight: 700; }
+.dsb-seg button[aria-pressed="true"] { background: #15171c; color: #fff; }
+.dsb-nav { display: flex; align-items: center; margin-left: auto; }
+.dsb-nav button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: #15171c; }
+.dsb-nav button:disabled { color: #a9b2c6; }
+.dsb-nav b { min-width: 58px; text-align: center; font-size: 17px; }
+.dsb-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.dsb-cell { position: relative; min-width: 0; height: 56px; padding: 7px 8px 0 16px; border-bottom: 1px solid #b9c2d6; }
+.dsb-cell + .dsb-cell { border-left: 1px solid #b9c2d6; }
+.dsb-cell::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--c); }
+.dsb-cell.new::after, .dsb td.new::after { content: ""; position: absolute; inset: 0; background: var(--c); animation: dsSettle 1.8s cubic-bezier(.3, 0, .3, 1) both; pointer-events: none; }
+@keyframes dsSettle { 0%, 25% { opacity: .42; } 100% { opacity: 0; } }
+.dsb-cell small { display: flex; justify-content: space-between; color: #4b5263; font-size: 11px; line-height: 15px; white-space: nowrap; }
+.dsb-cell b { display: block; font-size: 18px; line-height: 25px; white-space: nowrap; }
+.dsb-cell.me, .dsb td.me { background: #cfd8ee; }
+.dsb-teams { display: grid; border-bottom: 1px solid #b9c2d6; }
+.dsb-teams button { height: 40px; border-bottom: 4px solid var(--c); color: #15171c; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.dsb-teams button[aria-pressed="true"] { background: var(--c); color: var(--t); }
+.dsb button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; position: relative; z-index: 4; }
+.dsb table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dsb th { height: 28px; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.dsb td { position: relative; height: 36px; padding: 0 2px; border-top: 1px solid #b9c2d6; border-left: 1px solid #b9c2d6; font-size: 12px; font-weight: 800; line-height: 1.15; text-align: center; }
+.dsb td i { color: #5a6274; font-size: 10px; font-style: normal; }
+.dsb td.r, .dsb th.r { width: 28px; border-left: 0; color: #4b5263; font-weight: 700; }
+.dsb sup { margin-left: 2px; color: #a1221a; font-size: .62em; }
+.dsb-note { padding: 6px 2px 0; color: #c9c4bb; font-size: 11px; }
+.dsb-keep { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-page.on, .ds-name, .ds-sub, .ds-tile b, .ds-tile small, .ds-slab, .dsb-cell.new::after, .dsb td.new::after { animation: none; }
+  .dsb-cell.new::after, .dsb td.new::after { opacity: 0; }
+  .ds-scene, .ds-l3 { transition: none; }
+}
