@@ -2551,7 +2551,7 @@
     let stadium = null;
 
     // 最初の映像（打席・マウンド）：試合の立体表示と同じ球場・選手で描く GachaPark。使えない端末・遅い端末では、上の DualStadium3D（軽い絵）で描く
-    const PARK_V = '20261223d', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
+    const PARK_V = '20261224a', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
     const park = { want: new URLSearchParams(location.search).get('3d'), job: null, made: null };
     const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
     const parkSlow = v => { try { if (v) localStorage.setItem('dt9_gacha_3d_slow', String(Date.now())); return Date.now() - Number(localStorage.getItem('dt9_gacha_3d_slow') || 0) < 7 * 864e5; } catch (e) { return false; } }; // 遅かった端末は、1週間は軽い絵で始める

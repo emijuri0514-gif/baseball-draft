@@ -2341,7 +2341,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/23 の9回目）</p>
+    <p style="font-weight:800">確認用のページ（12/23 の10回目）</p>
     <p>ドラフトを飛ばして、結果の画面から試せます。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
@@ -9132,10 +9132,10 @@
     // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
     // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
     // ==========================================
-    const MATCH_VIEW_VER = '20261223c';
+    const MATCH_VIEW_VER = '20261224a';
     function loadMatchView() {
       return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
-        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'match-view3d', 'match-view']; let left = files.length + 1;
+        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d-next', 'match-view-next']; let left = files.length + 1;
         const add = (el) => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { matchViewLoad = null; ng(new Error('match-view')); }; document.head.appendChild(el); };
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/match-view.css?v=${MATCH_VIEW_VER}`; add(css);
         files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${MATCH_VIEW_VER}`; add(s); });
@@ -9153,7 +9153,7 @@
       box.innerHTML = '<p class="w-full aspect-[4/3] sm:aspect-video max-h-[62vh] flex items-center justify-center rounded-lg bg-gray-800 text-sm font-bold text-gray-400">球場を準備しています</p>';
       await Promise.race([loadMatchView(), new Promise((_, ng) => setTimeout(() => ng(new Error('slow')), 6000))]);
       if (matchState !== state) return;
-      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
+      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), ver: MATCH_VIEW_VER, onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
       await v.start(); if (matchView === v) v.updateBoard(liveBoard(state));
     }
     const liveBoard = (s, at) => ({ a: s.scoreA, b: s.scoreB, inning: Math.min(MAX_INNING, (at || s).inning), isTop: (at || s).isTop, outs: s.outs });
