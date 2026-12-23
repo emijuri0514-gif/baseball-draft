@@ -45,7 +45,7 @@
   }
   const list = () => (store.get(KEY) || []).filter(t => t && t.base && Array.isArray(t.bats) && Array.isArray(t.pits)).slice(0, MAX);
   const keyOf = t => [t.base, ...t.bats.map(x => x.id + x.pos), ...t.pits.map(x => x.id + x.role)].join();
-  const link = t => `https://dreamteam9.com/#t=${encode(t)}`;
+  const link = t => `${root.__teamLinkBase || 'https://dreamteam9.com/'}#t=${encode(t)}`; // __teamLinkBase：確認ページ用
   const cond = t => [`${t.n}球団`, MODE_T[t.mode], t.hk ? '本格' : '', t.mlb ? 'MLB組' : '', t.ob ? 'OB' : '', t.shi ? '縛り' : ''].filter(Boolean).join('・');
 
   // ---------- 画面 ----------

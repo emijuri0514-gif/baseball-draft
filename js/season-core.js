@@ -165,7 +165,7 @@
 
     // ---------- ポストシーズン ----------
     startPost() {
-      const mk = (name, a, b, need, adv) => ({ name, a: a.i, b: b.i, need, wa: adv ? 1 : 0, wb: 0, adv: !!adv, g: [] }), P = this.post = { st: [], i: 0 }; const lgs = this.n === 12 ? [0, 1] : [0]; P.top = lgs.map(l => this.table(l).slice(0, 3).map(t => t.i)); if (this.n >= 4) { lgs.forEach(l => { const [, b, c] = P.top[l].map(i => this.t[i]); P.st.push({ ...mk(`${this.lgName(l)}1stステージ`, b, c, 2), lg: l, k: 1 }); }); } this.t.forEach(t => { t.pg = 0; }); this.phase = 'post';
+      const mk = (name, a, b, need, adv) => ({ name, a: a.i, b: b.i, need, wa: adv ? 1 : 0, wb: 0, adv: !!adv, g: [] }), P = this.post = { st: [], i: 0 }; const lgs = this.n === 12 ? [0, 1] : [0]; P.top = lgs.map(l => this.table(l).slice(0, 3).map(t => t.i)); if (this.n > 3) { lgs.forEach(l => { const [, b, c] = P.top[l].map(i => this.t[i]); P.st.push({ ...mk(`${this.lgName(l)}1stステージ`, b, c, 2), lg: l, k: 1 }); }); } this.t.forEach(t => { t.pg = 0; }); this.phase = 'post'; if (this.n < 4) { P.champ = P.top[0][0]; this.phase = 'end'; } // 2・3球団は、143試合の1位が優勝
     }
     lgName(l) { return this.n === 12 ? ['セ・リーグ　', 'パ・リーグ　'][l] : ''; }
     get series() { return this.post && this.post.st[this.post.i]; }

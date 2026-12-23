@@ -8391,6 +8391,7 @@
 
       // ★ ランキング発表の前に、自分のスタメンをカードで1枚ずつ発表する演出を挟む。
       const userTeam = teams.find(t => t.isUser);
+      document.getElementById('season-start-btn').classList.toggle('hidden', !!mpRoomId); // 友達対戦では出さない
       if (!mpRoomId && window.MyTeam && userTeam) { const vs = MyTeam.versus(userTeam); if (vs) container.insertAdjacentHTML('afterbegin', vs); }
       showStartingLineupAnnouncement(userTeam, () => {
         showScreen('screen-ranking');
