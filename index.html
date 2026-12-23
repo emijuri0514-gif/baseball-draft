@@ -610,7 +610,8 @@
   <div id="share-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-80 z-[300] flex flex-col items-center justify-center px-4 fade-in">
     <div class="bg-gray-800 border border-gray-600 rounded-lg shadow-2xl w-full max-w-lg p-4 text-white flex flex-col items-center max-h-[90vh] overflow-y-auto">
       <p class="text-sm font-bold mb-3">📤 結果シェアカード</p>
-      <div id="share-format-toggle" class="hidden-screen flex gap-2 w-full mb-3">
+      <div id="share-format-toggle" class="hidden-screen grid grid-cols-2 gap-2 w-full mb-3">
+        <button id="share-format-draft" data-format="draft" onclick="window.setShareCardFormat('draft')" class="hidden-screen share-format-btn col-span-2 bg-gray-700 text-white font-bold py-2 rounded-full text-xs">ドラフト会議（指名の一覧）</button>
         <button data-format="x" onclick="window.setShareCardFormat('x')" class="share-format-btn flex-1 bg-blue-600 text-white font-bold py-2 rounded-full text-xs">𝕏用（横長）</button>
         <button data-format="story" onclick="window.setShareCardFormat('story')" class="share-format-btn flex-1 bg-gray-700 text-white font-bold py-2 rounded-full text-xs">ストーリー用（縦長）</button>
       </div>
@@ -2095,6 +2096,17 @@
       return canvas;
     }
 
+    // 選んでいる種類のボタンに色を付ける。指名の一覧は縦に長いので、保存のボタンまで1画面に収まる大きさで見せる
+    function markShareFormat(format) {
+      document.querySelectorAll('.share-format-btn').forEach(btn => {
+        btn.classList.toggle('bg-blue-600', btn.dataset.format === format);
+        btn.classList.toggle('bg-gray-700', btn.dataset.format !== format);
+      });
+      const img = document.getElementById('share-preview-img');
+      img.style.maxHeight = format === 'draft' ? '46vh' : '';
+      img.style.width = format === 'draft' ? 'auto' : '';
+    }
+
     function renderPickCard(format) {
       const info = lastShareCardState && lastShareCardState.pickInfo;
       if (!info) return;
@@ -2106,10 +2118,7 @@
         if (typeof gtag === 'function') gtag('event', 'pick_card_share', { method: 'image_save', result: info.result, format: suffix });
         downloadCanvasImage(dataUrl, `${info.teamName}_1st_pick_${suffix}.png`);
       };
-      document.querySelectorAll('.share-format-btn').forEach(btn => {
-        btn.classList.toggle('bg-blue-600', btn.dataset.format === (format || 'x'));
-        btn.classList.toggle('bg-gray-700', btn.dataset.format !== (format || 'x'));
-      });
+      markShareFormat(format || 'x');
     }
 
     // 1位指名カードを開く（ドラフト画面の「📺 1位カード」、抽選に当たったときのアラート、採点結果画面から）
@@ -2117,6 +2126,7 @@
       const info = getUserFirstPickInfo(playerOverride);
       if (!info) return;
       lastShareCardState = { kind: 'pick', pickInfo: info };
+      document.getElementById('share-format-draft').classList.add('hidden-screen');
       document.getElementById('share-format-toggle').classList.remove('hidden-screen');
       renderPickCard('x');
       document.getElementById('share-modal').classList.remove('hidden-screen');
@@ -2129,6 +2139,7 @@
       lastShareCardState = null;
       const canvas = buildLineupCardCanvas(t);
       const dataUrl = canvas.toDataURL('image/png');
+      markShareFormat('');
       document.getElementById('share-preview-img').src = dataUrl;
       document.getElementById('share-download-btn').onclick = () => {
         downloadCanvasImage(dataUrl, `${t.name.replace('(AI)', '')}_myteam.png`);
@@ -2161,28 +2172,52 @@
       document.getElementById('share-download-btn').onclick = () => {
         downloadCanvasImage(dataUrl, `${team.name.replace('(AI)', '')}_draft_result_${suffix}.png`, gaParams);
       };
-      document.querySelectorAll('.share-format-btn').forEach(btn => {
-        btn.classList.toggle('bg-blue-600', btn.dataset.format === (format || 'x'));
-        btn.classList.toggle('bg-gray-700', btn.dataset.format !== (format || 'x'));
-      });
+      markShareFormat(format || 'x');
+    }
+
+    // ドラフト会議の会場のモニターに、指名の一覧を映した画像（js/draft-show.js の poster）
+    function renderDraftCard(team) {
+      const dataUrl = draftShow.poster({ team, teams, rounds: TOTAL_ROUNDS }).toDataURL('image/png');
+      const gaParams = { team_owner: team.isUser ? 'own' : (mpRoomId ? 'opponent' : 'ai') };
+      if (team.shareTeamCount) gaParams.team_count = team.shareTeamCount;
+      if (lastShareCardState) lastShareCardState.gaParams = gaParams;
+      document.getElementById('share-preview-img').src = dataUrl;
+      document.getElementById('share-download-btn').onclick = () => {
+        downloadCanvasImage(dataUrl, `${team.name.replace('(AI)', '')}_draft_result_draft.png`, gaParams);
+      };
+      markShareFormat('draft');
     }
 
     // kind: 'champion'（プレーオフ優勝の画像）か、省略（採点結果の画像）
     window.showShareCard = function(teamId, headline, subtitle, kind) {
       const t = window.__shareTeamsById[teamId];
       if (!t) return;
-      lastShareCardState = { teamId, headline, subtitle, kind };
-      document.getElementById('share-format-toggle').classList.remove('hidden-screen');
-      renderShareCard(t, headline, subtitle, 'x', kind);
-      document.getElementById('share-modal').classList.remove('hidden-screen');
+      const state = lastShareCardState = { teamId, headline, subtitle, kind };
+      // 最初に見せるのは指名の一覧。優勝の画像は、優勝の文字が入る今までの形から見せる。会場の絵が読み込めないときは今までの画像だけにする
+      const open = hall => {
+        if (lastShareCardState !== state) return;
+        document.getElementById('share-format-draft').classList.toggle('hidden-screen', !hall);
+        document.getElementById('share-format-toggle').classList.remove('hidden-screen');
+        window.setShareCardFormat(hall && kind !== 'champion' ? 'draft' : 'x');
+        document.getElementById('share-modal').classList.remove('hidden-screen');
+      };
+      loadDraftShow().then(() => open(true), () => open(false));
     };
 
-    // 𝕏用／ストーリー用の切り替えボタンから呼ばれる（オーダーカードには適用しない）
+    // ドラフト会議／𝕏用／ストーリー用の切り替えボタンから呼ばれる（オーダーカードには適用しない）
     window.setShareCardFormat = function(format) {
       if (!lastShareCardState) return;
       if (lastShareCardState.kind === 'pick') { renderPickCard(format); return; }
       const t = window.__shareTeamsById[lastShareCardState.teamId];
       if (!t) return;
+      if (format === 'draft') {
+        const state = lastShareCardState; state.format = 'draft';
+        renderDraftCard(t);
+        // 会場の絵の計算が途中なら、終わったところで描き直す
+        if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+        return;
+      }
+      lastShareCardState.format = format;
       renderShareCard(t, lastShareCardState.headline, lastShareCardState.subtitle, format, lastShareCardState.kind);
     };
 
@@ -5211,7 +5246,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261223d';
+    const DRAFT_SHOW_VER = '20261223e';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
