@@ -13,6 +13,8 @@
     //   興味 ＝ base ＋ slope ×（支配下の線からの離れ具合。現役の散らばりを1とする）＋ トレンド×係数 ＋ 球団の好み ＋ 球団ごとのばらつき
     base: 46, slope: 12, trendScale: 0.55, prefCareer: 6, loveKey: 6, teamSd: 11,
     arrive: 64, hot: 88, near: 50,
+    // ドラフト前の記者会見：熱心さ（＝上の興味の点）がどれだけ動くか。all：「12球団OK」で全球団、love・rest：「意中の球団」を言ったときの、その球団とほかの球団
+    press: { all: 6, love: 18, rest: -4 },
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
@@ -26,23 +28,24 @@
   // ---------- 能力の抽選の数値（進路ごと）。[まんなか, 散らばり] ----------
   // 高卒はC以下が中心で、たまに1つだけ飛び抜ける。大学・社会人は高卒より高い値が出やすいが、飛び抜けた値は出にくい。
   // odd：1つの能力が飛び抜ける割合、rush：その能力から「覚醒ラッシュ」に入る割合（入ると RUSH.keep の割合で次の能力も続く）
+  //   1回の抽選で覚醒ラッシュに入るのは、高校 約10%・大学 約5%・社会人 約2%（独立Lは、指名漏れのあとの約8%だけ）
   const ROLL = {
     batter: {
-      hs:        { meet: [63.5, 5.5], pow: [63.5, 5.5], run: [65, 6], def: [57, 6], eye: [63, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
-      univ:      { meet: [65.5, 5], pow: [66, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0015, focus: 3.5 },
-      indie:     { meet: [66.5, 4.5], pow: [67, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.0015, focus: 3.5 },
-      dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.003, focus: 3.5 }
+      hs:        { meet: [63.5, 5.5], pow: [63.5, 5.5], run: [65, 6], def: [57, 6], eye: [63, 6], odd: 0.045, rush: 0.0208, focus: 5, oddFrom: 81 },
+      univ:      { meet: [65.5, 5], pow: [66, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0054, focus: 3.5 },
+      indie:     { meet: [66.5, 4.5], pow: [67, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.002, focus: 3.5 },
+      dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.0045, focus: 3.5 }
     },
     pitcher: {
-      hs:        { pow: [68.5, 4.5], con: [63.5, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
-      univ:      { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.007, rush: 0.0018, focus: 2.5 },
-      indie:     { pow: [75, 2.8], con: [70, 4], sta: [66, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0018, focus: 2.5 },
-      dokuritsu: { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.009, rush: 0.0035, focus: 2.5 }
+      hs:        { pow: [68.5, 4.5], con: [63.5, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.026, focus: 4, oddFrom: 82 },
+      univ:      { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.007, rush: 0.0069, focus: 2.5 },
+      indie:     { pow: [75, 2.8], con: [70, 4], sta: [66, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0027, focus: 2.5 },
+      dokuritsu: { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.009, rush: 0.0054, focus: 2.5 }
     }
   };
   // 進学したときの伸び。draws：引く回数（いちばん良い値を残す）、min・wide：伸ばす武器が必ず上がる幅（min から wide の幅）
-  // 指名漏れのあとは、引く回数は同じで、飛び抜けた能力（odd）と覚醒ラッシュ（rush）の割合が dream 倍になる
-  const GROW = { draws: 2, min: 2, wide: 4, dream: 3 };
+  // 指名漏れのあとは、引く回数は同じで、飛び抜けた能力（odd）の割合が dream 倍、覚醒ラッシュ（rush）の割合が dreamRush 倍になる
+  const GROW = { draws: 2, min: 2, wide: 4, dream: 3, dreamRush: 2 };
   const RUSH = { keep: 0.8, from: 84, spread: 3, max: 96 }, ODD = { from: 78, spread: 3, max: 95 };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -305,7 +308,7 @@
     let rush = false;
     return cats(mode).map((c, i) => {
       const its = poolFor(pool, c.key), lowest = Math.min(...its.map(p => p[c.key]));
-      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush * dream;
+      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush * (dream > 1 ? GROW.dreamRush : 1);
       rush = rush ? rnd() < RUSH.keep : start;
       let v, kind = '';
       if (rush) { v = top(RUSH); kind = 'rush'; }
@@ -384,17 +387,21 @@
     const r = seeded(seed * 7919 + (mode === 'batter' ? 11 : 23));
     const keys = cats(mode).map(c => c.key);
     return TEAMS.map(t => {
-      const love = keys.slice().sort(() => r() - 0.5).slice(0, 2);
+      // ★ 並べ替え（sort）に乱数を渡して選ぶと、同じ種でもブラウザの高速化の前と後で結果が変わり、途中で調査書の数が変わることがあった。2つを直接選ぶ
+      const i = Math.floor(r() * keys.length), j = Math.floor(r() * (keys.length - 1)), love = [keys[i], keys[j < i ? j : j + 1]];
       return { ...t, prefCareer: pick(['hs', 'univ', 'indie'], r), loveKeys: love, noise: gauss(r) * TUNE.teamSd };
     });
   }
 
   // ---------- 調査書（何球団から届くか） ----------
-  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty }
+  // 画面に出す熱心さ（1〜100）。64から調査書、88から1位候補
+  const heatOf = sc => Math.floor(clamp(sc, 1, 100)); // 切り捨て：63.9 を「64」と出すと、調査書がないのに線に届いて見える
+  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press }
+  // press：記者会見。null（開いていない・開かない）／{ kind: 'all' }／{ kind: 'love', team: 球団名 }。会見の前にもらった調査書は、熱心さが下がってもなくならない（線より下には下げない）
   function computeInquiry(ctx) {
     const { mode, data, parts, stageKey, focusKey } = ctx;
     const pro = proCompare(mode, data, parts, ctx.position);
-    const trend = ctx.trend || TRENDS[0];
+    const trend = ctx.trend || TRENDS[0], press = ctx.press && ctx.press.kind ? ctx.press : null;
     const trendFit = trend.evalFit({ mode, parts, stageKey, focusKey, position: ctx.position || '', handedness: ctx.handedness || '' });
     const sorted = parts.slice().sort((a, b) => b.val - a.val);
     const maxPart = sorted[0], minPart = sorted[sorted.length - 1];
@@ -403,11 +410,14 @@
       let sc = base + t.noise;
       if (t.prefCareer === stageKey) sc += TUNE.prefCareer;
       if (t.loveKeys.includes(maxPart.key) || (focusKey && focusKey !== 'any' && t.loveKeys.includes(focusKey))) sc += TUNE.loveKey;
-      return { ...t, interest: Math.round(sc * 10) / 10, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
+      const was = sc, love = !!press && press.kind === 'love' && press.team === t.name;
+      if (press) { sc += press.kind === 'all' ? TUNE.press.all : love ? TUNE.press.love : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
+      return { ...t, interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
-    const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest);
+    const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest), count = teams.filter(t => t.arrived).length, fresh = teams.filter(t => t.fresh).length;
     return {
-      count: teams.filter(t => t.arrived).length, hotCount: teams.filter(t => t.hot).length, nearCount: teams.filter(t => t.near).length, stage: stageKey,
+      count, fore: count - fresh + Math.floor(fresh * 0.4), // fore：見込みに使う通数。会見で届いたばかりの調査書は、前からの調査書ほど指名につながらない（12球団AIで数えて、4割で合う）
+      hotCount: teams.filter(t => t.hot).length, nearCount: teams.filter(t => t.near).length, stage: stageKey,
       teams, sortedTeams, pro, avg: GC.scoreOf(parts), rar: rarityOf(mode, GC.scoreOf(parts)),
       maxPart, minPart, trend, trendFit
     };
@@ -428,7 +438,7 @@
   function roundTable(count) { for (const [min, t] of ROUND_BY_COUNT) if (count >= min) return t; return ROUND_BY_COUNT[ROUND_BY_COUNT.length - 1][1]; }
   // 見込みの文は、AIドラフトの12球団AIで指名したときの通数ごとの出方（js/scout-draft-engine.js、1万回）に合わせた
   function forecastOf(inq) {
-    const c = inq.count, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
+    const c = inq.fore === undefined ? inq.count : inq.fore, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
     if (inq.hotCount >= 2) return { key: 'top', text: '1位〜3位（1位の可能性もある）' };
     if (c >= 9) return { key: 'upper', text: '2位〜3位が中心' };
     if (c >= 7) return { key: 'middle', text: 'ほぼ支配下（2位〜6位）' };

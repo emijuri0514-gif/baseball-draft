@@ -559,16 +559,17 @@
 
     <!-- Stage 3: スロー映像検証モニター -->
     <div id="monitorPanel" style="width:100%; max-width:610px; margin:0 auto; background:#0b1222; border:2px solid #ef4444; border-radius:20px; padding:16px; box-shadow:0 0 55px rgba(239,68,68,0.45);">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:12px;">
+      <!-- ★ コマの番号は、いつも題の下の行に置く。前は横に並べて折り返していたので、数字の幅が変わるたびに行が増えたり減ったりして、画面全体が上下に揺れた（幅390のiPhoneなど） -->
+      <div style="display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-bottom:10px; font-size:12px;">
         <span style="display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:999px; background:rgba(220,38,38,0.28); border:1px solid #f87171; color:#fecaca; font-weight:900;">
           <span style="width:8px; height:8px; border-radius:50%; background:#ef4444; display:inline-block;"></span>
           <span id="monTitleText">🎥 100mファウルポール際 スロー検証中</span>
         </span>
-        <span id="monFrameCounter" class="font-num" style="color:#94a3b8; font-weight:700;">FRAME 001 / 120</span>
+        <span id="monFrameCounter" class="font-num" style="color:#94a3b8; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums;">FRAME 001 / 120</span>
       </div>
 
       <div style="border-radius:14px; overflow:hidden; border:2px solid #334155; background:#030712;">
-        <canvas id="reqReplayCanvas" width="560" height="260" style="width:100%; height:auto; display:block;"></canvas>
+        <canvas id="reqReplayCanvas" width="560" height="260" style="width:100%; height:auto; aspect-ratio:560/260; display:block;"></canvas>
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; font-size:13px;">
@@ -1059,7 +1060,7 @@
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js?v=20261224"></script>
-  <script src="js/gacha-request-fx.js?v=20261224"></script>
+  <script src="js/gacha-request-fx-next.js?v=20261224b"></script>
   <script src="js/gacha-shine.js?v=20261223c"></script>
   <script src="js/gacha-cutin.js?v=20261223c"></script>
   <script src="js/gacha-names.js"></script>
@@ -2550,7 +2551,7 @@
     let stadium = null;
 
     // 最初の映像（打席・マウンド）：試合の立体表示と同じ球場・選手で描く GachaPark。使えない端末・遅い端末では、上の DualStadium3D（軽い絵）で描く
-    const PARK_V = '20261223d', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
+    const PARK_V = '20261224a', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
     const park = { want: new URLSearchParams(location.search).get('3d'), job: null, made: null };
     const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
     const parkSlow = v => { try { if (v) localStorage.setItem('dt9_gacha_3d_slow', String(Date.now())); return Date.now() - Number(localStorage.getItem('dt9_gacha_3d_slow') || 0) < 7 * 864e5; } catch (e) { return false; } }; // 遅かった端末は、1週間は軽い絵で始める
