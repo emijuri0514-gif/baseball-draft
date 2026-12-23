@@ -718,7 +718,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261224';
+    const SEASON_VER = '20261224c';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -8647,7 +8647,7 @@
       return {
         teamA, teamB,
         scoreA: 0, scoreB: 0,
-        inning: 1, isTop: true, outs: 0,
+        inning: 1, isTop: true, outs: 0, over: false, // over：決着がついた
         bases: [null, null, null], // 各塁にいる走者（打者オブジェクト）。空いていればnull
         timer: null,
         lineupA: extractLineup(teamA, opts.gameNoA || 0),
