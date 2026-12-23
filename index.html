@@ -700,6 +700,22 @@
     }
 
     // 「最初から」ボタン共通：進行状況が消えることを確認してからリセットする
+    // マイチーム（js/my-team.js）：保存があるとき・リンク（#t=）で来たとき・ボタンを押したときだけ読む
+    const MY_TEAM_VER = '20261224';
+    let myTeamLoading = null;
+    function loadMyTeam() {
+      return myTeamLoading || (myTeamLoading = new Promise((ok, ng) => {
+        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/my-team.css?v=' + MY_TEAM_VER; document.head.appendChild(c);
+        const s = document.createElement('script'); s.src = 'js/my-team.js?v=' + MY_TEAM_VER; s.onload = ok; s.onerror = () => { myTeamLoading = null; ng(new Error('my-team')); }; document.head.appendChild(s);
+      }));
+    }
+    window.openMyTeam = function() { loadMyTeam().then(() => MyTeam.mine(teams.find(t => t.isUser))).catch(() => showAppAlert('読み込めませんでした。通信を確かめて、もう一度押してください。')); };
+    window.addEventListener('DOMContentLoaded', () => {
+      let had = false; try { had = !!(localStorage.getItem('dt9_my_teams_v1') || localStorage.getItem('dt9_rival_team_v1')); } catch (e) {}
+      const hash = location.hash; if (had || /^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {});
+    });
+    window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
+
     window.confirmReset = function() {
       showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} location.reload(); }, '最初からやり直す');
     };
@@ -2677,6 +2693,8 @@
           var t = document.getElementById('user-team'); if (t) t.focus();
         };
       </script>
+      <!-- 保存したチーム・友達のリンクで来たときの比べる相手（js/my-team.js。どちらもなければ出さない） -->
+      <div id="my-team-box" class="hidden"></div>
       <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
       <button onclick="window.showAchievementsModal()" class="w-full mt-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow">🏅 実績を見る <span id="achievements-badge-count" class="font-black"></span></button>
       <a href="draft-2026.html#watch" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'watch_top'})" class="block w-full mt-2 bg-orange-500 hover:bg-orange-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow text-center"><span id="home-draft-label">👀 2026ドラフト注目選手</span> <span id="home-draft-countdown"></span></a>
@@ -8033,6 +8051,34 @@
       localFinishLineup();
     };
 
+    // スタメンの採点（素の実力＋配置・打順適性）。batters：[{ p, pos, order }]、pitchers：[{ p, pos: 役割 }]
+    // 結果の画面・マイチーム（js/my-team.js）で同じ計算を使う。85を超えた分は逓減し、100は事実上到達困難にする
+    function rateLineup(batters, pitchers) {
+      const mean = k => batters.reduce((sum, b) => sum + b.p.fStats[k], 0) / (batters.length || 1);
+      const p_pow = mean('pow'), p_meet = mean('meet'), p_run = mean('run');
+      const defBatters = batters.filter(b => b.pos !== "DH");
+      // ★ 守備力は「その位置での実効値」で見る（適性のない位置に置くと下がる。defAtPos()参照）
+      const p_def = defBatters.length > 0 ? defBatters.reduce((sum, b) => sum + defAtPos(b.p, b.pos, b.p.fStats.def), 0) / defBatters.length : 40;
+      const sp = pitchers.filter(x => x.pos === "先発"), rp = pitchers.filter(x => x.pos !== "先発");
+      const p_sp = sp.length ? sp.reduce((sum, x) => sum + getPosScore(x.p, "先発"), 0) / sp.length : 40;
+      const p_rp = rp.length ? rp.reduce((sum, x) => sum + getPosScore(x.p, "中継"), 0) / rp.length : 40;
+      let posSum = 0;
+      batters.forEach(b => posSum += getPosScore(b.p, b.pos));
+      pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
+      const posBuff = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
+      const orderBuffRaw = calcOrderBuff(batters);
+      const orderBuff = orderBuffForScore(orderBuffRaw);
+      const vals = [
+        scoreCurve(rescaleStat(p_pow  + posBuff + orderBuff, 'pow')),
+        scoreCurve(rescaleStat(p_meet + posBuff + orderBuff, 'meet')),
+        scoreCurve(rescaleStat(p_run  + posBuff + orderBuff, 'run')),
+        scoreCurve(rescaleStat(p_def  + posBuff + orderBuff, 'def')),
+        scoreCurve(rescaleStat(p_sp   + posBuff, 'sp')),
+        scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'))
+      ];
+      return { posBuff, orderBuffRaw, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
+    }
+
     function localFinishLineup() {
       teams.forEach(t => {
         let comboNames = [];
@@ -8135,20 +8181,8 @@
            pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x => x.p);
         }
 
-        // --- 3. 各項目の素の平均値計算 ---
-        let p_pow  = batters.reduce((sum, b) => sum + b.p.fStats.pow, 0) / (batters.length || 1);
-        let p_meet = batters.reduce((sum, b) => sum + b.p.fStats.meet, 0) / (batters.length || 1);
-        let p_run  = batters.reduce((sum, b) => sum + b.p.fStats.run, 0) / (batters.length || 1);
-
-        let defBatters = batters.filter(b => b.pos !== "DH");
-        // ★ 守備力は「その位置での実効値」で見る（適性のない位置に置くと下がる。defAtPos()参照）
-        let p_def = defBatters.length > 0 ? defBatters.reduce((sum, b) => sum + defAtPos(b.p, b.pos, b.p.fStats.def), 0) / defBatters.length : 40;
-
-        let sp = pitchers.filter(x => x.pos === "先発");
-        let rp = pitchers.filter(x => x.pos !== "先発");
-
-        let p_sp = sp.length ? sp.reduce((sum, x) => sum + getPosScore(x.p, "先発"), 0) / sp.length : 40;
-        let p_rp = rp.length ? rp.reduce((sum, x) => sum + getPosScore(x.p, "中継"), 0) / rp.length : 40;
+        // --- 3. 各項目の素の平均・配置適性・打順適性・総合点（rateLineup） ---
+        const rated = rateLineup(batters, pitchers);
 
         // --- 4. コンボバフの算出（採点・レーダーチャートには含めない。試合エンジン側にのみ少しだけ反映する） ---
         let buffAll = 0;
@@ -8165,12 +8199,7 @@
         });
 
         // --- 5. 配置適性 & 打順適性 ---
-        let posSum = 0;
-        batters.forEach(b => posSum += getPosScore(b.p, b.pos));
-        pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
-        const posBuff   = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
-        const orderBuffRaw = calcOrderBuff(batters);
-        const orderBuff = orderBuffForScore(orderBuffRaw);
+        const { posBuff, orderBuffRaw, orderBuff } = rated;
 
         t.posBuff = posBuff;
         t.orderBuff = orderBuffRaw;
@@ -8191,27 +8220,12 @@
           rp: clampBuff(rpDelta + uniformPitch)
         };
 
-        // --- 6. 最終値の確定（85を超えた分は逓減し、100は事実上到達困難にする） ---
+        // --- 6. 最終値 ---
         // ★ コンボはロマン要素として試合では少し効くが、採点自体は素の実力＋配置・打順適性で決まる
-        let final_pow  = scoreCurve(rescaleStat(p_pow  + posBuff + orderBuff, 'pow'));
-        let final_meet = scoreCurve(rescaleStat(p_meet + posBuff + orderBuff, 'meet'));
-        let final_run  = scoreCurve(rescaleStat(p_run  + posBuff + orderBuff, 'run'));
-        let final_def  = scoreCurve(rescaleStat(p_def  + posBuff + orderBuff, 'def'));
-        let final_sp   = scoreCurve(rescaleStat(p_sp   + posBuff, 'sp'));
-        let final_rp   = scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'));
-
-        t.radarData = [
-          Math.round(final_pow),
-          Math.round(final_meet),
-          Math.round(final_run),
-          Math.round(final_def),
-          Math.round(final_sp),
-          Math.round(final_rp)
-        ];
-
+        t.radarData = rated.radar;
         // ★ レーダーチャートの面積(平均)がそのまま総合ptになる ★
         // ★ 2026-12-13 プレイテスト：同点（整数に丸めた点）の並びが登録順のままだった。丸める前の点も持っておき、順位はそれで決める（finalScoreKey）
-        t.finalScoreExact = (final_pow + final_meet + final_run + final_def + final_sp + final_rp) / 6;
+        t.finalScoreExact = rated.exact;
         t.finalScore = Math.round(t.finalScoreExact);
 
         // コメント生成：コンボの発動状況ではなく、実際の打線・投手力の数値を見て分析する
@@ -8376,6 +8390,7 @@
               <button onclick="window.showShareCard(${t.id}, '⚾ ドラフト採点結果', '${medal} ${index + 1}位')" class="flex-1 text-xs bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-full">📤 シェア画像を作成</button>
               <button onclick="window.showLineupCard(${t.id})" class="flex-1 text-xs bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-full">📇 オーダーカードを作る</button>
             </div>
+            ${t.isUser ? `<button onclick="window.openMyTeam()" class="w-full mt-2 text-sm bg-[#f3f1ea] hover:bg-white text-[#15171c] font-black py-3 rounded-full">このチームを保存する・友達に見せる</button>` : ''}
             ${t.isUser ? `<button onclick="window.showPickCard()" class="w-full mt-2 text-xs bg-red-700 hover:bg-red-600 text-white font-bold py-2 rounded-full">📺 1位指名カードを作る</button>` : ''}
           </div>
         `;
@@ -8383,6 +8398,7 @@
 
       // ★ ランキング発表の前に、自分のスタメンをカードで1枚ずつ発表する演出を挟む。
       const userTeam = teams.find(t => t.isUser);
+      if (!mpRoomId && window.MyTeam && userTeam) { const vs = MyTeam.versus(userTeam); if (vs) container.insertAdjacentHTML('afterbegin', vs); }
       showStartingLineupAnnouncement(userTeam, () => {
         showScreen('screen-ranking');
         showAdBreak('ranking');
