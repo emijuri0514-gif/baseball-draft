@@ -658,7 +658,8 @@
   <!-- ★ 2026-12-13 ドラフト終了：指名ボードを見てから、スタメン編成へ進む -->
   <div id="draft-end-bar" data-dt-anchor-lift class="hidden fixed left-0 right-0 bottom-0 z-[300] bg-gray-900 border-t-2 border-yellow-400 px-4 py-3">
     <div class="max-w-md mx-auto flex items-center gap-3">
-      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名ボードを確かめてから進めます</span><span id="draft-end-code" class="hidden block text-[10px] font-bold text-gray-400"></span></p>
+      <p class="flex-1 text-white text-sm font-black">ドラフト終了<span class="block text-[11px] font-bold text-gray-300">指名を確かめてから進めます</span><span id="draft-end-code" class="hidden block text-[10px] font-bold text-gray-400"></span></p>
+      <button type="button" id="draft-trade-btn" onclick="window.openTrade()" class="hidden bg-white text-gray-900 font-black py-3 px-4 rounded-full text-sm shrink-0">トレード</button>
       <button type="button" onclick="window.proceedToLineup()" class="btn-mvp text-white font-black py-3 px-4 rounded-full text-sm shrink-0">スタメン編成へ進む</button>
     </div>
   </div>
@@ -2001,7 +2002,7 @@
     function getUserFirstPickInfo(playerOverride) {
       const user = teams.find(t => t.isUser);
       if (!user) return null;
-      const player = playerOverride || user.roster[0];
+      const player = playerOverride || (user.picks || user.roster)[0];
       if (!player) return null;
       const meta = userPickMeta[player.id];
       let label, result;
@@ -2670,6 +2671,11 @@
           AI同士の抽選を飛ばす
         </label>
         <p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
+        <label for="no-vow" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+          <input type="checkbox" id="no-vow" class="w-5 h-5 flex-shrink-0">
+          1位指名の公言をなしにする
+        </label>
+        <p class="text-[11px] text-gray-600 mt-1 leading-snug">1巡目の前の「1位指名の公言」を出さずに始めます（友達対戦と、1巡目から順番に指名する方式では、もともと出ません）。</p>
       </div>
       <!-- ★ 2026-12-13 友達対戦の途中で読み込み直したとき：元の対戦に戻る -->
       <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
@@ -2694,6 +2700,9 @@
             var lotBox = document.getElementById('skip-ai-lottery');
             lotBox.checked = localStorage.getItem('dt9_skip_ai_lottery_v1') === '1';
             lotBox.addEventListener('change', function () { try { localStorage.setItem('dt9_skip_ai_lottery_v1', lotBox.checked ? '1' : '0'); } catch (e) {} });
+            var vowBox = document.getElementById('no-vow');
+            vowBox.checked = localStorage.getItem('dt9_no_vow_v1') === '1';
+            vowBox.addEventListener('change', function () { try { localStorage.setItem('dt9_no_vow_v1', vowBox.checked ? '1' : '0'); } catch (e) {} });
           } catch (e) {}
           var saved = null;
           try { saved = JSON.parse(localStorage.getItem('dt9_last_setup_v1')); } catch (e) {}
@@ -2803,8 +2812,8 @@
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
         <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
-        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が重なると封筒を選ぶ抽選になります。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
-        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
+        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が重なると封筒を選ぶ抽選になります。1巡目の前には「1位指名の公言」があり、自分も1位を先に発表するかを選べます。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
+        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：指名が全部終わったら、スタメンを組む前に1回だけトレードもできます。獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
         <p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
       </section>
       <section class="space-y-3">
@@ -3027,6 +3036,7 @@
           <div id="turn-bar" class="hidden"></div>
           <div id="waiver-skip-summary" class="hidden"></div>
           <div id="status-alert" class="hidden mb-2 p-2 font-bold text-xs rounded border-l-4"></div>
+          <div id="vow-bar" class="vow-bar hidden"></div>
           <div id="pos-status-bar" class="flex flex-wrap gap-1 mb-2"></div>
           <p id="pos-uncovered" class="hidden" aria-live="polite"></p>
           <!-- ポジション残数ボード（初期は1行の要約。タップで開く） -->
@@ -4692,6 +4702,8 @@
       aiLotterySkip = !mpRoomId && !!(document.getElementById('skip-ai-lottery') && document.getElementById('skip-ai-lottery').checked);
 
       loadDraftShow().catch(() => {});
+      if (window.DraftDeal) DraftDeal.reset();
+      if (!mpRoomId) loadDraftDeal().catch(() => {});
       window.switchDraftView('list');
       beginRound();
     };
@@ -5114,8 +5126,8 @@
         let rowHtml = `<td class="font-bold text-gray-500 bg-gray-100">${i + 1}</td>`;
         teams.forEach(t => {
           // ★ 大谷の2枚は「大谷翔平（投手）」だと列が広がるので、ボードでは「大谷(投)」「大谷(打)」に縮める（11/20：ボードが変になった）
-          const pickName = t.roster[i] ? shortenForeignName(t.roster[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
-          const mlbMark = isMlbPlayer(t.roster[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(t.roster[i]) ? '<sup class="text-gray-700">OB</sup>' : isGachaPlayer(t.roster[i]) ? '<sup class="text-amber-600">G</sup>' : '';
+          const ro = t.picks || t.roster, pickName = ro[i] ? shortenForeignName(ro[i].name).replace(/^大谷翔平（(.)手）$/, '大谷($1)').replace(/^大谷翔平（(.)者）$/, '大谷($1)') : '-';
+          const mlbMark = isMlbPlayer(ro[i]) ? '<sup class="text-indigo-700">M</sup>' : isObPlayer(ro[i]) ? '<sup class="text-gray-700">OB</sup>' : isGachaPlayer(ro[i]) ? '<sup class="text-amber-600">G</sup>' : '';
           // ★ 2026-12-13 友達対戦：送ったがまだ確定していない自分の指名を、自分の画面だけ薄く出す
           const pend = mpRoomId && t.isUser && i === t.roster.length ? (mpIsHost ? t.currentPick : mpGuestPendingPlayer) : null;
           if (pend) { rowHtml += `<td class="text-xs text-gray-400">${shortenForeignName(pend.name)}<span class="block text-[9px]">送信済み</span></td>`; return; }
@@ -5354,7 +5366,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261224b';
+    const DRAFT_SHOW_VER = '20261224c';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -5380,10 +5392,32 @@
         if (!window.THREE && DraftLot.supported()) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
       }));
     }
+    // ★ 1位指名の公言と、指名終了後のトレード（js/draft-deal.js）。ひとり用だけ。読み込めないときは、なしで進む
+    const DRAFT_DEAL_VER = '20261224a';
+    let draftDealLoad = null;
+    function loadDraftDeal() {
+      return draftDealLoad || (draftDealLoad = new Promise((ok, ng) => {
+        let left = 3; const add = el => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { draftDealLoad = null; ng(new Error('draft-deal')); }; document.head.appendChild(el); };
+        ['season', 'draft-deal'].forEach(f => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = `css/${f}.css?v=${DRAFT_DEAL_VER}`; add(c); });
+        const s = document.createElement('script'); s.src = `js/draft-deal.js?v=${DRAFT_DEAL_VER}`; add(s);
+      }));
+    }
+    const vowWanted = () => !mpRoomId && currentRound === 1 && !isWaiverRound(1) && teams.length > 1 && !(document.getElementById('no-vow') || {}).checked;
+    const aiFirstBid = t => (!mpRoomId && window.DraftDeal && DraftDeal.vows ? DraftDeal.bid(t) : getAIPick(t));
+    // 公言した球団の一覧（1巡目の入札の画面の上）
+    function renderVowBar() {
+      const box = document.getElementById('vow-bar'), V = window.DraftDeal && !mpRoomId && !isHazurePhase && currentRound === 1 ? DraftDeal.vows : null; if (!box) return; const L = V ? [...V].map(([id, p]) => [teams.find(t => t.id === id), p]) : [], me = L.find(([t]) => t.isUser); box.classList.toggle('hidden', !L.length); if (!L.length) { box.innerHTML = ''; return; }
+      box.innerHTML = `<b>1位公言</b>　${L.filter(([t]) => !t.isUser).map(([t, p]) => `<span>${t.baseName || t.name.replace('(AI)', '')}：<b>${shortenForeignName(p.name)}</b></span>`).join('')}${me ? `<button type="button" onclick="window.handleDraftSubmit(${me[1].id})">公言どおり ${shortenForeignName(me[1].name)} に入札する</button>` : ''}`;
+    }
+    // トレードの画面。成立したら、指名ボードと締めくくりの一覧も今のチームに合わせる
+    window.openTrade = function() {
+      loadDraftDeal().then(() => { if (!DraftDeal.canTrade()) return; document.getElementById('draft-end-bar').classList.add('hidden'); DraftDeal.openTrade(() => { document.getElementById('draft-end-bar').classList.remove('hidden'); renderTradeButton(); renderDraftMatrix(); renderPosStatus(); if (draftShow && draftShow.open && draftShow.redraw) draftShow.redraw(); }); }).catch(() => showAppAlert('トレードの画面を読み込めませんでした。通信の状態を確かめて、もう一度押してください。'));
+    };
+    function renderTradeButton() { const b = document.getElementById('draft-trade-btn'); if (b) b.classList.toggle('hidden', !!mpRoomId || teams.length < 2 || !!(window.DraftDeal && !DraftDeal.canTrade())); }
     // この巡の指名の一覧（指名の順）
     function draftShowCells() {
       const q = isWaiverRound(currentRound) && waiverQueue.length === teams.length ? waiverQueue.map(id => teams.find(t => t.id === id)) : teams;
-      return q.map(t => ({ team: t, player: t.roster[currentRound - 1] || null }));
+      return q.map(t => ({ team: t, player: (t.picks || t.roster)[currentRound - 1] || null }));
     }
     function draftShowInfo(team) {
       const i = isWaiverRound(currentRound) ? waiverQueue.indexOf(team.id) : -1;
@@ -5415,8 +5449,10 @@
         startWaiverRound();
       } else {
         isHazurePhase = false;
-        startTurn();
-        showScreen('screen-draft');
+        const start = () => { startTurn(); showScreen('screen-draft'); };
+        // ★ 1巡目の前に、1位指名の公言（ひとり用だけ）。4秒たっても読み込めなければ、なしで始める
+        if (vowWanted()) { let gone = false; const once = f => { if (gone) return; gone = true; f(); }; setTimeout(() => once(start), 4000); loadDraftDeal().then(() => once(() => { showScreen('screen-draft'); DraftDeal.openVow(start); }), () => once(start)); }
+        else start();
       }
     }
 
@@ -5642,6 +5678,7 @@
       renderPosStatus();
       renderSearchList();
       renderTurnBar();
+      renderVowBar();
       mpBroadcastTurn();
 
       const alertBox = document.getElementById('status-alert');
@@ -5907,7 +5944,7 @@
       //   currentPickがnullに戻されているので、ここで止まることはない。
       if (user.currentPick) return;
       user.currentPick = selected;
-      teams.forEach(t => { if (!t.isUser && t.needsPick && t.control !== 'remote') t.currentPick = getAIPick(t); });
+      teams.forEach(t => { if (!t.isUser && t.needsPick && t.control !== 'remote') t.currentPick = aiFirstBid(t); });
       mpMaybeExecuteReveal();
     }
 
@@ -6058,7 +6095,9 @@
       mpHideWaitBanner();
       document.getElementById('reveal-round').textContent = currentRound;
       document.getElementById('reveal-mode-label').textContent = '選択希望選手';
-      const entries = teams.filter(t => t.needsPick && t.currentPick).map(t => ({ team: t, player: t.currentPick }));
+      const vows = window.DraftDeal && !mpRoomId && DraftDeal.vows;
+      const entries = teams.filter(t => t.needsPick && t.currentPick).map(t => ({ team: t, player: t.currentPick, vow: vows && vows.has(t.id) ? (vows.get(t.id).id === t.currentPick.id ? '公言どおり' : '公言と別の選手') : '' }));
+      if (vows) DraftDeal.endVow();
       document.getElementById('reveal-cards-container').innerHTML = renderRevealCards(entries);
 
       // ★ 対人戦：ゲストにも同じ読み上げ画面を見せるため、読み上げる指名の一覧を配信する
@@ -7849,6 +7888,7 @@
       document.getElementById('turn-bar').className = 'hidden';
       showScreen('screen-draft');
       window.switchDraftView('board');
+      renderTradeButton();
       document.getElementById('draft-end-bar').classList.remove('hidden');
       // ★ 2026-12-14 友達対戦の確かめ用：2台で「データ」と「画面のボード」の照合コードを並べる（同じなら、指名も表示も同じ）
       const codeEl = document.getElementById('draft-end-code');
@@ -9185,10 +9225,10 @@
     // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
     // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
     // ==========================================
-    const MATCH_VIEW_VER = '20261223c';
+    const MATCH_VIEW_VER = '20261224a';
     function loadMatchView() {
       return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
-        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'match-view3d', 'match-view']; let left = files.length + 1;
+        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;
         const add = (el) => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { matchViewLoad = null; ng(new Error('match-view')); }; document.head.appendChild(el); };
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/match-view.css?v=${MATCH_VIEW_VER}`; add(css);
         files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${MATCH_VIEW_VER}`; add(s); });
@@ -9206,7 +9246,7 @@
       box.innerHTML = '<p class="w-full aspect-[4/3] sm:aspect-video max-h-[62vh] flex items-center justify-center rounded-lg bg-gray-800 text-sm font-bold text-gray-400">球場を準備しています</p>';
       await Promise.race([loadMatchView(), new Promise((_, ng) => setTimeout(() => ng(new Error('slow')), 6000))]);
       if (matchState !== state) return;
-      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
+      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), ver: MATCH_VIEW_VER, onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
       await v.start(); if (matchView === v) v.updateBoard(liveBoard(state));
     }
     const liveBoard = (s, at) => ({ a: s.scoreA, b: s.scoreB, inning: Math.min(MAX_INNING, (at || s).inning), isTop: (at || s).isTop, outs: s.outs });
