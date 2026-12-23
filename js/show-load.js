@@ -1,4 +1,4 @@
-// 放送風のドラフト会場（js/draft-show.js・draft-hall.js・draft-crew.js・draft-lot.js）を読み込む。ドラフト候補ガチャとスカウト20年記から使う
+// 放送風のドラフト会場（js/draft-show.js・draft-hall.js・draft-crew-next.js・draft-lot.js）を読み込む。ドラフト候補ガチャとスカウト20年記から使う
 // ・無いと始められないのは、CSS・会場・モニターの3つだけ。抽選の立体（代表・封筒・three.js）は、読めなければ文字だけの抽選にする（canLot() が false になる）
 // ・通信が切れたときは、少し待って読み直す（3回まで。圏外のときは、つながるのを待つ）
 // ・端末のメモリが足りなくて会場の絵を描けないときは、無地の背景で続ける
@@ -27,7 +27,7 @@
 
   // make：DraftShow を受け取って、そのページ用の形を返す。戻り値は、作った会場
   async function load(make, game) {
-    const lot = Promise.all([js('draft-crew'), js('draft-lot')]).then(() => { if (!root.THREE && root.DraftLot.supported()) part('three', () => get('three', 'js/vendor/three-r128.min.js')).catch(() => {}); }).catch(() => {});
+    const lot = Promise.all([js('draft-crew-next'), js('draft-lot')]).then(() => { if (!root.THREE && root.DraftLot.supported()) part('three', () => get('three', 'js/vendor/three-r128.min.js')).catch(() => {}); }).catch(() => {});
     await Promise.all([part('css', () => get('css', `css/draft-show.css?v=${VER}`, true)), js('draft-hall'), js('draft-show')]);
     await Promise.race([lot, wait(6000)]); // 抽選の立体は、6秒まで待つ。遅れて届いたら、そのあとの抽選から使う
     try { return new (make(safe(root.DraftShow)))(game); } catch (e) { const x = new Error('show-make'); x.why = `画面 ${String(e && e.message).slice(0, 60)}`; throw x; }
