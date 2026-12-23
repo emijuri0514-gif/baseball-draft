@@ -1125,75 +1125,42 @@
       return table.find(g => finalScore >= g.min) || table[table.length - 1];
     }
 
-    // AIコメント：コンボの発動有無ではなく、実際の打線・投手力の数値（radarData）を見て
-    // 一番の武器と一番の課題を具体的に言及する。突出項目が無いチームは「バランス型」として扱う。
-    // 同じ項目が強み・弱みになるチームが続いても文面が単調にならないよう、各項目に複数の
-    // 言い回しを用意してランダムに選び、僅差の2番手項目があれば併せて触れる。
+    // AIコメント：6つの項目を、このドラフトのほかの球団とくらべて、一番の武器と一番の課題を書く。
+    //   前は点の高い順・低い順で選んでいたので、点の出やすい確実性が強み、出にくい機動力・長打力が課題に、ほとんどのチームでなっていた
     const STAT_LABELS = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
     const STAT_STRONG_TEXT = {
-      '長打力': [
-        v => `長打力が${v}と抜群で、一振りで試合を決められるパンチ力のある打線です`,
-        v => `${v}という長打力の高さが光り、一発で流れを変えられる怖さがあります`
-      ],
-      '確実性': [
-        v => `確実性が${v}と高く、簡単に三振しないしぶとい打線です`,
-        v => `${v}というミート力の高さが持ち味で、粘り強くチャンスを作れます`
-      ],
-      '機動力': [
-        v => `機動力が${v}と際立ち、盗塁や走塁で得点機会を広げられる打線です`,
-        v => `${v}という走力の高さを活かし、一打を長打に変えるスピードがあります`
-      ],
-      '守備力': [
-        v => `守備力が${v}と鉄壁級で、失点を守りで防げるチームです`,
-        v => `${v}という堅い守備が光り、投手陣を後ろから支えられます`
-      ],
-      '先発陣': [
-        v => `先発陣の安定感が${v}と抜きん出ており、試合の入りで崩れにくい継投を作れます`,
-        v => `${v}という先発陣の完成度の高さで、試合を作れる投手が揃っています`
-      ],
-      '救援陣': [
-        v => `救援陣の完成度が${v}と高く、終盤のリードを守り切れるブルペンです`,
-        v => `${v}という救援陣の層の厚さで、僅差の展開を制しやすいチームです`
-      ]
+      '長打力': ['一発で流れを変えられます。', '一振りで試合を決められる怖さがあります。'],
+      '確実性': ['簡単には三振しない、しぶとい打線です。', '粘り強くチャンスを作れます。'],
+      '機動力': ['足で揺さぶって、得点の機会を広げられます。', '一打で一つ先の塁を狙えます。'],
+      '守備力': ['守りで失点を防げるチームです。', '堅い守りで投手を後ろから支えられます。'],
+      '先発陣': ['試合の入りで崩れにくそうです。', '先発が試合を作ってくれそうです。'],
+      '救援陣': ['終盤のリードを守り切れるブルペンです。', '接戦の終盤に強そうです。']
     };
     const STAT_WEAK_TEXT = {
-      '長打力': [
-        v => `長打力は${v}とやや物足りず、一発に頼らない小技での得点力が求められます`,
-        v => `${v}という長打力の低さがネックで、単打をつなぐ我慢の攻撃になりそうです`
-      ],
-      '確実性': [
-        v => `確実性は${v}と課題が残り、当てにいく意識を持たせたい打線です`,
-        v => `${v}というミート力の低さが気がかりで、三振の多さが課題になりそうです`
-      ],
-      '機動力': [
-        v => `機動力は${v}と控えめで、走って揺さぶる攻撃は苦手そうです`,
-        v => `${v}という走力の低さから、一つ先の塁を狙う攻撃は難しそうです`
-      ],
-      '守備力': [
-        v => `守備力は${v}と不安が残り、エラーから失点を重ねるリスクがあります`,
-        v => `${v}という守備力の低さが心配で、守りのほころびが失点に直結しそうです`
-      ],
-      '先発陣': [
-        v => `先発陣は${v}とやや心もとなく、早めの継投を意識したいところです`,
-        v => `${v}という先発陣の弱さがネックで、試合の入りで苦しむ展開が心配です`
-      ],
-      '救援陣': [
-        v => `救援陣は${v}と層が薄く、終盤の接戦がやや不安です`,
-        v => `${v}という救援陣の頼りなさが気がかりで、リードを守り切れるか不安です`
-      ]
+      '長打力': ['単打をつなぐ、我慢の攻撃になりそうです。', '一発に頼らない得点の取り方が要ります。'],
+      '確実性': ['三振の多さが気になります。', 'つながりを欠く回が出そうです。'],
+      '機動力': ['走って揺さぶる攻撃は苦手そうです。', '一つ先の塁を狙う攻撃は難しそうです。'],
+      '守備力': ['守りのほころびが失点につながりそうです。', 'エラーからの失点に気をつけたいところです。'],
+      '先発陣': ['試合の入りで苦しむ展開が心配です。', '早めの継投も考えたいところです。'],
+      '救援陣': ['終盤の逃げ切りに不安が残ります。', '終盤の接戦がやや心配です。']
     };
-    const pickText = (label, value, table) => {
-      const variants = table[label];
-      return variants[Math.floor(Math.random() * variants.length)](value);
-    };
-    function generateTeamComment(radarData, orderBuff, finalScore, teamCount) {
-      const stats = STAT_LABELS.map((label, i) => ({ label, value: radarData[i] }));
-      const sorted = [...stats].sort((a, b) => b.value - a.value);
-      const best = sorted[0];
-      const secondBest = sorted[1];
-      const worst = sorted[sorted.length - 1];
-      const secondWorst = sorted[sorted.length - 2];
-      const spread = best.value - worst.value;
+    const pickText = (label, table) => table[label][Math.floor(Math.random() * table[label].length)];
+
+    // いちばん高い項目を引っぱる選手（1人）。攻撃の項目は打順も書く
+    function commentLeader(label, bats, pits) {
+      const K = { '長打力': ['pow', 'パワー'], '確実性': ['meet', 'ミート'], '機動力': ['run', '走力'], '守備力': ['def', '守備力'] }[label];
+      if (K) { const b = [...bats].filter(x => K[0] !== 'def' || x.pos !== 'DH').sort((x, y) => y.p.fStats[K[0]] - x.p.fStats[K[0]])[0]; return b ? (K[0] === 'def' ? `守りの軸は、${{ 捕: '捕手', 一: '一塁', 二: '二塁', 三: '三塁', 遊: '遊撃', 左: '左翼', 中: '中堅', 右: '右翼' }[b.pos] || b.pos}の${b.p.name}（${K[1]}${b.p.fStats.def}）です。` : `軸は${b.order}番の${b.p.name}（${K[1]}${b.p.fStats[K[0]]}）です。`) : ''; }
+      const sp = label === '先発陣', L = pits.filter(x => (x.pos === '先発') === sp).sort((x, y) => getPosScore(y.p, y.pos) - getPosScore(x.p, x.pos))[0]; return L ? `柱は${L.p.name}（球威${L.p.pStats.pow}・制球${L.p.pStats.con}）です。` : '';
+    }
+    // radars：このドラフトの全球団の6項目の点。i：何番目の球団か
+    function generateTeamComment(radars, i, orderBuff, finalScore, teamCount, bats, pits) {
+      const mine = radars[i], others = radars.filter((_, k) => k !== i), n = radars.length;
+      const stats = STAT_LABELS.map((label, k) => {
+        const v = others.map(x => x[k]), m = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / (v.length || 1));
+        return { label, value: mine[k], diff: mine[k] - m, z: (mine[k] - m) / Math.max(5, sd), rank: 1 + v.filter(x => x > mine[k]).length };
+      }).sort((x, y) => y.z - x.z);
+      const best = stats[0], worst = stats[stats.length - 1];
+      const place = (x, up) => (n === 2 ? (x.diff === 0 ? `${x.value}で相手と並びました` : `${x.value}で、相手より${Math.round(Math.abs(x.diff))}点${x.diff > 0 ? '上' : '下'}です`) : x.rank === 1 ? `${x.value}で、${n}球団の中で一番です` : x.rank === n ? `${x.value}で、${n}球団の中で一番下です` : `${x.value}で、${n}球団の中で${x.rank}番目です`);
 
       // ★ 書き出しはランク（球団数ごとの区切り）に合わせる。点数で決めていたころは、S なのに「及第点」と出ることがあった
       let opening;
@@ -1205,17 +1172,15 @@
       else opening = 'まだ発展途上で、来年に向けて課題の見える編成です。';
 
       const parts = [opening];
-      if (spread < 8) {
-        parts.push('突出した武器はありませんが、6項目とも大きく崩れていないバランス重視の編成と言えます。');
+      if (best.diff < 3 && worst.diff > -3) {
+        parts.push('突出した武器はありませんが、6項目とも大きく崩れていない、バランス重視の編成です。');
       } else {
-        parts.push(pickText(best.label, best.value, STAT_STRONG_TEXT) + '。');
-        if (secondBest.value - worst.value >= 8 && best.value - secondBest.value <= 3) {
-          parts.push(`${secondBest.label}も${secondBest.value}と僅差で高く、あわせて武器にできそうです。`);
-        }
-        parts.push(pickText(worst.label, worst.value, STAT_WEAK_TEXT) + '。');
-        if (secondWorst.value - worst.value <= 3 && best.value - secondWorst.value >= 8) {
-          parts.push(`${secondWorst.label}も${secondWorst.value}と僅差で低く、あわせて課題です。`);
-        }
+        // 上位3分の1に入っていれば「武器」、そこまでではなければ「一番の頼り」
+        if (best.diff > 0 && best.rank <= Math.ceil(n / 3)) parts.push(`武器は${best.label}。${place(best)}。${pickText(best.label, STAT_STRONG_TEXT)}`);
+        else parts.push(`一番の頼りは${best.label}。${place(best)}。`);
+        parts.push(commentLeader(best.label, bats, pits));
+        if (worst.diff < 0) parts.push(`課題は${worst.label}。${place(worst)}。${pickText(worst.label, STAT_WEAK_TEXT)}`);
+        else parts.push('ほかの球団に見劣りする項目は、1つもありません。');
       }
 
       if (orderBuff <= -2.5) {
@@ -8171,12 +8136,14 @@
         }
       }
 
+      // 条件の見直し：AIだけのドラフトで、黄金の投手陣と安打製造機はどの球団数でもほぼ全部のチーム、機動力野球・超重量打線・ユーティリティも
+      //   4球団で8〜9割に付いていて、付いても差にならなかった。4〜8球団で3〜7割になる条件にした（黄金 75→77、安打 73→77、超重量 74→75、機動力 72→74、ユーティリティ +1人）
       // ★ 2026-12-02 能力値の見直しで80以上が少なくなったので、コンボの出る割合が前と同じくらいになるよう条件を合わせた（12球団のAIだけの試算：超重量打線 75→74・機動力野球 73→72・安打製造機 70→73・勝利の方程式 80→77）
-      if (roster.filter(p => p && p.fStats && p.fStats.pow >= 74).length >= 4) {
+      if (roster.filter(p => p && p.fStats && p.fStats.pow >= 75).length >= 4) {
         comboNames.push('【超重量打線】');
         comboBadges += `<span class="bg-red-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-red-800">超重量打線</span>`;
       }
-      if (roster.filter(p => p && p.fStats && p.fStats.run >= 72).length >= 3) {
+      if (roster.filter(p => p && p.fStats && p.fStats.run >= 74).length >= 3) {
         comboNames.push('【機動力野球】');
         comboBadges += `<span class="bg-blue-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-blue-800">機動力野球</span>`;
       }
@@ -8191,11 +8158,11 @@
         comboNames.push('【鉄壁の守備陣】');
         comboBadges += `<span class="bg-green-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-green-800">鉄壁の守備陣</span>`;
       }
-      if (roster.filter(p => p && p.pStats && getBaseStat(p) >= 75).length >= 2) {
+      if (roster.filter(p => p && p.pStats && getBaseStat(p) >= 77).length >= comboRule('ace').n) {
         comboNames.push('【黄金の投手陣】');
         comboBadges += `<span class="bg-purple-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-purple-800">黄金の投手陣</span>`;
       }
-      if (roster.filter(p => p && p.fStats && p.fStats.meet >= 73).length >= 3) {
+      if (roster.filter(p => p && p.fStats && p.fStats.meet >= 77).length >= 3) {
         comboNames.push('【安打製造機】');
         comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
       }
@@ -8249,6 +8216,7 @@
     }
 
     function localFinishLineup() {
+      const commentOf = [];
       teams.forEach(t => {
         // --- 1. コンボの判定（teamCombos） ---
         const { comboNames, comboBadges, teamLoveBonus } = teamCombos(t.roster);
@@ -8306,8 +8274,8 @@
         t.finalScoreExact = rated.exact;
         t.finalScore = Math.round(t.finalScoreExact);
 
-        // コメント生成：コンボの発動状況ではなく、実際の打線・投手力の数値を見て分析する
-        t.comment = generateTeamComment(t.radarData, orderBuffRaw, t.finalScore, teams.length);
+        // コメントは全球団の点がそろってから作る（ほかの球団とくらべるため。下の commentOf）
+        commentOf.push(i => generateTeamComment(teams.map(x => x.radarData), i, orderBuffRaw, t.finalScore, teams.length, batters.map((b, k) => ({ ...b, order: b.order || k + 1 })), pitchers));
 
         // --- 実績判定（担当球団のみ。AI球団の結果では解除しない） ---
         if (t.isUser) {
@@ -8368,6 +8336,8 @@
           }
         }
       });
+
+      teams.forEach((t, i) => { t.comment = commentOf[i](i); });
 
       // ★ teams本体は並べ替えず、表示用のコピーだけソートする
       const ranked = [...teams].sort(byFinalScore);
@@ -8705,8 +8675,9 @@
     //   （前は点差に関係なく9回に必ず抑えに代えていたので、同点・負けの9回や延長では抑えが最後まで投げ続けていた）。
     //   同点・負けのときは中継ぎが続投し、ピンチやスタミナ切れのときだけ抑えに代える（checkPitcherChange の reliefPinch など）
     // closerStage：抑えの段階（手軽は2、本格は中継ぎが2人いるので3）。本格は8回から2人目の中継ぎ（中継ぎ2人で7回・8回を分担）
-    function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true, closerStage = 2) {
-      if (currentStage >= 1 && inning >= 9 && isLeading) return closerStage;
+    // 本格（投手が4人つながる）では、4点以上リードした9回は抑えを出さず、中継ぎのまま投げきる
+    function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true, closerStage = 2, lead = 1) {
+      if (currentStage >= 1 && inning >= 9 && isLeading && !(closerStage >= 3 && lead >= 4)) return closerStage;
       if (closerStage >= 3 && currentStage >= 1 && inning >= 8) return 2;
       if (inning >= 7 && fatigue <= 0.9) return 1;
       return 0;
@@ -8735,7 +8706,7 @@
       const atkScoreNow = state.isTop ? state.scoreA : state.scoreB;
       const seq = defLineup.pitchers.seq || [defLineup.pitchers.sp, defLineup.pitchers.rp, defLineup.pitchers.cp];
       const closerStage = seq.length - 1;
-      const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow, closerStage);
+      const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow, closerStage, defScoreNow - atkScoreNow);
       let stage = state[stageKey];
       if (scheduled > stage) stage++;
 
@@ -9548,7 +9519,8 @@
       // ★ 2026-12-19 勝利の方程式が出すぎていた（手軽の 6〜12球団で AI の球団の 7〜9割、本格の 4〜8球団でも 7〜8割）。
       //   AIだけ各1000回の記録から：手軽 球威80以上2人で 2〜4球団 44〜61%・6〜8球団 22〜25%・12球団 9%、本格 球威79以上3人で 4〜6球団 35〜60%・12球団 22%
       if (key === 'bullpen') return h ? { th: 79, n: 3 } : { th: 80, n: 2 };
-      if (key === 'utility') return { n: h ? 6 : 5 };
+      if (key === 'utility') return { n: h ? 7 : 6 };
+      if (key === 'ace') return { n: h ? 3 : 2 };
       return null;
     }
     const SERIES_NAME = { '準々決勝': '1回戦', '準決勝': 'CS', '決勝': '日本シリーズ' };
