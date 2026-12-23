@@ -716,6 +716,19 @@
     });
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
+    // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
+    const SEASON_VER = '20261224';
+    let seasonLoading = null;
+    function loadSeason() {
+      return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
+        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/season.css?v=' + SEASON_VER; document.head.appendChild(c);
+        const files = ['season-core', 'season']; let left = files.length;
+        files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${SEASON_VER}`; s.onload = () => { if (!--left) ok(); }; s.onerror = () => { seasonLoading = null; ng(new Error('season')); }; document.head.appendChild(s); });
+      }));
+    }
+    window.startSeason = function() { loadSeason().then(() => SeasonMode.begin(teams, availablePlayers)).catch(e => { console.warn(e); showAppAlert('読み込めませんでした。通信を確かめて、もう一度押してください。'); }); };
+    window.addEventListener('DOMContentLoaded', () => { let had = false; try { had = !!localStorage.getItem('dt9_season_v1'); } catch (e) {} if (had) loadSeason().then(() => SeasonMode.home()).catch(() => {}); });
+
     window.confirmReset = function() {
       showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} location.reload(); }, '最初からやり直す');
     };
@@ -2693,6 +2706,8 @@
           var t = document.getElementById('user-team'); if (t) t.focus();
         };
       </script>
+      <!-- シーズンの途中（js/season.js。なければ出さない） -->
+      <div id="season-box" class="hidden"></div>
       <!-- 保存したチーム・友達のリンクで来たときの比べる相手（js/my-team.js。どちらもなければ出さない） -->
       <div id="my-team-box" class="hidden"></div>
       <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
@@ -3256,6 +3271,9 @@
     <div class="mt-6 flex flex-col md:flex-row gap-4 mb-10 w-full max-w-md">
       <button onclick="window.startPlayoff()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-black py-4 px-8 rounded-full shadow-[0_0_15px_rgba(220,38,38,0.6)] animate-pulse">
         🏆 プレーオフに進出する
+      </button>
+      <button id="season-start-btn" onclick="window.startSeason()" class="flex-1 bg-[#f3f1ea] hover:bg-white text-[#15171c] font-black py-4 px-6 rounded-full">
+        143試合のシーズンを戦う
       </button>
       <button onclick="window.confirmReset()" class="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-4 px-8 rounded-full">
         最初から
@@ -8079,75 +8097,104 @@
       return { posBuff, orderBuffRaw, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
     }
 
+    // コンボ：roster（選手の配列。空きは null）から、付くコンボの名前・画面の札・出身球団ごとの上乗せ（○○愛・二刀流）を出す
+    function teamCombos(roster) {
+      let comboNames = [];
+      let comboBadges = '';
+
+      // --- 1. コンボの判定 ---
+      let teamCounts = {};
+      let teamLoveBonus = {}; // 「○○愛」は採点には含めず、試合中にそのチーム出身選手だけを微増させる
+      roster.forEach(p => { if(p && p.team) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; }); // ★ ガチャの選手（team が空）は数えない
+      for (const [team, count] of Object.entries(teamCounts)) {
+        if (count >= 3) {
+          comboNames.push(`【${team}愛】`);
+          comboBadges += `<span class="bg-yellow-500 text-yellow-900 px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-yellow-600">${team}愛</span>`;
+          teamLoveBonus[team] = 3;
+        }
+      }
+
+      // ★ 2026-12-02 能力値の見直しで80以上が少なくなったので、コンボの出る割合が前と同じくらいになるよう条件を合わせた（12球団のAIだけの試算：超重量打線 75→74・機動力野球 73→72・安打製造機 70→73・勝利の方程式 80→77）
+      if (roster.filter(p => p && p.fStats && p.fStats.pow >= 74).length >= 4) {
+        comboNames.push('【超重量打線】');
+        comboBadges += `<span class="bg-red-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-red-800">超重量打線</span>`;
+      }
+      if (roster.filter(p => p && p.fStats && p.fStats.run >= 72).length >= 3) {
+        comboNames.push('【機動力野球】');
+        comboBadges += `<span class="bg-blue-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-blue-800">機動力野球</span>`;
+      }
+      // ★ 2026-11-01 能力値を成績からの計算に切り替えるのに合わせて、出る割合が前に近くなるよう条件を変えた（決定・1万回で確認）：
+      //   鉄壁の守備陣 守備70以上4人→64以上5人、安打製造機 ミート75以上3人→70以上3人、センターライン 守備70以上4人→64以上5人
+      // ★ 2026-11-09 段階1（守備の新しい形・AIの指名の重みの直し）に合わせて、鉄壁の守備陣・センターラインを「守備65以上が5人」に（64のままだと4球団のセンターラインが前の2.18倍）
+      // ★ 2026-11-14 守備の計算の改善（二遊三の重複補正・エラーを重く・外野の幅を内野と同じに・GGの加点の見直し）で守備の値が全体に上がったので「守備67以上が5人」に（条件を満たす選手の数が前の65以上と同じ36人。1万回で前の0.6〜1.3倍を確認）
+      // ★ 2026-11-10 AIが走力を軽く見るようにしたので、機動力野球を「走力73以上が3人」に（75のままだと2球団で前の0.35倍）
+      //   （11/3 守備力の基準点を全ポジション同じにした（案D）あと、真ん中の選手が62前後に集まるので64に。1万回で前の半分〜2倍を確認）。
+      //   AIの指名の後押し（getAIPick の def70Count・meet75Count）は前の値のまま（そろえるとAIがコンボを集めすぎる）
+      if (roster.filter(p => p && p.fStats && p.fStats.def >= 67).length >= 5) {
+        comboNames.push('【鉄壁の守備陣】');
+        comboBadges += `<span class="bg-green-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-green-800">鉄壁の守備陣</span>`;
+      }
+      if (roster.filter(p => p && p.pStats && getBaseStat(p) >= 75).length >= 2) {
+        comboNames.push('【黄金の投手陣】');
+        comboBadges += `<span class="bg-purple-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-purple-800">黄金の投手陣</span>`;
+      }
+      if (roster.filter(p => p && p.fStats && p.fStats.meet >= 73).length >= 3) {
+        comboNames.push('【安打製造機】');
+        comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
+      }
+      // ★ 2026-12-08 決定：本格モード（15人・投手6人）では「勝利の方程式」「ユーティリティ」がほぼ毎回出ていたので、本格だけ条件を上げる（comboRule）。手軽は今まで通り
+      const rpRule = comboRule('bullpen');
+      if (roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
+        comboNames.push('【勝利の方程式】');
+        comboBadges += `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-orange-800">勝利の方程式</span>`;
+      }
+      // ★ 「外」（外野。左・中・右どこでも同じ）は中堅も守れるので数える
+      let centerLineCount = roster.filter(p => p && p.fStats && p.fStats.def >= 67 && (p.bestPos.includes("捕") || p.bestPos.includes("二") || p.bestPos.includes("遊") || p.bestPos.includes("中") || p.bestPos.includes("外"))).length;
+      if (centerLineCount >= 5) {
+        comboNames.push('【センターライン】');
+        comboBadges += `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-emerald-800">センターライン</span>`;
+      }
+      if (roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
+        comboNames.push('【ユーティリティ】');
+        comboBadges += `<span class="bg-teal-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-teal-800">ユーティリティ</span>`;
+      }
+
+      // ★ 二刀流（メジャー組モード。2026-11-16 決定）：同じ球団に投手・大谷と打者・大谷がそろったら、試合の中だけ2人を +2。
+      //   採点・レーダー・コンボの数（実績の判定）には入れない。AI は狙わない（getAIPick では何もしない）
+      const nito = roster.some(p => p && p.id === 19940012) && roster.some(p => p && p.id === 919940012);
+      if (nito) {
+        comboBadges += `<span class="bg-indigo-700 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-indigo-900">二刀流</span>`;
+        teamLoveBonus.__nito = 2;
+      }
+
+      return { comboNames, comboBadges, teamLoveBonus };
+    }
+    // 試合で能力に足す分（コンボ・守備と打順の適性）。採点には入れない
+    function matchBuffs(comboNames, posBuff, orderBuff) {
+      // --- 4. コンボバフの算出（採点・レーダーチャートには含めない。試合エンジン側にのみ少しだけ反映する） ---
+      let buffAll = 0;
+      let powDelta = 0, meetDelta = 0, runDelta = 0, defDelta = 0, spDelta = 0, rpDelta = 0;
+      comboNames.forEach(name => {
+         if(name === '【超重量打線】') powDelta += 6;
+         if(name === '【機動力野球】') runDelta += 6;
+         if(name === '【鉄壁の守備陣】') defDelta += 6;
+         if(name === '【黄金の投手陣】') { spDelta += 5; rpDelta += 5; }
+         if(name === '【安打製造機】') meetDelta += 6;
+         if(name === '【勝利の方程式】') rpDelta += 6;
+         if(name === '【センターライン】') defDelta += 4;
+         if(name === '【ユーティリティ】') buffAll += 1.5;
+      });
+      const uniformBat = buffAll + posBuff + orderBuff, uniformDef = buffAll + posBuff, uniformPitch = buffAll + posBuff;
+      return {
+        battingBuff: { pow: clampBuff(powDelta + uniformBat), meet: clampBuff(meetDelta + uniformBat), run: clampBuff(runDelta + uniformBat), def: clampBuff(defDelta + uniformDef) },
+        pitchingBuff: { sp: clampBuff(spDelta + uniformPitch), rp: clampBuff(rpDelta + uniformPitch) }
+      };
+    }
+
     function localFinishLineup() {
       teams.forEach(t => {
-        let comboNames = [];
-        let comboBadges = '';
-
-        // --- 1. コンボの判定 ---
-        let teamCounts = {};
-        let teamLoveBonus = {}; // 「○○愛」は採点には含めず、試合中にそのチーム出身選手だけを微増させる
-        t.roster.forEach(p => { if(p && p.team) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; }); // ★ ガチャの選手（team が空）は数えない
-        for (const [team, count] of Object.entries(teamCounts)) {
-          if (count >= 3) {
-            comboNames.push(`【${team}愛】`);
-            comboBadges += `<span class="bg-yellow-500 text-yellow-900 px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-yellow-600">${team}愛</span>`;
-            teamLoveBonus[team] = 3;
-          }
-        }
-
-        // ★ 2026-12-02 能力値の見直しで80以上が少なくなったので、コンボの出る割合が前と同じくらいになるよう条件を合わせた（12球団のAIだけの試算：超重量打線 75→74・機動力野球 73→72・安打製造機 70→73・勝利の方程式 80→77）
-        if (t.roster.filter(p => p && p.fStats && p.fStats.pow >= 74).length >= 4) {
-          comboNames.push('【超重量打線】');
-          comboBadges += `<span class="bg-red-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-red-800">超重量打線</span>`;
-        }
-        if (t.roster.filter(p => p && p.fStats && p.fStats.run >= 72).length >= 3) {
-          comboNames.push('【機動力野球】');
-          comboBadges += `<span class="bg-blue-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-blue-800">機動力野球</span>`;
-        }
-        // ★ 2026-11-01 能力値を成績からの計算に切り替えるのに合わせて、出る割合が前に近くなるよう条件を変えた（決定・1万回で確認）：
-        //   鉄壁の守備陣 守備70以上4人→64以上5人、安打製造機 ミート75以上3人→70以上3人、センターライン 守備70以上4人→64以上5人
-        // ★ 2026-11-09 段階1（守備の新しい形・AIの指名の重みの直し）に合わせて、鉄壁の守備陣・センターラインを「守備65以上が5人」に（64のままだと4球団のセンターラインが前の2.18倍）
-        // ★ 2026-11-14 守備の計算の改善（二遊三の重複補正・エラーを重く・外野の幅を内野と同じに・GGの加点の見直し）で守備の値が全体に上がったので「守備67以上が5人」に（条件を満たす選手の数が前の65以上と同じ36人。1万回で前の0.6〜1.3倍を確認）
-        // ★ 2026-11-10 AIが走力を軽く見るようにしたので、機動力野球を「走力73以上が3人」に（75のままだと2球団で前の0.35倍）
-        //   （11/3 守備力の基準点を全ポジション同じにした（案D）あと、真ん中の選手が62前後に集まるので64に。1万回で前の半分〜2倍を確認）。
-        //   AIの指名の後押し（getAIPick の def70Count・meet75Count）は前の値のまま（そろえるとAIがコンボを集めすぎる）
-        if (t.roster.filter(p => p && p.fStats && p.fStats.def >= 67).length >= 5) {
-          comboNames.push('【鉄壁の守備陣】');
-          comboBadges += `<span class="bg-green-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-green-800">鉄壁の守備陣</span>`;
-        }
-        if (t.roster.filter(p => p && p.pStats && getBaseStat(p) >= 75).length >= 2) {
-          comboNames.push('【黄金の投手陣】');
-          comboBadges += `<span class="bg-purple-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-purple-800">黄金の投手陣</span>`;
-        }
-        if (t.roster.filter(p => p && p.fStats && p.fStats.meet >= 73).length >= 3) {
-          comboNames.push('【安打製造機】');
-          comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
-        }
-        // ★ 2026-12-08 決定：本格モード（15人・投手6人）では「勝利の方程式」「ユーティリティ」がほぼ毎回出ていたので、本格だけ条件を上げる（comboRule）。手軽は今まで通り
-        const rpRule = comboRule('bullpen');
-        if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
-          comboNames.push('【勝利の方程式】');
-          comboBadges += `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-orange-800">勝利の方程式</span>`;
-        }
-        // ★ 「外」（外野。左・中・右どこでも同じ）は中堅も守れるので数える
-        let centerLineCount = t.roster.filter(p => p && p.fStats && p.fStats.def >= 67 && (p.bestPos.includes("捕") || p.bestPos.includes("二") || p.bestPos.includes("遊") || p.bestPos.includes("中") || p.bestPos.includes("外"))).length;
-        if (centerLineCount >= 5) {
-          comboNames.push('【センターライン】');
-          comboBadges += `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-emerald-800">センターライン</span>`;
-        }
-        if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
-          comboNames.push('【ユーティリティ】');
-          comboBadges += `<span class="bg-teal-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-teal-800">ユーティリティ</span>`;
-        }
-
-        // ★ 二刀流（メジャー組モード。2026-11-16 決定）：同じ球団に投手・大谷と打者・大谷がそろったら、試合の中だけ2人を +2。
-        //   採点・レーダー・コンボの数（実績の判定）には入れない。AI は狙わない（getAIPick では何もしない）
-        const nito = t.roster.some(p => p && p.id === 19940012) && t.roster.some(p => p && p.id === 919940012);
-        if (nito) {
-          comboBadges += `<span class="bg-indigo-700 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-indigo-900">二刀流</span>`;
-          teamLoveBonus.__nito = 2;
-        }
+        // --- 1. コンボの判定（teamCombos） ---
+        const { comboNames, comboBadges, teamLoveBonus } = teamCombos(t.roster);
 
         t.comboBadgesHtml = comboBadges;
 
@@ -8184,20 +8231,6 @@
         // --- 3. 各項目の素の平均・配置適性・打順適性・総合点（rateLineup） ---
         const rated = rateLineup(batters, pitchers);
 
-        // --- 4. コンボバフの算出（採点・レーダーチャートには含めない。試合エンジン側にのみ少しだけ反映する） ---
-        let buffAll = 0;
-        let powDelta = 0, meetDelta = 0, runDelta = 0, defDelta = 0, spDelta = 0, rpDelta = 0;
-        comboNames.forEach(name => {
-           if(name === '【超重量打線】') powDelta += 6;
-           if(name === '【機動力野球】') runDelta += 6;
-           if(name === '【鉄壁の守備陣】') defDelta += 6;
-           if(name === '【黄金の投手陣】') { spDelta += 5; rpDelta += 5; }
-           if(name === '【安打製造機】') meetDelta += 6;
-           if(name === '【勝利の方程式】') rpDelta += 6;
-           if(name === '【センターライン】') defDelta += 4;
-           if(name === '【ユーティリティ】') buffAll += 1.5;
-        });
-
         // --- 5. 配置適性 & 打順適性 ---
         const { posBuff, orderBuffRaw, orderBuff } = rated;
 
@@ -8205,20 +8238,8 @@
         t.orderBuff = orderBuffRaw;
         t.teamLoveBonus = teamLoveBonus;
 
-        // コンボ・守備適性・打順適性は試合エンジン側にのみ反映する（採点は素の実力＋配置・打順適性のみ）
-        const uniformBat = buffAll + posBuff + orderBuff;
-        const uniformDef = buffAll + posBuff;
-        const uniformPitch = buffAll + posBuff;
-        t.battingBuff = {
-          pow: clampBuff(powDelta + uniformBat),
-          meet: clampBuff(meetDelta + uniformBat),
-          run: clampBuff(runDelta + uniformBat),
-          def: clampBuff(defDelta + uniformDef)
-        };
-        t.pitchingBuff = {
-          sp: clampBuff(spDelta + uniformPitch),
-          rp: clampBuff(rpDelta + uniformPitch)
-        };
+        // コンボ・守備適性・打順適性は試合エンジン側にのみ反映する（採点は素の実力＋配置・打順適性のみ。matchBuffs）
+        Object.assign(t, matchBuffs(comboNames, posBuff, orderBuff));
 
         // --- 6. 最終値 ---
         // ★ コンボはロマン要素として試合では少し効くが、採点自体は素の実力＋配置・打順適性で決まる
@@ -8620,6 +8641,7 @@
     // 逆にスタミナ切れ(疲労0.8以下)なら予定より早く次の投手へスイッチする。
     // 段階は進むだけで後戻りはしない。
     function checkPitcherChange(state, log) {
+      if (state.manager) { state.manager(state, log); return; } // シーズンモード：救援5人の中から、点差と疲れを見て決める（js/season-core.js）
       const defLineup = state.isTop ? state.lineupB : state.lineupA;
       const defTeam = state.isTop ? state.teamB : state.teamA;
       const stageKey = state.isTop ? 'stageB' : 'stageA';
@@ -8790,6 +8812,7 @@
       if (Math.random() < successChance) {
         state.bases[1] = runner;
         state.bases[0] = null;
+        if (runner.stats) runner.stats.sb = (runner.stats.sb || 0) + 1;
         if (log) log(`【${atkTeam.name.replace('(AI)','')}】<strong>${runner.name}</strong> 盗塁！ <span class="text-blue-600 font-bold">セーフ（二盗成功）</span>`);
       } else {
         state.bases[0] = null;
@@ -8900,13 +8923,13 @@
       else if (rand < hrProb + (hitProb * 0.05)) {
         resultStr = "スリーベースヒット！";
         resultClass = "text-orange-600 font-black";
-        batter.stats.hit++; pitcher.stats.hit++;
+        batter.stats.hit++; batter.stats.d3 = (batter.stats.d3 || 0) + 1; pitcher.stats.hit++;
         processHit(state, 3, batter, pitcher, log);
       }
       else if (rand < hrProb + (hitProb * 0.25)) {
         resultStr = "ツーベースヒット！";
         resultClass = "text-orange-500 font-bold";
-        batter.stats.hit++; pitcher.stats.hit++;
+        batter.stats.hit++; batter.stats.d2 = (batter.stats.d2 || 0) + 1; pitcher.stats.hit++;
         processHit(state, 2, batter, pitcher, log);
       }
       else if (rand < hrProb + hitProb) {
@@ -9124,7 +9147,7 @@
     // プレーオフの1試合をライブ観戦画面で開始する（ユーザーが絡む試合用）
     function startLiveMatch(teamA, teamB, opts) {
       closeMatchView();
-      const state = matchState = createMatchState(teamA, teamB, opts); state.live = true;
+      const state = matchState = (opts && opts.state) || createMatchState(teamA, teamB, opts); state.live = true; state.done = (opts && opts.done) || null; // done：シーズンモードの試合（終わったら呼ぶ）
 
       document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
@@ -9240,7 +9263,7 @@
       // ★ 延長規定で決まったときは、なぜ勝ったかを試合終了の行の下にも出す（2026-11-20）
       if (matchState.scoreA === matchState.scoreB) {
         const w = matchWinnerIsA(matchState) ? matchState.teamA : matchState.teamB;
-        addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
+        if (matchState.done) addLog(`<span class="text-yellow-600 font-black">${MAX_INNING}回引き分け</span>`); else addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
       }
 
       if (matchView) {
@@ -9249,7 +9272,7 @@
         matchView.end(aWins ? 'away' : 'home', [s.scoreA, s.scoreB], s.scoreA === s.scoreB ? '延長規定' : '', s.jumped);
       }
 
-      recordPlayoffLiveResult(matchState, forcedWinner);
+      if (!matchState.done) recordPlayoffLiveResult(matchState, forcedWinner);
       if (typeof gtag === 'function') {
         gtag('event', 'game_sim_complete', { mode: 'live', score_a: matchState.scoreA, score_b: matchState.scoreB });
       }
@@ -9828,6 +9851,7 @@
     // ライブ観戦の試合が終わったあと「プレーオフに戻る」ボタンから呼ばれる
     window.continuePlayoffAfterLiveGame = function() {
       if (matchState && matchState.live) window.finishLiveMatch(); // 途中で戻るときは、残りを計算して結果を記録してから
+      if (matchState && matchState.done) { const f = matchState.done; matchState.done = null; closeMatchView(); f(matchState); return; }
       const match = getCurrentPlayoffMatch();
       if (match && match.resolved) advancePlayoffPointer();
       renderPlayoffScreen();
