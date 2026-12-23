@@ -442,6 +442,9 @@
       border-color: #fde047 !important;
       box-shadow: 0 0 24px rgba(250, 204, 21, 0.75) !important;
     }
+    /* 映像の上に重ねる文字の下地（背景が細かくなっても読めるように） */
+    #playTelopBox { background: rgba(5, 9, 20, 0.84); }
+    #timingJudgeBadge, #timingUpgradeChip { background: rgba(5, 9, 20, 0.88); }
   </style>
   <link rel="stylesheet" href="css/gacha-cutin.css?v=20261223c">
   <link rel="stylesheet" href="css/tailwind.css">
@@ -806,7 +809,7 @@
     <section id="screen3D" class="hidden space-y-3">
       <div id="actionTapZone" role="button" tabindex="0"
            class="relative rounded-2xl overflow-hidden border-2 border-slate-700 bg-slate-950 shadow-2xl select-none cursor-pointer h-[460px] sm:h-[510px]">
-        <div id="threeContainer" class="absolute inset-0 z-0 pointer-events-none"></div>
+        <div id="threeContainer" class="absolute inset-0 z-0 pointer-events-none"><p class="absolute inset-x-0 top-1/2 text-center text-xs text-slate-500">球場を準備しています…</p><div id="oldBox" class="absolute inset-0 hidden"></div><div id="parkBox" class="absolute inset-0 hidden"></div></div>
 
         <!-- 上部HUD -->
         <div class="absolute top-3 inset-x-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
@@ -2546,6 +2549,34 @@
 
     let stadium = null;
 
+    // 最初の映像（打席・マウンド）：試合の立体表示と同じ球場・選手で描く GachaPark。使えない端末・遅い端末では、上の DualStadium3D（軽い絵）で描く
+    const PARK_V = '20261223d', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
+    const park = { want: new URLSearchParams(location.search).get('3d'), job: null, made: null };
+    const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
+    const parkSlow = v => { try { if (v) localStorage.setItem('dt9_gacha_3d_slow', String(Date.now())); return Date.now() - Number(localStorage.getItem('dt9_gacha_3d_slow') || 0) < 7 * 864e5; } catch (e) { return false; } }; // 遅かった端末は、1週間は軽い絵で始める
+    function loadPark() {
+      if (park.job) return park.job;
+      park.job = (async () => {
+        if (park.want === 'old' || (parkSlow() && park.want !== 'new') || typeof THREE === 'undefined') return null;
+        await Promise.all(PARK_FILES.map(f => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = `js/${f}.js?v=${PARK_V}`; s.async = false; s.onload = ok; s.onerror = ng; document.head.appendChild(s); })));
+        const can = MatchView3D.supported(); if (!can.ok || (can.soft && park.want !== 'new')) return null;
+        await GachaHero.load(`data/gacha-hero.json?v=${PARK_V}`);
+        await idle(); const box = document.getElementById('parkBox');
+        park.made = new (GachaPark.make())(box, { sfx, shake: triggerShake, skipped: () => state.skipRequested, hit: () => { if (park.hit) park.hit(); } });
+        await idle(); if (stadium !== park.made) park.made.warm(); return park.made;
+      })().catch(e => { console.warn('3D:', e); return null; });
+      return park.job;
+    }
+    // 最初の画面で手が止まっているうちに読んでおく（最初の表示の速さには響かない）
+    window.addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => loadPark()), 1200));
+    const parkOk = () => park.made && !park.made.lost && !park.made.tooSlow;
+    async function makeStadium() {
+      if (!stadium && !parkOk()) await Promise.race([loadPark(), sleep(3000)]);
+      if (park.made && park.made.tooSlow) parkSlow(true);
+      if (parkOk()) stadium = park.made; else if (!stadium || stadium === park.made) { if (park.made) park.made.act = null; stadium = park.old || (park.old = new DualStadium3D('oldBox')); }
+      document.getElementById('parkBox').classList.toggle('hidden', stadium !== park.made); document.getElementById('oldBox').classList.toggle('hidden', stadium === park.made);
+    }
+
     /* =========================================================================
        5. タイミング判定・ファウル粘り・ルーレット・143試合シミュレーション
        ========================================================================= */
@@ -2903,7 +2934,7 @@
       GachaCutin.probe(); // 端末の速さを見て、遅ければカットインの動きを減らす
       showScreen('screen3D');
       await sleep(25);
-      if (!stadium) stadium = new DualStadium3D('threeContainer');
+      await makeStadium();
       stadium.init();
 
       const isBatter = state.mode === 'batter';
@@ -3418,7 +3449,8 @@
           };
 
           if (state.mode === 'batter') {
-            sfx.batHit(tap.rule.code, initPlay.playTier);
+            const hit = () => sfx.batHit(tap.rule.code, initPlay.playTier); // 新しい映像では、バットに当たる瞬間に鳴らす
+            if (stadium === park.made) park.hit = hit; else hit();
             await stadium.playBatterFlight(initPlay.playTier, tap.dir, showTelop);
           } else {
             await stadium.playPitcherDelivery(initPlay.playTier, tap.course, showTelop);
