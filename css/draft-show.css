@@ -99,7 +99,8 @@
 .ds-l3 .r2 small { color: #a9b3c8; font-size: 11px; }
 .ds-l3 .r2 b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .ds-l3 .r2 .win { justify-content: flex-start; gap: 12px; }
-.ds-l3 .r2 .win span { color: #c5ccd9; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-l3 .r2 .win b, .ds-l3 .r2 .win i { flex: none; white-space: nowrap; }
+.ds-l3 .r2 .win span { min-width: 0; color: #c5ccd9; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ds-l3 .r2 .win i { margin-left: auto; padding: 0 8px; background: #f3f1ea; color: #15171c; font-size: 12px; font-style: normal; line-height: 20px; }
 .ds-l3 .r1 em.hot { margin-right: -12px; padding: 0 12px; border: 0; background: #b3281d; color: #fff; font-size: 15px; font-weight: 800; line-height: 44px; }
 
