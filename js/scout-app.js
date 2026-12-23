@@ -675,7 +675,7 @@
     el.innerHTML = '<i class="dark"></i><i class="beam a"></i><i class="beam b"></i><i class="ring"></i>'; $('app').appendChild(el); sfx.lights(); await wait(620); if (!el.isConnected) return;
     el.insertAdjacentHTML('beforeend', '<p><b>空気が、変わった！</b><small>大物の予感</small></p>'); el.classList.add('hit'); sfx.omen(); sfx.hit(); await wait(1350); el.remove();
   }
-  // 殺到の出やすさ（見せ方だけで、能力値は変えない）。高校の抽選では、出たときの約5割が覚醒ラッシュ、残りは84以上の飛び抜けた値。gold はラッシュ確定の形
+  // 殺到の出やすさ（見せ方だけで、能力値は変えない）。高校の抽選では、出たときの約7割が覚醒ラッシュ、残りは84以上の飛び抜けた値。gold はラッシュ確定の形
   const MOB = { rush: 0.9, odd: 0.27, gold: 0.33 };
   // 群れが画面を横切り、正面から押し寄せる
   async function stampede(gold) {
