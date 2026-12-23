@@ -13,6 +13,8 @@
     //   興味 ＝ base ＋ slope ×（支配下の線からの離れ具合。現役の散らばりを1とする）＋ トレンド×係数 ＋ 球団の好み ＋ 球団ごとのばらつき
     base: 46, slope: 12, trendScale: 0.55, prefCareer: 6, loveKey: 6, teamSd: 11,
     arrive: 64, hot: 88, near: 50,
+    // ドラフト前の記者会見：熱心さ（＝上の興味の点）がどれだけ動くか。all：「12球団OK」で全球団、love・rest：「意中の球団」を言ったときの、その球団とほかの球団
+    press: { all: 6, love: 18, rest: -4 },
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
@@ -384,17 +386,21 @@
     const r = seeded(seed * 7919 + (mode === 'batter' ? 11 : 23));
     const keys = cats(mode).map(c => c.key);
     return TEAMS.map(t => {
-      const love = keys.slice().sort(() => r() - 0.5).slice(0, 2);
+      // ★ 並べ替え（sort）に乱数を渡して選ぶと、同じ種でもブラウザの高速化の前と後で結果が変わり、途中で調査書の数が変わることがあった。2つを直接選ぶ
+      const i = Math.floor(r() * keys.length), j = Math.floor(r() * (keys.length - 1)), love = [keys[i], keys[j < i ? j : j + 1]];
       return { ...t, prefCareer: pick(['hs', 'univ', 'indie'], r), loveKeys: love, noise: gauss(r) * TUNE.teamSd };
     });
   }
 
   // ---------- 調査書（何球団から届くか） ----------
-  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty }
+  // 画面に出す熱心さ（1〜100）。64から調査書、88から1位候補
+  const heatOf = sc => Math.floor(clamp(sc, 1, 100)); // 切り捨て：63.9 を「64」と出すと、調査書がないのに線に届いて見える
+  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press }
+  // press：記者会見。null（開いていない・開かない）／{ kind: 'all' }／{ kind: 'love', team: 球団名 }。会見の前にもらった調査書は、熱心さが下がってもなくならない（線より下には下げない）
   function computeInquiry(ctx) {
     const { mode, data, parts, stageKey, focusKey } = ctx;
     const pro = proCompare(mode, data, parts, ctx.position);
-    const trend = ctx.trend || TRENDS[0];
+    const trend = ctx.trend || TRENDS[0], press = ctx.press && ctx.press.kind ? ctx.press : null;
     const trendFit = trend.evalFit({ mode, parts, stageKey, focusKey, position: ctx.position || '', handedness: ctx.handedness || '' });
     const sorted = parts.slice().sort((a, b) => b.val - a.val);
     const maxPart = sorted[0], minPart = sorted[sorted.length - 1];
@@ -403,11 +409,14 @@
       let sc = base + t.noise;
       if (t.prefCareer === stageKey) sc += TUNE.prefCareer;
       if (t.loveKeys.includes(maxPart.key) || (focusKey && focusKey !== 'any' && t.loveKeys.includes(focusKey))) sc += TUNE.loveKey;
-      return { ...t, interest: Math.round(sc * 10) / 10, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
+      const was = sc, love = !!press && press.kind === 'love' && press.team === t.name;
+      if (press) { sc += press.kind === 'all' ? TUNE.press.all : love ? TUNE.press.love : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
+      return { ...t, interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
-    const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest);
+    const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest), count = teams.filter(t => t.arrived).length, fresh = teams.filter(t => t.fresh).length;
     return {
-      count: teams.filter(t => t.arrived).length, hotCount: teams.filter(t => t.hot).length, nearCount: teams.filter(t => t.near).length, stage: stageKey,
+      count, fore: count - fresh + Math.floor(fresh * 0.4), // fore：見込みに使う通数。会見で届いたばかりの調査書は、前からの調査書ほど指名につながらない（12球団AIで数えて、4割で合う）
+      hotCount: teams.filter(t => t.hot).length, nearCount: teams.filter(t => t.near).length, stage: stageKey,
       teams, sortedTeams, pro, avg: GC.scoreOf(parts), rar: rarityOf(mode, GC.scoreOf(parts)),
       maxPart, minPart, trend, trendFit
     };
@@ -428,7 +437,7 @@
   function roundTable(count) { for (const [min, t] of ROUND_BY_COUNT) if (count >= min) return t; return ROUND_BY_COUNT[ROUND_BY_COUNT.length - 1][1]; }
   // 見込みの文は、AIドラフトの12球団AIで指名したときの通数ごとの出方（js/scout-draft-engine.js、1万回）に合わせた
   function forecastOf(inq) {
-    const c = inq.count, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
+    const c = inq.fore === undefined ? inq.count : inq.fore, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
     if (inq.hotCount >= 2) return { key: 'top', text: '1位〜3位（1位の可能性もある）' };
     if (c >= 9) return { key: 'upper', text: '2位〜3位が中心' };
     if (c >= 7) return { key: 'middle', text: 'ほぼ支配下（2位〜6位）' };

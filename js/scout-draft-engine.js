@@ -9,6 +9,9 @@
   // 実績のない作った選手には、同じくらいの能力の現役選手と同じくらいの巡で呼ばれるだけの点を足す（進路や調査書の数では変えない）。
   // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は NONE（ふつうは指名しない）
   const EVEN = { '野手': { a: 1, from: 72, k: 1.06, max: 10 }, '先発': { a: 3.8, from: 99, k: 0, max: 3.8 }, '救援': { a: 5.6, from: 99, k: 0, max: 5.6 } }, NONE = -40;
+  // 熱心さ（js/scout-core.js の interest）が高い球団ほど、作った選手を高く見る。mid を0として、1点につき k。上も下も max まで
+  const HEAT = { mid: 72, k: 0.15, max: 3, ikusei: 0.006 };
+  const heatPlus = t => Math.max(-HEAT.max, Math.min(HEAT.max, (t.interest - HEAT.mid) * HEAT.k));
   const evenOf = pro => { const e = EVEN[pro.role]; return Math.min(e.max, e.a + Math.max(0, pro.v - e.from) * e.k); };
   // 育成：支配下で名前が呼ばれなかったとき、現役と比べた強さ（支配下の線からの離れ具合 z）で決まる割合で育成指名（いちばん興味の高い球団）。
   // 独立Lは調査書の有無で決まる（1通でもあれば60%、0通なら25%）
@@ -86,7 +89,7 @@
     setAvail(avail);
     const getAIPick = w.eval('getAIPick');
     const even = evenOf(opts.inquiry.pro) + (opts.inquiry.pro.tool || 0); // 80を超える一芸のぶんも足す
-    const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE), upset = upsetOf(opts.inquiry, rnd);
+    const bias = team => { const t = tInfo[team.baseName]; return t && t.arrived ? even + heatPlus(t) : NONE; }, upset = upsetOf(opts.inquiry, rnd);
     const pickFor = team => {
       const b = bias(team);
       for (const k in baseStats) me[stKey][k] = Math.max(1, Math.min(99, baseStats[k] + b));
@@ -129,8 +132,9 @@
         if (p.scoutMe) { out.finalRound = r; out.team = t.baseName; return out; }
       }
     }
-    const cands = (opts.inquiry.sortedTeams || []).filter(t => t.arrived);
-    if (rnd() < ikuseiRate(opts.stage, opts.inquiry.pro.z, cands.length)) {
+    const cands = (opts.inquiry.sortedTeams || []).filter(t => t.arrived), up = Math.max(...(opts.inquiry.teams || []).map(t => t.interest)) - Math.max(...(opts.inquiry.teams || []).map(t => t.heat0));
+    // 記者会見でいちばん熱心な球団がさらに熱心になったぶん、育成でも呼ばれやすくなる
+    const rate = ikuseiRate(opts.stage, opts.inquiry.pro.z, cands.length); if (rnd() < (rate ? Math.min(0.95, rate + (up > 0 ? up * HEAT.ikusei : 0)) : 0)) {
       const rest = (opts.inquiry.sortedTeams || []).filter(t => !t.arrived), t = cands.length && !(rest.length && rnd() < UPSET.ikusei) ? cands[0] : rest[0];
       if (t) { out.finalRound = 7; out.team = t.name; }
     }
@@ -138,5 +142,5 @@
     return out;
   }
 
-  root.ScoutDraftEngine = { load, simulate, EVEN, UPSET, ikuseiRate, ROUNDS };
+  root.ScoutDraftEngine = { load, simulate, EVEN, HEAT, UPSET, ikuseiRate, ROUNDS };
 })(typeof window !== 'undefined' ? window : globalThis);
