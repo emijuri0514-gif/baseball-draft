@@ -36,7 +36,7 @@
     // 4. ほかの球団の話
     if (says(t, W.rival)) { const f = c.fame, leak = S.leak && Object.values(S.leak).includes(c.id); if (/ノーマーク|気づいて(い)?ない|単独|一本釣り/.test(t) && f < 45) add('部長', 'ほかが気づいていないなら、下の順位でも取れるな', o.slot >= 2 ? 11 : 3); else if (f >= 55 || leak) add('部長', leak ? '他球団の動きまでつかんでいるのか。それなら急ぐべきだ' : '確かに、次の順番まで残っている選手ではない', leak ? 16 : 11); else add('部長', '本当に他球団が来ているのか？ 名前を聞いたことがないが', -4); }
     // 5. 補強の話
-    if (says(t, W.need)) { const f = C.fits(S, c); add('部長', f === 2 ? 'そこだ。今年いちばん埋めたい所に合っている' : f ? 'もう1つの補強の題には合うな' : '補強の題とは違う選手だと思うが', f === 2 ? 12 : f ? 7 : -5); }
+    if (says(t, W.need)) { const f = C.fits(S, c); add('部長', f === 2 ? 'そこだ。今年いちばん埋めたい所に合っている' : f ? 'もう1つの補強ポイントには合うな' : '補強ポイントとは違う選手だと思うが', f === 2 ? 12 : f ? 7 : -5); }
     // 6. 人の話
     if (says(t, W.heart)) add('監督', c.like >= 60 ? '何度も足を運んだ者の言葉だな。人柄は大事だ' : c.like >= 30 ? '会ってきたのなら、信じよう' : '人柄を語れるほど、会っていないだろう', c.like >= 60 ? 11 : c.like >= 30 ? 5 : -4);
     // 7. 弱い所も正直に言う
@@ -57,7 +57,7 @@
 
   // ---------- 納得度 ----------
   function base(S, c, slot) {
-    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '今年の補強の題に合う' : f ? 'もう1つの題に合う' : '補強の題と違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]]; if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${D.MATES.find(m => m.id === S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); return L;
+    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]]; if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${D.MATES.find(m => m.id === S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); return L;
   }
   const total = L => L.reduce((s, x) => s + x[1], 0);
   // 同僚の案で、指名の一覧の下書きを作る
