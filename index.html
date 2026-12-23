@@ -5381,7 +5381,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261223e';
+    const DRAFT_SHOW_VER = '20261224';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -7639,6 +7639,23 @@
       renderPosStatus();
       renderSearchList();
       renderTurnBar(teams.find(t => t.needsPick));
+      mpGuardMyTurn();
+    }
+
+    // ゲスト：2巡目以降で自分の番なのに、読み上げやくじの画面のまま指名できないときの保険。15秒たっても戻っていなければ、指名の画面に戻す
+    let mpTurnGuard = null;
+    function mpGuardMyTurn() {
+      clearTimeout(mpTurnGuard);
+      const mine = () => { const me = userTeamRef(); return mpRoomId && !mpIsHost && !mpLineupStarted && me && me.needsPick && !mpSubmittedThisCycle && isWaiverRound(currentRound); };
+      if (!mine()) return;
+      mpTurnGuard = setTimeout(() => {
+        if (!mine()) return;
+        if (mpGuestDraining) { mpGuardMyTurn(); return; } // 相手の指名を順に見せているところ
+        if (['screen-reveal', 'screen-lottery'].every(id => document.getElementById(id).classList.contains('hidden-screen'))) return;
+        if (draftShow) draftShow.close(true);
+        showScreen('screen-draft');
+        renderSearchList();
+      }, 15000);
     }
 
     // ★ スタメン編成の同期：ホスト・ゲストどちらから届いても同じ扱いにする対称設計

@@ -5464,7 +5464,17 @@
     function announceWaiverPick(team, player, callback) {
       if (draftShow) {
         const mine = team.isUser, seq = ++revealScreenSeq; draftShow.pick({ ...draftShowInfo(team), player, mine });
-        const done = () => { waiverPending = null; if (seq === revealScreenSeq) draftShow.close(); callback(); };
+        const done = () => {
+          waiverPending = null;
+          if (seq === revealScreenSeq) {
+            draftShow.close();
+            // 友達対戦のゲスト：1巡目の読み上げや、当たりが決まった後のくじの途中で次の指名が届くと、その画面の上でここに来る。
+            // 戻す役の演出はもう打ち切られているので、ここで戻す（戻さないと指名できずに止まる）
+            const shown = id => !document.getElementById(id).classList.contains('hidden-screen');
+            if (shown('screen-reveal') || (mpRoomId && !mpIsHost && mpLotteryRevealTriggered && shown('screen-lottery'))) showScreen('screen-draft');
+          }
+          callback();
+        };
         waiverPending = { timer: setTimeout(done, mine ? 1100 : 1420), fn: done, said: true };
         return;
       }
