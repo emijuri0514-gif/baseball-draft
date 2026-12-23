@@ -19,7 +19,7 @@
   <script async src="js/error-tracking.js"></script>
   <script defer src="js/ads.js"></script>
   <title>AIドラフト｜現役NPB選手で遊ぶドラフトゲーム（無料・登録不要）</title>
-  <meta name="description" content="AI球団と現役NPB選手を取り合うドラフト会議シミュレーション。指名した選手でスタメンを組み、AIの採点と試合まで遊べます。無料・登録不要で、スマホでもすぐ始められます。">
+  <meta name="description" content="AI球団と現役NPB選手を取り合うドラフト会議シミュレーション。指名した選手でスタメンを組み、AIの採点と試合まで遊べます。友達とのオンライン対戦も。無料・登録不要で、スマホでもすぐ始められます。">
   <meta property="og:site_name" content="AIドラフト">
   <meta property="og:title" content="AIドラフト｜現役NPB選手で遊ぶドラフトゲーム（無料・登録不要）">
   <meta property="og:description" content="AI球団と現役NPB選手を取り合うドラフト会議シミュレーション。指名した選手でスタメンを組み、AIの採点と試合まで遊べます。無料・登録不要で、スマホでもすぐ始められます。">
@@ -106,7 +106,7 @@
     }
 
     // ★ 部屋を作る：自分を枠0（本職球団）に置き、残りは空き枠。1対1は totalSlots=2 で使う。
-    async function createRoom({ teamName, totalSlots, draftMode, mlb }) {
+    async function createRoom({ teamName, totalSlots, draftMode, mlb, ob }) {
       const clientId = getClientId();
       let code;
       let ref;
@@ -129,6 +129,7 @@
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       };
       if (mlb) roomDoc.mlb = true;
+      if (ob) roomDoc.ob = true; // ★ 2026-12-20 友達対戦の OB：OB を入れる部屋だけ
       await setDoc(ref, roomDoc);
       return { roomId: code, clientId, isHost: true };
     }
@@ -584,6 +585,17 @@
 <body class="text-gray-800 h-screen overflow-hidden flex flex-col">
 
   <!-- 汎用モーダル（alert/confirmの置き換え。アプリの見た目に合わせた通知・確認ダイアログ） -->
+  <!-- ★ 2026-12-20 縛りドラフト：巡の前の発表（タップで閉じて指名へ）。中身が短いので my-auto で真ん中に置く -->
+  <div id="shibari-announce" class="hidden fixed inset-0 bg-black bg-opacity-80 z-[290] px-6 overflow-y-auto">
+    <div class="my-auto mx-auto w-full max-w-sm rounded-2xl border-4 border-yellow-400 bg-gray-900 text-center p-6 shadow-2xl fade-in">
+      <p class="text-yellow-300 font-black text-xs tracking-widest mb-1">🎲 縛りドラフト</p>
+      <p id="shibari-announce-round" class="text-white font-bold text-sm mb-3"></p>
+      <p id="shibari-announce-label" class="text-yellow-300 font-black text-2xl leading-snug mb-3"></p>
+      <p id="shibari-announce-detail" class="hidden text-white font-bold text-sm mb-3"></p>
+      <p class="text-gray-300 text-[11px] leading-relaxed mb-5">この巡は、全球団がこの縛りに合う選手から指名します。合う選手が残っていない球団は、この巡だけ縛りなしです。</p>
+      <button id="shibari-announce-ok" type="button" class="w-full bg-red-600 hover:bg-red-500 text-white font-black py-3 rounded-full text-sm">指名へ</button>
+    </div>
+  </div>
   <div id="app-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-70 z-[300] flex items-center justify-center px-6 overflow-y-auto fade-in">
     <!-- ★ justify-centerだけで中央寄せすると、メッセージが長くて画面より高くなった時に上端が
          スクロールしても届かなくなる（screen-setupで実際に起きた不具合と同じ原因）。
@@ -598,7 +610,8 @@
   <div id="share-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-80 z-[300] flex flex-col items-center justify-center px-4 fade-in">
     <div class="bg-gray-800 border border-gray-600 rounded-lg shadow-2xl w-full max-w-lg p-4 text-white flex flex-col items-center max-h-[90vh] overflow-y-auto">
       <p class="text-sm font-bold mb-3">📤 結果シェアカード</p>
-      <div id="share-format-toggle" class="hidden-screen flex gap-2 w-full mb-3">
+      <div id="share-format-toggle" class="hidden-screen grid grid-cols-2 gap-2 w-full mb-3">
+        <button id="share-format-draft" data-format="draft" onclick="window.setShareCardFormat('draft')" class="hidden-screen share-format-btn col-span-2 bg-gray-700 text-white font-bold py-2 rounded-full text-xs">ドラフト会議（指名の一覧）</button>
         <button data-format="x" onclick="window.setShareCardFormat('x')" class="share-format-btn flex-1 bg-blue-600 text-white font-bold py-2 rounded-full text-xs">𝕏用（横長）</button>
         <button data-format="story" onclick="window.setShareCardFormat('story')" class="share-format-btn flex-1 bg-gray-700 text-white font-bold py-2 rounded-full text-xs">ストーリー用（縦長）</button>
       </div>
@@ -2140,6 +2153,17 @@
       return canvas;
     }
 
+    // 選んでいる種類のボタンに色を付ける。指名の一覧は縦に長いので、保存のボタンまで1画面に収まる大きさで見せる
+    function markShareFormat(format) {
+      document.querySelectorAll('.share-format-btn').forEach(btn => {
+        btn.classList.toggle('bg-blue-600', btn.dataset.format === format);
+        btn.classList.toggle('bg-gray-700', btn.dataset.format !== format);
+      });
+      const img = document.getElementById('share-preview-img');
+      img.style.maxHeight = format === 'draft' ? '46vh' : '';
+      img.style.width = format === 'draft' ? 'auto' : '';
+    }
+
     function renderPickCard(format) {
       const info = lastShareCardState && lastShareCardState.pickInfo;
       if (!info) return;
@@ -2151,10 +2175,7 @@
         if (typeof gtag === 'function') gtag('event', 'pick_card_share', { method: 'image_save', result: info.result, format: suffix });
         downloadCanvasImage(dataUrl, `${info.teamName}_1st_pick_${suffix}.png`);
       };
-      document.querySelectorAll('.share-format-btn').forEach(btn => {
-        btn.classList.toggle('bg-blue-600', btn.dataset.format === (format || 'x'));
-        btn.classList.toggle('bg-gray-700', btn.dataset.format !== (format || 'x'));
-      });
+      markShareFormat(format || 'x');
     }
 
     // 1位指名カードを開く（ドラフト画面の「📺 1位カード」、抽選に当たったときのアラート、採点結果画面から）
@@ -2162,6 +2183,7 @@
       const info = getUserFirstPickInfo(playerOverride);
       if (!info) return;
       lastShareCardState = { kind: 'pick', pickInfo: info };
+      document.getElementById('share-format-draft').classList.add('hidden-screen');
       document.getElementById('share-format-toggle').classList.remove('hidden-screen');
       renderPickCard('x');
       document.getElementById('share-modal').classList.remove('hidden-screen');
@@ -2174,6 +2196,7 @@
       lastShareCardState = null;
       const canvas = buildLineupCardCanvas(t);
       const dataUrl = canvas.toDataURL('image/png');
+      markShareFormat('');
       document.getElementById('share-preview-img').src = dataUrl;
       document.getElementById('share-download-btn').onclick = () => {
         downloadCanvasImage(dataUrl, `${t.name.replace('(AI)', '')}_myteam.png`);
@@ -2206,28 +2229,52 @@
       document.getElementById('share-download-btn').onclick = () => {
         downloadCanvasImage(dataUrl, `${team.name.replace('(AI)', '')}_draft_result_${suffix}.png`, gaParams);
       };
-      document.querySelectorAll('.share-format-btn').forEach(btn => {
-        btn.classList.toggle('bg-blue-600', btn.dataset.format === (format || 'x'));
-        btn.classList.toggle('bg-gray-700', btn.dataset.format !== (format || 'x'));
-      });
+      markShareFormat(format || 'x');
+    }
+
+    // ドラフト会議の会場のモニターに、指名の一覧を映した画像（js/draft-show.js の poster）
+    function renderDraftCard(team) {
+      const dataUrl = draftShow.poster({ team, teams, rounds: TOTAL_ROUNDS }).toDataURL('image/png');
+      const gaParams = { team_owner: team.isUser ? 'own' : (mpRoomId ? 'opponent' : 'ai') };
+      if (team.shareTeamCount) gaParams.team_count = team.shareTeamCount;
+      if (lastShareCardState) lastShareCardState.gaParams = gaParams;
+      document.getElementById('share-preview-img').src = dataUrl;
+      document.getElementById('share-download-btn').onclick = () => {
+        downloadCanvasImage(dataUrl, `${team.name.replace('(AI)', '')}_draft_result_draft.png`, gaParams);
+      };
+      markShareFormat('draft');
     }
 
     // kind: 'champion'（プレーオフ優勝の画像）か、省略（採点結果の画像）
     window.showShareCard = function(teamId, headline, subtitle, kind) {
       const t = window.__shareTeamsById[teamId];
       if (!t) return;
-      lastShareCardState = { teamId, headline, subtitle, kind };
-      document.getElementById('share-format-toggle').classList.remove('hidden-screen');
-      renderShareCard(t, headline, subtitle, 'x', kind);
-      document.getElementById('share-modal').classList.remove('hidden-screen');
+      const state = lastShareCardState = { teamId, headline, subtitle, kind };
+      // 最初に見せるのは指名の一覧。優勝の画像は、優勝の文字が入る今までの形から見せる。会場の絵が読み込めないときは今までの画像だけにする
+      const open = hall => {
+        if (lastShareCardState !== state) return;
+        document.getElementById('share-format-draft').classList.toggle('hidden-screen', !hall);
+        document.getElementById('share-format-toggle').classList.remove('hidden-screen');
+        window.setShareCardFormat(hall && kind !== 'champion' ? 'draft' : 'x');
+        document.getElementById('share-modal').classList.remove('hidden-screen');
+      };
+      loadDraftShow().then(() => open(true), () => open(false));
     };
 
-    // 𝕏用／ストーリー用の切り替えボタンから呼ばれる（オーダーカードには適用しない）
+    // ドラフト会議／𝕏用／ストーリー用の切り替えボタンから呼ばれる（オーダーカードには適用しない）
     window.setShareCardFormat = function(format) {
       if (!lastShareCardState) return;
       if (lastShareCardState.kind === 'pick') { renderPickCard(format); return; }
       const t = window.__shareTeamsById[lastShareCardState.teamId];
       if (!t) return;
+      if (format === 'draft') {
+        const state = lastShareCardState; state.format = 'draft';
+        renderDraftCard(t);
+        // 会場の絵の計算が途中なら、終わったところで描き直す
+        if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+        return;
+      }
+      lastShareCardState.format = format;
       renderShareCard(t, lastShareCardState.headline, lastShareCardState.subtitle, format, lastShareCardState.kind);
     };
 
@@ -2596,6 +2643,14 @@
         <p id="gacha-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug"><a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで指名できる選手に加えます。AIの球団も指名します。このモードでは、ランクの実績は数えません。</p>
         <ul id="gacha-mode-list" class="hidden mt-2 space-y-1"></ul>
       </div>
+      <!-- ★ 2026-12-20 縛りドラフト（2巡目から、巡ごとにくじで縛りが決まる。この端末で覚える） -->
+      <div id="shibari-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
+        <label for="shibari-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+          <input type="checkbox" id="shibari-mode" class="w-5 h-5 flex-shrink-0">
+          縛りドラフト
+        </label>
+        <p class="text-[11px] text-gray-600 mt-1 leading-snug">2巡目から最後の1つ前の巡まで、巡ごとにくじで「縛り」が決まります（セ・リーグだけ・ドラフト1位・高卒・左投げ・関東出身・ドーム球団・球団バトン・名前に「田」が入る選手だけ など30種類）。縛りに合う選手が残っていない球団は、その巡だけ縛りなしです。友達対戦では使いません。このモードでは、ランクの実績は数えません。</p>
+      </div>
       <!-- ★ 2026-11-26「AIの指名をいつも飛ばす」（初期はオフ。この端末で覚える） -->
       <div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
         <label for="skip-ai" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
@@ -2653,7 +2708,7 @@
           window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
-          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '') + (function () { try { return localStorage.getItem('dt9_gacha_mode_v1') === '1' && (JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]') || []).length ? '／ガチャの選手あり' : ''; } catch (e) { return ''; } })();
+          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '') + (function () { try { return localStorage.getItem('dt9_gacha_mode_v1') === '1' && (JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]') || []).length ? '／ガチャの選手あり' : ''; } catch (e) { return ''; } })() + (function () { try { return localStorage.getItem('dt9_shibari_v1') === '1' ? '／縛りドラフト' : ''; } catch (e) { return ''; } })();
           document.getElementById('quick-start').classList.remove('hidden');
           document.getElementById('setup-fields').classList.add('hidden');
           document.getElementById('start-game-btn').textContent = 'すぐに始める';
@@ -2867,6 +2922,14 @@
           </label>
           <p class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手19人も指名できます（参加する人も同じ顔ぶれです）。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
         </div>
+        <!-- ★ 2026-12-20 友達対戦の OB（部屋を作った日までに追加された OB。2台で同じ顔ぶれ） -->
+        <div id="mp-ob-row" class="hidden text-left mb-4 border-2 border-gray-300 rounded p-3">
+          <label for="mp-ob-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+            <input type="checkbox" id="mp-ob-mode" class="w-5 h-5 flex-shrink-0">
+            OBも入れる
+          </label>
+          <p class="text-[11px] text-gray-600 mt-1 leading-snug">引退した名選手も指名できます（参加する人も同じ顔ぶれです）。能力値は全盛期の3年の成績から出しています。このモードでは、ランクの実績は数えません。</p>
+        </div>
         <p class="font-bold mb-2 text-sm text-left text-blue-800">AIの球団も入れる</p>
         <select id="mp-ai-extra" aria-label="AIの球団の数" class="w-full border-2 border-gray-300 p-3 rounded mb-1 font-bold text-base focus:outline-none focus:border-blue-500">
           <option value="0">入れない（2球団）</option>
@@ -2902,6 +2965,7 @@
           <p id="mp-room-code" class="text-3xl font-black tracking-[0.3em] text-blue-800 mb-1"></p>
         </div>
         <p id="mp-room-mlb" class="hidden text-xs font-bold text-indigo-700 mb-2">この部屋は MLB組あり です</p>
+        <p id="mp-room-ob" class="hidden text-xs font-bold text-gray-700 mb-2">この部屋は OBあり です</p>
         <p id="mp-room-ai" class="hidden text-xs font-bold text-gray-700 mb-2 text-left"></p>
         <div id="mp-slot-list" class="text-left space-y-2 mb-4"></div>
         <button id="mp-start-btn" onclick="window.mpStartRoom()" class="hidden btn-mvp w-full text-white font-black py-3 rounded-lg mb-2">対戦を開始する</button>
@@ -3253,7 +3317,11 @@
     <!-- スピード調整ボタン付きヘッダー -->
     <div class="flex justify-between items-center w-full max-w-3xl mb-2 px-2 mt-4 shrink-0">
       <h2 class="text-lg md:text-2xl font-black text-yellow-400 tracking-widest">⚾ 頂上決戦</h2>
-      <button id="speed-btn" onclick="window.toggleSpeed()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors">▶️ 通常スピード</button>
+      <div id="speed-btn" role="group" aria-label="試合の速さ" class="inline-flex shrink-0 overflow-hidden rounded-md border border-gray-600 divide-x divide-gray-600">
+        <button type="button" data-speed="slow" onclick="window.setMatchSpeed('slow')" aria-pressed="false" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">じっくり</button>
+        <button type="button" data-speed="normal" onclick="window.setMatchSpeed('normal')" aria-pressed="true" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">通常</button>
+        <button type="button" data-speed="fast" onclick="window.setMatchSpeed('fast')" aria-pressed="false" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">早送り</button>
+      </div>
     </div>
 
     <!-- スコアボード -->
@@ -3284,6 +3352,9 @@
       </div>
     </div>
 
+    <!-- 試合の立体表示（js/match-view.js）。ひとりで見る試合だけ。タップで次の打席へ -->
+    <div id="match-view" onclick="window.tapMatchView()" class="hidden w-full max-w-3xl mb-4 shrink-0"></div>
+
     <!-- リアルタイム勝率メーター -->
     <div class="w-full max-w-3xl bg-gray-800 rounded-lg p-3 mb-4 shadow-xl border border-gray-700 shrink-0">
       <p class="text-center text-xs font-bold text-gray-400 mb-1">勝つ見込み（この打席の時点）</p>
@@ -3301,6 +3372,8 @@
     <div id="match-log" class="w-full max-w-3xl bg-white text-gray-900 rounded-lg p-4 flex-1 min-h-[200px] max-h-[300px] overflow-y-auto font-bold text-sm shadow-inner space-y-2 mb-4 shrink-0">
       <!-- ログがここに追加されます -->
     </div>
+
+    <button id="match-to-end" type="button" onclick="window.finishLiveMatch()" class="hidden w-full max-w-sm min-h-[44px] mb-4 shrink-0 rounded-md border border-gray-500 bg-gray-800 text-gray-100 text-sm font-bold">結果まで進める</button>
 
     <!-- 試合終了後に表示されるスコアブック -->
     <div id="match-scorebook" class="hidden w-full max-w-3xl bg-gray-800 rounded-lg p-4 mb-4 shadow-xl border border-gray-700 shrink-0">
@@ -3344,7 +3417,7 @@
     };
     function isHonkaku() { return gameStyle === 'honkaku'; }
     // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
-    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : '') + (typeof gachaModeOn !== 'undefined' && gachaModeOn ? '_gacha' : ''); }
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : '') + (typeof gachaModeOn !== 'undefined' && gachaModeOn ? '_gacha' : '') + (typeof shibariOn !== 'undefined' && shibariOn ? '_shibari' : ''); }
     function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
     function setGameStyle(style) {
       gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
@@ -3581,7 +3654,7 @@
       { id: 19910051, name: "九里亜蓮", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 77, con: 73, sta: 75} },
       { id: 19980195, name: "アンダーソン・エスピノーザ", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 79, con: 74, sta: 73} },
       { id: 19980018, name: "山崎颯一郎", team: "オリックス", pos: "投手", bestPos: ["中継"], eval: "中継ぎ", pStats: {pow: 78, con: 71, sta: 66} },
-      { id: 19990147, name: "野口智哉", team: "オリックス", pos: "内野手", bestPos: ["外", "二", "遊", "三"], eval: "内野手", fStats: {meet: 59, pow: 67, run: 74, def: 55, defPos: {"外": 55, "二": 52, "遊": 52, "三": 47}} },
+      { id: 19990147, name: "野口智哉", team: "オリックス", pos: "内野手", bestPos: ["外", "二", "遊", "三"], eval: "内野手", fStats: {meet: 60, pow: 71, run: 73, def: 55, defPos: {"外": 55, "二": 52, "遊": 52, "三": 47}} },
       { id: 19970028, name: "廣岡大志", team: "オリックス", pos: "内野手", bestPos: ["外", "遊", "二", "三", "一"], eval: "内野手", fStats: {meet: 67, pow: 69, run: 72, def: 54, defPos: {"外": 54, "遊": 53, "二": 52, "三": 47, "一": 46}} },
       { id: 20000158, name: "曽谷龍平", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 78, con: 76, sta: 69} },
       { id: 19960041, name: "田嶋大樹", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 74, con: 76, sta: 71} },
@@ -3795,7 +3868,7 @@
     //   ★ 12/9 守備のポジションごとの点数（defPos）は付けない（OBは今の成績がないので位置ごとの値を出せない。守備は本職が def、ほかの位置は def−3）
     // ★ 2026-12-09 決定：3人ずつ4回に分けて追加（王・落合・バース → 野村・長嶋・金田 → 古田・野茂・松井稼頭央 → イチロー・松井秀喜・松坂）。
     // from の日（日本時間）から指名できる。日にちはここだけで変える（12/9：12・13・14・15日の4日続けて）
-    const OB_STAGE = { 1: '2026-12-12', 2: '2026-12-13', 3: '2026-12-14', 4: '2026-12-15', 5: '2026-12-20' };
+    const OB_STAGE = { 1: '2026-12-12', 2: '2026-12-13', 3: '2026-12-14', 4: '2026-12-15', 5: '2026-12-26', 6: '2026-12-27', 7: '2026-12-28', 8: '2026-12-29' };
     const OB_DATABASE = [
       { id: 19400001, name: "王貞治", team: "巨人", pos: "内野手", bestPos: ["一"], eval: "内野手", fStats: {meet: 85, pow: 91, run: 70, def: 79}, ob: {team: "巨人", from: OB_STAGE[1]} },
       { id: 19360001, name: "長嶋茂雄", team: "巨人", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 88, pow: 85, run: 79, def: 84}, ob: {team: "巨人", from: OB_STAGE[2]} },
@@ -3809,14 +3882,18 @@
       { id: 19330031, name: "金田正一", team: "ヤクルト", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 76, sta: 89}, ob: {team: "国鉄", from: OB_STAGE[2]} },
       { id: 19680069, name: "野茂英雄", team: "オリックス", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 90, con: 55, sta: 86}, ob: {team: "近鉄", from: OB_STAGE[3]} },
       { id: 19800002, name: "松坂大輔", team: "西武", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 87, con: 75, sta: 85}, ob: {team: "西武", from: OB_STAGE[4]} },
-      { id: 19740001, name: "井口資仁", team: "ソフトバンク", pos: "内野手", bestPos: ["二", "遊", "一"], eval: "内野手", fStats: {meet: 77, pow: 74, run: 83, def: 75}, ob: {team: "ダイエー", from: OB_STAGE[5]} },
-      { id: 19730005, name: "中村紀洋", team: "オリックス", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 71, pow: 83, run: 69, def: 85}, ob: {team: "近鉄", from: OB_STAGE[5]} },
-      { id: 19730008, name: "小坂誠", team: "ロッテ", pos: "内野手", bestPos: ["遊", "二"], eval: "内野手", fStats: {meet: 66, pow: 65, run: 87, def: 87}, ob: {team: "ロッテ", from: OB_STAGE[5]} },
-      { id: 19670092, name: "ロバート・ローズ", team: "DeNA", pos: "内野手", bestPos: ["二"], eval: "内野手", fStats: {meet: 85, pow: 79, run: 72, def: 70}, ob: {team: "横浜", from: OB_STAGE[5]} },
-      { id: 19750029, name: "上原浩治", team: "巨人", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 82, con: 91, sta: 86}, ob: {team: "巨人", from: OB_STAGE[5]} },
+      { id: 19760007, name: "城島健司", team: "ソフトバンク", pos: "捕手", bestPos: ["捕"], eval: "捕手", fStats: {meet: 82, pow: 79, run: 71, def: 87}, ob: {team: "ダイエー", from: OB_STAGE[5]} },
       { id: 19800033, name: "藤川球児", team: "阪神", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 91, con: 79, sta: 67}, ob: {team: "阪神", from: OB_STAGE[5]} },
-      { id: 19740003, name: "岩瀬仁紀", team: "中日", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 84, con: 89, sta: 66}, ob: {team: "中日", from: OB_STAGE[5]} },
-      { id: 19680004, name: "佐々木主浩", team: "DeNA", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 91, con: 81, sta: 65}, ob: {team: "横浜", from: OB_STAGE[5]} },
+      { id: 19750029, name: "上原浩治", team: "巨人", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 82, con: 91, sta: 86}, ob: {team: "巨人", from: OB_STAGE[5]} },
+      { id: 19740001, name: "井口資仁", team: "ソフトバンク", pos: "内野手", bestPos: ["二", "遊", "一"], eval: "内野手", fStats: {meet: 77, pow: 74, run: 83, def: 75}, ob: {team: "ダイエー", from: OB_STAGE[6]} },
+      { id: 19680004, name: "佐々木主浩", team: "DeNA", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 91, con: 81, sta: 65}, ob: {team: "横浜", from: OB_STAGE[6]} },
+      { id: 19680001, name: "桑田真澄", team: "巨人", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 81, con: 83, sta: 87}, ob: {team: "巨人", from: OB_STAGE[6]} },
+      { id: 19730005, name: "中村紀洋", team: "オリックス", pos: "内野手", bestPos: ["三"], eval: "内野手", fStats: {meet: 71, pow: 83, run: 69, def: 85}, ob: {team: "近鉄", from: OB_STAGE[7]} },
+      { id: 19770003, name: "福留孝介", team: "中日", pos: "外野手", bestPos: ["外"], eval: "外野手", fStats: {meet: 78, pow: 79, run: 79, def: 75}, ob: {team: "中日", from: OB_STAGE[7]} },
+      { id: 19740003, name: "岩瀬仁紀", team: "中日", pos: "投手", bestPos: ["抑え", "中継"], eval: "抑え", pStats: {pow: 84, con: 89, sta: 66}, ob: {team: "中日", from: OB_STAGE[7]} },
+      { id: 19670092, name: "ロバート・ローズ", team: "DeNA", pos: "内野手", bestPos: ["二"], eval: "内野手", fStats: {meet: 85, pow: 79, run: 72, def: 70}, ob: {team: "横浜", from: OB_STAGE[8]} },
+      { id: 19730008, name: "小坂誠", team: "ロッテ", pos: "内野手", bestPos: ["遊", "二"], eval: "内野手", fStats: {meet: 66, pow: 65, run: 87, def: 87}, ob: {team: "ロッテ", from: OB_STAGE[8]} },
+      { id: 19770009, name: "斉藤和巳", team: "ソフトバンク", pos: "投手", bestPos: ["先発"], eval: "先発", pStats: {pow: 82, con: 69, sta: 80}, ob: {team: "ソフトバンク", from: OB_STAGE[8]} },
     ];
     function isObPlayer(p) { return !!(p && p.ob); }
     function obPlayersOn(dateStr) { return OB_DATABASE.filter(p => p.ob.from <= dateStr); }
@@ -3825,6 +3902,7 @@
     function obTeamLabel(p) { return `OB（${p.ob.team}）`; }
     function teamLabelOf(p) { return isMlbPlayer(p) ? mlbTeamLabel(p) : isObPlayer(p) ? obTeamLabel(p) : isGachaPlayer(p) ? `ガチャ（${p.gacha.rarity}）` : p.team; }
     let obModeOn = false;
+    let mpObDate = ''; // 友達対戦の OB：部屋を作った日（日本時間）。この日までに追加された OB を入れる
     // ==========================================
     // ★ 2026-12-18 ガチャの選手（gacha.html の「この選手を保存する」。localStorage の dt9_gacha_saved_v1、10人まで）
     //   開始画面で3人まで選ぶと、そのドラフトだけ指名できる選手に加わる（AIも指名する）。友達対戦では使わない。
@@ -3833,6 +3911,137 @@
     const GACHA_SAVE_KEY = 'dt9_gacha_saved_v1';
     const GACHA_DRAFT_MAX = 3;
     let gachaModeOn = false;
+    // ==========================================
+    // ★ 2026-12-20 縛りドラフト：2巡目から、巡ごとにその巡の始めにくじで縛りを決めて発表する（1巡目は縛りなし）。
+    //   AI も人も、その巡はその縛りに合う選手から指名する。合う選手（入れる枠があるもの）が残っていない球団は、その巡だけ縛りなし。
+    //   年齢は「SHIBARI_SEASON − 生まれ年（id の先頭4桁）」。ガチャの選手は所属も生まれ年もないので、どの縛りにも合わない
+    // ==========================================
+    const SHIBARI_SEASON = 2026; // 年齢を数えるシーズン（新しいシーズンの選手データにしたら直す）
+    const SHIBARI_CENTRAL = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島'];
+    function shibariAge(p) {
+      if (!p || isGachaPlayer(p)) return null;
+      const y = Number(String(p.ffId || p.id).slice(0, 4));
+      return y >= 1900 && y <= SHIBARI_SEASON ? SHIBARI_SEASON - y : null;
+    }
+    // ★ 選手の基本情報（縛りドラフト用。Wikipedia 日本語版の記事の基本情報から作る。手で直さない）。キーは選手の id（大谷翔平の投手は 919940012）
+    //   dy：ドラフトの年（NPB）・dr：順位（自由獲得枠・希望入団枠は1）・ik：育成・th：利き腕・bt：打席・pref：出身の都道府県・h：身長・ca：高卒/大卒/社会人（独立リーグを含む）・
+    //   g26：2026年の一軍の試合数（投手は登板数）・kn：名字の最初の音（ひらがな1文字。記事の書き出しの読みから。外国人選手は名前の1文字目）。
+    //   分からない項目は入れていない（その縛りには合わない扱い）
+    const PLAYER_PROFILE = {"20000044":{"dy":2018,"dr":6,"th":"右","bt":"右","pref":"宮崎県","kn":"と","h":187,"ca":"高卒","g26":14},"19990153":{"dy":2021,"dr":1,"th":"右","bt":"右","pref":"兵庫県","kn":"た","h":183,"ca":"大卒","g26":32},"19960048":{"th":"右","bt":"左","h":193,"g26":57,"kn":"ら"},"19960043":{"dy":2017,"dr":2,"th":"右","bt":"右","pref":"兵庫県","kn":"き","h":176,"ca":"社会人","g26":58},"19990197":{"dy":2023,"dr":4,"th":"右","bt":"左","pref":"和歌山県","kn":"い","h":178,"ca":"社会人","g26":129},"19880045":{"dy":2006,"dr":1,"th":"右","bt":"右","pref":"兵庫県","kn":"さ","h":186,"ca":"高卒","g26":67},"19970198":{"th":"右","bt":"左","h":188,"g26":103,"kn":"と"},"19890063":{"dy":2007,"dr":3,"th":"右","bt":"左","pref":"千葉県","kn":"ま","h":177,"ca":"高卒","g26":74},"19950045":{"dy":2016,"dr":1,"th":"右","bt":"左","pref":"岐阜県","kn":"よ","h":177,"ca":"大卒","g26":52},"19930108":{"dy":2017,"dr":3,"th":"右","bt":"左","pref":"沖縄県","kn":"お","h":187,"ca":"社会人","g26":112},"19990107":{"dy":2017,"ik":1,"dr":3,"th":"右","bt":"右","pref":"沖縄県","kn":"す","h":189,"ca":"高卒","g26":14},"19940047":{"dy":2015,"dr":7,"th":"左","bt":"左","pref":"大阪府","kn":"な","h":183,"ca":"大卒","g26":51},"20010073":{"dy":2019,"dr":4,"th":"左","bt":"左","pref":"群馬県","kn":"い","h":176,"ca":"高卒","g26":23},"19990049":{"dy":2017,"dr":3,"th":"右","bt":"左","pref":"大分県","kn":"た","h":184,"ca":"高卒","g26":61},"19980107":{"dy":2020,"dr":2,"th":"右","bt":"左","pref":"兵庫県","kn":"や","h":181,"ca":"大卒","g26":6},"20020179":{"dy":2024,"dr":2,"th":"右","bt":"左","pref":"長崎県","kn":"う","h":171,"ca":"大卒","g26":118},"20020071":{"dy":2020,"dr":3,"th":"右","bt":"左","pref":"愛知県","kn":"な","h":182,"ca":"高卒","g26":60},"19930036":{"dy":2011,"dr":2,"th":"右","bt":"右","pref":"埼玉県","kn":"ま","h":180,"ca":"高卒","g26":130},"19950189":{"th":"右","bt":"右","h":191,"g26":135,"kn":"ぼ"},"19990221":{"dy":2023,"dr":3,"th":"右","bt":"左","pref":"東京都","kn":"さ","h":174,"ca":"社会人","g26":123},"19900023":{"dy":2012,"dr":2,"th":"右","bt":"左","pref":"滋賀県","kn":"の","h":178,"ca":"大卒","g26":18},"19880067":{"dy":2006,"dr":1,"th":"右","bt":"右","pref":"兵庫県","kn":"た","h":188,"ca":"高卒","g26":13},"19920091":{"dy":2016,"dr":9,"th":"左","bt":"左","pref":"埼玉県","kn":"た","h":175,"ca":"社会人","g26":18},"19960166":{"dy":2022,"dr":5,"th":"右","bt":"左","pref":"宮城県","kn":"ふ","h":174,"ca":"社会人","g26":50},"20010144":{"dy":2022,"dr":4,"th":"右","bt":"左","pref":"奈良県","kn":"か","h":172,"ca":"大卒","g26":71},"19980012":{"dy":2016,"dr":3,"th":"右","bt":"右","pref":"兵庫県","kn":"さ","h":189,"ca":"高卒","g26":25},"19980010":{"dy":2020,"dr":5,"th":"右","bt":"左","pref":"兵庫県","kn":"む","h":175,"ca":"大卒","g26":27},"19970128":{"dy":2020,"dr":8,"th":"右","bt":"右","pref":"秋田県","kn":"い","h":175,"ca":"社会人","g26":12},"19930015":{"dy":2015,"dr":2,"th":"右","bt":"右","pref":"兵庫県","kn":"さ","h":176,"ca":"大卒","g26":97},"19940089":{"dy":2016,"dr":1,"th":"右","bt":"右","pref":"茨城県","kn":"お","h":181,"ca":"大卒","g26":141},"19940132":{"dy":2018,"dr":1,"th":"左","bt":"左","pref":"兵庫県","kn":"ち","h":171,"ca":"社会人","g26":90},"20000057":{"dy":2022,"dr":1,"th":"右","bt":"右","pref":"神奈川県","kn":"も","h":183,"ca":"大卒","g26":143},"20000090":{"dy":2018,"dr":2,"th":"右","bt":"左","pref":"大分県","kn":"お","h":184,"ca":"高卒","g26":40},"20030046":{"dy":2021,"dr":4,"th":"左","bt":"左","pref":"三重県","kn":"ま","h":176,"ca":"高卒","g26":76},"19900021":{"dy":2012,"dr":3,"th":"右","bt":"右","pref":"北海道","kn":"ふ","h":182,"ca":"大卒","g26":54},"19950064":{"dy":2017,"dr":2,"th":"左","bt":"左","pref":"静岡県","kn":"た","h":181,"ca":"大卒","g26":23},"19950054":{"dy":2017,"ik":1,"dr":4,"th":"左","bt":"左","pref":"熊本県","kn":"お","h":184,"ca":"大卒","g26":18},"20010015":{"dy":2019,"dr":3,"th":"左","bt":"左","pref":"千葉県","kn":"お","h":184,"ca":"高卒","g26":46},"19960152":{"dy":2020,"dr":6,"th":"右","bt":"左","pref":"山形県","kn":"な","h":172,"ca":"社会人","g26":143},"19910048":{"dy":2013,"dr":6,"th":"左","bt":"左","pref":"静岡県","kn":"い","h":185,"ca":"大卒","g26":50},"19950073":{"dy":2017,"dr":3,"th":"右","bt":"右","pref":"宮城県","kn":"く","h":175,"ca":"大卒","g26":80},"20010224":{"dy":2024,"ik":1,"dr":1,"th":"右","bt":"左","pref":"秋田県","kn":"く","h":177,"ca":"社会人","g26":57},"20010220":{"dy":2024,"dr":3,"th":"右","bt":"右","pref":"福岡県","kn":"き","h":183,"ca":"社会人","g26":45},"19960059":{"dy":2018,"dr":7,"th":"右","bt":"右","pref":"大阪府","kn":"な","h":180,"ca":"大卒","g26":113},"19950002":{"dy":2013,"dr":4,"th":"右","bt":"左","pref":"埼玉県","kn":"う","h":185,"ca":"高卒","g26":25},"19960057":{"dy":2018,"dr":3,"th":"左","bt":"左","pref":"埼玉県","kn":"お","h":178,"ca":"大卒","g26":20},"19940136":{"dy":2018,"dr":3,"th":"右","bt":"左","pref":"青森県","kn":"き","h":180,"ca":"社会人","g26":64},"19910049":{"dy":2013,"dr":4,"th":"右","bt":"右","pref":"福岡県","kn":"う","h":173,"ca":"大卒","g26":27},"19960062":{"dy":2020,"dr":2,"th":"左","bt":"左","pref":"千葉県","kn":"い","h":179,"ca":"社会人","g26":12},"19990148":{"dy":2021,"dr":3,"th":"左","bt":"左","pref":"埼玉県","kn":"き","h":179,"ca":"大卒","g26":24},"19950086":{"dy":2017,"dr":1,"th":"左","bt":"左","pref":"三重県","kn":"あ","h":170,"ca":"大卒","g26":25},"20020148":{"dy":2023,"dr":5,"th":"右","bt":"右","pref":"神奈川県","kn":"い","h":180,"ca":"大卒","g26":20},"19920049":{"dy":2014,"dr":1,"th":"右","bt":"右","pref":"東京都","kn":"や","h":179,"ca":"大卒","g26":23},"20040019":{"dy":2022,"dr":1,"th":"右","bt":"右","pref":"京都府","kn":"ま","h":178,"ca":"高卒","g26":89},"19980104":{"dy":2020,"dr":2,"th":"右","bt":"右","pref":"長野県","kn":"ま","h":178,"ca":"大卒","g26":108},"19880065":{"dy":2012,"dr":6,"th":"右","bt":"右","pref":"佐賀県","kn":"み","h":171,"ca":"社会人"},"19910070":{"dy":2009,"dr":1,"th":"右","bt":"左","pref":"和歌山県","kn":"つ","h":185,"ca":"高卒","g26":99},"19940065":{"dy":2016,"dr":9,"th":"右","bt":"左","pref":"岡山県","kn":"さ","h":178,"ca":"大卒","g26":129},"20010164":{"dy":2023,"dr":4,"th":"右","bt":"左","pref":"徳島県","kn":"い","h":172,"ca":"大卒","g26":33},"19970133":{"dy":2019,"dr":6,"th":"右","bt":"右","pref":"青森県","kn":"え","h":185,"ca":"大卒","g26":104},"19970104":{"dy":2019,"dr":2,"th":"左","bt":"左","pref":"福岡県","kn":"さ","h":180,"ca":"大卒","g26":32},"19990033":{"dy":2024,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"た","h":184,"ca":"社会人","g26":8},"20000130":{"dy":2018,"ik":1,"dr":1,"th":"右","bt":"右","pref":"沖縄県","kn":"み","h":181,"ca":"高卒"},"19990063":{"dy":2017,"ik":1,"dr":1,"th":"右","bt":"右","pref":"和歌山県","kn":"な","h":178,"ca":"高卒","g26":52},"19950021":{"dy":2013,"dr":5,"th":"右","bt":"右","pref":"沖縄県","kn":"た","h":180,"ca":"高卒","g26":21},"19990172":{"dy":2021,"dr":4,"th":"左","bt":"左","pref":"東京都","kn":"わ","h":171,"ca":"大卒"},"19990010":{"dy":2016,"dr":4,"th":"右","bt":"左","pref":"埼玉県","kn":"み","h":186,"ca":"高卒","g26":71},"19980091":{"dy":2019,"dr":3,"th":"右","bt":"右","pref":"熊本県","kn":"い","h":182,"ca":"大卒","g26":52},"20020029":{"dy":2023,"dr":1,"th":"右","bt":"左","pref":"千葉県","kn":"わ","h":183,"ca":"社会人","g26":134},"19980214":{"th":"右","bt":"左","g26":62,"kn":"し"},"19960016":{"dy":2014,"dr":2,"th":"右","bt":"左","pref":"東京都","kn":"む","h":181,"ca":"高卒","g26":134},"20000076":{"dy":2018,"dr":4,"th":"右","bt":"左","pref":"東京都","kn":"か","h":180,"ca":"高卒","g26":106},"19940083":{"dy":2016,"dr":2,"th":"右","bt":"左","pref":"石川県","kn":"き","h":184,"ca":"大卒","g26":51},"20000169":{"dy":2022,"dr":3,"th":"右","bt":"左","pref":"愛知県","kn":"は","h":171,"ca":"大卒","g26":75},"19980048":{"dy":2020,"dr":1,"th":"右","bt":"右","pref":"栃木県","kn":"い","h":187,"ca":"大卒","g26":7},"19910097":{"dy":2016,"dr":5,"th":"右","bt":"左","pref":"広島県","kn":"も","h":185,"ca":"社会人"},"19990155":{"dy":2021,"dr":6,"th":"右","bt":"左","pref":"大分県","kn":"か","h":189,"ca":"大卒","g26":28},"20020035":{"dy":2020,"dr":1,"th":"右","bt":"右","pref":"愛知県","kn":"た","h":186,"ca":"高卒","g26":19},"20030120":{"dy":2024,"dr":1,"th":"左","bt":"左","pref":"兵庫県","kn":"か","h":177,"ca":"大卒","g26":25},"20000199":{"dy":2022,"ik":1,"dr":1,"th":"右","bt":"右","pref":"青森県","kn":"ま","h":188,"ca":"大卒","g26":45},"20000159":{"dy":2024,"dr":4,"th":"右","bt":"右","pref":"三重県","kn":"い","h":178,"ca":"社会人","g26":112},"20000049":{"dy":2022,"dr":6,"th":"右","bt":"右","pref":"神奈川県","kn":"た","h":166,"ca":"大卒","g26":84},"20010008":{"dy":2022,"dr":2,"th":"右","bt":"左","pref":"静岡県","kn":"む","h":172,"ca":"大卒","g26":126},"19980058":{"dy":2016,"dr":5,"th":"右","bt":"右","pref":"茨城県","kn":"ほ","h":179,"ca":"高卒","g26":143},"20020001":{"dy":2019,"dr":5,"th":"右","bt":"左","pref":"三重県","kn":"お","h":175,"ca":"高卒","g26":90},"19930082":{"dy":2015,"dr":5,"th":"右","bt":"右","pref":"東京都","kn":"や","h":176,"ca":"大卒","g26":33},"19910009":{"dy":2015,"dr":3,"th":"右","bt":"右","pref":"高知県","kn":"き","h":183,"ca":"社会人","g26":27},"19960015":{"dy":2014,"dr":5,"th":"左","bt":"左","pref":"北海道","kn":"さ","h":182,"ca":"高卒","g26":53},"19980019":{"dy":2016,"dr":5,"th":"右","bt":"右","pref":"愛知県","kn":"ふ","h":177,"ca":"高卒"},"19880058":{"dy":2010,"dr":1,"th":"左","bt":"左","pref":"京都府","kn":"お","h":184,"ca":"大卒","g26":22},"20010028":{"dy":2019,"dr":1,"th":"右","bt":"右","pref":"愛知県","kn":"い","h":186,"ca":"高卒","g26":103},"19960154":{"dy":2022,"dr":7,"th":"右","bt":"右","pref":"滋賀県","kn":"ふ","h":180,"ca":"社会人","g26":114},"19940044":{"dy":2015,"dr":6,"th":"右","bt":"左","pref":"神奈川県","kn":"い","h":180,"ca":"大卒","g26":78},"19930186":{"th":"右","bt":"右","h":196,"g26":95,"kn":"み"},"19940073":{"dy":2016,"dr":1,"th":"右","bt":"右","pref":"宮崎県","kn":"や","h":180,"ca":"大卒","g26":24},"19970199":{"th":"左","bt":"右","g26":19,"kn":"か"},"19860007":{"dy":2004,"dr":1,"th":"右","bt":"右","pref":"千葉県","kn":"わ","h":185,"ca":"高卒","g26":12},"19890079":{"dy":2015,"dr":5,"th":"右","bt":"右","pref":"岩手県","kn":"あ","h":185,"ca":"社会人","g26":76},"19990057":{"dy":2017,"dr":4,"th":"右","bt":"右","pref":"埼玉県","kn":"し","h":185,"ca":"高卒"},"19980093":{"dy":2019,"dr":2,"th":"左","bt":"左","pref":"福井県","kn":"は","h":180,"ca":"大卒"},"19980092":{"dy":2022,"dr":1,"th":"右","bt":"右","pref":"東京都","kn":"よ","h":183,"ca":"社会人","g26":21},"20000094":{"dy":2024,"dr":3,"th":"左","bt":"左","pref":"東京都","kn":"し","h":172,"ca":"社会人","g26":25},"19970105":{"dy":2019,"dr":4,"th":"右","bt":"右","pref":"奈良県","kn":"お","h":175,"ca":"大卒","g26":15},"19980053":{"dy":2016,"dr":5,"th":"右","bt":"右","pref":"福岡県","kn":"こ","h":177,"ca":"高卒","g26":91},"19920108":{"th":"右","bt":"右","h":188,"g26":78,"kn":"ほ"},"20010105":{"dy":2019,"dr":5,"th":"右","bt":"左","pref":"千葉県","kn":"な","h":175,"ca":"高卒","g26":126},"19920106":{"th":"右","bt":"右","h":195,"g26":126,"kn":"ど"},"19930145":{"dy":2017,"dr":4,"th":"右","bt":"右","pref":"神奈川県","kn":"し","h":180,"ca":"社会人","g26":38},"19970007":{"dy":2015,"dr":3,"th":"左","bt":"左","pref":"京都府","kn":"た","h":180,"ca":"高卒","g26":19},"19880036":{"dy":2012,"dr":1,"th":"右","bt":"右","pref":"秋田県","kn":"い","h":182,"ca":"社会人"},"19900028":{"dy":2012,"dr":2,"th":"右","bt":"右","pref":"愛知県","kn":"お","h":172,"ca":"大卒","g26":8},"19960095":{"dy":2018,"dr":1,"th":"右","bt":"左","pref":"東京都","kn":"し","h":180,"ca":"社会人","g26":50},"20020025":{"dy":2020,"dr":3,"th":"右","bt":"右","pref":"富山県","kn":"う","h":172,"ca":"高卒","g26":94},"19990072":{"dy":2023,"dr":2,"th":"右","bt":"右","pref":"東京都","kn":"ま","h":180,"ca":"社会人","g26":23},"19970174":{"dy":2021,"ik":1,"dr":1,"th":"左","bt":"左","pref":"兵庫県","kn":"い","h":175,"ca":"社会人","g26":127},"20010027":{"dy":2019,"dr":6,"th":"右","bt":"左","pref":"徳島県","kn":"た","h":179,"ca":"高卒","g26":98},"19940058":{"dy":2016,"dr":2,"th":"右","bt":"右","pref":"栃木県","kn":"ほ","h":183,"ca":"大卒","g26":51},"19990015":{"dy":2017,"dr":3,"th":"右","bt":"右","pref":"長崎県","kn":"ま","h":179,"ca":"高卒","g26":123},"19990131":{"dy":2020,"dr":2,"th":"左","bt":"左","pref":"山口県","kn":"や","h":173,"ca":"大卒","g26":25},"19990029":{"dy":2021,"dr":2,"th":"左","bt":"左","pref":"群馬県","kn":"ま","h":174,"ca":"大卒","g26":54},"19920032":{"dy":2010,"dr":1,"th":"右","bt":"右","pref":"兵庫県","kn":"や","h":181,"ca":"高卒","g26":30},"19900032":{"dy":2008,"dr":3,"th":"右","bt":"右","pref":"福井県","kn":"な","h":176,"ca":"高卒","g26":32},"20010016":{"dy":2019,"dr":1,"th":"右","bt":"右","pref":"石川県","kn":"お","h":184,"ca":"高卒","g26":23},"19980111":{"dy":2020,"dr":1,"th":"右","bt":"右","pref":"千葉県","kn":"き","h":183,"ca":"大卒","g26":11},"19910017":{"dy":2013,"dr":4,"th":"右","bt":"右","pref":"千葉県","kn":"た","h":188,"ca":"大卒","g26":15},"19970085":{"dy":2019,"dr":1,"th":"右","bt":"右","pref":"大分県","kn":"も","h":181,"ca":"大卒","g26":23},"19950053":{"dy":2016,"dr":3,"th":"左","bt":"左","pref":"兵庫県","kn":"と","h":181,"ca":"大卒","g26":23},"19960067":{"dy":2020,"dr":1,"th":"右","bt":"右","pref":"愛知県","kn":"く","h":177,"ca":"社会人","g26":19},"19900044":{"dy":2011,"dr":2,"th":"右","bt":"右","pref":"東京都","kn":"き","h":171,"ca":"大卒","g26":133},"19880026":{"dy":2010,"dr":3,"th":"右","bt":"左","pref":"神奈川県","kn":"あ","h":186,"ca":"大卒","g26":76},"19980200":{"th":"右","bt":"右","h":190,"kn":"え"},"19980102":{"dy":2019,"dr":5,"th":"右","bt":"右","pref":"兵庫県","kn":"い","h":173,"ca":"大卒"},"19960106":{"dy":2018,"dr":2,"th":"右","bt":"右","pref":"福岡県","kn":"し","h":180,"ca":"大卒"},"19910052":{"dy":2013,"dr":1,"th":"右","bt":"右","pref":"長崎県","kn":"お","h":188,"ca":"大卒","g26":18},"19920042":{"dy":2010,"dr":6,"th":"右","bt":"右","pref":"鹿児島県","kn":"な","h":187,"ca":"高卒"},"20010147":{"dy":2023,"dr":2,"th":"左","bt":"左","pref":"愛媛県","kn":"た","h":179,"ca":"大卒","g26":56},"20010088":{"dy":2019,"ik":1,"dr":1,"th":"右","bt":"左","pref":"北海道","kn":"も","h":177,"ca":"高卒","g26":102},"20020190":{"dy":2024,"dr":3,"th":"右","bt":"左","pref":"徳島県","kn":"お","h":186,"ca":"大卒"},"19930057":{"dy":2014,"dr":1,"th":"右","bt":"左","pref":"兵庫県","kn":"の","h":182,"ca":"大卒"},"20020154":{"dy":2024,"dr":1,"th":"右","bt":"右","pref":"岐阜県","kn":"さ","h":178,"ca":"大卒","g26":121},"20040126":{"dy":2025,"dr":1,"th":"右","bt":"両","pref":"北海道","kn":"ひ","h":187,"ca":"大卒","g26":29},"19980125":{"dy":2020,"dr":2,"th":"左","bt":"左","pref":"和歌山県","kn":"も","h":175,"ca":"大卒","g26":62},"20000192":{"dy":2022,"ik":1,"dr":1,"th":"右","bt":"右","pref":"広島県","kn":"な","h":182,"ca":"大卒","g26":83},"19960083":{"dy":2018,"dr":2,"th":"右","bt":"右","pref":"岡山県","kn":"お","h":178,"ca":"大卒","g26":100},"19980167":{"dy":2021,"dr":2,"th":"左","bt":"左","pref":"鳥取県","kn":"も","h":177,"ca":"社会人","g26":19},"19990070":{"dy":2017,"dr":5,"th":"右","bt":"右","pref":"茨城県","kn":"え","h":186,"ca":"高卒","g26":60},"19960125":{"dy":2018,"ik":1,"dr":1,"th":"右","bt":"左","pref":"大阪府","kn":"お","h":179,"ca":"大卒","g26":120},"19990051":{"dy":2017,"dr":1,"th":"右","bt":"右","pref":"広島県","kn":"な","h":181,"ca":"高卒","g26":58},"19960162":{"dy":2021,"dr":6,"th":"右","bt":"右","pref":"香川県","kn":"す","h":188,"ca":"社会人"},"20010023":{"dy":2019,"dr":1,"th":"左","bt":"左","pref":"沖縄県","kn":"み","h":171,"ca":"高卒"},"20020073":{"dy":2020,"dr":1,"th":"右","bt":"右","pref":"福岡県","kn":"や","h":190,"ca":"高卒"},"19930175":{"th":"右","bt":"右","h":185,"g26":51,"kn":"あ"},"19950009":{"dy":2013,"dr":1,"th":"右","bt":"左","pref":"大阪府","kn":"も","h":170,"ca":"高卒","g26":66},"20020016":{"dy":2019,"dr":2,"th":"右","bt":"右","pref":"静岡県","kn":"く","h":188,"ca":"高卒","g26":136},"20010004":{"dy":2018,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"お","h":181,"ca":"高卒","g26":125},"19940046":{"dy":2015,"dr":5,"th":"右","bt":"左","pref":"大阪府","kn":"に","h":177,"ca":"社会人","g26":143},"19950011":{"dy":2013,"dr":3,"th":"右","bt":"右","pref":"埼玉県","kn":"わ","h":180,"ca":"高卒","g26":114},"19910076":{"dy":2015,"dr":10,"th":"右","bt":"右","pref":"徳島県","kn":"す","h":190,"ca":"社会人"},"19890001":{"dy":2007,"dr":1,"th":"右","bt":"右","pref":"千葉県","kn":"い","h":189,"ca":"高卒"},"20000154":{"dy":2022,"ik":1,"dr":2,"th":"右","bt":"右","pref":"大阪府","kn":"さ","h":182,"ca":"大卒"},"19910051":{"dy":2013,"dr":2,"th":"右","bt":"右","pref":"鳥取県","kn":"く","h":188,"ca":"大卒","g26":27},"19980195":{"th":"右","bt":"右","h":183,"g26":23,"kn":"あ"},"19980018":{"dy":2016,"dr":6,"th":"右","bt":"右","pref":"石川県","kn":"や","h":190,"ca":"高卒","g26":52},"19990147":{"dy":2021,"dr":2,"th":"右","bt":"左","pref":"奈良県","kn":"の","h":181,"ca":"大卒"},"19970028":{"dy":2015,"dr":2,"th":"右","bt":"右","pref":"大阪府","kn":"ひ","h":185,"ca":"高卒","g26":16},"20000158":{"dy":2022,"dr":1,"th":"左","bt":"左","pref":"奈良県","kn":"そ","h":183,"ca":"大卒","g26":14},"19960041":{"dy":2017,"dr":1,"th":"左","bt":"左","pref":"栃木県","kn":"た","h":182,"ca":"社会人"},"20000138":{"dy":2021,"dr":1,"th":"右","bt":"右","pref":"山口県","kn":"む","h":179,"ca":"大卒","g26":49},"19950039":{"dy":2016,"dr":1,"th":"右","bt":"左","pref":"広島県","kn":"や","h":172,"ca":"社会人"},"19990215":{"dy":2023,"dr":5,"th":"右","bt":"右","pref":"北海道","kn":"た","h":181,"ca":"社会人","g26":23},"19980059":{"dy":2016,"dr":6,"th":"右","bt":"右","pref":"青森県","kn":"た","h":183,"ca":"高卒","g26":2},"19980011":{"dy":2020,"dr":1,"th":"左","bt":"左","pref":"茨城県","kn":"す","h":175,"ca":"大卒","g26":55},"20050060":{"dy":2023,"dr":5,"th":"右","bt":"左","pref":"東京都","kn":"て","h":177,"ca":"高卒","g26":105},"19980085":{"dy":2019,"dr":2,"th":"右","bt":"左","pref":"福島県","kn":"さ","h":181,"ca":"大卒","g26":132},"20000025":{"dy":2018,"dr":1,"th":"左","bt":"左","pref":"大阪府","kn":"ふ","h":181,"ca":"高卒","g26":108},"20030122":{"dy":2024,"dr":1,"th":"右","bt":"右","pref":"和歌山県","kn":"に","h":182,"ca":"大卒","g26":136},"19980131":{"dy":2020,"dr":3,"th":"右","bt":"左","pref":"群馬県","kn":"お","h":171,"ca":"社会人","g26":140},"19930022":{"dy":2017,"dr":2,"th":"右","bt":"左","pref":"岡山県","kn":"ふ","h":178,"ca":"社会人","g26":9},"19960017":{"dy":2014,"dr":2,"th":"右","bt":"右","pref":"福岡県","kn":"お","h":175,"ca":"高卒","g26":41},"20040017":{"dy":2022,"dr":3,"th":"右","bt":"左","pref":"新潟県","kn":"た","h":186,"ca":"高卒"},"19980137":{"dy":2022,"dr":4,"th":"左","bt":"左","pref":"島根県","kn":"た","h":183,"ca":"社会人","g26":32},"19940075":{"dy":2016,"dr":8,"th":"右","bt":"左","pref":"愛媛県","kn":"さ","h":178,"ca":"大卒"},"20020191":{"dy":2024,"dr":5,"th":"右","bt":"左","pref":"宮崎県","kn":"ひ","h":185,"ca":"大卒"},"20020131":{"dy":2020,"ik":1,"dr":3,"th":"右","bt":"右","pref":"鳥取県","kn":"や","h":180,"ca":"高卒","g26":79},"19970092":{"dy":2019,"dr":3,"th":"右","bt":"左","pref":"神奈川県","kn":"た","h":178,"ca":"大卒","g26":54},"19990154":{"dy":2021,"dr":2,"th":"右","bt":"右","pref":"千葉県","kn":"い","h":180,"ca":"大卒","g26":86},"20010082":{"dy":2019,"dr":4,"th":"右","bt":"右","pref":"東京都","kn":"よ","h":180,"ca":"高卒","g26":56},"20000163":{"dy":2022,"dr":2,"th":"右","bt":"右","pref":"大阪府","kn":"と","h":171,"ca":"大卒","g26":87},"20000110":{"dy":2018,"dr":4,"th":"右","bt":"右","pref":"大阪府","kn":"や","h":183,"ca":"高卒","g26":113},"19990018":{"dy":2017,"dr":1,"th":"右","bt":"左","pref":"大阪府","kn":"や","h":188,"ca":"高卒","g26":76},"19980037":{"dy":2016,"dr":4,"th":"右","bt":"左","pref":"千葉県","kn":"さ","h":177,"ca":"高卒","g26":140},"20000006":{"dy":2018,"dr":1,"th":"右","bt":"左","pref":"兵庫県","kn":"こ","h":178,"ca":"高卒"},"19890017":{"dy":2011,"dr":4,"th":"右","bt":"右","pref":"和歌山県","kn":"ま","h":179,"ca":"大卒","g26":40},"19910022":{"dy":2013,"dr":3,"th":"右","bt":"右","pref":"岡山県","kn":"お","h":185,"ca":"大卒","g26":26},"19950085":{"th":"左","bt":"左","h":178,"kn":"り"},"19960001":{"dy":2014,"dr":1,"th":"右","bt":"左","pref":"神奈川県","kn":"ま","h":182,"ca":"高卒","g26":58},"19970083":{"dy":2018,"dr":2,"th":"右","bt":"右","pref":"静岡県","kn":"す","h":193,"ca":"社会人"},"19970090":{"dy":2019,"dr":2,"th":"右","bt":"右","pref":"岡山県","kn":"う","h":174,"ca":"大卒"},"19910032":{"dy":2013,"dr":2,"th":"右","bt":"右","pref":"沖縄県","kn":"や","h":176,"ca":"大卒"},"19960002":{"dy":2014,"dr":2,"th":"右","bt":"左","pref":"福井県","kn":"く","h":178,"ca":"高卒","g26":142},"19960053":{"dy":2017,"ik":1,"dr":2,"th":"右","bt":"左","pref":"群馬県","kn":"し","h":180,"ca":"大卒","g26":127},"19930035":{"dy":2011,"dr":4,"th":"右","bt":"左","pref":"千葉県","kn":"こ","h":171,"ca":"高卒","g26":139},"19970077":{"dy":2019,"dr":5,"th":"右","bt":"左","pref":"茨城県","kn":"や","h":180,"ca":"大卒"},"19920013":{"dy":2010,"ik":1,"dr":5,"th":"右","bt":"左","pref":"福岡県","kn":"ま","h":172,"ca":"高卒","g26":135},"19970043":{"dy":2015,"dr":3,"th":"右","bt":"左","pref":"愛知県","kn":"た","h":174,"ca":"高卒"},"19960158":{"dy":2021,"dr":4,"th":"右","bt":"右","pref":"兵庫県","kn":"の","h":174,"ca":"社会人","g26":66},"19980082":{"dy":2017,"dr":9,"th":"右","bt":"右","pref":"大阪府","kn":"や","h":180,"ca":"社会人","g26":83},"19960022":{"dy":2014,"dr":4,"th":"右","bt":"左","pref":"岡山県","kn":"ふ","h":182,"ca":"高卒"},"19970094":{"dy":2019,"ik":1,"dr":2,"th":"左","bt":"左","pref":"茨城県","kn":"お","h":184,"ca":"大卒"},"19940013":{"dy":2011,"dr":6,"th":"右","bt":"右","pref":"千葉県","kn":"う","h":188,"ca":"高卒"},"20050008":{"dy":2023,"dr":1,"th":"左","bt":"左","pref":"滋賀県","kn":"ま","h":180,"ca":"高卒"},"19880004":{"dy":2010,"dr":2,"th":"右","bt":"左","pref":"広島県","kn":"や","h":187,"ca":"大卒","g26":128},"20020192":{"dy":2024,"dr":2,"th":"右","bt":"左","pref":"神奈川県","kn":"し","h":176,"ca":"大卒"},"19990017":{"dy":2021,"dr":2,"th":"右","bt":"右","pref":"東京都","kn":"ま","h":182,"ca":"大卒","g26":101},"19950155":{"th":"右","bt":"右","h":188,"kn":"ろ"},"19910015":{"dy":2009,"dr":1,"th":"右","bt":"右","pref":"大分県","kn":"い","h":172,"ca":"高卒"},"20000164":{"dy":2022,"dr":1,"th":"右","bt":"右","pref":"新潟県","kn":"し","h":189,"ca":"大卒"},"19960040":{"dy":2016,"dr":10,"th":"右","bt":"右","pref":"大阪府","kn":"に","h":183,"ca":"社会人"},"19980031":{"dy":2016,"dr":1,"th":"右","bt":"右","pref":"千葉県","kn":"ふ","h":185,"ca":"高卒"},"19900016":{"dy":2008,"dr":3,"th":"右","bt":"右","pref":"大阪府","kn":"あ","h":182,"ca":"高卒"},"19970045":{"dy":2015,"dr":7,"th":"右","bt":"右","pref":"大阪府","kn":"む","h":180,"ca":"高卒"},"20010167":{"dy":2023,"dr":6,"th":"右","bt":"左","pref":"和歌山県","kn":"な","h":180,"ca":"大卒","g26":125},"19960063":{"dy":2018,"dr":1,"th":"右","bt":"左","pref":"兵庫県","kn":"た","h":180,"ca":"大卒","g26":137},"20030011":{"dy":2024,"dr":1,"th":"右","bt":"左","pref":"広島県","kn":"む","h":175,"ca":"大卒","g26":68},"20010053":{"dy":2019,"dr":2,"th":"右","bt":"左","pref":"奈良県","kn":"く","h":182,"ca":"高卒"},"19840015":{"th":"右","bt":"右","pref":"宮城県","kn":"き","h":180},"19990142":{"dy":2021,"dr":6,"th":"右","bt":"左","pref":"兵庫県","kn":"に","h":184,"ca":"大卒"},"19910013":{"dy":2013,"dr":1,"th":"右","bt":"右","pref":"宮崎県","kn":"か","h":185,"ca":"社会人"},"19960148":{"dy":2020,"dr":3,"th":"左","bt":"左","pref":"神奈川県","kn":"ふ","h":176,"ca":"社会人"},"20010154":{"dy":2023,"dr":1,"th":"左","bt":"左","pref":"神奈川県","kn":"こ","h":181,"ca":"大卒"},"19910139":{"th":"右","bt":"右","kn":"る"},"20020011":{"dy":2020,"dr":3,"th":"右","bt":"左","pref":"兵庫県","kn":"き","h":182,"ca":"高卒","g26":103},"19980099":{"dy":2019,"dr":1,"th":"右","bt":"右","pref":"兵庫県","kn":"さ","h":180,"ca":"社会人","g26":71},"19980213":{"th":"右","bt":"右","g26":102,"kn":"か"},"19920012":{"dy":2010,"ik":1,"dr":6,"th":"右","bt":"右","pref":"大分県","kn":"か","h":170,"ca":"高卒","g26":13},"19980014":{"dy":2020,"dr":1,"th":"左","bt":"左","pref":"千葉県","kn":"は","h":180,"ca":"大卒"},"19880053":{"dy":2006,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"ま","h":185,"ca":"高卒","g26":15},"20000142":{"dy":2021,"dr":2,"th":"右","bt":"左","pref":"兵庫県","kn":"や","h":185,"ca":"大卒","g26":72},"19950131":{"dy":2019,"dr":1,"th":"右","bt":"左","pref":"兵庫県","kn":"こ","h":168,"ca":"社会人"},"19890020":{"dy":2011,"dr":3,"th":"右","bt":"左","pref":"静岡県","kn":"す","h":175,"ca":"大卒"},"19990058":{"dy":2021,"dr":8,"th":"右","bt":"右","pref":"京都府","kn":"き","h":182,"ca":"大卒","g26":24},"19920002":{"dy":2015,"dr":2,"th":"左","bt":"左","pref":"千葉県","kn":"か","h":182,"ca":"社会人","g26":20},"20000125":{"dy":2018,"dr":6,"th":"右","bt":"左","pref":"千葉県","kn":"た","h":175,"ca":"高卒","g26":94},"19990007":{"dy":2017,"dr":1,"th":"右","bt":"左","pref":"東京都","kn":"き","h":184,"ca":"大卒","g26":135},"19950168":{"th":"右","bt":"右","g26":128,"kn":"ふ"},"20000001":{"dy":2018,"dr":4,"th":"右","bt":"右","pref":"東京都","kn":"ま","h":192,"ca":"高卒","g26":119},"20010013":{"dy":2018,"dr":5,"th":"右","bt":"右","pref":"愛知県","kn":"み","h":193,"ca":"高卒","g26":62},"20000024":{"dy":2018,"dr":2,"th":"右","bt":"右","kn":"の","h":187,"ca":"高卒","g26":118},"20020023":{"dy":2023,"dr":2,"th":"右","bt":"右","pref":"福岡県","kn":"し","h":182,"ca":"大卒","g26":66},"20000141":{"dy":2021,"dr":3,"th":"右","bt":"左","pref":"香川県","kn":"み","h":171,"ca":"社会人","g26":132},"19920077":{"dy":2016,"dr":8,"th":"右","bt":"右","pref":"北海道","kn":"た","h":178,"ca":"社会人"},"19950042":{"dy":2018,"dr":4,"th":"右","bt":"左","pref":"山形県","kn":"さ","h":184,"ca":"社会人"},"19940041":{"dy":2016,"dr":1,"th":"右","bt":"右","pref":"神奈川県","kn":"た","h":188,"ca":"大卒"},"19920014":{"dy":2014,"dr":1,"th":"右","bt":"右","pref":"広島県","kn":"あ","h":190,"ca":"大卒","g26":17},"19930052":{"dy":2010,"ik":1,"dr":2,"th":"左","bt":"左","pref":"奈良県","kn":"し","h":176,"ca":"高卒"},"20000087":{"dy":2022,"dr":5,"th":"右","bt":"右","pref":"静岡県","kn":"な","h":172,"ca":"大卒","g26":116},"19970084":{"dy":2019,"dr":4,"th":"右","bt":"右","pref":"千葉県","kn":"ぐ","h":180,"ca":"大卒","g26":110},"20000072":{"dy":2022,"dr":1,"th":"左","bt":"左","pref":"東京都","kn":"や","h":173,"ca":"大卒"},"20030073":{"dy":2021,"ik":1,"dr":3,"th":"右","bt":"右","pref":"大分県","kn":"や","h":191,"ca":"高卒"},"19980068":{"dy":2020,"dr":2,"th":"右","bt":"左","pref":"埼玉県","kn":"い","h":171,"ca":"大卒","g26":101},"20040001":{"dy":2021,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"た","h":194,"ca":"高卒","g26":27},"19980052":{"dy":2019,"dr":1,"th":"左","bt":"左","pref":"徳島県","kn":"か","h":175,"ca":"社会人"},"20000146":{"dy":2022,"dr":2,"th":"右","bt":"右","pref":"沖縄県","kn":"か","h":176,"ca":"大卒"},"19920024":{"dy":2014,"dr":1,"th":"左","bt":"左","pref":"埼玉県","kn":"や","h":188,"ca":"大卒"},"19990157":{"dy":2021,"dr":1,"th":"左","bt":"左","pref":"長崎県","kn":"す","h":177,"ca":"大卒","g26":24},"19990025":{"dy":2021,"dr":3,"th":"右","bt":"右","pref":"福岡県","kn":"こ","h":174,"ca":"大卒","g26":91},"19970200":{"th":"右","bt":"右","g26":103,"kn":"た"},"19930109":{"dy":2016,"dr":3,"th":"右","bt":"左","pref":"大分県","kn":"げ","h":179,"ca":"社会人","g26":117},"20020138":{"dy":2024,"dr":2,"th":"右","bt":"右","pref":"広島県","kn":"わ","h":177,"ca":"大卒","g26":129},"19990016":{"dy":2017,"dr":2,"th":"右","bt":"左","pref":"大阪府","kn":"に","h":181,"ca":"高卒","g26":99},"19970025":{"dy":2019,"dr":5,"th":"右","bt":"右","pref":"群馬県","kn":"つ","h":174,"ca":"社会人","g26":30},"19930066":{"dy":2011,"dr":4,"th":"右","bt":"右","pref":"大阪府","kn":"く","h":175,"ca":"高卒","g26":62},"20030109":{"dy":2021,"ik":1,"dr":2,"th":"右","bt":"左","pref":"新潟県","kn":"た","h":164,"ca":"高卒","g26":122},"20020120":{"dy":2020,"ik":1,"dr":2,"th":"右","bt":"右","pref":"京都府","kn":"は","h":183,"ca":"高卒","g26":86},"19940084":{"dy":2016,"dr":2,"th":"右","bt":"左","pref":"栃木県","kn":"い","h":182,"ca":"大卒","g26":74},"20040016":{"dy":2022,"dr":5,"th":"右","bt":"右","pref":"滋賀県","kn":"や","h":175,"ca":"高卒","g26":11},"19960097":{"dy":2018,"dr":1,"th":"右","bt":"左","pref":"兵庫県","kn":"か","h":188,"ca":"大卒","g26":56},"20060079":{"dy":2024,"dr":5,"th":"右","bt":"右","pref":"愛知県","kn":"し","h":178,"ca":"高卒","g26":46},"20000083":{"dy":2018,"dr":2,"th":"右","bt":"右","pref":"埼玉県","kn":"わ","h":191,"ca":"高卒","g26":20},"19920023":{"dy":2014,"dr":3,"th":"右","bt":"右","pref":"青森県","kn":"と","h":177,"ca":"大卒","g26":35},"19940178":{"th":"右","bt":"右","g26":25,"kn":"と"},"20000290":{"th":"右","bt":"右","g26":133,"kn":"あ"},"20010161":{"dy":2023,"dr":1,"th":"左","bt":"左","pref":"福岡県","kn":"た","h":186,"ca":"社会人","g26":23},"20030135":{"dy":2025,"dr":1,"th":"右","bt":"左","pref":"神奈川県","kn":"こ","h":178,"ca":"大卒","g26":99},"20000013":{"dy":2021,"dr":2,"th":"左","bt":"左","pref":"宮城県","kn":"さ","h":182,"ca":"大卒","g26":37},"19830012":{"dy":2001,"dr":2,"th":"右","bt":"右","pref":"大阪府","kn":"な","h":175,"ca":"高卒","g26":26},"19960143":{"dy":2019,"dr":8,"th":"右","bt":"右","pref":"兵庫県","kn":"き","h":174,"ca":"社会人","g26":99},"20010014":{"dy":2019,"dr":1,"th":"右","bt":"右","pref":"岩手県","kn":"さ","ca":"高卒"},"19940012":{"dy":2012,"dr":1,"th":"右","bt":"左","pref":"岩手県","kn":"お","ca":"高卒"},"19980024":{"dy":2016,"dr":4,"th":"右","bt":"右","pref":"岡山県","kn":"や","ca":"高卒"},"19960020":{"dy":2014,"dr":1,"th":"右","bt":"右","pref":"奈良県","kn":"お","ca":"高卒"},"20000004":{"dy":2017,"dr":1,"th":"右","bt":"左","pref":"熊本県","kn":"む","ca":"高卒"},"19940033":{"dy":2012,"dr":2,"th":"右","bt":"右","pref":"東京都","kn":"す","ca":"高卒"},"19860043":{"dy":2004,"dr":1,"th":"右","bt":"右","pref":"大阪府","ca":"高卒","kn":"だ"},"19930012":{"dy":2015,"dr":1,"th":"左","bt":"左","pref":"福岡県","kn":"い","ca":"大卒"},"19930032":{"dy":2010,"ik":1,"dr":4,"th":"右","bt":"左","pref":"愛知県","kn":"せ","ca":"高卒"},"19930029":{"dy":2015,"dr":1,"th":"右","bt":"左","pref":"福井県","kn":"よ","ca":"大卒"},"19950014":{"dy":2013,"dr":1,"th":"左","bt":"左","pref":"神奈川県","kn":"ま","ca":"高卒"},"19910029":{"dy":2009,"dr":1,"th":"左","bt":"左","pref":"岩手県","kn":"き","ca":"高卒"},"19980039":{"dy":2016,"dr":1,"th":"右","bt":"右","pref":"栃木県","kn":"い","ca":"高卒"},"919940012":{"dy":2012,"dr":1,"th":"右","bt":"左","pref":"岩手県","kn":"お","ca":"高卒"},"19890049":{"dy":2012,"dr":1,"th":"右","bt":"右","pref":"神奈川県","kn":"す","ca":"大卒"},"19400001":{"th":"左","bt":"左","pref":"東京都","kn":"お","h":177},"19360001":{"th":"右","bt":"右","pref":"千葉県","kn":"な","h":178},"19530014":{"dy":1978,"dr":3,"th":"右","bt":"右","pref":"秋田県","kn":"お","h":178,"ca":"社会人"},"19650002":{"dy":1989,"dr":2,"th":"右","bt":"右","pref":"兵庫県","kn":"ふ","h":182,"ca":"社会人"},"19350001":{"th":"右","bt":"右","pref":"京都府","kn":"の","h":175},"19730006":{"dy":1991,"dr":4,"th":"右","bt":"左","pref":"愛知県","kn":"す","ca":"高卒"},"19740007":{"dy":1992,"dr":1,"th":"右","bt":"左","pref":"石川県","kn":"ま","ca":"高卒"},"19540044":{"th":"右","bt":"左","h":184,"kn":"ら"},"19750002":{"dy":1993,"dr":3,"th":"右","bt":"両","pref":"大阪府","kn":"ま","h":177,"ca":"高卒"},"19330031":{"th":"左","bt":"左","pref":"愛知県","kn":"か","h":184},"19680069":{"dy":1989,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"の","ca":"社会人"},"19800002":{"dy":1998,"dr":1,"th":"右","bt":"右","pref":"東京都","kn":"ま","h":183,"ca":"高卒"},"19760007":{"dy":1994,"dr":1,"th":"右","bt":"右","pref":"長崎県","kn":"じ","h":182,"ca":"高卒"},"19800033":{"dy":1998,"dr":1,"th":"右","bt":"左","pref":"高知県","kn":"ふ","h":185,"ca":"高卒"},"19750029":{"dy":1998,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"う","h":187,"ca":"大卒"},"19740001":{"dy":1996,"dr":1,"th":"右","bt":"右","pref":"東京都","kn":"い","h":178,"ca":"大卒"},"19680004":{"dy":1989,"dr":1,"th":"右","bt":"右","pref":"宮城県","kn":"さ","h":190,"ca":"大卒"},"19680001":{"dy":1985,"dr":1,"th":"右","bt":"右","pref":"大阪府","kn":"く","h":175,"ca":"高卒"},"19730005":{"dy":1991,"dr":4,"th":"右","bt":"右","pref":"大阪府","kn":"な","h":180,"ca":"高卒"},"19770003":{"dy":1998,"dr":1,"th":"右","bt":"左","pref":"鹿児島県","kn":"ふ","h":182,"ca":"社会人"},"19740003":{"dy":1998,"dr":1,"th":"左","bt":"左","pref":"愛知県","kn":"い","h":181,"ca":"社会人"},"19670092":{"th":"右","bt":"右","h":180,"kn":"ろ"},"19730008":{"dy":1996,"dr":5,"th":"右","bt":"左","pref":"宮城県","kn":"こ","h":167,"ca":"社会人"},"19770009":{"dy":1995,"dr":1,"th":"右","bt":"右","pref":"京都府","kn":"さ","h":192,"ca":"高卒"}};
+    const profOf = p => (p && PLAYER_PROFILE[String(p.id)]) || {};
+    const SHIBARI_REGIONS = {
+      '北海道・東北': ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'],
+      '関東': ['茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県'],
+      '中部': ['新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県', '静岡県', '愛知県', '三重県'],
+      '近畿': ['滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県'],
+      '中国・四国': ['鳥取県', '島根県', '岡山県', '広島県', '山口県', '徳島県', '香川県', '愛媛県', '高知県'],
+      '九州・沖縄': ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県']
+    };
+    // 本拠地（屋外・ドーム）と、2026年の順位（Wikipedia「2026年のセントラル・リーグ順位表」「同 パシフィック・リーグ順位表」）
+    const SHIBARI_DOME = ['巨人', '中日', 'ソフトバンク', '日本ハム', 'オリックス', '西武'];
+    const SHIBARI_ACLASS_2026 = ['阪神', '巨人', 'DeNA', 'ソフトバンク', '西武', '日本ハム'];
+    const shibariLeague = p => (!p || isGachaPlayer(p) || !p.team) ? null : (SHIBARI_CENTRAL.includes(p.team) ? 'セ' : 'パ');
+    // 50音の行（あかさたなはまやらわ）。濁音・半濁音・小さい字は元の行にまとめる
+    const KANA_ROWS = ['あいうえおぁぃぅぇぉゔ', 'かきくけこがぎぐげご', 'さしすせそざじずぜぞ', 'たちつてとだぢづでどっ', 'なにぬねの', 'はひふへほばびぶべぼぱぴぷぺぽ', 'まみむめも', 'やゆよゃゅょ', 'らりるれろ', 'わをん'];
+    const KANA_ROW_NAME = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ'];
+    const kanaRow = p => { const k = profOf(p).kn; if (!k || (p && isGachaPlayer(p))) return -1; return KANA_ROWS.findIndex(r => r.includes(k)); };
+    const lastPick = t => (t && t.roster.length) ? t.roster[t.roster.length - 1] : null;
+    function shibariRegionRule(name) {
+      return { id: 'region:' + name, label: `${name}出身の選手だけ`, short: `${name}出身`, global: true, test: p => !isGachaPlayer(p) && (SHIBARI_REGIONS[name] || []).includes(profOf(p).pref) };
+    }
+    // 名前の漢字の縛りで使う字（今の選手の名前によく出るもの。その巡に残っている人数が足りる字だけからくじを引く）
+    const SHIBARI_KANJI = ['大', '田', '太', '山', '川', '藤', '也', '中', '郎', '本', '野', '木', '樹', '翔', '平', '村', '原'];
+    const shibariName = p => String(p.name).replace(/（.*?）/g, '');
+    // test(p, team)：team は指名する球団（担当球団・もう指名した球団の縛りで使う）。global：その縛りに合う人数を、くじの前に全体で数えられるか
+    const SHIBARI_RULES = [
+      { id: 'central', label: 'セ・リーグの選手だけ', short: 'セ・リーグ', global: true, test: p => !isGachaPlayer(p) && SHIBARI_CENTRAL.includes(p.team) },
+      { id: 'pacific', label: 'パ・リーグの選手だけ', short: 'パ・リーグ', global: true, test: p => !isGachaPlayer(p) && !!p.team && !SHIBARI_CENTRAL.includes(p.team) },
+      { id: 'young', label: '27歳以下の選手だけ', short: '27歳以下', global: true, test: p => { const a = shibariAge(p); return a != null && a <= 27; } },
+      { id: 'veteran', label: '30歳以上の選手だけ', short: '30歳以上', global: true, test: p => { const a = shibariAge(p); return a != null && a >= 30; } },
+      { id: 'pitcher', label: '投手だけ', short: '投手だけ', global: true, test: p => !!p.pStats },
+      { id: 'batter', label: '野手だけ', short: '野手だけ', global: true, test: p => !!p.fStats },
+      { id: 'relief', label: '救援投手（中継ぎ・抑え）だけ', short: '救援投手', global: true, test: p => !!p.pStats && Array.isArray(p.bestPos) && p.bestPos.some(b => b === '中継' || b === '抑え') },
+      { id: 'notown', label: '担当球団の選手は指名できない', short: '担当球団NG', global: false, test: (p, t) => !isGachaPlayer(p) && !!t && p.team !== t.baseName },
+      { id: 'newteam', label: 'まだ指名していない球団の選手だけ', short: '新しい球団', global: false, test: (p, t) => !isGachaPlayer(p) && !!p.team && !!t && !t.roster.some(x => x && x.team === p.team) },
+      { id: 'kanji', label: '名前に「？」が入る選手だけ', short: '漢字', global: true, kanji: true, test: () => false },
+      // ★ 2026-12-20 選手の基本情報（PLAYER_PROFILE）を使う縛り
+      { id: 'ikusei', label: '育成出身の選手だけ', short: '育成出身', global: true, test: p => !!profOf(p).ik },
+      { id: 'draft1', label: 'ドラフト1位で入った選手だけ', short: 'ドラフト1位', global: true, test: p => profOf(p).dr === 1 && !profOf(p).ik },
+      { id: 'draft4', label: 'ドラフト4位以下・育成で入った選手だけ', short: 'ドラフト4位以下', global: true, test: p => !!profOf(p).ik || profOf(p).dr >= 4 },
+      { id: 'hs', label: '高卒の選手だけ', short: '高卒', global: true, test: p => profOf(p).ca === '高卒' },
+      { id: 'univ', label: '大卒の選手だけ', short: '大卒', global: true, test: p => profOf(p).ca === '大卒' },
+      { id: 'corp', label: '社会人・独立リーグを経た選手だけ', short: '社会人・独立', global: true, test: p => profOf(p).ca === '社会人' },
+      { id: 'lefty', label: '左投げの選手だけ', short: '左投げ', global: true, test: p => profOf(p).th === '左' },
+      { id: 'lbat', label: '左打ち・両打ちの選手だけ', short: '左打ち', global: true, test: p => profOf(p).bt === '左' || profOf(p).bt === '両' },
+      { id: 'tall', label: '身長180cm以上の選手だけ', short: '180cm以上', global: true, test: p => profOf(p).h >= 180 },
+      { id: 'short', label: '身長175cm以下の選手だけ', short: '175cm以下', global: true, test: p => !!profOf(p).h && profOf(p).h <= 175 },
+      { id: 'regular', label: '2026年に一軍で活躍した選手だけ（野手100試合以上・投手30試合以上）', short: '2026年に活躍', global: true, test: p => p.fStats ? profOf(p).g26 >= 100 : profOf(p).g26 >= 30 },
+      { id: 'veteranpro', label: '2016年以前のドラフトで入った選手だけ', short: '2016年以前入団', global: true, test: p => !!profOf(p).dy && profOf(p).dy <= 2016 },
+      { id: 'newpro', label: '2021年以降のドラフトで入った選手だけ', short: '2021年以降入団', global: true, test: p => profOf(p).dy >= 2021 },
+      { id: 'region', label: '「？」出身の選手だけ', short: '出身地', global: true, region: true, test: () => false },
+      // ★ 2026-12-20 本拠地・2026年の順位・前の巡の指名で決まる縛り（バトン系は球団ごとに中身が違うので detail で書く）
+      { id: 'dome', label: '本拠地がドーム球場の球団の選手だけ', short: 'ドーム球団', global: true, test: p => !isGachaPlayer(p) && SHIBARI_DOME.includes(p.team) },
+      { id: 'outdoor', label: '本拠地が屋外球場の球団の選手だけ', short: '屋外球団', global: true, test: p => !isGachaPlayer(p) && !!p.team && !SHIBARI_DOME.includes(p.team) },
+      { id: 'aclass', label: '2026年にAクラス（3位以内）だった球団の選手だけ', short: '2026年Aクラス', global: true, test: p => !isGachaPlayer(p) && SHIBARI_ACLASS_2026.includes(p.team) },
+      { id: 'bclass', label: '2026年にBクラス（4位以下）だった球団の選手だけ', short: '2026年Bクラス', global: true, test: p => !isGachaPlayer(p) && !!p.team && !SHIBARI_ACLASS_2026.includes(p.team) },
+      { id: 'leaguebaton', label: '球団バトン：前の巡で取った選手と違うリーグの選手だけ', short: '球団バトン', global: false,
+        test: (p, t) => { const lg = shibariLeague(p); const prev = shibariLeague(lastPick(t)); return !!lg && (!prev || lg !== prev); },
+        detail: t => { const prev = shibariLeague(lastPick(t)); return prev ? `あなたは${prev === 'セ' ? 'パ' : 'セ'}・リーグの選手から` : ''; } },
+      { id: 'kanabaton', label: '頭文字バトン：前の巡で取った選手と、名字の最初の音が同じ行の選手だけ', short: '頭文字バトン', global: false,
+        test: (p, t) => { const r = kanaRow(p); if (r < 0) return false; const prev = kanaRow(lastPick(t)); return prev < 0 || r === prev; },
+        detail: t => { const prev = kanaRow(lastPick(t)); return prev >= 0 ? `あなたは「${KANA_ROW_NAME[prev]}行」の選手から（前の巡：${lastPick(t).name}）` : ''; } }
+    ];
+    // 漢字の縛りは「kanji:田」の形で持つ
+    function shibariKanjiRule(ch) {
+      return { id: 'kanji:' + ch, label: `名前に「${ch}」が入る選手だけ`, short: `名前に「${ch}」`, global: true, test: p => !isGachaPlayer(p) && shibariName(p).includes(ch) };
+    }
+    let shibariOn = false;
+    let shibariPlan = {}; // 巡 → 縛りの id（その巡の始めにくじを引いて入れる。縛りなしの巡は null）
+    // その巡の縛りのくじ（巡の始めに1回だけ）。まだ指名されていない、縛りに合う選手が「球団数＋5人」以上残っている縛りだけから引く
+    //   （終盤に狭い縛りが出て、ほとんどの球団が指名できなくなるのを防ぐ。2026-12-20）。前の巡と同じ縛りは続けない。合う縛りがなければ縛りなし
+    const SHIBARI_MARGIN = 5;
+    // ★ 1巡目と最終巡は縛りなし（2026-12-20 運営者）。くじは「どの球団も、縛りに合って入れる枠がある選手を1人以上取れる」縛りからだけ引く
+    //   （縛りなしになる球団を出さないため。それでも合う縛りがない巡は縛りなし）
+    function shibariAllTeamsCan(r) { return teams.every(t => availablePlayers.some(p => r.test(p, t) && userCanPickForSlots(t.roster, p) && !(isForeignPlayer(p) && foreignCount(t) >= FOREIGN_PLAYER_LIMIT))); }
+    function shibariDraw(round) {
+      if (!shibariOn || round < 2 || round >= TOTAL_ROUNDS || shibariPlan[round] !== undefined) return;
+      const prev = String(shibariPlan[round - 1] || '').split(':')[0];
+      const need = teams.length + SHIBARI_MARGIN;
+      const enough = r => (!r.global || availablePlayers.filter(p => r.test(p)).length >= need) && shibariAllTeamsCan(r);
+      const kanjiOk = SHIBARI_KANJI.map(shibariKanjiRule).filter(enough);
+      const regionOk = Object.keys(SHIBARI_REGIONS).map(shibariRegionRule).filter(enough);
+      const pool = SHIBARI_RULES.filter(x => x.id !== prev && (x.kanji ? kanjiOk.length > 0 : x.region ? regionOk.length > 0 : enough(x)));
+      if (!pool.length) { shibariPlan[round] = null; return; }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const one = a => a[Math.floor(Math.random() * a.length)];
+      shibariPlan[round] = pick.kanji ? one(kanjiOk).id : pick.region ? one(regionOk).id : pick.id;
+    }
+    function shibariRule(round) {
+      if (!shibariOn) return null;
+      const id = shibariPlan[round == null ? currentRound : round];
+      if (!id) return null;
+      if (String(id).startsWith('kanji:')) return shibariKanjiRule(String(id).slice(6));
+      if (String(id).startsWith('region:')) return shibariRegionRule(String(id).slice(7));
+      return SHIBARI_RULES.find(x => x.id === id && !x.kanji && !x.region) || null;
+    }
+    // その球団がこの巡に指名できる選手（縛りに合い、入れる枠があるもの）の id。縛りがない巡・合う選手がいない球団は null（縛りなし）
+    function shibariEligibleIds(team) {
+      const rule = shibariRule();
+      if (!rule || !team) return null;
+      const ok = availablePlayers.filter(p => rule.test(p, team) && userCanPickForSlots(team.roster, p) && !(isForeignPlayer(p) && foreignCount(team) >= FOREIGN_PLAYER_LIMIT));
+      return ok.length ? new Set(ok.map(p => p.id)) : null;
+    }
+    function showShibariAnnounce(rule, done) {
+      const m = document.getElementById('shibari-announce');
+      if (!m) { done(); return; }
+      document.getElementById('shibari-announce-round').textContent = `第${currentRound}巡の縛り`;
+      document.getElementById('shibari-announce-label').textContent = rule.label;
+      const det = document.getElementById('shibari-announce-detail');
+      if (det) { const tx = rule.detail ? rule.detail(userTeamRef()) : ''; det.textContent = tx; det.classList.toggle('hidden', !tx); }
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const btn = document.getElementById('shibari-announce-ok');
+      btn.onclick = () => { m.classList.add('hidden'); m.classList.remove('flex'); btn.onclick = null; done(); };
+    }
     function isGachaPlayer(p) { return !!(p && p.gacha); }
     function loadGachaSaved() {
       try {
@@ -4152,7 +4361,7 @@
     //   今いる打者の平均で割ったもの（1＝平均。打席の重み付きの平均が1になるようにそろえた）。MLB組は日本時代の3年で、その時代のリーグの四球の多さとの差をならしてから同じように出した。
     // 表にない打者（成績のない選手など）は1。作り方は別の計算の道具（手で書き換えない）
     //   2026-12-02 能力値の見直しと同じ「最新の3年」（2026年の成績がある打者は2024〜2026年）で作り直した（日本の打者。MLB組の前からの5人は前のまま）。tools/ability/weekly/eye.py
-    const BATTER_EYE = {19830012:1.04,19880004:0.99,19880026:0.67,19880045:0.95,19880065:1.18,19890020:1.12,19890063:1.33,19890079:1.43,19890119:1.11,19900016:1.5,19900021:0.81,19900032:1.13,19900044:0.79,19910009:0.68,19910015:0.91,19910022:1.28,19910032:1.08,19910049:0.98,19910070:1.45,19910076:1.04,19910139:1.26,19920012:0.98,19920013:0.51,19920023:1.12,19920032:1.08,19920106:1.48,19920108:0.86,19930015:1.19,19930022:1.33,19930029:1.63,19930035:1.93,19930036:0.84,19930057:1.06,19930066:0.96,19930082:0.68,19930108:1.11,19930109:0.86,19930145:0.96,19930186:1.09,19940012:1.25,19940033:1.67,19940044:0.88,19940046:0.64,19940065:0.92,19940083:0.75,19940084:0.75,19940089:1.36,19940132:1.16,19940136:0.91,19950002:0.67,19950009:1.35,19950011:0.72,19950045:1.01,19950073:0.55,19950131:1.11,19950168:1.07,19950189:0.99,19960002:1.33,19960016:1.16,19960020:1.46,19960043:0.88,19960053:1,19960059:0.8,19960063:1.18,19960083:0.93,19960085:1.21,19960125:0.65,19960143:0.73,19960152:0.87,19960154:1.02,19960158:0.91,19960162:0.8,19970025:0.71,19970028:0.96,19970043:0.98,19970045:0.64,19970077:1.37,19970084:1.33,19970090:0.62,19970092:0.71,19970133:1.1,19970174:0.77,19970198:0.91,19970200:1.14,19980037:1.18,19980053:0.65,19980058:1.63,19980068:0.71,19980082:0.88,19980085:1.11,19980099:0.65,19980102:0.84,19980104:1.01,19980131:0.77,19980200:0.79,19980201:0.7,19980213:1.12,19990007:1.17,19990010:0.86,19990015:0.97,19990016:0.71,19990017:1.26,19990018:0.89,19990025:1.1,19990029:0.93,19990051:0.72,19990107:0.97,19990126:1.14,19990147:1.18,19990154:0.66,19990155:0.64,19990172:1.19,19990197:1.15,19990221:0.91,20000001:0.99,20000004:1.88,20000006:0.8,20000024:0.76,20000025:1.22,20000049:0.83,20000057:1.43,20000072:0.9,20000076:0.68,20000086:1.25,20000087:0.82,20000090:0.83,20000110:0.81,20000125:0.72,20000141:0.83,20000142:0.55,20000159:0.8,20000163:0.64,20000169:0.9,20000192:0.72,20000290:0.91,20010004:0.98,20010008:1.18,20010013:0.79,20010027:0.89,20010028:0.91,20010053:1.1,20010088:1.46,20010105:0.78,20010144:0.96,20010164:0.92,20010167:0.72,20020001:0.9,20020011:0.69,20020016:1.04,20020023:0.91,20020025:1.11,20020029:0.93,20020071:0.91,20020120:0.98,20020131:0.89,20020138:0.68,20020154:0.76,20020179:0.96,20020192:0.95,20030011:0.79,20030046:1.08,20030109:0.95,20030122:0.88,20030135:0.8,20040019:0.83,20040126:0.82,20050060:0.89};
+    const BATTER_EYE = {19830012:1.04,19880004:0.99,19880026:0.67,19880045:0.95,19880065:1.18,19890020:1.12,19890063:1.33,19890079:1.43,19890119:1.11,19900016:1.5,19900021:0.81,19900032:1.13,19900044:0.79,19910009:0.68,19910015:0.91,19910022:1.28,19910032:1.08,19910049:0.98,19910070:1.45,19910076:1.04,19910139:1.26,19920012:0.98,19920013:0.51,19920023:1.12,19920032:1.08,19920106:1.48,19920108:0.86,19930015:1.19,19930022:1.33,19930029:1.63,19930035:1.93,19930036:0.84,19930057:1.06,19930066:0.96,19930082:0.68,19930108:1.11,19930109:0.86,19930145:0.96,19930186:1.09,19940012:1.25,19940033:1.67,19940044:0.88,19940046:0.64,19940065:0.92,19940083:0.75,19940084:0.75,19940089:1.36,19940132:1.16,19940136:0.91,19950002:0.67,19950009:1.35,19950011:0.72,19950045:1.01,19950073:0.55,19950131:1.11,19950168:1.07,19950189:0.99,19960002:1.33,19960016:1.16,19960020:1.46,19960043:0.88,19960053:1,19960059:0.8,19960063:1.18,19960083:0.93,19960085:1.21,19960125:0.65,19960143:0.73,19960152:0.87,19960154:1.02,19960158:0.91,19960162:0.8,19970025:0.71,19970028:0.96,19970043:0.98,19970045:0.64,19970077:1.37,19970084:1.33,19970090:0.62,19970092:0.71,19970133:1.1,19970174:0.77,19970198:0.91,19970200:1.14,19980037:1.18,19980053:0.65,19980058:1.63,19980068:0.71,19980082:0.88,19980085:1.11,19980099:0.65,19980102:0.84,19980104:1.01,19980131:0.77,19980200:0.79,19980201:0.7,19980213:1.12,19990007:1.17,19990010:0.86,19990015:0.97,19990016:0.71,19990017:1.26,19990018:0.89,19990025:1.1,19990029:0.93,19990051:0.72,19990107:0.97,19990126:1.14,19990147:1.03,19990154:0.66,19990155:0.64,19990172:1.19,19990197:1.15,19990221:0.91,20000001:0.99,20000004:1.88,20000006:0.8,20000024:0.76,20000025:1.22,20000049:0.83,20000057:1.43,20000072:0.9,20000076:0.68,20000086:1.25,20000087:0.82,20000090:0.83,20000110:0.81,20000125:0.72,20000141:0.83,20000142:0.55,20000159:0.8,20000163:0.64,20000169:0.9,20000192:0.72,20000290:0.91,20010004:0.98,20010008:1.18,20010013:0.79,20010027:0.89,20010028:0.91,20010053:1.1,20010088:1.46,20010105:0.78,20010144:0.96,20010164:0.92,20010167:0.72,20020001:0.9,20020011:0.69,20020016:1.04,20020023:0.91,20020025:1.11,20020029:0.93,20020071:0.91,20020120:0.98,20020131:0.89,20020138:0.68,20020154:0.76,20020179:0.96,20020192:0.95,20030011:0.79,20030046:1.08,20030109:0.95,20030122:0.88,20030135:0.8,20040019:0.83,20040126:0.82,20050060:0.89};
 
     // コンボ達成に向けて段階的にボーナスを乗せる（「あと1人で発動」の瞬間だけでなく、
     // 序盤の1人目・2人目の時点から少しずつ狙って集めるようにする）
@@ -4396,6 +4605,11 @@
         gp.forEach(x => { AI_PLAYER_VALUE[x.id] = [0, 0, 1, 0]; });
         availablePlayers.push(...gp);
         try { localStorage.setItem('dt9_gacha_pick_v1', JSON.stringify(gachaSelectedSids())); localStorage.setItem('dt9_gacha_mode_v1', gEl && gEl.checked ? '1' : '0'); } catch (e) {} }
+      // ★ 縛りドラフト：開始のときに巡ごとの縛りを決めておく（発表は各巡の前）
+      { const sEl = document.getElementById('shibari-mode');
+        shibariOn = !!(sEl && sEl.checked);
+        shibariPlan = {};
+        try { localStorage.setItem('dt9_shibari_v1', shibariOn ? '1' : '0'); } catch (e) {} }
       syncMlbTeamFilter();
       resetPositionBoard();
 
@@ -4439,6 +4653,7 @@
       waiverAlwaysSkip = !!(document.getElementById('skip-ai') && document.getElementById('skip-ai').checked);
       aiLotterySkip = !mpRoomId && !!(document.getElementById('skip-ai-lottery') && document.getElementById('skip-ai-lottery').checked);
 
+      loadDraftShow().catch(() => {});
       window.switchDraftView('list');
       beginRound();
     };
@@ -4460,6 +4675,7 @@
           listArea.classList.add('hidden');
           boardArea.classList.remove('hidden');
           boardArea.classList.add('flex');
+          renderShowBoard();
           boardBtn.className = "flex-1 py-3 font-bold text-sm bg-blue-700 text-white transition-colors duration-200";
           listBtn.className = "flex-1 py-3 font-bold text-sm bg-gray-800 text-gray-400 transition-colors duration-200 border-r border-gray-700";
         }
@@ -4661,7 +4877,7 @@
     //   Nごとの基準人数は、シミュレーションで「N回の指名で何人減ったか」の99%点を表にしたもの
     //   （scripts/build-position-thresholds.mjs で作成。選手データやAIの指名ロジックを変えたら作り直す）。
     // ==== POSITION_BOARD_THRESHOLDS:BEGIN（scripts/build-position-thresholds.mjs が自動生成。手で編集しない） ====
-    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-19","sourceHash":"7e9fe66c15705a6c","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":11192,"dangerRate":0,"cautionRate":0.4,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":11812,"dangerRate":0,"cautionRate":0,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":10036,"dangerRate":0.1,"cautionRate":0.5,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,1,2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,6,6,7,7,7,7,7,8,8,8,8],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,7,8,8,9,9,9,10,10,10,11,11,11,12,12,12,13,13,14,14,14,15],"二":[0,1,2,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,10,11,11,11,11,12,12],"三":[0,1,2,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,7,8,8,8,9,9,9,9,10,10,10,10,11,11,11,11],"遊":[0,1,2,2,3,3,3,4,4,4,4,5,5,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,8],"左":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20],"中":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,18,19,19,20],"右":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20],"先発":[0,1,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,6,6,7,8,9,9,10,10,11,11,12,12,12,13,13,13,13,14,14,14,14,14,14,14,14,14,15,15],"抑え":[0,1,2,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,8,8,9,9,9,9,9,9,9,9,9,9,9]},"honkaku":{"validation":{"npb":{"decisions":12610,"dangerRate":0,"cautionRate":0.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":14721,"dangerRate":0,"cautionRate":0,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":11581,"dangerRate":0,"cautionRate":0.2,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,1,2,2,2,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7],"一":[0,1,2,3,3,4,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,13,13],"二":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"三":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,9,9,9,9,9,10,10,10,10,11],"遊":[0,1,1,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,6,6,6,6,6,6,6,7],"左":[0,1,2,3,4,4,5,6,6,7,7,8,9,9,10,10,11,11,12,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18],"中":[0,1,2,3,4,4,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,15,16,16,17,17,17,18],"右":[0,1,2,3,4,4,5,6,6,7,7,8,9,9,10,10,11,11,12,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18],"先発":[0,1,2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,12,13,13,13,14,14,15,15,16,16,16,17],"中継":[0,1,2,3,4,5,6,7,7,8,9,9,10,11,12,12,13,14,15,15,16,17,17,18,18,19,20,21,22,22,23,23,24,24],"抑え":[0,1,2,3,3,4,4,5,5,6,6,7,7,7,8,8,9,9,10,10,11,11,11,12,12,12,13,13,13,14,14,14,15,15]}}};
+    const POSITION_BOARD_THRESHOLDS = {"generatedAt":"2026-12-23","sourceHash":"e0bec80c6a3d3254","method":{"teams":12,"modes":["npb","lottery","waiver"],"trainRuns":150,"validateRuns":150,"seed":20260930,"quantile":0.99},"validation":{"npb":{"decisions":11396,"dangerRate":0.1,"cautionRate":0.3,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":11829,"dangerRate":0,"cautionRate":0,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":10175,"dangerRate":0,"cautionRate":0.4,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,2,2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,7,8,8,8,8],"一":[0,1,2,3,3,4,4,5,5,6,6,7,7,7,8,8,9,9,9,10,10,10,11,11,11,12,12,12,13,13,14,14,14,15],"二":[0,1,2,2,3,3,4,4,4,5,5,6,6,6,7,7,7,7,8,8,8,9,9,9,10,10,10,10,11,11,11,11,12,12],"三":[0,1,2,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,9,9,9,9,10,10,10,11,11,11,11,11],"遊":[0,1,2,2,2,3,3,4,4,4,4,5,5,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,8],"左":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20],"中":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,19,19,19,20],"右":[0,1,2,3,4,5,5,6,7,7,8,9,9,10,10,11,11,12,12,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20],"先発":[0,1,2,3,3,4,4,5,5,5,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8],"中継":[0,1,2,3,4,5,6,6,7,8,9,9,10,10,11,11,11,12,12,12,13,13,13,14,14,14,14,14,14,14,14,14,15,15],"抑え":[0,1,2,2,3,3,3,4,4,5,5,5,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,9,9,9,9,9,9,9]},"honkaku":{"validation":{"npb":{"decisions":12611,"dangerRate":0,"cautionRate":0.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"lottery":{"decisions":15038,"dangerRate":0,"cautionRate":0,"gone1":0,"miss1":0,"gone2":0,"miss2":0},"waiver":{"decisions":11629,"dangerRate":0,"cautionRate":0.1,"gone1":0,"miss1":0,"gone2":0,"miss2":0}},"table":{"捕":[0,1,1,2,2,2,3,3,3,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7],"一":[0,1,2,3,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,13,13],"二":[0,1,2,2,3,3,3,4,4,4,5,5,5,5,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"三":[0,1,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11],"遊":[0,1,1,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,6,6,6,6,6,6,6],"左":[0,1,2,3,4,4,5,6,6,7,7,8,9,9,10,10,11,11,11,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18],"中":[0,1,2,3,4,4,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,14,15,15,16,16,17,17,17,18],"右":[0,1,2,3,4,4,5,6,6,7,7,8,9,9,10,10,11,11,11,12,12,13,13,14,14,15,15,16,16,17,17,17,18,18],"先発":[0,1,2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,16,16,16,17],"中継":[0,1,2,3,4,5,6,7,7,8,9,9,10,11,12,12,13,14,15,15,16,17,17,18,18,19,20,21,21,22,23,23,24,24],"抑え":[0,1,2,3,3,4,4,5,5,6,6,7,7,8,8,8,9,9,10,10,11,11,11,12,12,12,13,13,13,14,14,14,15,15]}}};
     // ==== POSITION_BOARD_THRESHOLDS:END ====
     const BOARD_POSITIONS = ["捕","一","二","三","遊","左","中","右","先発","中継","抑え"];
     const BOARD_PITCHER_ROLES = ["先発","中継","抑え"];
@@ -4845,6 +5061,14 @@
       return `${ini}.${surname}`;
     }
 
+    // 指名ボードを、会場のモニターの見た目で出す（元の表は、友達対戦の照合コードのために裏に残す）
+    function renderShowBoard() {
+      if (!draftShow) return;
+      const host = document.getElementById('draft-board-scroll'); if (!host || !host.clientWidth) return;
+      host.querySelector('table').classList.add('dsb-keep'); document.getElementById('draft-matrix-mlb-note').classList.add('dsb-keep'); host.classList.add('dsb-host');
+      const pend = mpRoomId && (mpIsHost ? (teams.find(t => t.isUser) || {}).currentPick : mpGuestPendingPlayer);
+      draftShow.board(host, { teams, rounds: TOTAL_ROUNDS, round: currentRound, fresh: draftShowFresh, pending: pend || null }); draftShowFresh = null;
+    }
     function renderDraftMatrix() {
       const tbody = document.getElementById('draft-matrix-body');
       let html = '';
@@ -4873,6 +5097,7 @@
         mlbNote.textContent = notes.join('　');
         mlbNote.classList.toggle('hidden', !notes.length);
       }
+      renderShowBoard();
       renderPositionBoard(); // どの球団かが指名するたびに呼ばれるので、ボードもここで更新する
       const pickBtn = document.getElementById('pick-card-btn');
       const me = teams.find(t => t.isUser);
@@ -4942,8 +5167,11 @@
       const closedGroups = slotsReleased ? [] : [...(pitchersFull ? ['投手'] : []), ...closedBat];
       const hiddenByFull = [];
 
+      const shibariNow = shibariRule();
+      const shibariIds = shibariEligibleIds(user);
       let displayPlayers = availablePlayers.filter(p => {
         if(currentTab === 'fav' && !favoriteIds.includes(p.id)) return false;
+        if (shibariIds && !shibariIds.has(p.id)) return false; // ★ 縛りドラフト：この巡の縛りに合う選手だけ
         // ★ 球団の絞り込みの「メジャー所属」（メジャー組モードのときだけ出る）
         if(teamFilter === 'MLB') { if (!isMlbPlayer(p)) return false; }
         else if(teamFilter === 'OB') { if (!isObPlayer(p)) return false; }
@@ -5040,6 +5268,8 @@
           note = `<p class="px-2 py-1.5 text-[11px] font-bold text-gray-600 bg-yellow-50 border-b border-yellow-200">枠が埋まったので、${hiddenWhat}は一覧に出ません。${need ? `あと必要：${need}` : ''}</p>`;
         }
       }
+      const shibariDetail = shibariNow && shibariNow.detail ? shibariNow.detail(user) : '';
+      if (shibariNow) note = `<p class="px-2 py-1.5 text-[11px] font-black ${shibariIds ? 'text-red-800 bg-red-50 border-b border-red-200' : 'text-gray-700 bg-gray-100 border-b border-gray-300'}">${shibariIds ? `🎲 この巡の縛り：${shibariNow.label}${shibariDetail ? `（${shibariDetail}）` : ''}` : `🎲 この巡の縛り（${shibariNow.short}）に合う選手が残っていないので、あなたはこの巡だけ縛りなしです`}</p>` + note;
       listDiv.innerHTML = note + (html || (bigNote ? '' : '<p class="text-gray-500 text-xs p-2 font-bold">該当選手がいません</p>'));
     }
 
@@ -5062,6 +5292,7 @@
         renderGachaModeList();
         gEl.addEventListener('change', () => { document.getElementById('gacha-mode-list').classList.toggle('hidden', !gEl.checked); if (gEl.checked && !gachaSelectedSids().length) { const first = document.querySelector('#gacha-mode-list .gacha-pick'); if (first) first.checked = true; } syncGachaPickLimit(); });
         document.getElementById('gacha-mode-list').addEventListener('change', syncGachaPickLimit); }
+      { const sEl = document.getElementById('shibari-mode'); try { sEl.checked = localStorage.getItem('dt9_shibari_v1') === '1'; } catch (e) {} }
       if (obModeAvailable()) {
         document.getElementById('ob-mode-row').classList.remove('hidden');
         // ★ 2026-12-13 プレイテスト：今日までに出てきたOBの人数を出す（日にちごとに増える。MLB組の説明と同じ作り）
@@ -5079,6 +5310,47 @@
     // ==========================================
     // ドラフト進行（同時指名 / ウェーバー）
     // ==========================================
+    // ==========================================
+    // ドラフト会議の放送風の見せ方（js/draft-show.js。会場のモニターに指名を映す）
+    // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
+    // ・読み込めない・動かないときは、今までの画面のまま進む
+    // ==========================================
+    const DRAFT_SHOW_VER = '20261223e';
+    let draftShow = null, draftShowLoad = null, draftShowFresh = null;
+    function loadDraftShow() {
+      return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
+        const files = ['draft-hall', 'draft-show', 'draft-crew', 'draft-lot']; let left = files.length + 1;
+        const add = el => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { draftShowLoad = null; ng(new Error('draft-show')); }; document.head.appendChild(el); };
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/draft-show.css?v=${DRAFT_SHOW_VER}`; add(css);
+        files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${DRAFT_SHOW_VER}`; add(s); });
+      }).then(() => {
+        draftShow = new DraftShow({
+          pos: pickPosLabel, belong: teamLabelOf,
+          kind: p => isMlbPlayer(p) ? 'MLB組' : isObPlayer(p) ? 'OB' : isGachaPlayer(p) ? 'ガチャ' : '現役',
+          mark: p => isMlbPlayer(p) ? 'M' : isObPlayer(p) ? 'OB' : isGachaPlayer(p) ? 'G' : '',
+          short: n => shortenForeignName(n).replace(/^大谷翔平（(.)[手者]）$/, '大谷($1)'),
+          stats: p => p.pStats ? [['球威', p.pStats.pow], ['制球', p.pStats.con], ['スタミナ', p.pStats.sta]] : [['ミート', p.fStats.meet], ['パワー', p.fStats.pow], ['走力', p.fStats.run], ['守備', p.fStats.def]],
+          canSkip: () => canSkipWaiver() && !waiverSkipping,
+          skipAll: () => { draftShow.close(true); showScreen('screen-draft'); window.skipToUserTurn(); },
+          toList: () => { if (waiverAnnounce) window.toggleAnnounce(); draftShow.close(true); showScreen('screen-draft'); if (waiverPending) { clearTimeout(waiverPending.timer); const fn = waiverPending.fn; waiverPending = null; fn(); } },
+          // 画面を押したら、今の1人ぶんを飛ばして次へ（友達対戦では、相手と進み方をそろえるため、読み上げだけ飛ばせる）
+          advance: () => { if (!waiverPending || (mpRoomId && !waiverPending.said)) return; clearTimeout(waiverPending.timer); const fn = waiverPending.fn; waiverPending = null; fn(); }
+        });
+        renderDraftMatrix();
+        // 抽選の寄りの画面と試合の立体表示で使う three.js を、続けて読んでおく
+        if (!window.THREE && DraftLot.supported()) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
+      }));
+    }
+    // この巡の指名の一覧（指名の順）
+    function draftShowCells() {
+      const q = isWaiverRound(currentRound) && waiverQueue.length === teams.length ? waiverQueue.map(id => teams.find(t => t.id === id)) : teams;
+      return q.map(t => ({ team: t, player: t.roster[currentRound - 1] || null }));
+    }
+    function draftShowInfo(team) {
+      const i = isWaiverRound(currentRound) ? waiverQueue.indexOf(team.id) : -1;
+      return { team, round: currentRound, mode: '選択希望選手', order: i + 1, total: teams.length, cells: draftShowCells() };
+    }
+
     function isWaiverRound(round) {
       if (draftMode === 'lottery') return false;
       if (draftMode === 'waiver')  return true;
@@ -5086,8 +5358,15 @@
     }
 
     function beginRound() {
+      shibariDraw(currentRound);
+      const sRule = shibariRule();
       document.getElementById('round-indicator').textContent =
-        `第 ${currentRound} 巡 ${isWaiverRound(currentRound) ? 'ウェーバー指名' : '選択希望選手'}`;
+        `第 ${currentRound} 巡 ${isWaiverRound(currentRound) ? 'ウェーバー指名' : '選択希望選手'}${sRule ? `｜縛り：${sRule.short}` : ''}`;
+      // ★ 縛りドラフト：巡の前に縛りを発表し、閉じてから指名を始める
+      if (sRule) { showShibariAnnounce(sRule, beginRoundAfterAnnounce); return; }
+      beginRoundAfterAnnounce();
+    }
+    function beginRoundAfterAnnounce() {
       document.getElementById('search-input').value = "";
       // ★ currentPickも一緒にリセットする（前巡の値が残っていると、対人戦でmpMaybeExecuteReveal()が
       //   「まだ届いていない」と正しく判定できなくなるため。単独プレイでは毎回上書きされるだけなので影響なし）。
@@ -5123,6 +5402,7 @@
       team.needsPick = false;
       availablePlayers = availablePlayers.filter(p => p.id !== player.id);
       waiverLog.push(`<strong>${team.name.replace('(AI)','')}</strong>→${player.name}`);
+      draftShowFresh = { team, index: team.roster.length - 1 };
       if (team.isUser) hideWaiverSkipSummary();
       if (!(waiverFastNow() && !team.isUser)) renderDraftMatrix();
       mpHostRecordPick(team, player);
@@ -5184,6 +5464,12 @@
 
     // ウェーバー中、AIの指名結果を1件だけリヴィール画面で短く表示してから次に進む
     function announceWaiverPick(team, player, callback) {
+      if (draftShow) {
+        const mine = team.isUser, seq = ++revealScreenSeq; draftShow.pick({ ...draftShowInfo(team), player, mine });
+        const done = () => { waiverPending = null; if (seq === revealScreenSeq) draftShow.close(); callback(); };
+        waiverPending = { timer: setTimeout(done, mine ? 1100 : 1420), fn: done, said: true };
+        return;
+      }
       document.getElementById('reveal-round').textContent = currentRound;
       document.getElementById('reveal-mode-label').textContent = isWaiverRound(currentRound) ? 'ウェーバー指名' : '選択希望選手';
       document.getElementById('reveal-status').textContent = '';
@@ -5259,6 +5545,7 @@
           else advance();
         };
         if (fast) { runPick(); return; }
+        if (draftShow && waiverAnnounce) draftShow.clock({ ...draftShowInfo(team), think: 900 });
         waiverPending = { timer: setTimeout(runPick, 900), fn: runPick };
       }
     }
@@ -5320,6 +5607,7 @@
         alertBox.textContent = "⏳ 他球団がハズレ指名を行っています...";
         alertBox.className = "mb-2 p-2 font-bold text-xs rounded border-l-4 bg-yellow-100 border-yellow-500 text-yellow-700 block";
 
+        if (draftShow) draftShow.waitAgain({ teams: teams.filter(t => t.needsPick), round: currentRound });
         if (!(mpRoomId && !mpIsHost)) setTimeout(() => { // ゲストはAIのハズレ指名を作らない（ホストが作って届く）
           teams.forEach(t => { if (!t.isUser && t.needsPick && t.control !== 'remote') t.currentPick = getAIPick(t); });
           mpMaybeExecuteReveal();
@@ -5331,9 +5619,11 @@
 
     function getAIPick(team) {
       // ★ 外国人枠の上限に達している場合は、候補プール自体から外国人選手を除外しておく。
-      const pool = foreignCount(team) >= FOREIGN_PLAYER_LIMIT
+      let pool = foreignCount(team) >= FOREIGN_PLAYER_LIMIT
         ? availablePlayers.filter(p => !isForeignPlayer(p))
         : availablePlayers;
+      // ★ 縛りドラフト：この巡の縛りに合う選手だけから選ぶ（合う選手がいない球団は縛りなし）
+      { const sIds = shibariEligibleIds(team); if (sIds) { const sp = pool.filter(p => sIds.has(p.id)); if (sp.length) pool = sp; } }
 
       const missing = getMissingPositions(team.roster);
       let candidates = pool.filter(p => missing.includes(p.pos));
@@ -5544,10 +5834,16 @@
         showAppAlert(`外国人選手は1球団最大${FOREIGN_PLAYER_LIMIT}人までしか指名できません。`);
         return;
       }
+      { const sIds = shibariEligibleIds(user); if (sIds && !sIds.has(selected.id)) { showAppAlert(`この巡は「${shibariRule().label}」の縛りです。`); return; } }
 
       if (isWaiverRound(currentRound)) {
         commitPick(user, selected);
+        const info = draftShow && waiverAnnounce && !waiverAlwaysSkip ? draftShowInfo(user) : null;
         waiverPos++;
+        // 自分の指名もモニターに映す。次がAIなら、その「検討中」の間に映すので待ち時間は増えない
+        const nextTeam = teams.find(t => t.id === waiverQueue[waiverPos]);
+        if (info && nextTeam && nextTeam.control !== 'remote' && !nextTeam.isUser) draftShow.pick({ ...info, player: selected, mine: true, hold: 700 });
+        else if (info) { draftShow.pick({ ...info, player: selected, mine: true }); const go = () => { waiverPending = null; draftShow.close(); proceedWaiver(); }; waiverPending = { timer: setTimeout(go, 620), fn: go, said: true }; return; }
         proceedWaiver();
         return;
       }
@@ -5588,6 +5884,8 @@
       });
       document.getElementById(screenId).classList.remove('hidden-screen');
       document.getElementById('screen-setup').classList.remove('first-view');
+      if (screenId !== 'screen-match') closeMatchView();
+      if (draftShow && screenId !== 'screen-reveal' && screenId !== 'screen-lottery') draftShow.close(); // 続けて次の指名を映すときは、閉じる前に取り消される
 
       const label = SCREEN_GA_LABEL[screenId];
       if (label && typeof gtag === 'function') {
@@ -5625,6 +5923,7 @@
     function showStartingLineupAnnouncement(team, onContinue, opts) {
       const batters = team.shareLineup || [];
       let pitchers = team.sharePitchers || [];
+      if (!mpRoomId && !team.isUser) loadMatchView().catch(() => {}); // 対戦相手の発表を見ているあいだに、試合の立体表示を読み込む
       // ★ 2026-12-13 プレイテスト：本格のシリーズでは先発を試合ごとに回しているのに、試合前の発表はいつも先発1から並べていて、
       //   「同じ先発が第1〜3戦に続けて出ている」ように見えた。その試合の先発だけを先頭に出し、ほかの先発は出さない
       if (opts && opts.gameNo != null && isHonkaku() && pitchers.filter(p => p.pos === '先発').length > 1) {
@@ -5716,6 +6015,8 @@
         }).catch(() => {});
       }
 
+      if (draftShow) { showScreen('screen-reveal'); draftShow.first({ entries, round: currentRound, again: isHazurePhase }, resolveDraftPicks); return; }
+
       const statusText = document.getElementById('reveal-status');
       statusText.textContent = "指名を読み上げています...";
       statusText.className = "mt-4 md:mt-8 text-sm md:text-xl font-bold h-10 animate-pulse text-gray-400";
@@ -5776,6 +6077,7 @@
         if (skippedLots) renderPositionBoard();
       }
 
+      if (draftShow) { draftShow.result({ conflicts: currentConflicts, skipped: skippedLots }, currentConflicts.length ? () => processConflict(0) : checkNextStep); return; }
       const statusText = document.getElementById('reveal-status');
       if (currentConflicts.length > 0) {
         statusText.textContent = `💥 ${currentConflicts[0].teams.length}球団競合！ 抽選へ 💥`;
@@ -5832,6 +6134,14 @@
         }).catch(() => {});
       }
 
+      if (draftShow && draftShow.canLot()) {
+        showScreen('screen-lottery');
+        draftShow.lottery({ teams: cTeams, player, round: currentRound, user: isUserInvolved, names: isUserInvolved ? null : currentLotteryContext.shuffledTeams, onPick: i => window.drawLottery(i), onSkip: () => window.skipAILottery() });
+        document.getElementById('lottery-envelopes').innerHTML = '';
+        if (!isUserInvolved) autoLotteryTimer = setTimeout(() => { if (!isDrawingLottery) window.drawLottery(0); }, 1000);
+        return;
+      }
+      if (draftShow) draftShow.close(true);
       const skipBtn = document.getElementById('lottery-skip-btn');
       if (!isUserInvolved) {
         skipBtn.classList.remove('hidden');
@@ -5870,7 +6180,8 @@
       const winIdx = Math.floor(Math.random() * cTeams.length);
       const aiWinner = cTeams[winIdx];
 
-      showAppAlert(`【スキップ】\n抽選の結果、${aiWinner.name.replace('(AI)','')} が ${player.name} を獲得しました。`, () => {
+      const say = (msg, cont) => draftShow && draftShow.lotteryOpen() ? draftShow.quick({ winner: aiWinner, player }, cont) : showAppAlert(msg, cont);
+      say(`【スキップ】\n抽選の結果、${aiWinner.name.replace('(AI)','')} が ${player.name} を獲得しました。`, () => {
         aiWinner.roster.push(player);
         aiWinner.needsPick = false;
         availablePlayers = availablePlayers.filter(p => p.id !== player.id);
@@ -5901,7 +6212,12 @@
     // ★ G2：開票演出（テレビ中継風）。封筒が開く→紙を引き抜く→当たりの紙にだけ「交渉権確定」の判が押される→
     //   下から結果テロップ、の順に約1.5秒で見せ、少し間を置いてonDone（結果のアラート）を呼ぶ。
     //   「スキップ ▶▶」を押すと最終状態にしてすぐonDoneへ。prefers-reduced-motionでは動きを省いて最終状態から始める。
-    function playLotteryRevealAnimation(total, winIdx, winnerTeam, player, onDone) {
+    function playLotteryRevealAnimation(total, winIdx, winnerTeam, player, onDone, assigned, selected) {
+      if (draftShow && draftShow.lotteryOpen() && assigned) {
+        const first = winnerTeam.isUser && userTeamRef() && userTeamRef().roster.length === 0;
+        draftShow.openEnv({ assigned, selected, win: winIdx, winner: winnerTeam, player, card: first ? () => window.showPickCard(player) : null }, onDone);
+        return;
+      }
       lotteryRevealTimers.forEach(clearTimeout);
       lotteryRevealTimers = [];
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5971,6 +6287,7 @@
     // ★ G2：抽選の結果アラート。自分が1位を引き当てたときは「📺 指名カード」ボタンも出す
     //   （進行は止めず、OKと同じく先に進めてから指名カードを開く）。
     function showLotteryResultAlert(msg, winnerTeam, player, cont) {
+      if (draftShow && draftShow.shownLot) { draftShow.shownLot = false; cont(); return; } // 結果はもう、判を押した場面で見せている
       const isUserFirst = winnerTeam.isUser && userTeamRef() && userTeamRef().roster.length === 0;
       if (!isUserFirst) { showAppAlert(msg, cont); return; }
       showAppModal({
@@ -6043,7 +6360,7 @@
 
           processConflict(currentConflictIndex + 1);
         });
-      });
+      }, assignedTeams, selectedIdx);
     }
 
     function checkNextStep() {
@@ -6241,6 +6558,8 @@
     window.mpShowPanel = function(name) {
       const mlbRow = document.getElementById('mp-mlb-row');
       if (mlbRow) mlbRow.classList.toggle('hidden', !mpMlbAvailable());
+      const obRow = document.getElementById('mp-ob-row');
+      if (obRow) obRow.classList.toggle('hidden', !obModeAvailable());
       ['choice', 'create', 'join', 'waiting'].forEach(n => {
         document.getElementById('mp-panel-' + n).classList.toggle('hidden', n !== name);
       });
@@ -6421,7 +6740,8 @@
         // ★ 2026-12-13 AI球団を足せる（Xの要望「友達とやるとき、足りない球団をAIで補充してほしい」）。
         //   枠0＝ホスト・枠1＝友達・枠2から後ろ＝AI球団（ドラフトと採点だけ。試合は枠0と枠1だけ）
         const aiExtra = Math.max(0, Math.min(10, parseInt((document.getElementById('mp-ai-extra') || {}).value, 10) || 0));
-        const { roomId } = await window.MP.createRoom({ teamName, totalSlots: 2 + aiExtra, draftMode: document.getElementById('draft-mode').value, mlb: mpMlb });
+        const mpOb = obModeAvailable() && !!(document.getElementById('mp-ob-mode') && document.getElementById('mp-ob-mode').checked);
+        const { roomId } = await window.MP.createRoom({ teamName, totalSlots: 2 + aiExtra, draftMode: document.getElementById('draft-mode').value, mlb: mpMlb, ob: mpOb });
         mpRoomId = roomId; mpIsHost = true; mpMySlotIndex = 0;
         mpRememberRoom(roomId, 0);
         mpUnsubRoom = window.MP.subscribeRoom(roomId, mpOnRoomSnapshot);
@@ -6572,6 +6892,8 @@
     function mpOnRoomSnapshot(data) {
       const mlbLabel = document.getElementById('mp-room-mlb');
       if (mlbLabel) mlbLabel.classList.toggle('hidden', !(data && data.mlb));
+      const obLabel = document.getElementById('mp-room-ob');
+      if (obLabel) obLabel.classList.toggle('hidden', !(data && data.ob));
       mpLastSnapshotAt = Date.now();
       mpOnRoomUpdate(data);
     }
@@ -6631,10 +6953,14 @@
       // ★ 2026-11-28 友達対戦の MLB組（11/30 から）：部屋に mlb: true があるときだけ。2台で顔ぶれがずれないよう、
       //   日付の判定ではなく MLB組の全員（11/29 までにそろった15人と、12/7 に移した4人）を入れる
       mlbModeOn = !!(data && data.mlb) && mpMlbAvailable();
-      obModeOn = false; // ★ 友達対戦では OB は使わない（作成中）
+      // ★ 2026-12-20 友達対戦の OB：部屋に ob: true があるときだけ。2台で顔ぶれがずれないよう、部屋を作った日（日本時間）までに追加された OB を入れる
+      obModeOn = !!(data && data.ob) && obModeAvailable();
+      mpObDate = (() => { try { const t = data && data.createdAt && typeof data.createdAt.toDate === 'function' ? data.createdAt.toDate() : null; return t ? new Date(t.getTime() + 9 * 3600000).toISOString().slice(0, 10) : mlbTodayJst(); } catch (e) { return mlbTodayJst(); } })();
       gachaModeOn = false; // ★ ガチャの選手もその端末にしかいないので、友達対戦では使わない
+      shibariOn = false; shibariPlan = {}; // ★ 縛りドラフトも友達対戦では使わない
       syncMlbTeamFilter();
       availablePlayers = mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase];
+      if (obModeOn) availablePlayers.push(...obPlayersOn(mpObDate));
       resetPositionBoard();
       favoriteIds = [];
       const resyncBtn = document.getElementById('mp-resync-btn');
@@ -6667,6 +6993,7 @@
         };
       });
 
+      loadDraftShow().catch(() => {});
       initDraftMatrix();
 
       draftMode = data.draftMode;
@@ -6845,6 +7172,7 @@
 
       const envEl = document.getElementById(`env-${selectedIdx}`);
       if (envEl) envEl.style.outline = '4px solid #facc15';
+      if (draftShow && draftShow.lotteryOpen()) draftShow.waitOther(selectedIdx);
       const instruction = document.getElementById('lottery-instruction');
       if (instruction) instruction.textContent = "相手が封筒を選ぶのを待っています...";
 
@@ -6956,7 +7284,7 @@
         showLotteryResultAlert(msg, winnerTeam, player, () => {
           if (mpCurrentLotteryKey === keyAtReveal && document.getElementById('screen-reveal').classList.contains('hidden-screen')) showScreen('screen-draft');
         });
-      });
+      }, assignedTeams, selectedIdx);
     }
 
     // ★ ゲスト側：自分の手番の指名はローカルで確定させず、Firestoreの郵便受けに
@@ -7047,6 +7375,7 @@
 
     // ★ ゲスト側：ホストの「指名読み上げ」（同時指名の巡・ハズレ指名）を同じ見た目で再生する。
     //   当否や抽選の判定はホストが行い、結果はpicks／lotteryとして別に届くので、ここでは見せるだけ。
+    let mpRevealRound = 0; // この巡の読み上げをもう見せたか（2回目からは再指名）
     function mpGuestHandleReveal(data) {
       const rv = data.reveal;
       if (!rv || rv.key === mpLastRevealKey) return;
@@ -7060,6 +7389,15 @@
       entries.forEach(e => mpRevealedPickIds.add(e.player.id));
 
       const seq = ++revealScreenSeq;
+      if (draftShow) {
+        const by = {}; entries.forEach(e => { (by[e.player.id] = by[e.player.id] || { player: e.player, teams: [] }).teams.push(e.team); });
+        const conflicts = Object.values(by).filter(c => c.teams.length > 1); showScreen('screen-reveal');
+        draftShow.first({ entries, round: rv.round, again: mpRevealRound === rv.round }, () => { if (seq !== revealScreenSeq) return; draftShow.result({ conflicts, skipped: 0 }, () => {
+          // 競合のときは、抽選の始まりがホストから届くのを少し待つ
+          setTimeout(() => { if (seq === revealScreenSeq && !document.getElementById('screen-reveal').classList.contains('hidden-screen')) showScreen('screen-draft'); }, conflicts.length ? 4300 : 0);
+        }); });
+        mpRevealRound = rv.round; return;
+      }
       document.getElementById('reveal-round').textContent = rv.round;
       document.getElementById('reveal-mode-label').textContent = '選択希望選手';
       document.getElementById('reveal-cards-container').innerHTML = renderRevealCards(entries);
@@ -7113,7 +7451,7 @@
       console.warn('[mp] ドラフトの結果がホストと違ったので、ホストに合わせました');
       teams.forEach((t, i) => { t.roster = rosters[i]; });
       const taken = new Set(rosters.flat().map(p => p.id));
-      availablePlayers = (mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase]).filter(p => !taken.has(p.id));
+      availablePlayers = (mlbModeOn ? [...initialDatabase, ...MLB_DATABASE] : [...initialDatabase]).concat(obModeOn ? obPlayersOn(mpObDate || mlbTodayJst()) : []).filter(p => !taken.has(p.id));
       renderDraftMatrix();
       renderPosStatus();
     }
@@ -7440,6 +7778,7 @@
           codeEl.classList.remove('hidden');
         } else codeEl.classList.add('hidden');
       }
+      if (draftShow) draftShow.ending({ team: userTeamRef(), teams, rounds: TOTAL_ROUNDS, reserve: document.getElementById('draft-end-bar').offsetHeight, board: () => draftShow.close(true), save: c => downloadCanvasImage(c.toDataURL('image/png'), 'draft_summary.png') });
     }
     window.proceedToLineup = function() {
       document.getElementById('draft-end-bar').classList.add('hidden');
@@ -7958,7 +8297,7 @@
 
           const grade = getGradeInfo(t.finalScore, teams.length).grade;
           // ★ メジャー組モードでは、ランクに関わる実績（S・G・Aランク・雑草魂）は数えない（2026-11-16 決定）
-          const rankAch = !mlbModeOn && !obModeOn && !gachaModeOn; // ★ OBモード・ガチャの選手を入れた回もランクの実績は数えない（MLB組と同じ）
+          const rankAch = !mlbModeOn && !obModeOn && !gachaModeOn && !shibariOn; // ★ OBモード・ガチャの選手を入れた回もランクの実績は数えない（MLB組と同じ）
           if (rankAch && grade === 'S') { unlockAchievement('rank_s'); userHadSRankThisRun = true; }
           if (rankAch && grade === 'G') unlockAchievement('grade_g');
           if (rankAch && (grade === 'S' || grade === 'A')) {
@@ -8020,8 +8359,8 @@
       const container = document.getElementById('ranking-container');
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
       // ★ OBモードも同じ帯（ランクの実績は数えない）
-      container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn)
-        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : '', gachaModeOn ? 'ガチャの選手あり' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
+      container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn || shibariOn)
+        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : '', gachaModeOn ? 'ガチャの選手あり' : '', shibariOn ? '縛りドラフト' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
         : '';
       // ★ 2026-12-13 同じ点の球団があるときは、順位の決め方を書いておく（丸める前の点で決めている）
       if (ranked.some((t, i) => i > 0 && ranked[i - 1].finalScore === t.finalScore)) {
@@ -8183,7 +8522,9 @@
     // ==========================================
     // 試合エンジン（ライブ観戦／瞬間シミュレーションの共用コア）
     // ==========================================
-    let matchSpeed = 1000;
+    const MATCH_PACE = { slow: 2000, normal: 1000, fast: 200 }; // 立体表示がないときの、1打席の長さ（ミリ秒）
+    let matchMode = 'normal';
+    var matchView = null, matchViewLoad = null; // 試合の立体表示（js/match-view.js）
     let matchState = null; // ライブ観戦中（screen-match表示用）の試合状態
     // ★ 2026-11-20 決定：延長は実際のプロ野球と同じ12回まで（前は21回）。12回で同点なら延長規定（総合pt）で勝敗を決める
     const MAX_INNING = 12;
@@ -8772,33 +9113,71 @@
       logDiv.prepend(p);
     }
 
-    window.toggleSpeed = function() {
-      if (!matchState || !matchState.timer) return;
-
-      clearInterval(matchState.timer);
-      const btn = document.getElementById('speed-btn');
-
-      if (matchSpeed === 1000) {
-        matchSpeed = 200;
-        btn.textContent = "⏩ 超早送り中";
-        btn.className = "bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-      } else {
-        matchSpeed = 1000;
-        btn.textContent = "▶️ 通常スピード";
-        btn.className = "bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-      }
-      matchState.timer = setInterval(liveTick, matchSpeed);
-    };
-
-    function liveTick() {
-      const r = gameTick(matchState, addLog);
-      updateMatchUI();
-      if (r.done) endMatch();
+    // ==========================================
+    // 試合の立体表示（js/match-*.js）と、ひとりで見る試合の進行
+    // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
+    // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
+    // ==========================================
+    const MATCH_VIEW_VER = '20261223b';
+    function loadMatchView() {
+      return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
+        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'match-view3d', 'match-view']; let left = files.length + 1;
+        const add = (el) => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { matchViewLoad = null; ng(new Error('match-view')); }; document.head.appendChild(el); };
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/match-view.css?v=${MATCH_VIEW_VER}`; add(css);
+        files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${MATCH_VIEW_VER}`; add(s); });
+      }).then(() => { const s = MatchView3D.supported(); return s.ok && !s.soft ? MatchView.loadThree().catch(() => {}) : null; }));
     }
+    const matchTrack = name => { if (typeof gtag === 'function') gtag('event', name); };
+    const matchTeam = team => { const name = team.name.replace('(AI)', ''); return { name, color: MatchView.COLORS[team.baseName || name] || '#64748b' }; };
+
+    function closeMatchView() {
+      const v = matchView; matchView = null; if (v) v.destroy();
+      const box = document.getElementById('match-view'); if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+    }
+    async function openMatchView(state) {
+      const box = document.getElementById('match-view'); box.classList.remove('hidden');
+      box.innerHTML = '<p class="w-full aspect-[4/3] sm:aspect-video max-h-[62vh] flex items-center justify-center rounded-lg bg-gray-800 text-sm font-bold text-gray-400">球場を準備しています</p>';
+      await Promise.race([loadMatchView(), new Promise((_, ng) => setTimeout(() => ng(new Error('slow')), 6000))]);
+      if (matchState !== state) return;
+      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
+      await v.start(); if (matchView === v) v.updateBoard(liveBoard(state));
+    }
+    const liveBoard = (s, at) => ({ a: s.scoreA, b: s.scoreB, inning: Math.min(MAX_INNING, (at || s).inning), isTop: (at || s).isTop, outs: s.outs });
+    // 打者と投手の利き腕（絵の向き）。両打ちは投手と反対の打席に入る
+    function liveHands(s, ev) {
+      const side = h => (h === '左' ? 'L' : h === '両' ? 'S' : 'R'), pit = side(profOf(ev.isTop ? s.currentPitcherB : s.currentPitcherA).th) === 'L' ? 'L' : 'R';
+      const h = ev.play ? side(profOf((ev.isTop ? s.lineupA : s.lineupB).batters[ev.play.order - 1]).bt) : 'R'; return { pit, bat: h === 'S' ? (pit === 'L' ? 'R' : 'L') : h };
+    }
+
+    // 1打席進める。立体表示があるときは、計算をしてから、結果が分かる瞬間に得点と実況を更新する
+    function liveStep(skip) {
+      const s = matchState; if (!s || !s.live) return; clearTimeout(s.timer); clearTimeout(s.timer2); if (s.flush) { s.flush(); s.flush = null; }
+      if (s.over) { endMatch(); return; }
+      const v = matchView;
+      if (!v) { const r = gameTick(s, addLog); updateMatchUI(); if (r.done) endMatch(); else s.timer = setTimeout(liveStep, MATCH_PACE[matchMode]); return; }
+      if (skip === true) v.skip();
+      const E = MatchEvents, before = E.snap(s), logs = [], r = gameTick(s, t => logs.push(t)); if (!logs.length && r.done) { endMatch(); return; }
+      s.over = r.done; const ev = E.derive(before, E.snap(s), logs);
+      const { ms, reveal } = v.play(ev, { mode: matchMode, hands: liveHands(s, ev), score: [s.scoreA, s.scoreB], last: E.isOver(s, r.done, MAX_INNING), pitcher: ((ev.isTop ? s.currentPitcherB : s.currentPitcherA) || {}).name, defense: (ev.isTop ? s.lineupB : s.lineupA).batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
+      s.flush = () => { logs.forEach(addLog); updateMatchUI(); if (matchView) matchView.updateBoard({ ...liveBoard(s, before), outs: ev.change ? 3 : s.outs }); };
+      s.timer2 = setTimeout(() => { if (s.flush) { s.flush(); s.flush = null; } }, reveal); s.timer = setTimeout(liveStep, ms);
+    }
+    window.tapMatchView = function() { if (matchState && matchState.live && matchState.ready) liveStep(true); };
+    // 残りをすぐに計算して、試合終了まで進める
+    window.finishLiveMatch = function() {
+      const s = matchState; if (!s || !s.live) return; clearTimeout(s.timer); clearTimeout(s.timer2); if (s.flush) { s.flush(); s.flush = null; }
+      s.jumped = true; for (let g = 0; g < 700 && !s.over; g++) s.over = gameTick(s, addLog).done; updateMatchUI(); endMatch(); matchTrack('match_to_end');
+    };
+    function markMatchSpeed() { document.querySelectorAll('#speed-btn [data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === matchMode))); }
+    window.setMatchSpeed = function(mode) {
+      if (mode === matchMode) return; matchMode = mode; markMatchSpeed(); if (mode === 'slow') matchTrack('match_slow');
+      if (matchState && matchState.live && matchState.ready) liveStep(true);
+    };
 
     // プレーオフの1試合をライブ観戦画面で開始する（ユーザーが絡む試合用）
     function startLiveMatch(teamA, teamB, opts) {
-      matchState = createMatchState(teamA, teamB, opts);
+      closeMatchView();
+      const state = matchState = createMatchState(teamA, teamB, opts); state.live = true;
 
       document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
@@ -8807,16 +9186,17 @@
       document.getElementById('match-scorebook').classList.add('hidden');
       hideAdBreak('match');
       document.getElementById('speed-btn').style.display = '';
+      document.getElementById('match-to-end').classList.remove('hidden');
+      markMatchSpeed();
 
       showScreen('screen-match');
+      document.getElementById('screen-match').scrollTop = 0;
       checkPitcherChange(matchState, addLog);
       updateMatchUI();
 
-      matchSpeed = 1000;
-      document.getElementById('speed-btn').textContent = "▶️ 通常スピード";
-      document.getElementById('speed-btn').className = "bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-
-      matchState.timer = setInterval(liveTick, matchSpeed);
+      // 「結果まで進める」や画面の移動で先に終わっていたら、何もしない
+      const go = () => { if (matchState !== state || !state.live) return; state.ready = true; state.timer = setTimeout(liveStep, matchView ? 700 : MATCH_PACE[matchMode]); };
+      openMatchView(state).then(go, () => { if (matchState === state) closeMatchView(); go(); });
     }
 
     // ★ 対人戦用：startLiveMatch()とほぼ同じ画面初期化だが、gameTick()をその場で呼ぶ
@@ -8834,9 +9214,10 @@
       document.getElementById('match-scorebook').classList.add('hidden');
       hideAdBreak('match');
       document.getElementById('speed-btn').style.display = 'none';
+      document.getElementById('match-to-end').classList.add('hidden');
+      closeMatchView();
 
       showScreen('screen-match');
-      matchSpeed = 1000;
 
       let idx = 0;
       const applyTick = () => {
@@ -8857,7 +9238,7 @@
           mpApplyFinalStats(matchState, recording.finalStats);
           endMatch(recording.winnerIsA ? matchState.teamA : matchState.teamB);
         }
-      }, matchSpeed);
+      }, MATCH_PACE.normal);
     }
 
     function updateMatchUI() {
@@ -8901,7 +9282,9 @@
     function endMatch(forcedWinner) {
       clearInterval(matchState.timer);
       matchState.timer = null;
+      matchState.live = false;
       document.getElementById('speed-btn').style.display = 'none';
+      document.getElementById('match-to-end').classList.add('hidden');
 
       addLog(`<span class="text-xl text-red-600">試合終了！ ${matchState.scoreA} - ${matchState.scoreB}</span>`);
       // ★ 2026-12-13 プレイテスト：試合が終わっても「10回表 0アウト」のままだった（最後のアウトで次の回に進んだ状態が残る）
@@ -8911,6 +9294,12 @@
       if (matchState.scoreA === matchState.scoreB) {
         const w = matchWinnerIsA(matchState) ? matchState.teamA : matchState.teamB;
         addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
+      }
+
+      if (matchView) {
+        const s = matchState, aWins = matchWinnerIsA(s);
+        matchView.updateBoard({ ...liveBoard(s), inning: 0, big: '試合終了' });
+        matchView.end(aWins ? 'away' : 'home', [s.scoreA, s.scoreB], s.scoreA === s.scoreB ? '延長規定' : '', s.jumped);
       }
 
       recordPlayoffLiveResult(matchState, forcedWinner);
@@ -8994,7 +9383,7 @@
       setTimeout(() => {
         const btns = document.getElementById('match-end-buttons');
         if (btns) btns.scrollIntoView({ block: 'end', behavior: 'smooth' });
-      }, 100);
+      }, matchView && !matchState.jumped ? 1900 : 100); // 立体表示があるときは、「試合終了」の帯を見せてから動かす
     }
 
     // ==========================================
@@ -9491,6 +9880,7 @@
 
     // ライブ観戦の試合が終わったあと「プレーオフに戻る」ボタンから呼ばれる
     window.continuePlayoffAfterLiveGame = function() {
+      if (matchState && matchState.live) window.finishLiveMatch(); // 途中で戻るときは、残りを計算して結果を記録してから
       const match = getCurrentPlayoffMatch();
       if (match && match.resolved) advancePlayoffPointer();
       renderPlayoffScreen();

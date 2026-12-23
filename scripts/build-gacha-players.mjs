@@ -76,8 +76,8 @@ const pitchers = pits.map(p => withVel({ n: display(p.name), t: p.mlb ? 'MLB組'
 // OB（ゲームの OBモードと同じ値）。チームは当時の球団名。選球眼の値（四球の出やすさ）は OB には無いので、選球眼の枠には出さない（eye を付けない）
 for (const p of ob) {
   const t = `OB（${p.ob.team}）`;
-  if (p.fStats) batters.push({ n: display(p.name), t, meet: p.fStats.meet, pow: p.fStats.pow, run: p.fStats.run, def: p.fStats.def, ob: 1 });
-  if (p.pStats) pitchers.push(withVel({ n: display(p.name), t, r: (Array.isArray(p.bestPos) ? p.bestPos[0] : p.bestPos) || '先発', pow: p.pStats.pow, con: p.pStats.con, sta: p.pStats.sta, ob: 1 }, p.id));
+  if (p.fStats) batters.push({ n: display(p.name), t, meet: p.fStats.meet, pow: p.fStats.pow, run: p.fStats.run, def: p.fStats.def, ob: 1, from: p.ob.from });
+  if (p.pStats) pitchers.push(withVel({ n: display(p.name), t, r: (Array.isArray(p.bestPos) ? p.bestPos[0] : p.bestPos) || '先発', pow: p.pStats.pow, con: p.pStats.con, sta: p.pStats.sta, ob: 1, from: p.ob.from }, p.id));
 }
 const bad = [...batters, ...pitchers].filter(p => !p.n || Object.entries(p).some(([k, v]) => typeof v === 'number' && !(v > 0 && v < (k === 'kmh' ? 175 : 130))));
 if (bad.length || batters.length < 100 || pitchers.length < 100) { console.error(`形がおかしい（野手${batters.length}・投手${pitchers.length}・不正${bad.length}）`); process.exit(1); }

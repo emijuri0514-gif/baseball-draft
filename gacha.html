@@ -19,7 +19,7 @@
        ガチャの演出・タップの最中は出さない。ボタンのすぐ近くには置かない -->
   <script defer src="js/ads.js"></script>
   <script async src="js/error-tracking.js"></script>
-  <title>能力値ガチャ｜現役・MLB組・OBの能力を受け継ぐ選手をつくって143試合｜AIドラフト</title>
+  <title>能力値ガチャ｜プロ野球のオリジナル選手をつくる無料ゲーム（現役・MLB組・OBの能力を受け継ぐ）｜AIドラフト</title>
   <meta name="description" content="現役・MLB組・OBのプロ野球選手から、ミート・パワー・走力・守備・選球眼（投手は球威・制球・スタミナ・最速）を1人ずつ受け継いだオリジナル選手をつくるガチャ。タップで打席・マウンドに立ち、監督リクエストで能力アップ。できた選手で143試合の成績とAI査定の推定年俸を出し、カード画像でシェアできます。">
   <meta property="og:site_name" content="AIドラフト">
   <meta property="og:title" content="能力値ガチャ｜能力を受け継いだ選手で143試合">
@@ -32,6 +32,13 @@
   <meta property="og:image" content="https://dreamteam9.com/images/ogp-gacha-v2.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://dreamteam9.com/images/ogp-gacha-v2.jpg">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "VideoGame", "name": "能力値ガチャ", "url": "https://dreamteam9.com/gacha.html", "image": "https://dreamteam9.com/images/ogp-gacha-v2.jpg",
+   "description": "現役・MLB組・OBのプロ野球選手から能力を1つずつ受け継いだオリジナル選手をつくるガチャ。できた選手で143試合の成績とAI査定の推定年俸を出し、AIドラフトでも使えます。",
+   "genre": ["スポーツ", "シミュレーション"], "gamePlatform": "Web Browser", "applicationCategory": "Game", "operatingSystem": "Any",
+   "isAccessibleForFree": true, "inLanguage": "ja", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+   "isPartOf": {"@type": "WebSite", "name": "AIドラフト", "url": "https://dreamteam9.com/"}}
+  </script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "能力値ガチャ", "item": "https://dreamteam9.com/gacha.html"}]}
   </script>
@@ -96,6 +103,10 @@
     .rarity-SSR { border: 3px solid #fbbf24; background: linear-gradient(145deg, #211908 0%, #0b0f1b 58%, #291c06 100%); box-shadow: 0 0 34px rgba(251,191,36,0.45); }
     .rarity-SR { border: 2px solid #cbd5e1; background: linear-gradient(145deg, #1b2234 0%, #0b101d 62%, #1e1633 100%); box-shadow: 0 0 24px rgba(203,213,225,0.32); }
     .rarity-R { border: 2px solid #38bdf8; background: linear-gradient(145deg, #0b1c2c 0%, #090e1a 100%); box-shadow: 0 0 18px rgba(56,189,248,0.24); }
+    /* SSR・UR のときのシェアのボタン（光る枠がゆっくり脈打つ。動きを減らす設定の人には動かさない） */
+    @keyframes shareRarePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.75); } 50% { box-shadow: 0 0 0 8px rgba(250,204,21,0); } }
+    .share-rare-btn { animation: shareRarePulse 1.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .share-rare-btn { animation: none; } }
     .rarity-N { border: 2px solid #64748b; background: linear-gradient(145deg, #141b26 0%, #0b0f17 100%); }
     .rank-S { background: linear-gradient(180deg, #f1f4f7 0%, #c9d1da 55%, #aeb8c4 100%); color: #1f2937; box-shadow: inset 0 0 0 1px #8b96a3; }
     .tv-scanlines { background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, transparent 2px, transparent 4px); }
@@ -666,6 +677,23 @@
 
   <!-- SNSシェア画像（1200×675）モーダル -->
   <!-- ★ 保存が10人いっぱいのとき、誰と入れ替えるかを選ぶ -->
+  <!-- ★ 選手図鑑：ガチャで能力を受け継いだ実在の選手を、この端末に記録して埋めていく（dt9_gacha_zukan_v1） -->
+  <div id="zukanModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base sm:text-lg font-black text-white">📖 選手図鑑 <span id="zukanCountText" class="text-yellow-300"></span></h3>
+        <button id="zukanCloseBtn" type="button" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3 leading-relaxed">ガチャで能力を受け継いだ選手が登録されます（抽選の掲示板に出た選手）。記録はこの端末のブラウザの中だけです。</p>
+      <div class="h-2 rounded-full bg-slate-800 overflow-hidden mb-3"><div id="zukanBar" class="h-full bg-yellow-400" style="width:0%"></div></div>
+      <div class="flex gap-2 mb-3">
+        <button type="button" data-zkind="batter" class="zukan-tab px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950">野手</button>
+        <button type="button" data-zkind="pitcher" class="zukan-tab px-3 py-1.5 rounded-lg text-xs font-black bg-slate-800 text-slate-300">投手</button>
+      </div>
+      <div id="zukanList" class="space-y-4"></div>
+    </div>
+  </div>
+
   <div id="savedFullModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <h3 class="text-base font-black text-white mb-1">保存は10人までです</h3>
@@ -689,9 +717,11 @@
       <div id="sharePreviewWrap" class="mx-auto rounded-xl overflow-hidden border border-slate-700 bg-slate-950 mb-4 max-h-[60vh] overflow-y-auto">
         <img id="sharePreviewImg" alt="シェア用選手カード" class="w-full h-auto block" />
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button id="downloadCardLink" type="button" class="py-3 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm text-center transition">画像を保存</button>
         <button id="postToXBtn" type="button" class="py-3 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition">X に投稿する</button>
+        <!-- ★ LINE で友達に送る（文とリンク。画像は「画像を保存」してから LINE で送る） -->
+        <button id="shareLineBtn" type="button" class="py-3 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white font-black text-sm transition">LINE で送る</button>
         <button id="copyShareTextBtn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition">投稿の文をコピー</button>
       </div>
       <p id="copyFeedback" class="text-center text-xs text-yellow-300 font-bold mt-2 hidden">投稿の文をコピーしました</p>
@@ -833,12 +863,24 @@
       <!-- 広告の枠（最初の画面の下。プレイボールのボタンからは間を空ける） -->
       <div class="ad-break" data-ad-place="gacha_setup" data-ad-auto hidden style="margin-top:72px !important"></div>
 
+      <!-- ★ 選手図鑑を開く -->
+      <button id="openZukanBtn" type="button" class="w-full flex items-center justify-between rounded-2xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 p-4 transition text-left">
+        <span><span class="block text-sm font-black text-white">📖 選手図鑑</span><span class="block text-xs text-slate-400 mt-0.5">ガチャで能力を受け継いだ選手を集めよう</span></span>
+        <span id="zukanHomeCount" class="font-led text-lg font-black text-yellow-300 whitespace-nowrap"></span>
+      </button>
+
       <!-- ★ 保存した選手（この端末のブラウザの中だけ。10人まで）。AIドラフトの開始画面で3人まで入れられる -->
       <div id="savedPlayersBox" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
         <h3 class="text-sm font-black text-white">保存した選手 <span id="savedCountText" class="text-slate-400">0/10</span></h3>
         <p class="text-xs text-slate-400 mt-1 leading-relaxed">結果の画面で保存した選手は、<a href="/" class="text-yellow-300 underline">AIドラフト</a>の最初の画面で「ガチャの選手も入れる」にすると、3人まで指名できる選手に加わります（AIの球団も指名します）。保存はこの端末のブラウザの中だけです。</p>
         <ul id="savedPlayersList" class="mt-3 space-y-2"></ul>
       </div>
+
+      <!-- ★ AIドラフト（本編）の最初の画面へ -->
+      <a id="goDraftHomeBtn" href="/" class="block rounded-2xl border-2 border-yellow-400/70 bg-slate-900/80 hover:bg-slate-800 p-4 transition">
+        <span class="block text-base font-black text-yellow-300">⚾ AIドラフトで遊ぶ ▶</span>
+        <span class="block text-xs text-slate-300 mt-1 leading-relaxed">現役のNPB選手をAI球団と取り合って、自分だけのチームを作るドラフトゲームです。ガチャで保存した選手も3人まで入れられます。</span>
+      </a>
     </section>
 
     <!-- ==================== 画面2：3Dスタジアム（野手打撃 / 投手投球） ==================== -->
@@ -1009,6 +1051,11 @@
 
     <!-- ==================== 画面4：3Dホロカード ＆ 143試合シーズン成績 ==================== -->
     <section id="screenResult" class="hidden space-y-6">
+      <!-- ★ 図鑑に新しく登録された選手（結果を出したときに埋める） -->
+      <button id="zukanResultBox" type="button" class="hidden w-full rounded-2xl border border-yellow-400/60 bg-yellow-400/10 hover:bg-yellow-400/20 p-3 text-left transition">
+        <span id="zukanResultTitle" class="block text-sm font-black text-yellow-300"></span>
+        <span id="zukanResultNames" class="block text-xs text-slate-200 mt-1 leading-relaxed"></span>
+      </button>
       <div class="card-perspective flex justify-center">
         <div id="holoCard" class="holo-card w-full max-w-md rounded-3xl p-5 sm:p-6 select-none cursor-grab active:cursor-grabbing">
           <div class="holo-foil-pattern"></div>
@@ -1079,6 +1126,8 @@
             この選手を保存する（AIドラフトで使える）
           </button>
           <p id="saveGachaMsg" class="hidden text-center text-xs font-bold text-emerald-300 mt-2"></p>
+          <!-- ★ 保存した後に、その選手を選んだ状態で AIドラフトの最初の画面へ（ガチャの選手も入れる をオン） -->
+          <a id="startDraftWithGachaBtn" href="/" class="hidden mt-3 w-full text-center py-3.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm transition">この選手でAIドラフトを始める ▶</a>
         </div>
         <button id="simNextYearBtn" type="button" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm transition">
           🔄 <span id="nextYearBtnText">翌年（2年目）をシミュレート</span>
@@ -1098,6 +1147,30 @@
 
   <section id="gachaAbout" class="max-w-3xl mx-auto px-4 pb-16 text-sm text-slate-300 leading-relaxed space-y-6">
     <div>
+      <h2 class="text-lg font-black text-white mb-2">能力値ガチャとは</h2>
+      <p>能力値ガチャは、プロ野球の選手から能力を1つずつ受け継いだ、自分だけのオリジナル選手をつくる無料のゲームです。たとえば「ミートはあの首位打者、パワーはあの本塁打王、走力はあの盗塁王」のように、項目ごとに別の選手から能力を受け継ぎます。選手は、今のプロ野球の選手・メジャーリーグでプレーする日本人選手（MLB組）・引退した名選手（OB）から選ばれます。登録はいりません。スマホでもパソコンでも、このページを開けばすぐ遊べます。</p>
+      <p class="mt-2">できた選手は、143試合を戦った成績（打率・本塁打・防御率など）と、AI査定の推定年俸まで出ます。画像にしてXやLINEでシェアしたり、保存して<a href="/" class="text-yellow-300 underline">AIドラフト</a>（現役のプロ野球選手をAI球団と取り合うドラフトゲーム）に入れたりできます。</p>
+    </div>
+    <div>
+      <h2 class="text-lg font-black text-white mb-2">遊び方</h2>
+      <ol class="list-decimal pl-5 space-y-1">
+        <li>「野手をつくる」か「投手をつくる」を選び、名前・ポジション（投手は先発・中継ぎ・抑え）・投打を決めます。名前は空けておくと、おまかせでつけます。</li>
+        <li>「プレイボール」を押すと、打席（投手ならマウンド）に立ちます。タイミングよくタップすると、打球や投球が派手になります。</li>
+        <li>電光掲示板で、能力が1つずつ決まっていきます。低い能力は、監督の「リクエスト」が通ると上がることがあります。</li>
+        <li>結果の画面で、レア度（N・R・SR・SSR・UR）と143試合の成績が出ます。気に入った選手は保存すると、AIドラフトで3人まで使えます。</li>
+      </ol>
+    </div>
+    <div>
+      <h2 class="text-lg font-black text-white mb-2">よくある質問</h2>
+      <dl class="space-y-3">
+        <div><dt class="font-bold text-white">無料で遊べますか？</dt><dd class="mt-0.5">はい、すべて無料です。登録やアプリのインストールもいりません。</dd></div>
+        <div><dt class="font-bold text-white">タップがうまいと、能力は上がりますか？</dt><dd class="mt-0.5">能力そのものは、始める前に決まっています。タップがうまいほど演出が派手になり、低い能力を上げてもらえる「リクエスト」が通りやすくなります。</dd></div>
+        <div><dt class="font-bold text-white">URはどのくらい出ますか？</dt><dd class="mt-0.5">URは約100回に1回です。レア度は、受け継いだ能力の平均の高さで決まります。</dd></div>
+        <div><dt class="font-bold text-white">作った選手は残りますか？</dt><dd class="mt-0.5">結果の画面で「この選手を保存する」を押すと、10人まで残せます。保存先はこの端末のブラウザの中だけで、ほかの人には見えません。</dd></div>
+        <div><dt class="font-bold text-white">どんな選手の能力が出てきますか？</dt><dd class="mt-0.5">AIドラフトに入っている選手と同じです。今の選手は<a href="players.html" class="text-yellow-300 underline">選手名鑑</a>で能力値を見られます。</dd></div>
+      </dl>
+    </div>
+    <div>
       <h2 class="text-lg font-black text-white mb-2">能力と成績の出し方</h2>
       <p>能力は、ゲームの選手データ（現役・MLB組・OB）から、項目ごとに1人を同じ確率で選びます。どの能力値も、ゲームと同じ値です（OBはOBモードと同じ値）。OBには選球眼の値がないので、選球眼の枠にはOBは出ません。</p>
       <p class="mt-2">リクエストが通ると、監督が出てきて映像の検証になります。カットインは虹と赤の2色で、虹は必ず入れ替わり（2枚が80%・1枚が20%）、赤は2枚が20%・1枚が50%・判定通り（入れ替えなし）が30%です。入れ替わるのは低い能力で、その項目の上位10人の誰かになります。</p>
@@ -1114,7 +1187,7 @@
 
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
-  <script src="js/gacha-core.js"></script>
+  <script src="js/gacha-core.js?v=20261224"></script>
   <script src="js/gacha-request-fx.js"></script>
   <script src="js/gacha-names.js"></script>
   <script>
@@ -3364,7 +3437,16 @@
 
     async function showResultScreen(player) {
       showScreen('screenResult');
+      try { showZukanResult(player); } catch (e) { /* 図鑑に書けなくても結果は出す */ }
+      // ★ SSR・UR のときは、シェアのボタンを目立たせる（幅いっぱい・光る枠・文言）
+      { const sh = document.getElementById('openShareCardBtn'); const lv = player.finalPlay.level;
+        const rare = lv >= 3;
+        sh.className = rare
+          ? 'sm:col-span-2 py-4 px-4 rounded-xl bg-yellow-300 hover:bg-yellow-200 text-slate-950 font-black text-base transition share-rare-btn'
+          : 'py-3.5 px-4 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-black text-sm transition';
+        sh.textContent = lv >= 4 ? '🌈 URが出た！シェア用の画像をつくる' : (lv === 3 ? '🎉 SSRが出た！シェア用の画像をつくる' : 'シェア用の画像をつくる'); }
       { const sb = document.getElementById('saveGachaPlayerBtn'); sb.disabled = !!player.savedSid; sb.textContent = player.savedSid ? '保存しました' : 'この選手を保存する（AIドラフトで使える）';
+        document.getElementById('startDraftWithGachaBtn').classList.toggle('hidden', !player.savedSid); document.getElementById('startDraftWithGachaBtn').classList.toggle('block', !!player.savedSid);
         document.getElementById('saveGachaMsg').classList.add('hidden'); }
       window.scrollTo({ top: 0 });
       if (window.dtAds) window.dtAds.show('gacha_result');
@@ -4716,7 +4798,20 @@
       btn.disabled = true; btn.textContent = '保存しました';
       const m = document.getElementById('saveGachaMsg');
       m.textContent = msg; m.classList.remove('hidden');
+      const go = document.getElementById('startDraftWithGachaBtn'); go.classList.remove('hidden'); go.classList.add('block');
       renderSavedPlayers();
+    }
+    // 「この選手でAIドラフトを始める」：AIドラフトの最初の画面が覚えている設定（ガチャの選手も入れる・選んだ選手）に、この選手を先頭で入れてから移る
+    function startDraftWithGacha() {
+      const p = state.currentPlayer;
+      try {
+        let picked = JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]');
+        picked = (Array.isArray(picked) ? picked : []).filter(x => p && x !== p.savedSid);
+        if (p && p.savedSid) picked.unshift(p.savedSid);
+        localStorage.setItem('dt9_gacha_pick_v1', JSON.stringify(picked.slice(0, 3)));
+        localStorage.setItem('dt9_gacha_mode_v1', '1');
+      } catch (e) { /* 覚えられなくても移る（最初の画面で選び直せる） */ }
+      track('gacha_to_draft');
     }
     function saveCurrentPlayer() {
       const p = state.currentPlayer;
@@ -4742,6 +4837,89 @@
       const m = document.getElementById('savedFullModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
+
+    // ==========================================
+    // ★ 選手図鑑（dt9_gacha_zukan_v1）。キーは「野手か投手:名前」（大谷翔平は野手と投手の両方にいる）。
+    //   値は { c: 出た回数, f: 初めて出た日, k: いちばん高かった項目, v: その値 }。選手データから消えた選手は数えない
+    // ==========================================
+    const ZUKAN_KEY = 'dt9_gacha_zukan_v1';
+    let zukanKind = 'batter';
+    function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+    function storeZukan(z) { try { localStorage.setItem(ZUKAN_KEY, JSON.stringify(z)); return true; } catch (e) { return false; } }
+    function zukanAll() {
+      if (!state.data) return [];
+      return [...state.data.batters.map(p => ({ kind: 'batter', p })), ...state.data.pitchers.map(p => ({ kind: 'pitcher', p }))];
+    }
+    function zukanProgress(z) {
+      const all = zukanAll(); const got = all.filter(x => z[x.kind + ':' + x.p.n]).length;
+      return { got, total: all.length };
+    }
+    function zukanTodayJst() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+    // 結果を出したときに、掲示板に出た選手（最初の抽選＋リクエストで入れ替わった選手）を登録する。新しく登録された選手を返す
+    function zukanRegister(player) {
+      const z = loadZukan(); const fresh = []; const seen = new Set();
+      [...(player.initialParts || []), ...(player.finalParts || [])].forEach(part => {
+        if (!part || !part.name) return;
+        const key = player.mode + ':' + part.name;
+        const v = part.key === 'vel' ? (part.kmh || part.val) : part.val;
+        if (!seen.has(key)) {
+          seen.add(key);
+          if (!z[key]) { z[key] = { c: 0, f: zukanTodayJst() }; fresh.push(part); }
+          z[key].c += 1;
+        }
+        if (part.key !== 'vel' && (z[key].v == null || part.val > z[key].v)) { z[key].v = part.val; z[key].k = part.label; }
+      });
+      storeZukan(z);
+      return fresh;
+    }
+    function renderZukanHome() {
+      const el = document.getElementById('zukanHomeCount'); if (!el || !state.data) return;
+      const pr = zukanProgress(loadZukan()); el.textContent = `${pr.got}/${pr.total}`;
+    }
+    function showZukanResult(player) {
+      const box = document.getElementById('zukanResultBox');
+      if (player.zukanFresh == null) player.zukanFresh = zukanRegister(player).map(x => x.name);
+      const pr = zukanProgress(loadZukan());
+      const fresh = player.zukanFresh;
+      document.getElementById('zukanResultTitle').textContent = fresh.length
+        ? `📖 図鑑に${fresh.length}人が新しく登録されました（${pr.got}/${pr.total}）`
+        : `📖 選手図鑑 ${pr.got}/${pr.total}（今回は新しい選手なし）`;
+      document.getElementById('zukanResultNames').textContent = fresh.length ? fresh.map(n => 'NEW ' + n).join('　') : '図鑑を見る ▶';
+      box.classList.remove('hidden');
+      renderZukanHome();
+    }
+    const ZUKAN_GROUPS = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島', 'オリックス', 'ロッテ', 'ソフトバンク', '楽天', '日本ハム', '西武', 'MLB組', 'OB'];
+    function renderZukan() {
+      const z = loadZukan(); const pr = zukanProgress(z);
+      document.getElementById('zukanCountText').textContent = `${pr.got}/${pr.total}`;
+      document.getElementById('zukanBar').style.width = (pr.total ? pr.got / pr.total * 100 : 0).toFixed(1) + '%';
+      document.querySelectorAll('.zukan-tab').forEach(b => {
+        b.className = 'zukan-tab px-3 py-1.5 rounded-lg text-xs font-black ' + (b.dataset.zkind === zukanKind ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-300');
+      });
+      const list = zukanAll().filter(x => x.kind === zukanKind);
+      const groupOf = t => String(t).startsWith('OB') ? 'OB' : t;
+      document.getElementById('zukanList').innerHTML = ZUKAN_GROUPS.map(g => {
+        const rows = list.filter(x => groupOf(x.p.t) === g);
+        if (!rows.length) return '';
+        const got = rows.filter(x => z[x.kind + ':' + x.p.n]).length;
+        const cells = rows.map(x => {
+          const e = z[x.kind + ':' + x.p.n];
+          if (!e) return '<li class="rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-xs text-slate-600 font-bold">？？？</li>';
+          const best = e.k ? `${escHtml(e.k)}${e.v}` : '';
+          return `<li class="rounded-lg border border-slate-600 bg-slate-800/80 px-2 py-1.5"><span class="block text-xs font-black text-white truncate">${escHtml(x.p.n)}</span><span class="block text-[10px] text-slate-400">${best ? best + '・' : ''}${e.c}回</span></li>`;
+        }).join('');
+        return `<div><div class="flex items-center justify-between mb-1.5"><span class="text-xs font-black text-slate-200">${escHtml(g)}</span><span class="text-[11px] font-bold ${got === rows.length ? 'text-yellow-300' : 'text-slate-400'}">${got}/${rows.length}${got === rows.length ? ' コンプリート！' : ''}</span></div><ul class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${cells}</ul></div>`;
+      }).join('');
+    }
+    function escHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function openZukan(kind) {
+      if (!state.data) return;
+      if (kind) zukanKind = kind;
+      track('gacha_zukan_open');
+      renderZukan();
+      const m = document.getElementById('zukanModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeZukan() { const m = document.getElementById('zukanModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
     function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
 
@@ -4812,7 +4990,8 @@
       const playBtn = document.getElementById('playBallBtn');
       playBtn.disabled = true;
       fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
-        state.data = d;
+        d = GachaCore.released(d); state.data = d;
+        renderZukanHome();
         state.realNameSet = PickCardSafety.buildRealNameSet(d.realNames || []);
         playBtn.disabled = false;
       }).catch(e => { console.error(e); playBtn.textContent = '選手のデータを読み込めませんでした'; });
@@ -4871,6 +5050,13 @@
 
       document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
       document.getElementById('saveGachaPlayerBtn').addEventListener('click', saveCurrentPlayer);
+      document.getElementById('goDraftHomeBtn').addEventListener('click', () => track('gacha_home_to_draft'));
+      document.getElementById('openZukanBtn').addEventListener('click', () => openZukan(state.mode));
+      document.getElementById('zukanResultBox').addEventListener('click', () => openZukan(state.mode));
+      document.getElementById('zukanCloseBtn').addEventListener('click', closeZukan);
+      document.getElementById('zukanModal').addEventListener('click', e => { if (e.target.id === 'zukanModal') closeZukan(); });
+      document.querySelectorAll('.zukan-tab').forEach(b => b.addEventListener('click', () => { zukanKind = b.dataset.zkind; renderZukan(); }));
+      document.getElementById('startDraftWithGachaBtn').addEventListener('click', startDraftWithGacha);
       document.getElementById('savedFullCancel').addEventListener('click', closeSavedFullModal);
       document.getElementById('savedFullList').addEventListener('click', e => {
         const b = e.target.closest('.saved-swap-btn');
@@ -4903,6 +5089,11 @@
         track('gacha_share_x');
         const txt = buildShareString();
         if (txt) window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('shareLineBtn').addEventListener('click', () => {
+        track('gacha_share_line');
+        const txt = buildShareString();
+        if (txt) window.open(`https://line.me/R/share?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
       });
       document.getElementById('copyShareTextBtn').addEventListener('click', () => {
         const txt = buildShareString();
