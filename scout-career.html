@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- ★ 確認用（スカウト20年記）。検索に出さない・広告・GA4・canonical・サイトマップ・ほかのページからのリンクなし。本番にするときに外す -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>プロ野球スカウト20年記（確認用）</title>
+  <link rel="stylesheet" href="css/scout-career.css?v=1">
+</head>
+<body>
+  <!-- 画面の中身は js/career-app.js が #app に出す -->
+  <header id="top" hidden><button type="button" id="book" data-a="book">手帳</button><b id="ttl"></b><span id="rgt"></span></header>
+  <main id="app"></main>
+  <div id="bar" hidden></div>
+  <div id="sheet" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <footer><button type="button" id="snd" data-a="sound">音 オン</button><a href="/">AIドラフトのトップ</a></footer>
+  <noscript><p style="padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+  <script src="js/pick-card-safety.js"></script>
+  <script src="js/gacha-core.js"></script>
+  <script src="js/gacha-names.js"></script>
+  <script src="js/career-data.js?v=1"></script>
+  <script src="js/career-map.js?v=1"></script>
+  <script src="js/career-core.js?v=1"></script>
+  <script src="js/career-draft.js?v=1"></script>
+  <script src="js/career-meeting.js?v=1"></script>
+  <script src="js/career-season.js?v=1"></script>
+  <script src="js/scout-paper.js?v=1"></script>
+  <script src="js/career-share.js?v=1"></script>
+  <script src="js/career-app.js?v=1"></script>
+</body>
+</html>

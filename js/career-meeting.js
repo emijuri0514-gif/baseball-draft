@@ -1,0 +1,81 @@
+// スカウト20年記：編成会議と根回し。自由に書いた推薦の文は、この端末の中だけで読み取る（どこにも送らない）
+// ・3つの選択肢も、同じ読み取り（read）を通す。だから、選んでも書いても、効き方の決まりは同じ
+(function (root) {
+  'use strict';
+  const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js');
+  const PASS = 68, MAX = 80, SLOT = ['1位', '2位', '3位', '4位', '5位', '育成'], WALL = [-20, -11, -4, 0, 4, 12];
+
+  // ---------- 言葉の読み取り ----------
+  const W = {
+    grow: /将来|未来|\d+年後|[三四五数]年後|ポテンシャル|伸びしろ|伸びる|化け|大化け|育て|素材|原石|天井|開花|スケール|[四4]番に|エースに|球界を代表|じっくり|長い目|晩成/,
+    ready: /即戦力|1年目|一年目|今年から|来年から|すぐ(に)?(使|働|出|投|打)|開幕|完成(度|され)|計算できる|実戦|ローテ/,
+    rival: /他球団|ほかの球団|他の球団|競合|消える|消えます|残らない|残りません|残っていない|持っていかれ|取られ|獲られ|一本釣り|単独|ノーマーク|気づいて(い)?ない|今しか/,
+    need: /補強|穴|足りない|手薄|(チーム|うち)の課題|弱点を埋|チームに(必要|合)|うちに(必要|ない)|編成/,
+    heart: /人柄|性格|気持ち|熱意|本人が|本人も|うちに来たい|会って|通い|通った|足を運|家族|監督さん|練習態度|努力|真面目|まじめ|人間性/,
+    praise: /完璧|弱点(は|が)?(な|無)|欠点(は|が)?(な|無)|穴(は|が)(な|無)|全部|すべて|何でもでき|文句(な|無)し|間違いな|絶対に|100%|百パーセント|ナンバーワン|日本一|史上最高|怪物/,
+    allin: /クビ|首を|辞め|辞表|責任(は|を|も)|懸け|賭け|かけます|保証|進退|覚悟/,
+    low: /課題は|課題も|粗い|荒削り|粗削り|まだ(弱|足り)|弱点は|正直|時間(が|は)かか/
+  };
+  const TOOL = {
+    b: { meet: /ミート|打率|巧打|確実性|安打|ヒット|バットコントロール|三振(が|は)?少な|当てる/, pow: /パワー|長打|本塁打|ホームラン|飛距離|スラッガー|大砲|一発|場外|4番|四番/, run: /走力|足(が|は|の|で)|俊足|盗塁|スピード|韋駄天|一塁到達/, def: /守備|グラブ|肩|送球|強肩|守れ|フットワーク|捕球|ゴールデン/, eye: /選球眼|四球|出塁|ボール球|見極め|見きわめ/ },
+    p: { pow: /球威|直球|ストレート|真っすぐ|まっすぐ|三振|空振り|球の力|キレ|切れ|変化球/, con: /制球|コントロール|コーナー|四球(が|は)?(少な|出さ)|四死球|構え|精密/, sta: /スタミナ|完投|イニング|長い回|連投|体力|終盤/, vel: /球速|速球|剛速球|km|キロ|1[4-6]\d|最速|スピードガン/ }
+  };
+  // 打ち消し（「弱点がある」「まだ完璧ではない」など）は、ほめ言葉に数えない
+  const says = (t, re) => { const m = t.match(re); if (!m) return false; const rest = t.slice(m.index + m[0].length, m.index + m[0].length + 8); return !/^(では|じゃ|とは|というわけでは)(な|あり)/.test(rest); };
+  const cur_kmh = c => c.now.kmh, pickLine = (S, L) => L[Math.floor(C.rnd(S) * L.length)];
+  // 返す：{ v：納得度の動き, said：[{ who, t, v }], bluff：言いすぎた項目, all：背水の陣 }
+  function read(S, c, text, o = {}) {
+    const t = String(text || '').normalize('NFKC').replace(/\s+/g, ''), said = [], bluff = []; let v = 0; const add = (who, line, n) => { said.push({ who, t: line, v: n }); v += n; }, top = C.topOf(c), now = C.nowOf(c), known = c.lv >= 2, seen3 = c.lv >= 3;
+    if (t.length < 8) { add('部長', '……それだけか。材料が足りない', -8); return { v, said, bluff: null, all: 0 }; }
+    // 1. 将来の話
+    if (says(t, W.grow)) { if (c.cat === 'hs') { if (seen3 && top >= 71) add('監督', pickLine(S, ['5年後の打線が見えた。待つ価値がある', '天井の話には裏づけがあるな。育てたくなった']), 16); else if (seen3) add('部長', '伸びしろの話のわりに、天井は高くないようだが', 2); else add('監督', '夢のある話だ。もう1回見てくれば、もっと信じられた', 8); } else if (c.cat === 'ind') add('部長', '独立リーグに将来性か。一芸の話なら聞きたい', 4); else add('監督', c.cat === 'corp' ? '25歳に5年後の話をされてもな。今年から働いてもらわんと困る' : '大学を出た選手だぞ。育つのを待つ時間はない', -10); }
+    // 2. すぐ使える話
+    if (says(t, W.ready)) { if (c.cat === 'corp' || c.cat === 'univ') { const ok = now >= (c.cat === 'corp' ? 65 : 62); add('監督', ok ? pickLine(S, ['開幕から使えるなら話は早い', 'すぐ計算できる駒は、のどから手が出るほどほしい']) : '今の力で、本当に一軍に立てるのか', ok ? 14 : -3); } else if (c.cat === 'hs') { add('監督', '高校生が1年目から？ 二軍で鍛えてからの話だろう', -12); bluff.push('ready'); } else add('監督', '独立で打って投げている実戦の数は、確かに強みだ', 7); }
+    // 3. 武器の話：見てきた数字と合っているか
+    let hit = 0; D.KEYS[c.m].forEach(k => { if (!says(t, TOOL[c.m][k])) return; const val = c.dna[k], cur = c.now[k], good = c.cat === 'hs' ? val >= 74 : cur >= 70, L = D.LABEL[c.m][k]; hit++; if (hit > 3) return; const say = k === 'vel' && (t.match(/1[3-6]\d/) || [])[0]; if (say && c.lv > 0 && +say > cur_kmh(c) + 2) { add('部長', `${say}キロ？ 報告では${cur_kmh(c)}キロだったはずだが`, -6); bluff.push('vel'); return; } if (c.lv === 0) { add('部長', `${L}？ まだ一度も見ていない選手だろう`, -4); if (!good) bluff.push(k); } else if (!known && c.top !== k) { add('部長', `${L}の裏づけがほしい。1回見ただけでは分からん`, 1); if (!good) bluff.push(k); } else if (good || k === c.top) { const p = c.proof === k; add(p ? '部長' : '監督', p ? `${D.PROOF[c.m][k]}か。これは動かぬ証拠だ` : pickLine(S, [`${L}は本物だな`, `${L}なら、うちでも上のほうだ`]), p ? 15 : 10); } else { add('部長', `${L}？ 手元の数字では、むしろ気になる所だが`, -7); bluff.push(k); } });
+    // 4. ほかの球団の話
+    if (says(t, W.rival)) { const f = c.fame, leak = S.leak && Object.values(S.leak).includes(c.id); if (/ノーマーク|気づいて(い)?ない|単独|一本釣り/.test(t) && f < 45) add('部長', 'ほかが気づいていないなら、下の順位でも取れるな', o.slot >= 2 ? 11 : 3); else if (f >= 55 || leak) add('部長', leak ? '他球団の動きまでつかんでいるのか。それなら急ぐべきだ' : '確かに、次の順番まで残っている選手ではない', leak ? 16 : 11); else add('部長', '本当に他球団が来ているのか？ 名前を聞いたことがないが', -4); }
+    // 5. 補強の話
+    if (says(t, W.need)) { const f = C.fits(S, c); add('部長', f === 2 ? 'そこだ。今年いちばん埋めたい所に合っている' : f ? 'もう1つの補強の題には合うな' : '補強の題とは違う選手だと思うが', f === 2 ? 12 : f ? 7 : -5); }
+    // 6. 人の話
+    if (says(t, W.heart)) add('監督', c.like >= 60 ? '何度も足を運んだ者の言葉だな。人柄は大事だ' : c.like >= 30 ? '会ってきたのなら、信じよう' : '人柄を語れるほど、会っていないだろう', c.like >= 60 ? 11 : c.like >= 30 ? 5 : -4);
+    // 7. 弱い所も正直に言う
+    if (says(t, W.low) && known) { add('部長', c.low ? '弱い所まで分かって推しているなら、信用できる' : '弱い所も見てきたか。慎重だな', c.low ? 9 : 4); }
+    // 8. 言いすぎ：通りやすくなるが、覚えられている
+    if (says(t, W.praise)) { const over = !seen3 || !!c.low; add('監督', over ? 'そこまで言い切るなら、相当の選手なんだろうな' : '3回見て、弱点なしか。それは欲しい', over ? 12 : 13); if (over) bluff.push('all'); }
+    const all = o.all || says(t, W.allin) ? 1 : 0; if (all) add('部長', 'そこまで言うなら、結果が出なかったときは分かっているな', 24);
+    if (!said.length) add('部長', '熱意は伝わった。だが、なぜこの選手なのかが見えない', t.length >= 30 ? 2 : -3); return { v: C.clamp(v, -30, 46), said: said.slice(0, 5), bluff: bluff.length ? [...new Set(bluff)] : null, all };
+  }
+
+  // 3つの選択肢（その候補の、見てきた材料から作る文）
+  function options(S, c, slot) {
+    const L = D.LABEL[c.m], k = c.lv ? c.top : null, tool = k ? (k === 'vel' && c.m === 'p' ? `最速${c.now.kmh}km/hの速球` : `${L[k]}`) : '素質', out = [];
+    out.push(c.proof ? `${tool}は、${D.PROOF[c.m][c.top]}を見てもらえれば分かります。${c.low && (c.lv >= 3 || c.lowOpen) ? '課題はありますが、直せます。' : ''}` : `${tool}がいちばんの武器です。この目で見てきました。`);
+    out.push(c.cat === 'hs' ? '今は粗削りですが、5年後に主力になる素材です。じっくり育てたい選手です。' : c.cat === 'ind' ? '独立リーグで実戦を積んでいます。ほかの球団はまだ気づいていません。' : '即戦力です。1年目から一軍で計算できます。');
+    out.push(C.fits(S, c) ? '今年の補強の穴に、ぴったり合う選手です。' : c.fame >= 55 ? '他球団も来ています。次の順番まで残りません。' : c.like >= 30 ? '何度も会ってきました。人柄も練習態度も保証します。'.replace('保証します', '間違いありません').replace('間違いありません', '見てきました') : '完璧な選手です。弱点はありません。'); return out;
+  }
+
+  // ---------- 納得度 ----------
+  function base(S, c, slot) {
+    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '今年の補強の題に合う' : f ? 'もう1つの題に合う' : '補強の題と違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]]; if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${D.MATES.find(m => m.id === S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); return L;
+  }
+  const total = L => L.reduce((s, x) => s + x[1], 0);
+  // 同僚の案で、指名の一覧の下書きを作る
+  // 順位ごとに、そのころまで残っていそうな選手から推しを選ぶ
+  function draft(S) { const DR = root.CareerDraft || require('./career-draft.js'), mk = DR.market(S), used = new Set(), take = (id, s) => { const m = D.MATES.find(x => x.id === id), L = [...S.fav[id].map(i => C.byId(S, i)), ...C.open(S).slice().sort((a, b) => C.mateScore(S, m, b) - C.mateScore(S, m, a))].filter(x => x && !x.out && !used.has(x.id)), c = L.find(x => DR.remain(mk[x.id], s) >= (s ? 0.72 : 1)) || L.sort((a, b) => mk[b.id] - mk[a.id])[0]; used.add(c.id); return { id: c.id, by: id }; }; S.board = ['old', 'data', 'roman', 'old', 'data', 'roman'].map(take); S.phase = 'meeting'; S.said = 0; S.rejected = []; S.deal = S.deal || null; return S.board; }
+  const left = S => C.rankOf(S).say - S.said;
+  // 根回し：同僚の推しに1つ賛成する代わりに、自分の2つの順位に賛成してもらう（その順位は、発言の数を使わない）
+  // 付き合いが浅いうちは1位を求められ、2位と3位を助けてくれる。深くなる（3から）と、3位でよくなり、1位と2位を助けてくれる
+  const terms = (S, mate) => (S.mates[mate] >= 3 ? { give: 2, get: [0, 1] } : { give: 0, get: [1, 2] });
+  // その同僚が推してくる選手（こちらがよく見てきた選手は、なるべく避ける）
+  function plea(S, mate) { const DR = root.CareerDraft || require('./career-draft.js'), mk = DR.market(S); return S.fav[mate].map(id => C.byId(S, id)).filter(x => x && !x.out).sort((a, b) => (a.lv > 1) - (b.lv > 1) || mk[a.id] - mk[b.id])[0] || null; }
+  function deal(S, mate) { const t = terms(S, mate), c = plea(S, mate); S.deal = { mate, ...t }; if (c) { const j = S.board.findIndex(b => b.id === c.id); if (j >= 0 && j !== t.give) S.board[j] = S.board[t.give]; S.board[t.give] = { id: c.id, by: mate, fix: 1 }; } S.mates[mate] = Math.min(5, S.mates[mate] + 1); C.count(S, 'deal'); return S.board; }
+  const helped = (S, slot) => !!(S.deal && S.deal.get.includes(slot));
+  function propose(S, id, slot, text, o = {}) {
+    if ((left(S) < 1 && !helped(S, slot)) || (S.board[slot] && (S.board[slot].fix || S.board[slot].by === 'me')) || S.board.some(b => b.id === id && b.fix)) return null; if (!helped(S, slot)) S.said++; const c = C.byId(S, id), L = base(S, c, slot), r = read(S, c, text, { ...o, slot }), b = total(L), sum = b + r.v, luck = Math.round((C.rnd(S) - 0.5) * 16), ok = sum + luck >= PASS; if (r.all) C.count(S, 'allin'); if (r.bluff) C.count(S, 'bluff'); if (o.free) C.count(S, 'free'); if (ok && C.fits(S, c) === 0) C.count(S, 'force');
+    if (ok) { const old = S.board[slot]; S.board[slot] = { id, by: 'me', bluff: r.bluff, all: r.all }; const j = S.board.findIndex((x, i) => i !== slot && x.id === id); if (j >= 0) S.board[j] = old; else if (old) { const k = S.board.findIndex((x, i) => i > slot && i < 5 && x.by !== 'me' && !x.fix); if (k >= 0) S.board[k] = old; } C.count(S, 'pass'); } else { S.rejected.push(id); C.count(S, 'fail'); if (r.all) S.trust = C.clamp(S.trust - 3, 0, 100); }
+    return { ok, base: L, b, read: r, sum: sum + luck, pass: PASS };
+  }
+  root.CareerMeeting = { PASS, MAX, SLOT, WALL, read, options, base, total, draft, terms, plea, helped, deal, propose, left };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerMeeting;
+})(typeof window !== 'undefined' ? window : globalThis);
