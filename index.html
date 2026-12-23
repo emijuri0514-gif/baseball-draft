@@ -194,9 +194,10 @@
     //   key：投函ごとの印。ホストは1度読んだ key を無視するので、読んだ後に空にする書き込みが要らない（mpHostHandlePendingPick）
     async function submitPendingPick(roomId, slotIndex, playerId) {
       const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      await updateDoc(doc(db, 'rooms', roomId), {
-        pendingPick: { slotIndex, playerId, key }, updatedAt: serverTimestamp()
-      });
+      const post = pendingPick => updateDoc(doc(db, 'rooms', roomId), { pendingPick, updatedAt: serverTimestamp() });
+      // key 付きの形が断られたら、key のない今までの形で送り直す（ホストは今までどおり空にする）
+      try { await post({ slotIndex, playerId, key }); }
+      catch (e) { if (!e || (e.code !== 'permission-denied' && e.code !== 'invalid-argument')) throw e; await post({ slotIndex, playerId }); }
     }
 
     // ★ ホストのみが呼ぶ：指名を指名ログ(picks)に確定して追記し、郵便受けを空にする。
