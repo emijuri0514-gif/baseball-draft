@@ -819,6 +819,10 @@
       const cap = document.getElementById('monCaption');
       cap.textContent = isBatter ? '🔍 切れるか！？残るか！？ポール直撃か！？' : '🔍 外角低めいっぱい…白線にかかるか！？';
       cap.style.color = '#fef08a';
+      // 途中で文が替わっても行の数が変わらないように、いちばん長い文の高さを先に取っておく（変わると、画面全体が上下に動く）
+      const CAPS = isBatter ? { direct_2: '🎯 カァーーーン！！ポール直撃ホームラン！！', edge_1: '⚾ 残った！ポール内側 +3.8cm ホームラン！', miss_0: '💦 ポール外側 -4.2cm ファウル…' }
+        : { direct_2: '🎯 ' + kmh + 'km/h コーナーど真ん中に直撃！！', edge_1: '⚾ かかった！白線 +3.2mm ストライク！', miss_0: '💦 外角へ -1.8cm ボール…' };
+      { const first = cap.textContent; cap.style.minHeight = ''; let h = cap.offsetHeight; cap.textContent = CAPS[outcome]; h = Math.max(h, cap.offsetHeight); cap.textContent = first; cap.style.minHeight = h + 'px'; }
       const canvas = document.getElementById('reqReplayCanvas');
       const LW = 560, LH = 260;
       // 描く細かさは、画面に出ている幅に合わせる（スマホの幅で 1120px のまま描くと、遅い端末で半分のコマに落ちた）。それでも遅ければ、途中でもう一段下げる
@@ -843,13 +847,13 @@
             hitTriggered = true;
             if (outcome === 'direct_2') {
               sfx.clang(); flashScreen('#fef08a');
-              cap.textContent = isBatter ? '🎯 カァーーーン！！ポール直撃ホームラン！！' : '🎯 ' + kmh + 'km/h コーナーど真ん中に直撃！！';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#fde047';
             } else if (outcome === 'edge_1') {
-              cap.textContent = isBatter ? '⚾ 残った！ポール内側 +3.8cm ホームラン！' : '⚾ かかった！白線 +3.2mm ストライク！';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#34d399';
             } else {
-              cap.textContent = isBatter ? '💦 ポール外側 -4.2cm ファウル…' : '💦 外角へ -1.8cm ボール…';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#cbd5e1';
             }
           }

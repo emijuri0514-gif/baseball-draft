@@ -28,23 +28,24 @@
   // ---------- 能力の抽選の数値（進路ごと）。[まんなか, 散らばり] ----------
   // 高卒はC以下が中心で、たまに1つだけ飛び抜ける。大学・社会人は高卒より高い値が出やすいが、飛び抜けた値は出にくい。
   // odd：1つの能力が飛び抜ける割合、rush：その能力から「覚醒ラッシュ」に入る割合（入ると RUSH.keep の割合で次の能力も続く）
+  //   1回の抽選で覚醒ラッシュに入るのは、高校 約10%・大学 約5%・社会人 約2%（独立Lは、指名漏れのあとの約8%だけ）
   const ROLL = {
     batter: {
-      hs:        { meet: [63.5, 5.5], pow: [63.5, 5.5], run: [65, 6], def: [57, 6], eye: [63, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
-      univ:      { meet: [65.5, 5], pow: [66, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0015, focus: 3.5 },
-      indie:     { meet: [66.5, 4.5], pow: [67, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.0015, focus: 3.5 },
-      dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.003, focus: 3.5 }
+      hs:        { meet: [63.5, 5.5], pow: [63.5, 5.5], run: [65, 6], def: [57, 6], eye: [63, 6], odd: 0.045, rush: 0.0208, focus: 5, oddFrom: 81 },
+      univ:      { meet: [65.5, 5], pow: [66, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0054, focus: 3.5 },
+      indie:     { meet: [66.5, 4.5], pow: [67, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.002, focus: 3.5 },
+      dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.0045, focus: 3.5 }
     },
     pitcher: {
-      hs:        { pow: [68.5, 4.5], con: [63.5, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
-      univ:      { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.007, rush: 0.0018, focus: 2.5 },
-      indie:     { pow: [75, 2.8], con: [70, 4], sta: [66, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0018, focus: 2.5 },
-      dokuritsu: { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.009, rush: 0.0035, focus: 2.5 }
+      hs:        { pow: [68.5, 4.5], con: [63.5, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.026, focus: 4, oddFrom: 82 },
+      univ:      { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.007, rush: 0.0069, focus: 2.5 },
+      indie:     { pow: [75, 2.8], con: [70, 4], sta: [66, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0027, focus: 2.5 },
+      dokuritsu: { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.009, rush: 0.0054, focus: 2.5 }
     }
   };
   // 進学したときの伸び。draws：引く回数（いちばん良い値を残す）、min・wide：伸ばす武器が必ず上がる幅（min から wide の幅）
-  // 指名漏れのあとは、引く回数は同じで、飛び抜けた能力（odd）と覚醒ラッシュ（rush）の割合が dream 倍になる
-  const GROW = { draws: 2, min: 2, wide: 4, dream: 3 };
+  // 指名漏れのあとは、引く回数は同じで、飛び抜けた能力（odd）の割合が dream 倍、覚醒ラッシュ（rush）の割合が dreamRush 倍になる
+  const GROW = { draws: 2, min: 2, wide: 4, dream: 3, dreamRush: 2 };
   const RUSH = { keep: 0.8, from: 84, spread: 3, max: 96 }, ODD = { from: 78, spread: 3, max: 95 };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -307,7 +308,7 @@
     let rush = false;
     return cats(mode).map((c, i) => {
       const its = poolFor(pool, c.key), lowest = Math.min(...its.map(p => p[c.key]));
-      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush * dream;
+      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush * (dream > 1 ? GROW.dreamRush : 1);
       rush = rush ? rnd() < RUSH.keep : start;
       let v, kind = '';
       if (rush) { v = top(RUSH); kind = 'rush'; }
