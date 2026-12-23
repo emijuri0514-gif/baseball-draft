@@ -336,13 +336,25 @@
       animation: bgmToastSlide 2.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* ★ カットインのあとに残す色。光らせず、色の付いた枠だけにする */
-    .pachi-frame-red     { border: 4px solid #a31f16 !important; }
-    .pachi-frame-gold    { border: 5px solid #d3a23a !important; }
-    .pachi-frame-rainbow { border: 5px solid #d3a23a !important; }
-    .led-board.pachi-frame-rainbow { position: relative; overflow: hidden; }
-    .pachi-frame-rainbow::before, .pachi-frame-rainbow::after { content: ''; position: absolute; z-index: 31; left: 0; right: 0; top: 0; height: 9px; pointer-events: none; background: linear-gradient(90deg, #b3281d 0 14.300%, #d9691a 0 28.600%, #dba91f 0 42.900%, #2f8049 0 57.100%, #2563a8 0 71.400%, #4a3f94 0 85.700%, #9c3a72 0); }
-    .pachi-frame-rainbow::after { top: auto; bottom: 0; }
+    /* 台枠ゲーミングネオン（チャンス・激熱・超激熱で枠自体がビカビカ光る） */
+    @keyframes framePulseRed {
+      0%, 100% { box-shadow: 0 0 18px rgba(239,68,68,0.45), inset 0 0 16px rgba(239,68,68,0.28); border-color: #ef4444; }
+      50%      { box-shadow: 0 0 36px rgba(251,113,133,0.9), inset 0 0 28px rgba(239,68,68,0.52); border-color: #fecdd3; }
+    }
+    @keyframes framePulseGold {
+      0%, 100% { box-shadow: 0 0 24px rgba(250,204,21,0.65), inset 0 0 20px rgba(250,204,21,0.35); border-color: #facc15; }
+      50%      { box-shadow: 0 0 54px rgba(254,240,138,1), inset 0 0 36px rgba(250,204,21,0.65); border-color: #ffffff; }
+    }
+    @keyframes frameStrobeRainbow {
+      0%   { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
+      25%  { border-color: #fde047; box-shadow: 0 0 54px rgba(250,204,21,0.98), inset 0 0 34px rgba(52,211,153,0.55); }
+      50%  { border-color: #38bdf8; box-shadow: 0 0 54px rgba(56,189,248,0.98), inset 0 0 34px rgba(168,85,247,0.55); }
+      75%  { border-color: #ec4899; box-shadow: 0 0 54px rgba(236,72,153,0.98), inset 0 0 34px rgba(239,68,68,0.55); }
+      100% { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
+    }
+    .pachi-frame-red     { border-width: 3px !important; animation: framePulseRed 0.9s ease-in-out infinite; }
+    .pachi-frame-gold    { border-width: 3px !important; animation: framePulseGold 0.62s ease-in-out infinite; }
+    .pachi-frame-rainbow { border-width: 3px !important; animation: frameStrobeRainbow 0.72s linear infinite; }
 
     /* 保留玉（野球ボール保留：白→青→緑→赤→金→虹＋点滅変化） */
     @keyframes holdChangePop {
@@ -383,6 +395,14 @@
     }
 
     /* 一発告知「キュイン!!」パトランプ（光ればリクエスト逆転覚醒or高レア確定！） */
+    @keyframes patoSpin {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes patoFlash {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 26px #ef4444, 0 0 56px #fde047; }
+      50%      { transform: scale(1.12); box-shadow: 0 0 46px #ffffff, 0 0 92px #f43f5e; }
+    }
     .pachi-pato-lamp {
       position: relative;
       overflow: hidden;
@@ -391,9 +411,23 @@
       color: #64748b;
       transition: all 0.2s ease;
     }
-    /* 確定のときは、点滅も回転もさせず、赤く点けたままにする */
-    .pachi-pato-lamp.is-lit { background: #c9291c; border-color: #f0c860; color: #ffffff; }
-    .pachi-pato-beam { display: none; }
+    .pachi-pato-lamp.is-lit {
+      background: radial-gradient(circle at 45% 35%, #ffffff 0%, #fef08a 26%, #ef4444 65%, #991b1b 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      animation: patoFlash 0.36s ease-in-out infinite;
+    }
+    .pachi-pato-beam {
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(from 0deg, transparent 0deg 60deg, rgba(255,255,255,0.8) 85deg 105deg, transparent 130deg 240deg, rgba(253,224,71,0.8) 265deg 285deg, transparent 310deg 360deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .pachi-pato-lamp.is-lit .pachi-pato-beam {
+      opacity: 1;
+      animation: patoSpin 0.55s linear infinite;
+    }
 
     /* 電光掲示板「再始動（フェイク停止→逆回転昇格）」エフェクト */
     @keyframes slotFakeRestart {
@@ -409,7 +443,7 @@
       box-shadow: 0 0 24px rgba(250, 204, 21, 0.75) !important;
     }
   </style>
-  <link rel="stylesheet" href="css/gacha-cutin.css?v=20261223b">
+  <link rel="stylesheet" href="css/gacha-cutin.css?v=20261223c">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="selection:bg-yellow-400 selection:text-slate-950">
@@ -744,11 +778,12 @@
 
         <!-- ★ 確認用ページだけ：演出を見やすくする切り替え（本番には入れない） -->
         <div class="rounded-xl border border-yellow-400/50 bg-slate-950/70 p-3">
-          <label for="fxBoostSelect" class="block text-xs font-bold text-yellow-300 mb-1.5">演出の出やすさ（確認用だけ）</label>
-          <select id="fxBoostSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400">
-            <option value="0">本番と同じ</option>
-            <option value="1" selected>出やすい（熱い演出が本番の数倍）</option>
-            <option value="2">毎回激アツ（リクエストも毎回通る）</option>
+          <label for="fxTestSelect" class="block text-xs font-bold text-yellow-300 mb-1.5">演出の見たいもの（確認用だけ）</label>
+          <select id="fxTestSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-yellow-400">
+            <option value="0">本番と同じ割合</option>
+            <option value="1" selected>カットインが必ず出る（色は結果どおり）</option>
+            <option value="2">金を見る（当たりが出るまで引き直し）</option>
+            <option value="3">虹を見る（URが出るまで引き直し）</option>
           </select>
         </div>
 
@@ -1021,8 +1056,9 @@
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
-  <script src="js/gacha-request-fx.js?v=20261223b"></script>
-  <script src="js/gacha-cutin.js?v=20261223b"></script>
+  <script src="js/gacha-request-fx.js?v=20261223c"></script>
+  <script src="js/gacha-shine.js?v=20261223c"></script>
+  <script src="js/gacha-cutin.js?v=20261223c"></script>
   <script src="js/gacha-names.js"></script>
   <script>
     /* =========================================================================
@@ -2595,14 +2631,24 @@
     //   ナイター 8%（当たり40%）／ボタンの色 青・緑 各5%（20%）・金 2.3%（75%）・虹 0.3%（100%）／
     //   カットイン 25%（青・緑 各5%＝0%、赤 11%＝68%、金 3.3%＝93%、虹 0.7%＝UR確定）／ジェット風船 3%（96%）／次回予告 2.5%（100%）
     //   ナイターとボタンの色は、タップの前に決まっている元の能力のレア度（level）だけで決める。表は [N, R, SR, SSR以上]
-    // ★ 確認用ページだけ：0＝本番と同じ、1＝出やすい（演出の熱さを1段上げる）、2＝毎回激アツ（演出を2段上げ、リクエストも毎回通す）
-    function fxBoost() { const el = document.getElementById('fxBoostSelect'); return el ? Number(el.value) || 0 : 0; }
+    // ★ 確認用ページだけ：0＝本番と同じ、1＝カットインが必ず出る、2＝金が見られる結果（SSR か、リクエストが通る）、3＝虹が見られる結果（UR）が出るまで引き直す。
+    //   どれも、演出は本当の結果どおりに出す（結果と違う熱さは見せない）。抽選の計算そのものは同じ
+    function fxTest() { const el = document.getElementById('fxTestSelect'); return el ? Number(el.value) || 0 : 0; }
+    function testRoll(mode) {
+      const want = fxTest(); let pre = preRollRandomParts(mode);
+      if (want < 2) return pre;
+      for (let n = 0; n < 30000; n++, pre = preRollRandomParts(mode)) {
+        const up = G.upgradeParts(mode, state.data, pre.parts, 1), lv = titleInfo(mode, G.scoreOf(up.parts)).level;
+        if (want === 3 ? lv >= 4 : lv === 3 || (lv < 3 && up.upgradedIdx.length > 0)) { pre.up = up; return pre; }
+      }
+      return pre;
+    }
     const PACHI_NIGHT = [0.04, 0.04, 0.15, 0.5];
     const PACHI_SUNSET = [0.03, 0.03, 0.1, 0.2];
     const PACHI_BTN = [[['blue', 0.06], ['green', 0.04]], [['blue', 0.06], ['green', 0.04]], [['green', 0.1], ['gold', 0.04]], [['gold', 0.35], ['rainbow', 0.08]]];
     const pachiPick = tbl => { let u = Math.random(); for (const [k, p] of tbl) { if (u < p) return k; u -= p; } return null; };
     function planPreReadPachinkoFX(preRoll) {
-      const lv = Math.min(3, preRoll.baseRarity.level + fxBoost());
+      const lv = Math.min(3, preRoll.baseRarity.level);
       const u = Math.random();
       const timeMode = u < PACHI_NIGHT[lv] ? 'night' : (u < PACHI_NIGHT[lv] + PACHI_SUNSET[lv] ? 'sunset' : 'day');
       // ふだんは赤。金・虹は赤から投球の途中で色が上がる。青・緑は最初からその色
@@ -2654,12 +2700,13 @@
     }
 
     // ★ 一発告知「キュイーン！！」点灯（リクエスト成功またはUR確定のときだけ鳴る脳汁確定告知！）
-    function triggerKyuinPatoLamp() {
+    function triggerKyuinPatoLamp(flash = true) {
       ['hudPatoLamp', 'boardPatoLamp'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('is-lit');
       });
       sfx.kyuin();
+      if (flash) triggerFlash('bg-white');
       triggerShake(true);
     }
 
@@ -2716,15 +2763,18 @@
       else if (finalLv === 2 || hasAnyReq || player.tap.rule.code === 'PERFECT') heat = 2; // 赤・チャンスクラス
       else if (player.tap.rule.code === 'GREAT') heat = 1; // 緑クラス
       else heat = 0; // 青・通常クラス
-      heat = Math.min(4, heat + fxBoost()); // 確認用ページだけ
 
       // カットインの色（heat ごとの出る割合。出ないこともある）
       const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
-      const cKey = pachiPick(PACHI_CUT[heat]);
+      // 確認用ページだけ：必ず出す。色は、その結果で本番でも出うるものだけ
+      const TEST_CUT = [[['blue', 1]], [['blue', 0.45], ['green', 0.55]], [['green', 0.45], ['red', 0.5], ['gold', 0.05]], [['red', 0.6], ['gold', 0.4]], [['rainbow', 1]]];
+      let cKey = pachiPick(fxTest() === 2 && heat === 3 ? [['gold', 1]] : (fxTest() ? TEST_CUT : PACHI_CUT)[heat]);
       if (cKey && !state.skipRequested) {
         // ★ 2026-12-23 カットインを作り直した（js/gacha-cutin.js）。色ごとに、大きさ・入り方・長さ・音が違う。
-        //   出す能力：リクエストで入れ替わらない能力の中で、いちばん高いもの（先にリクエストの結果が分からないように）。全部入れ替わるときだけ、最後の能力から
-        const keep = player.finalParts.filter((x, i) => !player.upgradedIdx.includes(i)).sort((a, b) => b.val - a.val), cutPart = keep[0] || bestPart, big = cKey === 'gold' || cKey === 'rainbow';
+        //   出す能力：リクエストで入れ替わらない能力の中で、いちばん高いもの（先にリクエストの結果が分からないように）。
+        //   金・虹で、それが Aランク（80）に届かないときは、最後の能力の中でいちばん高いものにする（熱い演出で低い数字を見せない）
+        let big = cKey === 'gold' || cKey === 'rainbow'; const kept = player.finalParts.filter((x, i) => !player.upgradedIdx.includes(i)).sort((a, b) => b.val - a.val)[0], cutPart = kept && (!big || kept.val >= 80) ? kept : bestPart;
+        if (cKey === 'gold' && cutPart.val < 75) { cKey = 'red'; big = false; } // それでも低いときは、赤にする
         // 音楽：赤で1段階目。金・虹は、いちど静かになって、絵が開いた瞬間に2段階目
         if (big) bgm.duck(GachaCutin.OPEN[cKey]);
         else if (cKey === 'red') { setPachiFrameGlow('red'); if (bgm.currentKey === 'day_normal') bgm.play('night_chance', { toast: false }); }
@@ -2732,7 +2782,7 @@
         // 確定の知らせ（リクエストが通るか UR のときの一部）は、カットインの札・判が押される瞬間に
         const tell = (player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45));
         await GachaCutin.play({ tier: cKey, mode: player.mode, part: cutPart, rank: getLetterRank(cutPart.val), stage: document.getElementById('actionTapZone'), sfx,
-          skipped: () => state.skipRequested, skip: () => { state.skipRequested = true; }, open: big ? open : null, tell: tell ? triggerKyuinPatoLamp : null });
+          skipped: () => state.skipRequested, skip: () => { state.skipRequested = true; }, open: big ? open : null, tell: tell ? () => triggerKyuinPatoLamp(false) : null });
       }
 
       // 群予告（パチンコ王道の激アツ演出：heat >= 3 のとき高確率で画面を横切る！）
@@ -2798,7 +2848,6 @@
       else if (isTwoUp) rate = 0.2;
       else if (isWinReq || player.finalPlay.level === 3) rate = 0.03;
 
-      if (fxBoost() === 2) rate = 1; else if (fxBoost() === 1) rate = Math.max(rate, 0.3); // 確認用ページだけ
       if (rate <= 0 || Math.random() >= rate) return;
 
       const ov = document.getElementById('jikaiPreviewOverlay');
@@ -3190,7 +3239,6 @@
         kmh: player.shownSpeed || 155,
         tapLabel: `${player.tap.rule.code}　リクエスト ${Math.round(player.tap.rule.upgradeRate * 100)}%`,
         upgrades, sound: sfx.enabled,
-        cutin: o => GachaCutin.manager({ ...o, sfx, skip: () => { state.skipRequested = true; } }),
         isSkipped: () => state.skipRequested
       });
     }
@@ -3327,7 +3375,7 @@
 
       try {
         // 1. 能力は、3D の前に抽選ずみ（タップでは変わらない）
-        const preRoll = preRollRandomParts(state.mode);
+        const preRoll = testRoll(state.mode);
 
         // 2. 3D の打席・マウンドでタップ
         const tap = await run3DInteractivePhase(preRoll, handInfo);
@@ -3335,7 +3383,7 @@
         // 3. タップの判定で決まる確率で、リクエストが通ると低い能力が上がる
         const shownSpeed = tap.rule.code === 'PERFECT' ? preRoll.topSpeed : preRoll.pitchSpeed;
         const initPlay = describeVisualPlay(state.mode, preRoll.baseRarity, tap, shownSpeed);
-        const up = G.upgradeParts(state.mode, state.data, preRoll.parts, fxBoost() === 2 ? 1 : tap.rule.upgradeRate); // 確認用ページだけ：毎回激アツはリクエストを必ず通す
+        const up = preRoll.up || G.upgradeParts(state.mode, state.data, preRoll.parts, tap.rule.upgradeRate); // up は、確認用ページで引き直したときだけ
         const finalParts = up.parts;
         const finalAvg = G.scoreOf(finalParts);
         const finalPlay = describeVisualPlay(state.mode, titleInfo(state.mode, finalAvg), tap, shownSpeed);
@@ -4576,12 +4624,12 @@
       m.classList.add('hidden'); m.classList.remove('flex');
     }
 
-    // 確認用ページだけ：演出の出やすさをこの端末で覚える
+    // 確認用ページだけ：見たい演出をこの端末で覚える
     (function () {
-      const el = document.getElementById('fxBoostSelect');
+      const el = document.getElementById('fxTestSelect');
       if (!el) return;
-      try { const v = localStorage.getItem('dt9_gacha_fx_boost'); if (v != null) el.value = v; } catch (e) {}
-      el.addEventListener('change', () => { try { localStorage.setItem('dt9_gacha_fx_boost', el.value); } catch (e) {} });
+      try { const v = localStorage.getItem('dt9_gacha_fx_test'); if (v != null) el.value = v; } catch (e) {}
+      el.addEventListener('change', () => { try { localStorage.setItem('dt9_gacha_fx_test', el.value); } catch (e) {} });
     })();
 
     function track(name) { try { if (typeof gtag === 'function') gtag('event', name); } catch (e) { /* 記録できなくても続ける */ } }
