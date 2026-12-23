@@ -99,7 +99,7 @@
   const YELLOW = '#ffe800';
   function tall(c, d, img) {
     const W = 1080, H = 1350, M = 26; c.fillStyle = '#efe8d8'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#1c1917'; c.textBaseline = 'middle'; c.font = `800 21px ${JP}`; c.textAlign = 'left'; c.fillText(d.top, M, 32, 620); c.textAlign = 'right'; c.fillText('AIドラフト｜ドラフト候補ガチャ', W - M, 32, 400); c.fillRect(M, 50, W - M * 2, 4); c.fillRect(M, 57, W - M * 2, 1.5);
+    c.fillStyle = '#1c1917'; c.textBaseline = 'middle'; c.font = `800 21px ${JP}`; c.textAlign = 'left'; c.fillText(d.top, M, 32, 620); c.textAlign = 'right'; c.fillText(d.credit || 'AIドラフト｜ドラフト候補ガチャ', W - M, 32, 400); c.fillRect(M, 50, W - M * 2, 4); c.fillRect(M, 57, W - M * 2, 1.5);
     const py = 66, ph = 930; photo(c, img, d, M, py, W - M * 2, ph, false);
     masthead(c, W - M - 138, py, 138, 496);
     c.fillStyle = YELLOW; c.fillRect(W - M - 138, py + 501, 138, 58); c.fillStyle = '#c8102e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${d.badge ? 38 : 44}px ${JP}`; c.fillText(d.badge || '号外', W - M - 69, py + 532);
@@ -129,7 +129,7 @@
     c.fillStyle = YELLOW; c.fillRect(W - M - 84, py + 360, 84, 38); c.fillStyle = '#c8102e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${d.badge ? 23 : 28}px ${JP}`; c.fillText(d.badge || '号外', W - M - 42, py + 380);
     const lead = [...d.lead], ls = Math.min(34, 390 / lead.length); column(c, lead, W - M - 110, py + 4, ls, ch => { c.font = `900 ${ls * 0.96}px ${JP}`; c.fillStyle = '#c8102e'; c.fillText(ch, 0, 0); });
     article(c, d.body, W - M - 132, py + 2, 394, rw - 134, 13, 24);
-    table(c, d, rx, py + 410, rw, 196); c.fillStyle = '#1c1917'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `800 15px ${JP}`; c.fillText('AIドラフト｜ドラフト候補ガチャ　dreamteam9.com', W - M, H - M - 12, rw);
+    table(c, d, rx, py + 410, rw, 196); c.fillStyle = '#1c1917'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `800 15px ${JP}`; c.fillText(d.credit || 'AIドラフト｜ドラフト候補ガチャ　dreamteam9.com', W - M, H - M - 12, rw);
     paper(c, W, H, true);
   }
   async function draw(canvas, data, format) {
