@@ -10,10 +10,10 @@
   const SUM = { b: ['g', 'h', 'hr', 'rbi', 'sb', 'ab'], p: ['g', 'w', 'l', 'sv', 'hld', 'so'] };
   // 1人の1年。a：教え子（または、ほかの球団へ行った選手）
   function play(S, a) {
-    const t = S.year - a.y, rnd = () => C.rnd(S), form = clamp(C.gauss(S) * 1.4, -4, 4), v = C.at(a, t, form), o = C.ovr(a.m, a.pos, v), age = a.age + t, x = { yr: S.year, t, age, v, o: Math.round(o * 10) / 10, war: 0, titles: [], line: '', ev: [] };
+    const t = S.year - a.y, rnd = () => C.rnd(S), form = a.jump === S.year ? 2.5 : clamp(C.gauss(S) * 1.4, -4, 4), v = C.at(a, t, form), o = C.ovr(a.m, a.pos, v), age = a.age + t, x = { yr: S.year, t, age, v, o: Math.round(o * 10) / 10, war: 0, titles: [], line: '', ev: [] };
     let s = share(a, v); if (s < 0.12) s = 0; if (s && rnd() < 0.1) { s *= 0.25 + rnd() * 0.4; x.hurt = 1; }
     // 育成の選手は、支配下に上がるまで一軍に出られない
-    if (a.ik && !a.up) { if (o >= 62.5 || (t >= 2 && o >= 60.5 && rnd() < 0.4)) { a.up = S.year; x.ev.push('up'); } else s = 0; }
+    if (a.ik && !a.up) { if (o >= 62.5 || (t >= 2 && o >= 60.5 && rnd() < 0.4)) { a.up = S.year; a.no2 = jersey(S, 37, 99, 'no2'); x.ev.push('up'); } else s = 0; }
     if (s) {
       const soft = partsOf(a.m, v).map(p => (a.m === 'b' && p.key === 'meet' && p.val < 60 ? { ...p, val: 60 - (60 - p.val) * 0.4 } : p)), q = a.m === 'b' ? GC.simulateBatter(soft, rnd) : GC.simulatePitcher(soft, a.pos, rnd), r = q.raw, n = k => Math.round((r[k] || 0) * s), lev = a.pos === '先発' ? 1 : clamp((o - 65) / 6, 0, 1);
       if (a.m === 'b') { Object.assign(x, { g: Math.round(143 * s), ab: n('ab'), h: n('h'), hr: n('hr'), rbi: n('rbi'), sb: n('sb'), ops: r.ops }); x.avg = x.ab ? x.h / x.ab : 0; x.war = s * ((r.ops - 0.63) * 21 + (v.def - 60) * 0.05 + (v.run - 66) * 0.02 + (a.pos === '捕手' || a.pos === '遊撃' ? 0.7 : 0)); x.line = `${x.g}試合 打率${f3(x.avg)} ${x.hr}本 ${x.rbi}打点${x.sb >= 15 ? ` ${x.sb}盗塁` : ''}`; }
@@ -33,28 +33,32 @@
 
   // ---------- 査定 ----------
   // 球団が、在籍 y 年目のスカウトに求める教え子の貢献（勝利への貢献の合計）
-  const demand = y => [0, 0, 0.4, 1, 1.8, 2.6, 3.6, 5, 6.5, 8, 9.8, 11.6, 13.4, 15.2, 17, 18.6, 20, 21.4, 22.6, 23.8, 25][Math.min(y, 20)];
+  const demand = y => [0, 0, 0.4, 1, 1.9, 2.9, 4.1, 5.8, 7.6, 9.5, 11.6, 13.8, 16, 18.2, 20.4, 22.4, 24.2, 26, 27.4, 28.8, 30][Math.min(y, 20)];
   function season(S, signed) {
-    const act = S.al.filter(a => a.st === 'act'), L = act.map(a => ({ a, x: play(S, a) })), O = S.other.filter(a => a.st === 'act').map(a => ({ a, x: play(S, a) })), W = Math.round(L.reduce((s, q) => s + q.x.war, 0) * 10) / 10, items = [], add = (t, v) => { v = Math.round(v); if (v) items.push([t, v]); };
+    const E = root.CareerEra || require('./career-era.js'); E.fix(S); E.burst(S); const act = S.al.filter(a => a.st === 'act'), L = act.map(a => ({ a, x: play(S, a) })), O = S.other.filter(a => a.st === 'act').map(a => ({ a, x: play(S, a) })), W = Math.round(L.reduce((s, q) => s + q.x.war, 0) * 10) / 10, items = [], add = (t, v) => { v = Math.round(v); if (v) items.push([t, v]); };
     // ドラフト
     const mine = (signed.ok || []).map(id => S.al.find(a => a.id === id)), f2 = mine.filter(a => a.fit === 2).length, f1 = mine.filter(a => a.fit === 1).length; if (f2) add('補強ポイント①に応えた', 6); if (f1) add('補強ポイント②に応えた', 3); if (!f2 && !f1) add('補強ポイントに応えていない', -3); if (!mine.length) add('担当した選手が1人も入団していない', -5); (signed.no || []).forEach(() => add('入団を断られた', -5)); if (mine.some(a => a.r === 1) && S.draft && S.draft.solo) add('1位を単独で指名できた', 3); if (S.vow && S.draft) { if (S.draft.taken[S.vow.id] === S.team) add('公言どおり1位を獲得した', 3); else add('公言した1位を逃した', -3); }
     // 教え子の働き
     const need = demand(S.year), diff = W - need; if (S.year > 1) add(diff >= 0 ? `教え子の貢献が、求められた${need.toFixed(1)}を上回った` : `教え子の貢献が、求められた${need.toFixed(1)}に届かない`, clamp(diff * (diff > 0 ? 1.5 : 1.9), -16, 12)); const T = L.reduce((s, q) => s + q.x.titles.length, 0); if (T) add(`教え子のタイトル ${T}つ`, Math.min(10, T * 3)); const up = L.filter(q => q.x.ev.includes('up')); if (up.length) { add('育成から支配下に上がった', up.length * 4); C.count(S, 'ikup', up.length); }
     // 会議での約束の結果
     const broke = []; L.forEach(({ a, x }) => { if (a.bluff && !a.paid && x.t >= 1) { const bad = a.bluff.some(k => (k === 'all' ? x.o < 66 : k === 'ready' ? x.war < 0.5 : (x.v[k] || 0) < 68)); if (bad && (x.t >= 2 || a.cat !== 'hs')) { a.paid = 1; broke.push(a); add(`会議で言いすぎた（${a.nm}）`, -6); C.count(S, 'caught'); } else if (!bad && x.war >= 1.5) a.paid = 2; } if (a.all && !a.allDone) { if (a.war >= 5) { a.allDone = 1; add(`進退を懸けた${a.nm}が主力になった`, 9); C.count(S, 'allwin'); } else if (x.t >= (a.cat === 'hs' ? 5 : 2)) { a.allDone = 2; add(`進退を懸けた${a.nm}が、期待に届かない`, -11); } } });
+    // 契約が危ない年に、教え子の活躍と言葉で信頼が戻る。12〜18年目には、引退した教え子が編成部に来ることがある
+    const thx = E.thanks(S, L, clamp(Math.round(S.trust + items.reduce((s, i) => s + i[1], 0)), 0, 100)); if (thx) items.push(['教え子の恩返し', thx.add]); const joined = E.join(S, L); E.blame(S, items);
     const sum = items.reduce((s, i) => s + i[1], 0), before = S.trust; S.trust = clamp(Math.round(S.trust + sum), 0, 100); const gain = Math.max(0, Math.round((W * 1.0 + T * 2 + f2 * 2 + f1 + up.length * 2) * 10) / 10); S.pts = Math.round((S.pts + gain) * 10) / 10; S.sumW = Math.round(((S.sumW || 0) + W) * 10) / 10; S.sumT = (S.sumT || 0) + T;
     const fired = S.trust <= 0, rank0 = S.rank; if (!fired && S.trust >= 45 && S.rank < D.RANKS.length - 1 && S.pts >= D.RANKS[S.rank + 1].at) S.rank++; const pay0 = S.pay; S.pay = Math.max(500, Math.round((S.pay * (1 + clamp(sum, -15, 22) / 100) + (S.rank > rank0 ? 250 : 0)) / 10) * 10); S.phase = 'review';
-    const R = { y: S.year, L, O, W, need, T, items, sum, before, after: S.trust, fired, up: S.rank > rank0, rank: S.rank, pay: S.pay, pay0, broke: broke.map(a => a.id), topics: topics(L, O), flash: flashes(S, L, O) }; S.other.forEach(a => { a.log = a.log.map(q => ({ y: q.y, w: q.w })); }); S.hist.push({ y: S.year, w: W, t: T, tr: S.trust, rk: S.rank, n: mine.length }); S.name2 = epithet(S); R.name = S.name2; if (fired) { S.over = 'fired'; S.phase = 'end'; } else if (S.year >= C.YEARS) { S.over = 'clear'; S.phase = 'end'; } return R;
+    const R = { y: S.year, L, O, W, need, T, items, sum, before, after: S.trust, fired, up: S.rank > rank0, rank: S.rank, pay: S.pay, pay0, broke: broke.map(a => a.id), topics: topics(L, O), flash: flashes(S, L, O), thanks: thx, joined: joined ? joined.id : 0 }; if (fired) S.why = E.why(S); S.other.forEach(a => { a.log = a.log.map(q => ({ y: q.y, w: q.w })); }); S.hist.push({ y: S.year, w: W, t: T, tr: S.trust, rk: S.rank, n: mine.length }); S.name2 = epithet(S); R.name = S.name2; if (fired) { S.over = 'fired'; S.phase = 'end'; } else if (S.year >= C.YEARS) { S.over = 'clear'; S.phase = 'end'; } return R;
   }
+  // 背番号。教え子の中で重ならないようにする
+  const jersey = (S, a, b, k) => { const used = S.al.map(x => x[k]); for (let i = 0; i < 40; i++) { const n = a + Math.floor(C.rnd(S) * (b - a + 1)); if (!used.includes(n)) return n; } return b; };
   // 教え子の一報と、逃した魚。big：1枚の号外で見せる（年に2つまで＋逃した魚1つ）、cut：短いカットインで見せる
   const nums = (a, x) => (a.m === 'b' ? [['打率', f3(x.avg || 0)], ['本塁打', x.hr], ['打点', x.rbi], ['盗塁', x.sb]] : [['防御率', (x.era || 0).toFixed(2)], a.pos === '先発' ? ['勝利', x.w] : a.pos === '抑え' ? ['セーブ', x.sv] : ['ホールド', x.hld], ['奪三振', x.so], ['登板', x.g]]).map(([k, v]) => [k, String(v)]);
   function flashes(S, L, O) {
     const big = [], cut = []; L.forEach(({ a, x }) => {
       const T = x.titles, top = T.find(t => /三冠|沢村|トリプル/.test(t)), yr = `入団${x.t + 1}年目`, first = x.g > 0 && !a.debut, e = (w, k, main, kick) => ({ w, k, id: a.id, main, kick, line: x.line, t: x.t, nums: nums(a, x) }); if (first) a.debut = S.year; let q = null;
       if (x.ev.includes('club')) q = e(100, 'club', a.m === 'b' ? '2000安打' : a.tot.w >= 200 ? '200勝' : '250セーブ', '大記録を達成'); else if (top) q = e(95, 'title', top, yr); else if (T.length && !a.won) q = e(85, 'title', T[0], '初めてのタイトル'); else if (x.war >= 3 && !a.star) q = e(70, 'star', '一軍の主力', yr);
-      if (T.length) a.won = 1; if (x.war >= 3) a.star = 1; if (q) big.push(q); else if (first) cut.push(e(50, 'debut', '一軍に初出場', yr)); else if (T.length) cut.push(e(60, 'title', T[0], `${a.T[T[0]]}回目`)); });
+      if (T.length) a.won = 1; if (x.war >= 3) a.star = 1; if (x.ev.includes('up')) cut.push({ ...e(65, 'up', '支配下登録', yr), no: [a.no || 100 + a.id % 50, a.no2] }); if (q) big.push(q); else if (x.ev.includes('up')) void 0; else if (first) cut.push(e(50, 'debut', '一軍に初出場', yr)); else if (T.length) cut.push(e(60, 'title', T[0], `${a.T[T[0]]}回目`)); });
     big.sort((a, b) => b.w - a.w); big.slice(2).forEach(q => cut.unshift(q)); const fish = big.length < 2 && S.year - (S.fishY || -9) >= 3 && O.filter(({ a, x }) => !a.fish && (x.titles.length || x.war >= 4.5)).sort((p, q) => q.x.titles.length - p.x.titles.length || q.x.war - p.x.war)[0];
-    const out = big.slice(0, 2); if (fish) { const { a, x } = fish; a.fish = S.fishY = S.year; C.count(S, 'fish'); out.push({ w: 0, k: 'fish', id: a.id, main: x.titles[0] || '主力', kick: '逃した魚', line: x.line, t: x.t, nums: nums(a, x) }); } return { big: out, cut: cut.slice(0, 3) };
+    const out = big.slice(0, 2); if (fish) { const { a, x } = fish; a.fish = S.fishY = S.year; C.count(S, 'fish'); out.push({ w: 0, k: 'fish', id: a.id, main: x.titles[0] || '主力', kick: '逃した魚', line: x.line, t: x.t, nums: nums(a, x) }); } return { big: out, cut: cut.sort((a, b) => b.w - a.w).slice(0, 3) };
   }
   // その年の話題（多くて6つ。大きい話から）
   function topics(L, O) {
@@ -76,6 +80,6 @@
     const al = S.al.slice().sort((a, b) => b.war - a.war), T = {}; al.forEach(a => Object.entries(a.T).forEach(([k, v]) => { T[k] = (T[k] || 0) + v; })); const W = S.sumW || 0, club = al.filter(a => a.club), sum = k => al.reduce((s, a) => s + (a.tot[k] || 0), 0), score = Math.round(W * 1 + (S.sumT || 0) * 3 + club.length * 15 + S.rank * 10 + (S.over === 'clear' ? 40 : 0)), G = [[420, '殿堂入り'], [300, '名スカウト'], [200, '勇退'], [0, '勇退']];
     return { al, T, W, club, score, grade: S.over === 'clear' ? G.find(g => score >= g[0])[1] : '契約満了', sum: { h: sum('h'), hr: sum('hr'), w: sum('w'), sv: sum('sv') }, titles: S.sumT || 0, name: S.name2 || epithet(S), years: S.year, fish: (S.other || []).filter(a => a.war >= 5).sort((a, b) => b.war - a.war)[0] || null, rank: D.RANKS[S.rank].name, regulars: al.filter(a => a.war >= 5).length, stars: al.filter(a => a.war >= 15).length };
   }
-  root.CareerSeason = { play, season, demand, topics, epithet, ending, lifeLine, share, f3 };
+  root.CareerSeason = { jersey, play, season, demand, topics, epithet, ending, lifeLine, share, f3 };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerSeason;
 })(typeof window !== 'undefined' ? window : globalThis);

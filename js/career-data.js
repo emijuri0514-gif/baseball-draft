@@ -92,6 +92,37 @@
     { n: '堅田', good: 'adult', bad: 'hs', g: '大学・社会人', w: '高校生', gt: '完成度の高い選手を見抜く', bt: '高校生の伸びしろは読めない' }
   ];
 
+  // 現場の監督。like・dis：好む選手・合わない選手（tool が付くものは、試合を見た選手だけに当てはめる）。needs：補強ポイントに出やすいもの
+  const MGRS = [
+    { n: '守田', st: '守り勝つ野球', q: '1点を守り切る。それがうちの野球だ', a: '制球のいい投手と、守れる野手', b: '守備に不安のある野手', tool: 1, like: c => (isP(c) ? c.dna.con >= 76 : c.dna.def >= 71), dis: c => isB(c) && c.dna.def < 58, needs: ['ace', 'mid', 'c'] },
+    { n: '大筒', st: '打ち勝つ野球', q: '点を取られても、取り返せばいい', a: '長打力のある野手', b: '長打のない野手', tool: 1, like: c => isB(c) && c.dna.pow >= 76, dis: c => isB(c) && c.dna.pow < 66, needs: ['four', 'of', 'hsb', 'bat'] },
+    { n: '育野', st: '若手を育てる野球', q: '3年後に笑えばいい', a: '高校生', b: '社会人', like: c => c.cat === 'hs', dis: c => c.cat === 'corp', needs: ['hsp', 'hsb', 'four'] },
+    { n: '急場', st: '今年勝つ野球', q: '来年の話はするな。今年勝つ', a: '大学生と社会人', b: '高校生', like: c => c.cat === 'univ' || c.cat === 'corp', dis: c => c.cat === 'hs', needs: ['sp', 'lsp', 'bat', 'rp'] },
+    { n: '走井', st: '足でかき回す野球', q: '塁に出たら、全員走らせる', a: '足の速い野手', b: '足の遅い野手', tool: 1, like: c => isB(c) && c.dna.run >= 76, dis: c => isB(c) && c.dna.run < 62, needs: ['run', 'mid'] },
+    { n: '速水', st: '力でねじ伏せる野球', q: '球が速ければ、打たれない', a: '球の速い投手', b: '球の遅い投手', tool: 1, like: c => isP(c) && c.dna.kmh >= 155, dis: c => isP(c) && c.dna.kmh < 150, needs: ['fast', 'hsp', 'rp'] }
+  ];
+  // 不作の年に、いい選手がいなくなる守備位置。need：その年の補強ポイント①
+  const THIN = [
+    { id: 'sp', name: '先発投手', f: c => c.pos === '先発', need: 'hsp', h: '先発投手がいない' }, { id: 'c', name: '捕手', f: c => c.pos === '捕手', need: 'c', h: '捕手がいない' },
+    { id: 'mid', name: '二遊間', f: c => c.pos === '二塁' || c.pos === '遊撃', need: 'mid', h: '二遊間がいない' }, { id: 'of', name: '外野手', f: c => ['左翼', '中堅', '右翼'].includes(c.pos), need: 'of', h: '外野手がいない' }
+  ];
+  // 途中で退団したときの号外の言葉。k：帯の見出し、s：下の帯、b：記事に足す1文、x：シェアの文
+  const FIRED = {
+    bluff: { k: '大風呂敷プレゼン裏目', s: '「弱点はありません」弱点だらけだった', b: '編成会議で言い切った長所は、最後まで見つからなかった。', x: '大風呂敷プレゼンが裏目に出て' },
+    all: { k: '進退を懸けて本当に退く', s: '有言実行。ただし悪いほう', b: '会議で懸けた首は、約束どおり飛んだ。', x: '進退を懸けたら、本当に退くことになって' },
+    none: { k: '担当選手ゼロの衝撃', s: '毎年いちばん熱く語り、毎年落ちた', b: '編成会議で推した選手は、ことごとく見送られた。', x: '推した選手がだれも通らず' },
+    refuse: { k: 'また入団を断られた', s: '口説き文句は、だれにも届かず', b: '指名はできても、玄関を開けてもらえなかった。', x: '選手に断られ続けて' },
+    vow: { k: '公言の1位に逃げられる', s: '号外まで出したのに、くじで外れた', b: '大きく公言した1位は、よその球団のユニフォームを着た。', x: '公言した1位に逃げられて' },
+    need: { k: '補強ポイントを毎年無視', s: '「いい選手でした」と最後まで主張', b: '部長の手元には、守られなかった補強ポイントの紙が積まれていた。', x: '補強ポイントを無視し続けて' },
+    work: { k: '教え子はまだ二軍', s: '「あと3年待って」は通らなかった', b: '「いま伸びているところです」という説明は、毎年同じだった。', x: '教え子がなかなか一軍に上がらず' },
+    lazy: { k: '後輩任せがバレた', s: '足で稼ぐ仕事で、足を使わなかった', b: '視察の報告書は、ほとんどが後輩の字だった。', x: '後輩に任せすぎたのがバレて' }
+  };
+  // 恩返しの年のヒーローインタビュー。{r} は順位
+  const THANKS = {
+    any: ['名前も知られていなかった僕を、最初に見つけてくれたのは、担当のスカウトさんです。今日はその人のために打ちました', '練習場に何度も来てくれた人がいます。あの人がいなければ、僕はここに立っていません', '「おまえは絶対に伸びる」と言い続けてくれたスカウトさんに、やっと恩返しができました'],
+    off: '会議で反対されたのに、僕を推してくれた人がいると聞きました。その人に、間違っていなかったと言いたいです', all: '僕に進退を懸けてくれたスカウトさんがいます。辞めさせるわけにはいきません'
+  };
+
   const KEYS = { b: ['meet', 'pow', 'run', 'def', 'eye'], p: ['pow', 'con', 'sta', 'vel'] };
   const LABEL = { b: { meet: 'ミート', pow: 'パワー', run: '走力', def: '守備', eye: '選球眼' }, p: { pow: '球威', con: '制球', sta: 'スタミナ', vel: '最速' } };
 
@@ -121,6 +152,6 @@
   };
   const EAST = ['巨人', 'ヤクルト', 'DeNA', 'ロッテ', '西武'], WEST = ['阪神', 'オリックス', '広島', 'ソフトバンク'];
 
-  root.CareerData = { REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, HEARTS2, CREW, BYE, KIDS, EAST, WEST };
+  root.CareerData = { REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, HEARTS2, CREW, BYE, KIDS, MGRS, THIN, FIRED, THANKS, EAST, WEST };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerData;
 })(typeof window !== 'undefined' ? window : globalThis);

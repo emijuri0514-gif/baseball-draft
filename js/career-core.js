@@ -7,6 +7,7 @@
   const YEARS = 20, TURNS = D.TURNS.length, LV = 3, LIKE = { open: 45, sign: 60, love: 75 };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 
+  const ERA = () => root.CareerEra || require('./career-era.js');
   // ---------- 乱数 ----------
   const rnd = S => { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = Math.imul(S.rng ^ S.rng >>> 15, 1 | S.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pick = (S, a) => a[Math.floor(rnd(S) * a.length)], range = (S, a, b) => a + rnd(S) * (b - a), gauss = S => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(S); return (u - 3) / Math.sqrt(0.5); };
@@ -26,10 +27,11 @@
   const nowOf = c => ovr(c.m, c.pos, c.now), topOf = c => ovr(c.m, c.pos, c.dna);
 
   // 天井を決める。1人をそのまま受け継ぐか、2人の長所と短所を合わせる
-  function roll(S, cat) {
-    const m = rnd(S) < 0.5 ? 'p' : 'b', L = m === 'b' ? DB.batters : DB.pitchers, one = p => (m === 'b' ? { meet: p.meet, pow: p.pow, run: p.run, def: p.def, eye: p.eye ?? 70, em: p.em ?? 1 } : { pow: p.pow, con: p.con, sta: p.sta, kmh: p.kmh ?? 152, vel: velOf(p.kmh ?? 152) }), star = p => { const v = one(p); return m === 'b' ? v.meet * 0.5 + v.pow * 0.5 : v.pow * 0.6 + v.con * 0.4; };
+  // o.elite：OB・MLB組と、今の選手のいちばん上から、1人をそのまま受け継ぐ（黄金世代）
+  function roll(S, cat, o = {}) {
+    const m = rnd(S) < 0.5 ? 'p' : 'b', L = (m === 'b' ? DB.batters : DB.pitchers).filter(p => !o.elite || p.ob || /MLB/.test(p.t) || (m === 'b' ? p.meet + p.pow >= 164 : p.pow * 0.6 + p.con * 0.4 >= 83)), one = p => (m === 'b' ? { meet: p.meet, pow: p.pow, run: p.run, def: p.def, eye: p.eye ?? 70, em: p.em ?? 1 } : { pow: p.pow, con: p.con, sta: p.sta, kmh: p.kmh ?? 152, vel: velOf(p.kmh ?? 152) }), star = p => { const v = one(p); return m === 'b' ? v.meet * 0.5 + v.pow * 0.5 : v.pow * 0.6 + v.con * 0.4; };
     // 高校生は上のほうの選手も出やすく、大学・社会人は中くらいがまとまる
-    const edge = { hs: 0.03, univ: 0.012, corp: 0, ind: 0 }[cat], draw = () => weigh(S, L, p => Math.exp((star(p) - 74) * edge)), a = draw(), chim = rnd(S) < { hs: 0.42, univ: 0.35, corp: 0.3, ind: 0.85 }[cat];
+    const edge = { hs: 0.03, univ: 0.012, corp: 0, ind: 0 }[cat], draw = () => weigh(S, L, p => Math.exp((star(p) - 74) * edge)), a = draw(), chim = !o.elite && rnd(S) < { hs: 0.42, univ: 0.35, corp: 0.3, ind: 0.85 }[cat];
     let v = one(a), from = [a.n]; if (chim) { const b = draw(), w = one(b), ks = D.KEYS[m]; from = [a.n, b.n];
       if (cat === 'ind') { const wild = rnd(S) < 0.55; ks.forEach(k => { v[k] = Math.max(v[k], w[k]); if (k === 'eye') v.em = Math.max(v.em, w.em); }); const keep = pick(S, m === 'b' ? ['pow', 'run', 'meet', 'def'] : ['pow', 'vel', 'con']), i = ks.filter(k => k !== keep && !(m === 'p' && keep === 'vel' && k === 'pow' && rnd(S) < 0.6)); shuffle(S, i).slice(0, wild ? 2 : 1).forEach(k => { v[k] = Math.round(v[k] * range(S, 0.66, 0.8)); if (k === 'eye') v.em *= 0.5; }); if (m === 'p') v.kmh = keep === 'vel' || keep === 'pow' ? Math.max(a.kmh ?? 152, b.kmh ?? 152) : Math.min(a.kmh ?? 152, b.kmh ?? 152); }
       else ks.forEach(k => { if (rnd(S) < 0.5) { v[k] = w[k]; if (k === 'eye') v.em = w.em; if (k === 'vel') v.kmh = w.kmh; } }); if (m === 'p') v.vel = velOf(v.kmh); }
@@ -39,7 +41,7 @@
 
   // 成長：0（指名のとき）→1（いちばん伸びたとき）。年が足りない分は最後の値
   const CURVE = { hs: { early: [0, 0.34, 0.68, 0.9, 1], std: [0, 0.13, 0.3, 0.66, 0.88, 1], late: [0, 0.06, 0.15, 0.34, 0.6, 0.85, 1] }, univ: { early: [0, 0.7, 1], std: [0, 0.5, 0.85, 1], late: [0, 0.25, 0.6, 0.85, 1] }, corp: { std: [0, 0.8, 1] }, ind: { std: [0, 0.35, 0.72, 1], late: [0, 0.15, 0.4, 0.75, 1] } };
-  const curve = (c, t) => { const L = CURVE[c.cat][c.gr] || CURVE[c.cat].std; return L[Math.min(t, L.length - 1)]; };
+  const curve = (c, t) => { if (c.jump && t >= c.jump - c.y) return 1; const L = CURVE[c.cat][c.gr] || CURVE[c.cat].std; return L[Math.min(t, L.length - 1)]; };
   // 指名のときの出来（天井に対する割合）
   const START = { hs: [0.62, 0.74], univ: [0.84, 0.92], corp: [0.95, 1], ind: [0.8, 0.93] };
   const KMH0 = { hs: [6, 13], univ: [2, 5], corp: [0, 2], ind: [1, 4] };
@@ -54,8 +56,10 @@
 
   // ---------- 候補 ----------
   const COUNT = { hs: 20, univ: 10, corp: 8, ind: 8 };
-  function candidate(S, cat, id) {
-    const K = D.CATS[cat], q = roll(S, cat), home = cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[cat]), x => x[1])[0])], c = { id, nm: nameOf(S, q.m), cat, m: q.m, pos: q.pos, hand: rnd(S) < 0.28 ? '左' : '右', pref: home.i, dna: q.dna, from: q.from, age: cat === 'ind' ? 19 + Math.floor(rnd(S) * 8) : K.age, lv: 0, like: 5, proof: null, open: 0, seen: 0, tip: 0 };
+  // o：年ごとの変化で作り直すとき。elite：黄金世代、weak：その選手の天井を下げる、gem：その条件に合う掘り出し物
+  const drawFor = (S, cat, o) => { if (o.weak) { const w = o.weak, k = range(S, 0.87, 0.92), dna = {}; Object.keys(w.dna).forEach(x => { dna[x] = x === 'kmh' ? w.dna.kmh - 5 : x === 'em' ? w.dna.em * 0.8 : Math.round(w.dna[x] * k); }); if (w.m === 'p') dna.vel = velOf(dna.kmh); return { m: w.m, pos: w.pos, dna, from: w.from }; } let q = roll(S, cat, o); if (o.elite) for (let i = 0; i < 30 && ovr(q.m, q.pos, q.dna) < 77; i++) q = roll(S, cat, o); if (o.gem) for (let i = 0; i < 400 && !(o.gem(q) && ovr(q.m, q.pos, q.dna) >= 75.5); i++) q = roll(S, cat, i < 200 ? {} : { elite: 1 }); return q; };
+  function candidate(S, cat, id, o = {}) {
+    const K = D.CATS[cat], q = drawFor(S, cat, o), home = cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[cat]), x => x[1])[0])], c = { id, nm: nameOf(S, q.m), cat, m: q.m, pos: q.pos, hand: rnd(S) < 0.28 ? '左' : '右', pref: home.i, dna: q.dna, from: q.from, age: cat === 'ind' ? 19 + Math.floor(rnd(S) * 8) : K.age, lv: 0, like: 5, proof: null, open: 0, seen: 0, tip: 0 };
     if (c.pos === '捕手' || c.pos === '二塁' || c.pos === '三塁' || c.pos === '遊撃') c.hand = '右';
     const [a, b] = START[cat], r0 = range(S, a, b), u = rnd(S); c.gr = cat === 'hs' ? (u < 0.24 ? 'early' : u < 0.8 ? 'std' : 'late') : cat === 'univ' ? (u < 0.3 ? 'early' : u < 0.8 ? 'std' : 'late') : cat === 'ind' ? (u < 0.7 ? 'std' : 'late') : 'std';
     // どこまで天井に届くか。高校生は幅が大きく、社会人は小さい
@@ -84,20 +88,20 @@
   const rankOf = S => D.RANKS[S.rank], teamOf = S => D.TEAMS.find(t => t.name === S.team), actsOf = (S, t) => rankOf(S).act + (D.TURNS[t].bonus || 0);
   function newGame({ team, seed, fast }) {
     const S = { v: 1, rng: (seed === undefined ? Math.floor(Math.random() * 2147483647) : seed) | 0, team, year: 0, phase: 'start', trust: 55, rank: 0, pts: 0, pay: 700, names: [], al: [], other: [], mates: { old: 1, data: 1, roman: 1 }, pals: {}, cnt: {}, hist: [], fast: !!fast, nid: 1, over: null };
-    nextYear(S); return S;
+    S.eraAt = 3 + Math.floor(rnd(S) * 2); ERA().newMgr(Object.assign(S, { year: 1 }), Math.floor(rnd(S) * D.MGRS.length)); S.year = 0; nextYear(S); return S;
   }
   function nextYear(S) {
-    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {};
-    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
+    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; ERA().fix(S); ERA().change(S);
+    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
-    const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], sub = L.find(n => n.id !== main.id && !/sp$/.test(n.id + main.id)) || L[1]; S.need = { main: main.id, sub: sub.id };
+    const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (like.length && rnd(S) < 0.55 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
     // 同僚の推し
     S.fav = {}; D.MATES.forEach(m => { S.fav[m.id] = shuffle(S, S.C).sort((a, b) => mateScore(S, m, b) - mateScore(S, m, a)).slice(0, 3).map(c => c.id); }); paper(S); staff(S); return S;
   }
   // ---------- 人の入れ替わり ----------
   const mateOf = (S, id) => ({ ...D.MATES.find(m => m.id === id), name: S.crew && S.crew[id] ? S.crew[id].n : D.CREW[id][0] });
   // 前の版の保存には、同僚の名前と貸し借りの記録がないので足す
-  function fix(S) { if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
+  function fix(S) { if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
   // 同僚の異動・退職（3年目から、年に約2割）。付き合いが深かった相手は、置き土産を残す。後輩は4年で独り立ちする
   function staff(S) {
     fix(S); S.staff = []; if (S.year >= 3 && !(S.hist.slice(-2).some(h => h.bye)) && rnd(S) < 0.34) {
@@ -147,6 +151,7 @@
   }
   // 次の時期へ。最後の時期が終わったら、志望届の締め切り
   function endTurn(S) {
+    ERA().dispatch(S);
     S.C.forEach(c => { if (rnd(S) < 0.3) c.fame = clamp(c.fame + Math.round(range(S, 0, 7)), 0, 100); }); S.turn++; if (S.turn < TURNS) { S.act = actsOf(S, S.turn); paper(S); return { turn: S.turn }; }
     const stay = [], came = []; S.C.forEach(c => { if (!c.wait) return; if (c.like >= LIKE.sign) { c.wait = 0; c.mine = 1; came.push(c.id); } else if (rnd(S) < 0.45) c.wait = 0; else { c.out = 1; if (c.lv > 0 || c.like > 20) stay.push(c.id); } }); S.phase = 'papers'; return { turn: S.turn, stay, came };
   }
