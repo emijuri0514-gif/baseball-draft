@@ -8209,6 +8209,33 @@
       localFinishLineup();
     };
 
+    // スタメンの採点（素の実力＋守備位置の適性）。batters：[{ p, pos, order }]、pitchers：[{ p, pos: 役割 }]
+    // 結果の画面・トレード（js/draft-deal.js）で同じ計算を使う。85を超えた分は逓減し、100は事実上到達困難にする
+    function rateLineup(batters, pitchers) {
+      const mean = k => batters.reduce((sum, b) => sum + b.p.fStats[k], 0) / (batters.length || 1);
+      const p_pow = mean('pow'), p_meet = mean('meet'), p_run = mean('run');
+      const defBatters = batters.filter(b => b.pos !== "DH");
+      // ★ 守備力は「その位置での実効値」で見る（適性のない位置に置くと下がる。defAtPos()参照）
+      const p_def = defBatters.length > 0 ? defBatters.reduce((sum, b) => sum + defAtPos(b.p, b.pos, b.p.fStats.def), 0) / defBatters.length : 40;
+      const sp = pitchers.filter(x => x.pos === "先発"), rp = pitchers.filter(x => x.pos !== "先発");
+      const p_sp = sp.length ? sp.reduce((sum, x) => sum + getPosScore(x.p, "先発"), 0) / sp.length : 40;
+      const p_rp = rp.length ? rp.reduce((sum, x) => sum + getPosScore(x.p, "中継"), 0) / rp.length : 40;
+      let posSum = 0;
+      batters.forEach(b => posSum += getPosScore(b.p, b.pos));
+      pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
+      const posBuff = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
+      const orderBuff = BAT_BASE_BUFF;
+      const vals = [
+        scoreCurve(rescaleStat(p_pow  + posBuff + orderBuff, 'pow')),
+        scoreCurve(rescaleStat(p_meet + posBuff + orderBuff, 'meet')),
+        scoreCurve(rescaleStat(p_run  + posBuff + orderBuff, 'run')),
+        scoreCurve(rescaleStat(p_def  + posBuff + orderBuff, 'def')),
+        scoreCurve(rescaleStat(p_sp   + posBuff, 'sp')),
+        scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'))
+      ];
+      return { posBuff, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
+    }
+
     function localFinishLineup() {
       teams.forEach(t => {
         let comboNames = [];
@@ -8311,20 +8338,8 @@
            pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x => x.p);
         }
 
-        // --- 3. 各項目の素の平均値計算 ---
-        let p_pow  = batters.reduce((sum, b) => sum + b.p.fStats.pow, 0) / (batters.length || 1);
-        let p_meet = batters.reduce((sum, b) => sum + b.p.fStats.meet, 0) / (batters.length || 1);
-        let p_run  = batters.reduce((sum, b) => sum + b.p.fStats.run, 0) / (batters.length || 1);
-
-        let defBatters = batters.filter(b => b.pos !== "DH");
-        // ★ 守備力は「その位置での実効値」で見る（適性のない位置に置くと下がる。defAtPos()参照）
-        let p_def = defBatters.length > 0 ? defBatters.reduce((sum, b) => sum + defAtPos(b.p, b.pos, b.p.fStats.def), 0) / defBatters.length : 40;
-
-        let sp = pitchers.filter(x => x.pos === "先発");
-        let rp = pitchers.filter(x => x.pos !== "先発");
-
-        let p_sp = sp.length ? sp.reduce((sum, x) => sum + getPosScore(x.p, "先発"), 0) / sp.length : 40;
-        let p_rp = rp.length ? rp.reduce((sum, x) => sum + getPosScore(x.p, "中継"), 0) / rp.length : 40;
+        // --- 3. 各項目の素の平均・守備位置の適性・総合点（rateLineup） ---
+        const rated = rateLineup(batters, pitchers);
 
         // --- 4. コンボバフの算出（採点・レーダーチャートには含めない。試合エンジン側にのみ少しだけ反映する） ---
         let buffAll = 0;
@@ -8341,11 +8356,7 @@
         });
 
         // --- 5. 守備位置の適性 ---
-        let posSum = 0;
-        batters.forEach(b => posSum += getPosScore(b.p, b.pos));
-        pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
-        const posBuff   = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
-        const orderBuff = BAT_BASE_BUFF;
+        const { posBuff, orderBuff } = rated;
 
         t.posBuff = posBuff;
         t.teamLoveBonus = teamLoveBonus;
@@ -8367,25 +8378,11 @@
 
         // --- 6. 最終値の確定（85を超えた分は逓減し、100は事実上到達困難にする） ---
         // ★ コンボはロマン要素として試合では少し効くが、採点自体は素の実力＋守備位置の適性で決まる
-        let final_pow  = scoreCurve(rescaleStat(p_pow  + posBuff + orderBuff, 'pow'));
-        let final_meet = scoreCurve(rescaleStat(p_meet + posBuff + orderBuff, 'meet'));
-        let final_run  = scoreCurve(rescaleStat(p_run  + posBuff + orderBuff, 'run'));
-        let final_def  = scoreCurve(rescaleStat(p_def  + posBuff + orderBuff, 'def'));
-        let final_sp   = scoreCurve(rescaleStat(p_sp   + posBuff, 'sp'));
-        let final_rp   = scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'));
-
-        t.radarData = [
-          Math.round(final_pow),
-          Math.round(final_meet),
-          Math.round(final_run),
-          Math.round(final_def),
-          Math.round(final_sp),
-          Math.round(final_rp)
-        ];
+        t.radarData = rated.radar;
 
         // ★ レーダーチャートの面積(平均)がそのまま総合ptになる ★
         // ★ 2026-12-13 プレイテスト：同点（整数に丸めた点）の並びが登録順のままだった。丸める前の点も持っておき、順位はそれで決める（finalScoreKey）
-        t.finalScoreExact = (final_pow + final_meet + final_run + final_def + final_sp + final_rp) / 6;
+        t.finalScoreExact = rated.exact;
         t.finalScore = Math.round(t.finalScoreExact);
 
         // コメント生成：コンボの発動状況ではなく、実際の打線・投手力の数値を見て分析する
