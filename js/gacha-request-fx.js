@@ -581,7 +581,8 @@
         ? cornerY
         : (state.outcome === "edge_1" ? cornerY - 2.5 : cornerY + 5.2);
 
-      const cp = Math.min(1, progress / tHit);
+      // ★ 球は、コースに近づくほどゆっくりにする（最後の溜め）。前は同じ速さのまま、急に止まっていた
+      const cu = Math.min(1, progress / tHit), cp = 1 - Math.pow(1 - cu, 1.35);
       const bx = startX + (endX - startX) * cp;
       const by = startY + (endY - startY) * (cp * cp);
       const br = 3.6 + (endR - 3.6) * cp;
@@ -597,7 +598,8 @@
       ctx.lineTo(bx, by);
       ctx.stroke();
 
-      drawBaseball(ctx, bx, by, br, progress * 25);
+      // ★ 回転：前は 25（1コマで縫い目が隣の縫い目より先まで進み、大きく映した球がかくかくして見えた）。スロー映像らしくゆっくり回し、止まるときは回転も止める
+      drawBaseball(ctx, bx, by, br, 0.9 + 4.4 * (1 - Math.pow(1 - progress, 1.8)));
 
       if (revealed) {
         const ap = Math.min(1, (progress - tHit) / 0.28);
@@ -816,33 +818,41 @@
       const cap = document.getElementById('monCaption');
       cap.textContent = isBatter ? '🔍 切れるか！？残るか！？ポール直撃か！？' : '🔍 外角低めいっぱい…白線にかかるか！？';
       cap.style.color = '#fef08a';
+      // 途中で文が替わっても行の数が変わらないように、いちばん長い文の高さを先に取っておく（変わると、画面全体が上下に動く）
+      const CAPS = isBatter ? { direct_2: '🎯 カァーーーン！！ポール直撃ホームラン！！', edge_1: '⚾ 残った！ポール内側 +3.8cm ホームラン！', miss_0: '💦 ポール外側 -4.2cm ファウル…' }
+        : { direct_2: '🎯 ' + kmh + 'km/h コーナーど真ん中に直撃！！', edge_1: '⚾ かかった！白線 +3.2mm ストライク！', miss_0: '💦 外角へ -1.8cm ボール…' };
+      { const first = cap.textContent; cap.style.minHeight = ''; let h = cap.offsetHeight; cap.textContent = CAPS[outcome]; h = Math.max(h, cap.offsetHeight); cap.textContent = first; cap.style.minHeight = h + 'px'; }
       const canvas = document.getElementById('reqReplayCanvas');
       const LW = 560, LH = 260;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== LW * dpr) { canvas.width = LW * dpr; canvas.height = LH * dpr; }
+      // 描く細かさは、画面に出ている幅に合わせる（スマホの幅で 1120px のまま描くと、遅い端末で半分のコマに落ちた）。それでも遅ければ、途中でもう一段下げる
+      let dpr = Math.min(2, Math.min(window.devicePixelRatio || 1, 2.4) * (canvas.clientWidth || LW) / LW), prevAt = 0, seen = 0, late = 0;
+      const fit = function () { const w = Math.round(LW * dpr); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(LH * dpr); } };
+      fit();
       const ctx = canvas.getContext('2d');
       sfx.heartbeat();
       const hb2 = setTimeout(function () { if (!isSkip(config)) sfx.heartbeat(); }, 920);
       const dur = 2650, t0 = performance.now();
-      let lastTick = 0, hitTriggered = false;
+      let lastTick = 0, lastFrame = 0, hitTriggered = false;
       await new Promise(function (resolve) {
         function animFrame(now) {
           if (isSkip(config)) { resolve(); return; }
           const p = Math.min(1, (now - t0) / dur);
+          if (prevAt && seen < 14 && ++seen > 3 && now - prevAt > 24 && ++late === 5) { dpr *= 0.62; fit(); }
+          prevAt = now;
           document.getElementById('monProgress').style.width = (p * 100).toFixed(1) + '%';
-          document.getElementById('monFrameCounter').textContent = 'FRAME ' + String(Math.max(1, Math.floor(p * 120))).padStart(3, '0') + ' / 120';
+          const fr = Math.max(1, Math.floor(p * 120)); if (fr !== lastFrame) { lastFrame = fr; document.getElementById('monFrameCounter').textContent = 'FRAME ' + String(fr).padStart(3, '0') + ' / 120'; }
           if (now - lastTick > 120) { lastTick = now; sfx.tick(); }
           if (!hitTriggered && p >= 0.72) {
             hitTriggered = true;
             if (outcome === 'direct_2') {
               sfx.clang(); flashScreen('#fef08a');
-              cap.textContent = isBatter ? '🎯 カァーーーン！！ポール直撃ホームラン！！' : '🎯 ' + kmh + 'km/h コーナーど真ん中に直撃！！';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#fde047';
             } else if (outcome === 'edge_1') {
-              cap.textContent = isBatter ? '⚾ 残った！ポール内側 +3.8cm ホームラン！' : '⚾ かかった！白線 +3.2mm ストライク！';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#34d399';
             } else {
-              cap.textContent = isBatter ? '💦 ポール外側 -4.2cm ファウル…' : '💦 外角へ -1.8cm ボール…';
+              cap.textContent = CAPS[outcome];
               cap.style.color = '#cbd5e1';
             }
           }
