@@ -24,7 +24,7 @@
 .dd-cl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
 .dd-cl button { min-height: 46px; padding: 3px 2px 3px 10px; text-align: left; background: linear-gradient(var(--c) 0 0) left / 5px 100% no-repeat #fffdf6; border: 1px solid #15171c; line-height: 1.25; }
 .dd-cl b, .dd-cl small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dd-cl b { font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; }
+.dd-cl b { font-size: 12px; font-weight: 800; letter-spacing: -.05em; }
 .dd-cl small { font-size: 11px; color: #55534c; }
 .dd-cl button[aria-pressed=true] { background: linear-gradient(var(--c) 0 0) left / 5px 100% no-repeat #15171c; color: #fff; }
 .dd-cl button[aria-pressed=true] small { color: #d8d4c8; }
