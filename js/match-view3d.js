@@ -16,7 +16,7 @@
       const r = this.r = new T.WebGLRenderer({ antialias: true, alpha: false, stencil: true, depth: true, powerPreference: 'high-performance' }); r.autoClear = false; r.outputEncoding = T.LinearEncoding; r.toneMapping = T.NoToneMapping; r.debug.checkShaderErrors = !!o.debug; r.domElement.className = 'mv-canvas'; el.appendChild(r.domElement);
       const gx = r.getContext(); this.hf = !!(gx.getExtension('EXT_color_buffer_float') || gx.getExtension('EXT_color_buffer_half_float')); this.dir = o.director; this.heads = new Map(); this.poses = new Map(); this.time = 0; this.shot = 'high'; this.bakes = {}; this.pop = { v: 0, x: 0, y: 0, z: 0 }; this.cheer = 0;
       this.buildStadium(); this.buildDynamic(); this.resize();
-      r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (o.onlost) o.onlost(); });
+      r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.gone) return; this.lost = true; if (o.onlost) o.onlost(); });
     }
     // ---------- 球場 ----------
     buildStadium() {
@@ -181,7 +181,7 @@ ${proj ? 'vec3 s=w; float g=.03; for(int i=0;i<3;i++){ s=uL.w<.5?w-uL.xyz*((w.y-
       this.trP.needsUpdate = this.trN.needsUpdate = true; const u = this.trail.material.uniforms; u.uPx.value.set(this.w / 2, this.h / 2); u.uW.value = cf ? 1.9 : 1.75;
     }
     project(x, y, z) { const c = this.cams[this.shot], v = new this.T.Vector3(x, z, -y).project(c); return [(v.x * 0.5 + 0.5) * this.w, (0.5 - v.y * 0.5) * this.h, v.z]; }
-    dispose() { try { this.clearBakes(); this.r.dispose(); this.r.forceContextLoss(); } catch (e) { /* すでに失われている */ } this.r.domElement.remove(); }
+    dispose() { this.gone = true; try { this.clearBakes(); this.r.dispose(); this.r.forceContextLoss(); } catch (e) { /* すでに失われている */ } this.r.domElement.remove(); }
   }
   root.MatchView3D = View3D; View3D.supported = supported; View3D.SAMPLES = SAMPLES;
 })(typeof window !== 'undefined' ? window : globalThis);

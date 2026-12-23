@@ -27,7 +27,7 @@
     }
     make3d() { this.view = new root.MatchView3D(this.stage, { ...this.o, director: this.dir, onlost: () => this.fallback('lost') }); this.mode3d = true; for (let i = 0; i < 3; i++) this.view.bakeStep('high', 2); if (this.o.onmode) this.o.onmode('3d', ''); }
     // 簡易表示に切り替える（重い・WebGL2 がない・3D の描画が落ちたとき）
-    fallback(why) { if (this.view) this.view.dispose(); this.mode3d = false; this.view = new root.MatchView2D(this.stage, { ...this.o, director: this.dir }); this.why = why; if (this.lastSides) this.view.setSides(this.lastSides); if (this.o.onmode) this.o.onmode('2d', why); this.kick(); }
+    fallback(why) { if (this.dead) return; if (this.view) this.view.dispose(); this.mode3d = false; this.view = new root.MatchView2D(this.stage, { ...this.o, director: this.dir }); this.why = why; if (this.lastSides) this.view.setSides(this.lastSides); if (this.o.onmode) this.o.onmode('2d', why); this.kick(); }
     sides(isTop) { const h = { ...this.o.home, home: true }, a = { ...this.o.away, home: false }; this.lastSides = isTop ? { atk: a, def: h } : { atk: h, def: a }; this.view.setSides(this.lastSides); }
     frame0() { this.dir.T = 0; this.last = 0; if (!this.dir.ev) { this.dir.marks = []; this.dir.hr = null; } this.draw(performance.now()); }
 
@@ -84,5 +84,6 @@
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); if (this.view) this.view.dispose(); this.root.innerHTML = ''; }
   }
   const clampDt = v => (v < 0 ? 0 : v > 0.1 ? 0.1 : v);
+  MatchView.COLORS = { 巨人: '#f97316', 阪神: '#eab308', DeNA: '#0ea5e9', ヤクルト: '#22c55e', 中日: '#2563eb', 広島: '#dc2626', オリックス: '#1e3a8a', ロッテ: '#6b7280', ソフトバンク: '#facc15', 楽天: '#9f1239', 日本ハム: '#38a3d9', 西武: '#0891b2' };
   MatchView.loadThree = loadThree; root.MatchView = MatchView;
 })(typeof window !== 'undefined' ? window : globalThis);
