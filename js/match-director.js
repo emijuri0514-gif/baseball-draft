@@ -90,7 +90,7 @@
       // 塁の人と、計算の側の塁を合わせる（早送りや途中からの表示でもずれないように）
       const occ = (ev.steal ? [{ name: ev.steal.name }, null, ev.basesAtBat[2]] : ev.basesAtBat);
       for (let i = 0; i < 3; i++) { if (!occ[i]) this.bases[i] = null; else if (!this.bases[i]) { const p = this.lead(i), a = this.bases[i] = new Actor(this.nextId++, '走', 0, p[0], p[1]); a.name = occ[i].name; } }
-      const live = Math.min(o.pre, T), slowly = o.slow || o.pre > 1000, back = slowly ? 1500 : Math.min(420, T * 0.42);
+      this.hold = o.hold || 0; const live = Math.min(o.pre, T), slowly = o.slow || o.pre > 1000, back = slowly ? 1500 : Math.min(420, T * 0.42);
       this.def.forEach(a => { const h = this.spot(a.role); if (dist(a.pos(), h) > 0.3) a.go(0, clamp(slowly ? Math.max(dist(a.pos(), h) * 115, Math.min(dist(a.pos(), h) * 330, 640)) : dist(a.pos(), h) * 12, 120, Math.max(back, live * 0.95, slowly ? T * 0.9 : T * 0.6)), [h]); });
       this.bases.forEach((a, i) => { if (a) { const p = this.lead(i); if (dist(a.pos(), p) > 0.3) a.go(0, back, [p], { walk: true }); } });
 
@@ -117,7 +117,7 @@
     }
 
     playBat(ev, t0, T, o, live) {
-      const p = ev.play, R = this.rnd, hand = (o.hands && o.hands.bat) || 'R', pre = Math.min(live, (T - t0) * (p.kind === 'so' || p.kind === 'bb' ? 0.7 : 0.5)), tc = t0 + pre, end = T - (ev.change ? o.change || 0 : 0), D = Math.max(60, end - tc);
+      const p = ev.play, R = this.rnd, hand = (o.hands && o.hands.bat) || 'R', pre = Math.min(live, (T - t0) * (p.kind === 'so' || p.kind === 'bb' ? 0.7 : 0.5)), tc = t0 + pre, end = T - (o.hold || 0) - (ev.change ? o.change || 0 : 0), D = Math.max(60, end - tc);
       const stay = this.batter, b = this.batter = stay || this.newBatter(p.batter, hand), pit = this.by['投'], cat = this.by['捕']; b.name = p.batter; if (!stay) b.fadeIn = [t0, t0 + Math.min(150, pre * 0.7) + 1];
       const slow = pre > 1000, fl = slow ? 470 : pre * 0.46, rel = tc - fl, U = u => tc + D * u;
       if (slow && !stay) { const bx = [b.x, b.y]; b.x *= 2.5; b.y = -0.9; b.fadeIn = [t0 - 200, t0]; b.go(t0, t0 + 700, [bx], { walk: true, a: 0.05, b: 0.3 }); }
@@ -133,7 +133,7 @@
       const reach = { '1b': 1, '2b': 2, '3b': 3, hr: 4, bb: 1, error: 1 }[p.kind];
       const drop = t => { b.dropAt = t; if (!this.quick) { const q = b.at(t); this.props.push({ t0: t, x: q.x + ux * 0.25, y: q.y - 0.55, side: ux }); } };
       // 三振：捕手は構えたまま、球審が横へ半歩出て拳を引く
-      if (p.kind === 'so') { const u = this.umps[0]; u.go(U(0.06), U(0.26), [[-ux * 0.95, UMP[0][1] + 0.1]], { walk: true }); u.act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = slow ? [U(0.93), T + 20] : [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72), U(1)]; this.gone.push(b); this.batter = null; pit.go(U(0.45), U(1.1), [[0.7, 16.4]], { walk: true }); return; }
+      if (p.kind === 'so') { const u = this.umps[0]; u.go(U(0.06), U(0.26), [[-ux * 0.95, UMP[0][1] + 0.1]], { walk: true }); u.act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = slow ? [U(0.93), T + 20] : [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72) + this.hold, U(1) + this.hold]; this.gone.push(b); this.batter = null; pit.go(U(0.45), U(1.1), [[0.7, 16.4]], { walk: true }); return; }
       drop(p.kind === 'bb' ? U(0.12) : swingAt + sw * 0.62);
       // 打った後の捕手：走路をあけて、本塁の前（本塁打なら脇）へ
       if (p.kind === 'hr') cat.go(U(0.1), U(0.4), [[-2.7, -1.5]], { walk: true }); else if (p.kind !== 'bb' && !(p.hit && p.hit.pos === '捕')) cat.go(U(0.05), U(0.3), [[1.15, 1.2]]);
@@ -192,7 +192,7 @@
 
     // 野手がさばく打球（アウト・併殺・失策・ファインプレー）
     fielded(p, hit, c, U, ev, end) {
-      const T = this.T, R = this.rnd, b = this.batter, { pos, type } = hit, a = this.by[pos], h = this.spot(pos), first = [BASE - 0.35, BASE + 0.25], fine = p.kind === 'fine', err = p.kind === 'error', of = '左中右'.includes(pos), lane = [BASE + 0.45, BASE + 0.1], gone = (u0, u1) => { b.fadeOut = ev.change ? [U(u0), U(u1)] : [T + 160, T + 560]; this.gone.push(b); this.batter = null; };
+      const T = this.T, R = this.rnd, b = this.batter, { pos, type } = hit, a = this.by[pos], h = this.spot(pos), first = [BASE - 0.35, BASE + 0.25], fine = p.kind === 'fine', err = p.kind === 'error', of = '左中右'.includes(pos), lane = [BASE + 0.45, BASE + 0.1], gone = (u0, u1) => { b.fadeOut = ev.change ? [U(u0) + this.hold, U(u1) + this.hold] : [T + 160, T + 560]; this.gone.push(b); this.batter = null; };
       const fair = q => { const m = Math.max(1, q[1] - 0.7); return [clamp(q[0], -m, m), q[1]]; }, jitter = k => [(R() - 0.5) * k, (R() - 0.5) * k];
       if (type === 'ゴロ') {
         const e = pos === '捕' ? [(R() < 0.5 ? -1 : 1) * (1.6 + R() * 2), 4 + R() * 2.4] : fair([h[0] + jitter(fine ? 9 : 5)[0], h[1] - 2.2 + jitter(3)[1]]), tg = pos === '捕' ? 0.36 : p.kind === 'dp' ? 0.27 : 0.38;
@@ -201,7 +201,7 @@
         if (p.kind === 'dp') {
           const cov = pos === '遊' || pos === '三' ? '二' : '遊', bag = [cov === '二' ? 0.7 : -0.7, BASE * 2 - 0.3], r = this.bases[0]; this.chase(cov, U(0.02), U(0.36), bag); this.throwTo(U(0.34), U(0.47), e, bag, pos); this.by[cov].act('catch', U(0.42), U(0.5));
           if (pos === '一') this.chase('投', U(0.05), U(0.62), first); else this.chase('一', U(0.03), U(0.4), first); this.throwTo(U(0.54), U(0.76), bag, first, cov); this.by[pos === '一' ? '投' : '一'].act('stretch', U(0.66), U(0.95));
-          if (r) { r.go(U(0), U(0.54), [[0.4, BASE * 2 - 0.9]], { slide: true, a: 0.1, b: 0.05 }); r.fadeOut = ev.change ? [U(0.72), U(0.98)] : [T + 120, T + 520]; this.gone.push(r); this.bases[0] = null; } this.umps[2].act('outcall', U(0.52), U(0.95)); this.umps[1].act('outcall', U(0.8), U(1.15)); b.go(U(0.05), U(0.84), [lane], { a: 0.12, b: 0.02 }).go(U(0.84), U(1), [[lane[0] + 4.4, lane[1] + 4.6]], { a: 0.01, b: 0.6 }); gone(0.8, 1.0); return {};
+          if (r) { r.go(U(0), U(0.54), [[0.4, BASE * 2 - 0.9]], { slide: true, a: 0.1, b: 0.05 }); r.fadeOut = ev.change ? [U(0.72) + this.hold, U(0.98) + this.hold] : [T + 120, T + 520]; this.gone.push(r); this.bases[0] = null; } this.umps[2].act('outcall', U(0.52), U(0.95)); this.umps[1].act('outcall', U(0.8), U(1.15)); b.go(U(0.05), U(0.84), [lane], { a: 0.12, b: 0.02 }).go(U(0.84), U(1), [[lane[0] + 4.4, lane[1] + 4.6]], { a: 0.01, b: 0.6 }); gone(0.8, 1.0); return {};
         }
         // 一塁へ（一塁走者は飛び出し、打者がアウトになってから塁へ戻る）
         if (this.bases[0] && !this.bases[1]) { const r = this.bases[0], q = this.lead(0); r.go(U(0.02), U(0.4), [[q[0] - 2.6, q[1] + 2.6]]).go(U(0.72), U(0.99), [[q[0] + 1.2, q[1] - 1.2]]); }

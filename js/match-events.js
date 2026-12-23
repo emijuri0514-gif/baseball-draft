@@ -72,17 +72,19 @@
 
   // 見せる長さ（ミリ秒）。通常は今の「1打席1秒」と試合全体の長さが変わらないように、動きの大きい打席に長く、三振や四球は短く配る
   const PACE = { so: 680, bb: 720, out: 855, dp: 1080, fine: 1120, '1b': 1150, error: 1100, '2b': 1480, '3b': 1720, hr: 1950, steal: 520, change: 260 };
+  // 通常では、動きが終わったあと、結果を読むための間をこれだけ置く
+  const HOLD = 100;
   function pace(ev, mode) {
     if (mode === 'fast') return 200;
     let t = ev.play ? PACE[ev.play.kind] : 0;
     if (ev.steal) t += PACE.steal;
     if (ev.change) t += PACE.change;
     if (mode === 'slow') { const live = ev.play && ev.play.kind !== 'so' && ev.play.kind !== 'bb'; return Math.round(t * (live ? 2.7 : 1.5) + (ev.play ? 2100 : 500)); }
-    return t;
+    return t + HOLD;
   }
 
   // この打席で試合が終わったか（計算の側は、延長の決着を次の呼び出しの頭で返すので、先に見分ける）
   const isOver = (s, done, maxInning = 12) => !!done || (s.inning > 9 && s.scoreA !== s.scoreB) || s.inning > maxInning;
 
-  root.MatchEvents = { isOver, snap, derive, pace, strip, PACE };
+  root.MatchEvents = { isOver, snap, derive, pace, strip, PACE, HOLD };
 })(typeof window !== 'undefined' ? window : globalThis);
