@@ -1,0 +1,184 @@
+/* シーズンモード（js/season.js）。紙白・墨・朱の3色と、球団の色だけ */
+.sn { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: #f3f1ea; color: #15171c; font-size: 14px; line-height: 1.55; -webkit-tap-highlight-color: transparent; }
+.sn button, .sn select { font: inherit; color: inherit; cursor: pointer; }
+.sn button:focus-visible, .sn select:focus-visible { outline: 3px solid #15171c; outline-offset: 2px; }
+.sn button:disabled { opacity: .45; cursor: default; }
+.sn small { font-size: 12px; }
+.sn i, .sn em { font-style: normal; }
+.sn-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; background: #15171c; color: #fff; }
+.sn-top p { font-weight: 800; font-size: 16px; }
+.sn-top span { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sn-top button { justify-self: start; min-height: 44px; padding: 0 12px 0 2px; font-size: 13px; }
+.sn-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 28px; outline: none; }
+.sn-body > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.sn-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fffdf6; border-top: 2px solid #15171c; }
+.sn-bar[hidden] { display: none; }
+.sn-bar button, .sn-two button, .sn-ask button { flex: 1 1 0; min-height: 48px; max-width: 360px; padding: 6px 10px; border: 2px solid #15171c; border-radius: 4px; background: #fffdf6; font-weight: 800; }
+.sn .main { background: #b3281d; border-color: #b3281d; color: #fff; }
+.sn-bar button small { margin-left: 8px; font-weight: 600; }
+.sn-lead { margin-bottom: 12px; }
+.sn-h { margin-top: 20px; margin-bottom: 6px; font-weight: 800; font-size: 15px; }
+.sn-nt { margin-top: 4px; font-size: 12px; color: #55534c; }
+.sn-no { padding: 16px 0; color: #55534c; }
+.sn-warn { margin-top: 10px; padding: 8px 12px; background: #fffdf6; border: 2px solid #b3281d; color: #96211a; font-weight: 700; }
+.sn-c { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
+
+/* 選手の行 */
+.sn-list { border-top: 1px solid #cfcabd; }
+.sn-p { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "e n s" "e a a"; align-items: center; column-gap: 8px; width: 100%; min-height: 54px; padding: 6px 8px; text-align: left; border-bottom: 1px solid #cfcabd; background: #fffdf6; }
+.sn-p em { grid-area: e; font-size: 12px; font-weight: 700; color: #4a4841; line-height: 1.25; overflow-wrap: anywhere; }
+.sn-p b { grid-area: n; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-p > small { display: none; }
+.sn-p .st { grid-area: s; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sn-p .ab { grid-area: a; display: flex; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sn-p .ab span { min-width: 34px; }
+.sn-p .ab span i { margin-right: 3px; color: #605d54; font-size: 11px; }
+.sn-p .ab .hi { font-weight: 800; color: #b3281d; }
+button.sn-p:hover:not(:disabled) { background: #f7f0da; }
+.sn-p.on { background: #15171c; color: #fff; }
+button.sn-p.on:hover { background: #15171c; }
+.sn-p.on em, .sn-p.on .ab span i { color: #cfcabd; }
+.sn-p.on .ab .hi { color: #ffb4a8; }
+/* 調子：上向き・下向きの三角 */
+.sn-f { display: inline-block; width: 0; height: 0; margin-left: 7px; border: 5px solid transparent; vertical-align: 1px; }
+.sn-f.f4 { border-bottom: 9px solid #c2261a; border-top: 0; }
+.sn-f.f3 { border-bottom: 7px solid #d9822b; border-top: 0; }
+.sn-f.f1 { border-top: 7px solid #4d7fb5; border-bottom: 0; }
+.sn-f.f0 { border-top: 9px solid #23508a; border-bottom: 0; }
+.sn-f.f2 { display: none; }
+.sn-or { display: grid; grid-template-columns: minmax(0, 1fr) 74px; }
+.sn-or select { border: 0; border-left: 1px solid #cfcabd; border-bottom: 1px solid #cfcabd; background: #fffdf6; padding: 0 6px; font-weight: 800; font-size: 16px; }
+
+.sn-need { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sn-need span { padding: 3px 10px; background: #15171c; color: #fff; font-size: 13px; font-weight: 700; }
+.sn-tabs { display: flex; margin-top: 16px; margin-bottom: 10px; border-bottom: 2px solid #15171c; }
+.sn-tabs button { flex: 1; min-height: 44px; font-weight: 700; color: #4a4841; }
+.sn-tabs button[aria-selected=true] { background: #15171c; color: #fff; }
+
+/* 月と月のあいだ */
+.sn-me { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #15171c; color: #fff; border-left: 10px solid var(--c); }
+.sn-me div { flex: 1; min-width: 0; }
+.sn-me b { display: block; font-size: 20px; line-height: 1.3; }
+.sn-me p { font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.sn-me p small { font-size: 14px; }
+.sn-me span { min-width: 74px; font-size: 12px; text-align: right; }
+.sn-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.sn-acts button { min-height: 60px; padding: 6px 4px; border: 2px solid #15171c; border-radius: 4px; background: #fffdf6; font-weight: 800; line-height: 1.35; }
+.sn-acts small { display: block; font-weight: 500; font-size: 11px; }
+.sn-sum { margin-bottom: 14px; padding: 10px 14px; background: #fffdf6; border: 2px solid #15171c; }
+.sn-sum h3 { font-weight: 700; font-size: 13px; }
+.sn-sum .big { font-size: 24px; font-weight: 900; line-height: 1.3; }
+.sn-sum p:not(.big) { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+.sn-sum p:not(.big) small { flex: 0 0 74px; color: #55534c; }
+.sn-sum p:not(.big) b { flex: 1; }
+.sn-sum em, .sn-end p:not([class]) { font-variant-numeric: tabular-nums; }
+.sn-of { margin-bottom: 10px; padding: 10px 12px; border: 2px solid #15171c; background: #fffdf6; font-weight: 700; }
+.sn-ex { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 8px 0 10px; font-weight: 400; }
+.sn-ex .sn-p { border: 1px solid #cfcabd; }
+.sn-two { display: flex; gap: 8px; }
+.sn-nw { font-size: 13px; }
+.sn-nw li { padding: 6px 0; border-bottom: 1px solid #cfcabd; }
+
+.sn-tb { width: 100%; margin-bottom: 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sn-tb caption { text-align: left; font-weight: 800; padding-bottom: 4px; }
+.sn-tb thead th { font-size: 12px; font-weight: 600; color: #55534c; text-align: right; padding: 2px 4px; border-bottom: 2px solid #15171c; }
+.sn-tb thead th:first-child { text-align: left; }
+.sn-tb td { text-align: right; padding: 7px 4px; border-bottom: 1px solid #cfcabd; min-width: 34px; }
+.sn-tb tbody th { text-align: left; font-weight: 600; padding: 7px 4px; border-bottom: 1px solid #cfcabd; white-space: nowrap; }
+.sn-tb tbody th b { display: inline-block; width: 22px; }
+.sn-tb .me { background: #fbe9b7; }
+.sn-tb .me th, .sn-tb .me td { font-weight: 800; }
+.sn-tb.mini td, .sn-tb.mini tbody th { padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+
+.sn-lds { display: grid; grid-template-columns: 1fr; gap: 14px 20px; }
+.sn-ld h4 { font-weight: 800; border-bottom: 2px solid #15171c; }
+.sn-ld li { display: flex; align-items: baseline; gap: 8px; padding: 4px 2px; border-bottom: 1px solid #cfcabd; }
+.sn-ld li b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-ld li small { flex: 1; color: #55534c; }
+.sn-ld li em { font-weight: 800; font-variant-numeric: tabular-nums; }
+.sn-ld .me, .sn-aw .me { background: #fbe9b7; }
+
+/* 月の試合を進める */
+.sn-now { padding: 14px; background: #15171c; color: #fff; text-align: center; border-bottom: 8px solid var(--c); min-height: 142px; }
+.sn-now .d { font-size: 13px; color: #d8d4c8; }
+.sn-now .s { display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 14px; margin: 4px 0; }
+.sn-now .s b { font-size: 16px; }
+.sn-now .s b:first-child { text-align: right; }
+.sn-now .s b:last-child { text-align: left; }
+.sn-now .s i { min-width: 38px; font-size: 40px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sn-now .h { min-height: 22px; font-size: 13px; }
+.sn-run { display: flex; flex-wrap: wrap; gap: 4px; min-height: 40px; padding: 12px 0; }
+.sn-run i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #15171c; }
+.sn-run .w { background: #15171c; }
+.sn-run .l { background: transparent; }
+.sn-run i:not(.w):not(.l) { background: linear-gradient(90deg, #15171c 50%, transparent 50%); }
+
+/* トレード */
+.sn-cl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sn-cl button { min-height: 60px; padding: 8px 12px; text-align: left; background: #fffdf6; border: 2px solid #15171c; border-radius: 4px; }
+.sn-cl b, .sn-cl small { display: block; }
+.sn-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sn-sw .sn-h { margin-top: 0; }
+.sn-sw .sn-p { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n e" "a a" "s s"; padding: 6px; row-gap: 1px; }
+.sn-sw .sn-p b { font-size: 14px; }
+.sn-sw .sn-p .st { text-align: left; font-weight: 500; font-size: 11px; }
+.sn-sw .sn-p .ab { gap: 5px; font-size: 12px; justify-content: space-between; }
+.sn-sw .sn-p .ab span { min-width: 0; }
+.sn-sw .sn-p .ab span i { margin-right: 1px; font-size: 10px; }
+.sn-deal { flex: 1 0 100%; text-align: center; font-weight: 700; }
+.sn-deal p i { margin: 0 8px; }
+.sn-deal small { display: inline-block; margin-top: 2px; padding: 1px 12px; font-size: 13px; background: #e4e0d3; }
+.sn-deal.bad small { background: #15171c; color: #fff; }
+.sn-deal.near small { background: #f0c64a; }
+.sn-deal.good small { background: #1f7a45; color: #fff; }
+
+/* ポストシーズン */
+.sn-sr { margin-bottom: 12px; padding: 10px 14px; background: #fffdf6; border: 1px solid #bdb7a8; }
+.sn-sr.now { border: 2px solid #15171c; }
+.sn-sr h3 { font-weight: 800; }
+.sn-sr h3 small { display: block; font-weight: 500; color: #55534c; }
+.sn-sr p { display: grid; grid-template-columns: 1fr 30px auto; align-items: center; padding: 5px 0; }
+.sn-sr p b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.sn-sr p.w { font-weight: 800; }
+.sn-sr p .w i { display: inline-block; width: 14px; height: 14px; margin-left: 4px; border: 2px solid #15171c; border-radius: 50%; }
+.sn-sr p .w i.on { background: #b3281d; border-color: #b3281d; }
+.sn-sr p .w i.adv { background: #8d887a; border-color: #8d887a; }
+.sn-sr ol { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; padding-top: 6px; border-top: 1px solid #cfcabd; font-variant-numeric: tabular-nums; }
+.sn-sr ol small { margin-right: 5px; color: #55534c; }
+
+/* シーズンの終わり */
+.sn-end { margin-bottom: 10px; padding: 18px 16px; background: #15171c; color: #fff; border-bottom: 10px solid var(--c); text-align: center; }
+.sn-end h2 { font-size: 56px; font-weight: 900; line-height: 1.25; }
+.sn-end .r { font-weight: 700; margin-bottom: 8px; }
+.sn-end p:not([class]) small { margin-right: 10px; color: #d8d4c8; }
+.sn-end p:not([class]) b { margin-right: 10px; }
+.sn-end .c { margin-top: 8px; color: #d8d4c8; }
+.sn-aw li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid #cfcabd; }
+.sn-aw li small { color: #55534c; }
+.sn-aw li span { text-align: right; font-size: 12px; }
+.sn-aw li em { grid-column: 2 / 4; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.sn-ask { position: absolute; inset: 0; z-index: 3; display: flex; padding: 20px; background: rgb(21 23 28 / .55); overflow-y: auto; }
+.sn-ask > div { width: 100%; max-width: 400px; margin: auto; padding: 20px; background: #fffdf6; border: 2px solid #15171c; border-radius: 4px; }
+.sn-ask p { margin-bottom: 16px; font-size: 15px; }
+.sn-ask > div > div { display: flex; gap: 8px; }
+
+/* 最初の画面の「シーズンの途中」 */
+#season-box { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 12px; border: 2px solid #15171c; border-radius: 6px; background: #fffdf6; color: #15171c; }
+#season-box.hidden { display: none; }
+#season-box p { flex: 1; min-width: 0; text-align: left; line-height: 1.45; }
+#season-box small, #season-box span { display: block; font-size: 12px; }
+#season-box button { min-height: 44px; padding: 0 14px; border: 2px solid currentColor; border-radius: 4px; font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+@media (max-width: 359px) {
+  #season-box { flex-wrap: wrap; } #season-box p { flex: 1 0 100%; } #season-box button { flex: 1; }
+  .sn-p .ab { gap: 6px; } .sn-sw .sn-p .ab { font-size: 11px; gap: 3px; } .sn-acts small { font-size: 10.5px; } .sn-me { gap: 8px; padding: 10px; } .sn-me b { font-size: 18px; }
+}
+@media (min-width: 700px) {
+  .sn-p { grid-template-columns: 52px minmax(0, 190px) 84px minmax(0, 1fr) auto; grid-template-areas: "e n b a s"; min-height: 46px; }
+  .sn-p > small { display: block; grid-area: b; color: #55534c; }
+  .sn-p .ab { gap: 16px; }
+  .sn-sw .sn-p { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n s" "a e"; } .sn-sw .sn-p > small { display: none; } .sn-sw .sn-p .st { text-align: right; }
+  .sn-ex, .sn-lds { grid-template-columns: 1fr 1fr; } .sn-ex .sn-p { grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "e n s" "e a a"; } .sn-ex .sn-p > small { display: none; }
+  .sn-cl { grid-template-columns: repeat(3, 1fr); }
+}
