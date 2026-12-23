@@ -2,12 +2,12 @@
 // ・index.html を画面に出さない iframe に読み込み、その中の getAIPick（AIの指名）と選手データをそのまま使う。
 //   読み込むときに GA4・エラーの送信・広告・Firebase の読み込みは外す（外せなかったときは使わない＝呼び出し側は今までの決め方に戻す）
 // ・作った選手を現役の選手たちと同じ候補に入れ、12球団が1巡目の入札（重複は抽選・外れ1位）→ 2〜6巡（ウェーバー）→ 育成 の順に指名する
-// ・作った選手は能力値どおりに、現役の選手と同じ物差しで比べる。調査書（js/scout-core.js の computeInquiry）を送っていない球団は、支配下ではまず指名しない
+// ・作った選手は能力値どおりに、現役の選手と同じ物差しで比べる。調査書（js/scout-core.js の computeInquiry）を送っていない球団は、下の「大逆転」のときだけ指名する
 (function (root) {
   'use strict';
   // 作った選手は、能力値どおりに現役の選手と比べる。AIドラフトは、現役の選手には一軍での実績のぶんも足して見ているので、
   // 実績のない作った選手には、同じくらいの能力の現役選手と同じくらいの巡で呼ばれるだけの点を足す（進路や調査書の数では変えない）。
-  // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は none（支配下ではまず指名しない）
+  // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は NONE（ふつうは指名しない）
   const EVEN = { '野手': { a: 1, from: 72, k: 1.06, max: 10 }, '先発': { a: 3.8, from: 99, k: 0, max: 3.8 }, '救援': { a: 5.6, from: 99, k: 0, max: 5.6 } }, NONE = -40;
   const evenOf = pro => { const e = EVEN[pro.role]; return Math.min(e.max, e.a + Math.max(0, pro.v - e.from) * e.k); };
   // 育成：支配下で名前が呼ばれなかったとき、現役と比べた強さ（支配下の線からの離れ具合 z）で決まる割合で育成指名（いちばん興味の高い球団）。
@@ -16,6 +16,14 @@
   // 社会人は育成では指名されない（会社に残る。実際のドラフトでも社会人の育成指名はほぼ無い）
   const ikuseiRate = (stage, z, letters) => (stage === 'indie' ? 0 : stage === 'dokuritsu' ? (letters ? 0.6 : 0.25) : Math.max(0.03, Math.min(0.9, 0.6 + 0.3 * z)));
   const ROUNDS = 6; // 支配下は6巡まで。その後に育成
+  // 大逆転：調査書を送っていない球団が1つだけ、ひそかに評価していて、3〜6巡目のどこかで指名する（それより前にほかの球団が指名すれば、起きない）。
+  // 起きる割合は、現役と比べた強さ z で少しだけ変える。球団は、興味が高いほど選ばれやすい。育成でも、調査書のない球団が選ぶことがある
+  const UPSET = { rate: z => Math.max(0.07, Math.min(0.2, 0.15 + 0.04 * z)), from: [[3, 0.1], [4, 0.25], [5, 0.3], [6, 0.35]], ikusei: 0.2 };
+  function upsetOf(inquiry, rnd) {
+    const ts = (inquiry.teams || []).filter(t => !t.arrived); if (!ts.length || rnd() >= UPSET.rate(inquiry.pro.z)) return null;
+    const draw = (list, w) => { let u = rnd() * list.reduce((a, x) => a + w(x), 0); for (const x of list) { u -= w(x); if (u < 0) return x; } return list[list.length - 1]; };
+    return { team: draw(ts, t => Math.max(4, t.interest)).name, round: draw(UPSET.from, x => x[1])[0] };
+  }
 
   let loading = null;
   function load() {
@@ -78,7 +86,7 @@
     setAvail(avail);
     const getAIPick = w.eval('getAIPick');
     const even = evenOf(opts.inquiry.pro) + (opts.inquiry.pro.tool || 0); // 80を超える一芸のぶんも足す
-    const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE);
+    const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE), upset = upsetOf(opts.inquiry, rnd);
     const pickFor = team => {
       const b = bias(team);
       for (const k in baseStats) me[stKey][k] = Math.max(1, Math.min(99, baseStats[k] + b));
@@ -114,7 +122,7 @@
     for (let r = 2; r <= ROUNDS; r++) {
       const order = r % 2 === 0 ? teams.slice().reverse() : teams.slice();
       for (const t of order) {
-        const p = pickFor(t);
+        const p = upset && upset.team === t.baseName && r >= upset.round ? me : pickFor(t);
         if (!p) continue;
         take(t, p);
         events.push({ type: 'pick', round: r, team: t.baseName, ...info(p) });
@@ -123,12 +131,12 @@
     }
     const cands = (opts.inquiry.sortedTeams || []).filter(t => t.arrived);
     if (rnd() < ikuseiRate(opts.stage, opts.inquiry.pro.z, cands.length)) {
-      const t = cands.length ? cands[0] : (opts.inquiry.sortedTeams || [])[0];
+      const rest = (opts.inquiry.sortedTeams || []).filter(t => !t.arrived), t = cands.length && !(rest.length && rnd() < UPSET.ikusei) ? cands[0] : rest[0];
       if (t) { out.finalRound = 7; out.team = t.name; }
     }
     events.push({ type: 'ikusei', order: names.slice(), team: out.team });
     return out;
   }
 
-  root.ScoutDraftEngine = { load, simulate, EVEN, ikuseiRate, ROUNDS };
+  root.ScoutDraftEngine = { load, simulate, EVEN, UPSET, ikuseiRate, ROUNDS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -788,6 +788,7 @@
     let fast = false, past = false, skipKey = null, lastKey = null, rivals = 0, cut = { key: null, rival: 0 }, gone = new Set(), slowSet = new Set(), extra = null, shown = 0, phoned = false, cheers = 0, board = null, mineAt = 0, turn = new Set(), cur = null;
 // 読み直したときは、その巡（1巡目はその回の開票）の頭から早送りで並べ直して、続きから
     const resume = Math.min(d.i || 0, steps.length - 1), same = { open: ['open', 'burst'], burst: ['open', 'burst'], pick: ['pick'], leave: ['leave'] }[steps[resume].k];
+    const upset = !!d.team && !letters.has(d.team); // 調査書のない球団からの指名
     let start = resume;
     if (same) { while (start > 0 && same.includes(steps[start - 1].k) && steps[start - 1].rk === steps[resume].rk) start--; if (!same.includes('pick') && start > 0) start--; }
     // 飛ばしている巡は待たない。早送りのときは、4分の1の長さにする
@@ -819,6 +820,8 @@
       const p = S.cur && S.cur.querySelector('.ds-who') && S.callTeam === team ? S.cur : S.call(T12[team], round, '', label); p.querySelector('.ds-who').innerHTML = S.name(me); p.classList.add('mine'); S.callTeam = null;
       S.speak(`${team} ${run.name}`); S.status(gold(text)); flash(); sfx.fanfare(); S.telop(T12[team], me, 2500); await wait(2500);
     };
+    // 調査書のない球団に指名された：名前が出てから、種明かしのカットイン
+    const reversal = async t => { if (!upset || tok !== token) return; sfx.push(); await cutin('upset', PHOTO.time, '調査書なしから大逆転！', `${t}は、だれにも言わずに狙っていた`, 2900); };
     // 1球団の番：球団名 → ポジション → 名前
     const callOne = async (b, round, slow, i, label) => {
       const t = b.team, letter = letters.has(t); S.telopOff(); const p = S.call(T12[t], round, '<div class="ds-wait">選択希望選手</div>', label), who = p.querySelector('.ds-who'); S.callTeam = t;
@@ -909,7 +912,7 @@
           if (tok !== token) return; S.status(gold(hype === 'push' ? '猛プッシュは、届くのか…' : 'まもなく、指名が決まる…')); sfx.heart(); await pause(1000); if (tok !== token) return;
         }
         await c.read(); if (tok !== token) return; focus(null);
-        if (!e.isMe) c.name(); else { await callMe(e.team, e.round, '', `${e.team}が、${myName}を${e.round}位指名！`); if (tok !== token) return; }
+        if (!e.isMe) c.name(); else { await callMe(e.team, e.round, '', upset ? `調査書なしの${e.team}が、${e.round}位指名！` : `${e.team}が、${myName}を${e.round}位指名！`); await reversal(e.team); if (tok !== token) return; }
         turn.add(e.team); cur = null; track();
         if ((hype || aim) && !e.isMe && !fast) { S.status(red(aim ? `${e.team}が呼んだのは、別の選手だった` : '呼ばれたのは、別の選手だった')); sfx.miss(); await pause(700); if (tok !== token) return; }
         if (isRival(e)) {
@@ -931,15 +934,15 @@
         if (st.slow && !fast) { const el = slab(t); S.cur.querySelectorAll('.now').forEach(x => x.classList.remove('now')); el.classList.add('now'); S.status(gold(`${t}、育成の指名は…`)); if (slowSet.has(t)) { focus(t); sfx.heart(); } await pause(slowSet.has(t) ? 1700 : 1000); if (tok !== token) return; }
         if (!st.isMe) {
           for (const x of st.teams) { const w = slab(x); w.classList.remove('now'); w.classList.add('off'); gone.add(x); S.status(`${x}、選択終了`); S.head('育成選択会議', `残り${12 - gone.size}球団`); if (!fast) sfx.seat(); await pause(st.slow ? 900 : 620); if (tok !== token) return; }
-        } else { await pause(300); if (tok !== token) return; focus(null); await callMe(t, 1, '育成1位', `${t}が、${myName}を育成1位指名！`); if (tok !== token) return; }
+        } else { await pause(300); if (tok !== token) return; focus(null); await callMe(t, 1, '育成1位', upset ? `調査書なしの${t}が、育成1位指名！` : `${t}が、${myName}を育成1位指名！`); await reversal(t); if (tok !== token) return; }
       } else if (st.k === 'named') {
         const label = d.finalRound === 1 ? '1位' : d.finalRound === 1.5 ? '外れ1位' : d.finalRound === 7 ? '育成1位' : `${d.finalRound}位`;
         S.telopOff(); if (!S.cur || !S.cur.classList.contains('mine') || S.callTeam) { const p = S.call(T12[d.team], 1, S.name(me), label); p.classList.add('mine'); } S.cur.querySelector('.ds-club em').textContent = label;
-        S.head(d.team, `${label}指名`); S.status(''); S.lower(''); S.room({ img: PHOTO.called, cls: 'called', html: `<div class="tm" style="${shCss(d.team)}">${d.team}</div><p class="rk">${label}指名</p><p class="nm">${nameHTML(run.name)}</p><p class="tx">${d.hope === d.team ? `希望どおり、${d.team}へ！` : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！'}</p>` }); S.rain(TEAM[d.team][0]);
+        S.head(d.team, `${label}指名`); S.status(''); S.lower(''); S.room({ img: PHOTO.called, cls: 'called', html: `<div class="tm" style="${shCss(d.team)}">${d.team}</div><p class="rk">${label}指名</p><p class="nm">${nameHTML(run.name)}</p><p class="tx">${d.hope === d.team ? `希望どおり、${d.team}へ！` : upset ? '調査書のない球団から、大逆転の指名！' : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！'}</p>` }); S.rain(TEAM[d.team][0]);
         if (st.sound !== false && past) sfx.fanfare();
         await next(SC.boundMissed(run.bound, d.finalRound) ? '返事をする' : '号外を見る'); if (tok !== token) return;
       } else {
-        S.telopOff(); S.lower(''); S.head('全球団、選択終了', ''); S.status(''); sfx.miss(); S.room({ img: PHOTO.miss[run.mode], cls: `miss ${run.mode}`, small: 'ドラフト会議、終了', big: `${myName}の名前は、<br>最後まで呼ばれなかった` });
+        S.telopOff(); S.lower(''); S.head('全球団、選択終了', ''); S.status(''); sfx.miss(); S.room({ img: PHOTO.miss[run.mode], cls: `miss ${run.mode}`, small: 'ドラフト会議、終了', big: `${myName}<wbr>の名前は、<br>最後まで呼ばれなかった` });
         await next('結果へ'); if (tok !== token) return;
       }
       // 巡の途中の場面（着信・隣の歓声）。決めておいた番目を過ぎたら挟む
@@ -1004,7 +1007,7 @@
     const pit = run.mode === 'pitcher';
     const nos = finalRound === 7 ? [121, 125, 128, 132] : finalRound <= 1.5 ? (pit ? [11, 17, 18, 19, 21] : [1, 3, 5, 7, 8, 9, 55]) : (pit ? [28, 34, 41, 46, 47, 54] : [25, 31, 38, 44, 51, 61]);
     const kind = run.revenge ? 'grit' : finalRound <= 1 ? 'star' : finalRound === 7 || run.stage === 'hs' ? 'raw' : q.maxPart.val >= 80 ? 'tool' : 'ready';
-    run.result = { kind: 'pro', team, finalRound, rankLabel, bidCount, letters: q.count, trendTone: q.trendFit.tone, jerseyNo: pick(nos), quote: SC.scoutQuote(kind) };
+    run.result = { kind: 'pro', team, finalRound, rankLabel, bidCount, letters: q.count, upset: q.teams.some(t => t.name === team && !t.arrived), trendTone: q.trendFit.tone, jerseyNo: pick(nos), quote: SC.scoutQuote(kind) };
     const p = playerOf();
     run.career = SC.simulateCareer(p, data);
     run.season = run.career.first;
@@ -1064,6 +1067,7 @@
     { id: 'trend_rider', title: '時代の寵児', desc: 'その年の指名傾向が追い風で、1位指名' },
     { id: 'meikyukai', title: '金字塔', desc: '2000安打・400本塁打・300盗塁・200勝・250セーブ・250ホールド・2000奪三振のどれか' },
     { id: 'yomi', title: '読みどおり', desc: '予想した球団から指名される' },
+    { id: 'upset', title: '大逆転', desc: '調査書をもらっていない球団から指名される' },
     { id: 'legend_dna', title: '伝説のDNA', desc: 'Sランクの能力か、OBの能力を2つ以上' }
   ];
   function loadScrap() {
@@ -1075,7 +1079,7 @@
     if (r.finalRound <= 1.5 && NPB12.includes(r.team) && !sb.teams1st[r.team]) { sb.teams1st[r.team] = run.name; got.push(`${r.team}のドラフト1位`); }
     const add = (id, ok) => { if (ok && !sb.badges[id]) { sb.badges[id] = true; got.push(`「${BADGES.find(b => b.id === id).title}」`); } };
     add('bid_monster', r.bidCount >= 3); add('full_inquiry', r.letters >= 12); add('gekokujo', r.finalRound >= 4 && run.season.titles.length > 0);
-    add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
+    add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('upset', r.upset); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
     add('legend_dna', run.parts.some(p => p.val >= 90) || run.parts.filter(p => p.team && p.team.includes('OB')).length >= 2);
     add('meikyukai', withCareer && run.career.isRecord);
     if (got.length) { store.set(SCRAP_KEY, sb); toast(`スクラップ帳に追加：${got.join('、')}`, 3600); }
@@ -1124,11 +1128,11 @@
     const p = playerOf(), r = run.result, pro = SC.proCompare(run.mode, data, run.parts, run.position), c = run.career, s = run.season, top = run.parts.slice().sort((a, b) => b.val - a.val)[0];
     const label = r.finalRound === 1 ? '1位' : r.finalRound === 1.5 ? '外れ1位' : r.finalRound === 7 ? '育成1位' : `${r.finalRound}位`, who = `${p.name}（${p.careerShort}・${posLabel(p.position)}）`, weapon = top.like ? `磨けば光る${top.label}` : `${top.name}級の${top.label}`;
     const o = { mode: run.mode, photo: shotOf(1), lefty: isLefty(), color: TEAM[r.team][0], name: p.name, tableTitle: `${p.name}の能力`, parts: run.parts.map(lineOfPart), top: 'ドラフト会議 特別号外', main: `${r.team}${label.length > 2 ? ' ' : ''}${label}`,
-      kicker: run.revenge ? `${p.careerShort}から逆襲のプロ入り` : r.bidCount >= 2 ? `${r.bidCount}球団競合！ 運命の抽選` : r.finalRound === 1 ? '単独1位！ 鮮やか一本釣り' : r.finalRound === 1.5 ? '外れ1位で射止めた大器' : r.finalRound <= 3 ? '上位指名！ 期待の星' : r.finalRound <= 6 ? 'プロの門をこじ開けた' : '育成から下克上へ',
+      kicker: r.upset ? '調査書なしから、まさかの大逆転' : run.revenge ? `${p.careerShort}から逆襲のプロ入り` : r.bidCount >= 2 ? `${r.bidCount}球団競合！ 運命の抽選` : r.finalRound === 1 ? '単独1位！ 鮮やか一本釣り' : r.finalRound === 1.5 ? '外れ1位で射止めた大器' : r.finalRound <= 3 ? '上位指名！ 期待の星' : r.finalRound <= 6 ? 'プロの門をこじ開けた' : '育成から下克上へ',
       sub: pro.rank === 1 ? `現役の${pro.role}${pro.total}人と比べても「いちばん上」` : pro.rank <= pro.total * 0.45 ? `現役の${pro.role}${pro.total}人と比べて上から${pro.rank}番目級` : `武器は${weapon}`,
-      lead: run.revenge ? '涙の指名' : r.finalRound <= 1.5 ? '控室に歓声' : r.finalRound === 7 ? '三ケタ番号の出発' : '控室に笑顔' };
+      lead: r.upset ? '控室がどよめく' : run.revenge ? '涙の指名' : r.finalRound <= 1.5 ? '控室に歓声' : r.finalRound === 7 ? '三ケタ番号の出発' : '控室に笑顔' };
     const pick1 = r.bidCount >= 2 ? `${r.bidCount}球団の1位指名が重なった${who}は、抽選の末に${r.team}へ。` : `${r.team}が${label}で${who}を指名した。`;
-    o.body = `${pick1}武器は${weapon}。${run.revenge ? '一度は呼ばれなかった名前が、ついに会場に響いた。' : '控室で名前を聞くと、静かに拳を握った。'}背番号は${r.jerseyNo}。契約金${SC.yen(SC.contractOf(p))}、1年目の年俸は${SC.yen(SC.rookiePay(p))}。`;
+    o.body = `${pick1}${r.upset ? 'この球団からの調査書は、届いていなかった。' : ''}武器は${weapon}。${run.revenge ? '一度は呼ばれなかった名前が、ついに会場に響いた。' : '控室で名前を聞くと、静かに拳を握った。'}背番号は${r.jerseyNo}。契約金${SC.yen(SC.contractOf(p))}、1年目の年俸は${SC.yen(SC.rookiePay(p))}。`;
     if (kind === 'share') o.body = `${pick1}${debutText(c, s)}。${c.yearsCount}年の現役で${careerLine(c)}、生涯年俸は${SC.yen(c.totalManYen)}。`;
     if (kind === 'legend' || (kind === 'share' && c.isRecord)) {
       const rec = c.legends[0] || c.records[0];
@@ -1184,7 +1188,7 @@
   function shareText() {
     const r = run.result, c = run.career;
     if (!c) { const m = midShare(); return `【ドラフト候補ガチャ】\n${run.name}（${stageLine()}・${posLabel(run.position)}・総合${m.overallScore}点）\n✉️ 調査書 ${m.inquiryCount}/12球団 → ${r && r.kind === 'ended' ? 'プロ入りならず' : '見込み：' + m.salary}\nhttps://dreamteam9.com/draft-candidate.html`; }
-    return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}・総合${GC.scoreOf(run.parts)}点）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}\n${debutText(c, run.season)}\n${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/draft-candidate.html`;
+    return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}・総合${GC.scoreOf(run.parts)}点）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}${r.upset ? '（調査書なしから大逆転）' : ''}\n${debutText(c, run.season)}\n${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/draft-candidate.html`;
   }
 
   // ---------- 画面を出した後の動き ----------

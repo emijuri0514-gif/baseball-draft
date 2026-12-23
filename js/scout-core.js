@@ -435,7 +435,7 @@
     if (c >= 5) return { key: 'middle', text: '支配下が有力（4位〜6位が中心）' };
     if (c >= 3) return { key: 'edge', text: corp ? '五分五分（呼ばれるか、指名漏れか）' : '五分五分（支配下・育成・指名漏れの境目）' };
     if (c >= 1) return { key: 'low', text: `指名漏れが濃い（呼ばれても${corp ? '下位' : '下位か育成'}）` };
-    return { key: 'none', text: '指名漏れの危機（支配下では、まず呼ばれない）' };
+    return { key: 'none', text: '指名漏れの危機（呼ばれれば、大逆転）' };
   }
 
   // ドラフトの結果。bidders（1位入札の球団）が2つ以上なら抽選（画面で封筒を選ぶ）
