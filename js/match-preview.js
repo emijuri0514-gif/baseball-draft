@@ -35,7 +35,7 @@
     step(skip) {
       this.timers.forEach(clearTimeout); this.timers = []; if (this.pend) { this.pend(); this.pend = null; } if (this.dead) return; if (this.done) return this.finish(); if (skip) this.view.skip();
       const s = this.s, a = E.snap(s), logs = [], r = W.eval('gameTick')(s, t => logs.push(t)); if (!logs.length && r.done) { this.done = true; return this.finish(); } const ev = E.derive(a, E.snap(s), logs), def = ev.isTop ? s.lineupB : s.lineupA; this.done = r.done; this.ev = ev;
-      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), score: [s.scoreA, s.scoreB], last: E.isOver(s, r.done), defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
+      const { ms, reveal } = this.view.play(ev, { mode: set.speed, hands: this.hands(ev), score: [s.scoreA, s.scoreB], last: E.isOver(s, r.done), pitcher: ((ev.isTop ? s.currentPitcherB : s.currentPitcherA) || {}).name, defense: def.batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
       const after = { scoreA: s.scoreA, scoreB: s.scoreB, inning: s.inning, isTop: s.isTop, outs: s.outs, bases: s.bases.slice() }; this.pend = () => { logs.forEach(t => this.log(t)); this.paint(after); this.view.updateBoard({ ...this.board(after, a), outs: ev.change ? 3 : after.outs }); };
       this.timers.push(setTimeout(() => { if (this.pend) { this.pend(); this.pend = null; } }, reveal), setTimeout(() => this.step(), ms));
     }
