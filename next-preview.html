@@ -1076,7 +1076,7 @@
       const sp = label === '先発陣', L = pits.filter(x => (x.pos === '先発') === sp).sort((x, y) => getPosScore(y.p, y.pos) - getPosScore(x.p, x.pos))[0]; return L ? `柱は${L.p.name}（球威${L.p.pStats.pow}・制球${L.p.pStats.con}）です。` : '';
     }
     // radars：このドラフトの全球団の6項目の点。i：何番目の球団か
-    function generateTeamComment(radars, i, orderBuff, finalScore, teamCount, bats, pits) {
+    function generateTeamComment(radars, i, finalScore, teamCount, bats, pits) {
       const mine = radars[i], others = radars.filter((_, k) => k !== i), n = radars.length;
       const stats = STAT_LABELS.map((label, k) => {
         const v = others.map(x => x[k]), m = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / (v.length || 1));
@@ -1104,12 +1104,6 @@
         parts.push(commentLeader(best.label, bats, pits));
         if (worst.diff < 0) parts.push(`課題は${worst.label}。${place(worst)}。${pickText(worst.label, STAT_WEAK_TEXT)}`);
         else parts.push('ほかの球団に見劣りする項目は、1つもありません。');
-      }
-
-      if (orderBuff <= -2.5) {
-        parts.push('打順と選手のタイプがやや噛み合っておらず、並び順を見直す余地がありそうです。');
-      } else if (orderBuff >= 3) {
-        parts.push('打順もそれぞれの持ち味を活かせる並びになっています。');
       }
 
       return parts.join('');
@@ -2287,7 +2281,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/23 の4回目）</p>
+    <p style="font-weight:800">確認用のページ（12/23 の6回目：打順のボーナスをなくした版）</p>
     <p>ドラフトを飛ばして、結果の画面から試せます。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
@@ -2656,7 +2650,7 @@
         <h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
         <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
         <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が重なると封筒を選ぶ抽選になります。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
-        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに得意な守備位置や打順があり、合っていない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
+        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
         <p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
       </section>
       <section class="space-y-3">
@@ -2664,7 +2658,7 @@
         <ul class="list-disc pl-5 space-y-2">
           <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
           <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が重なると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
-          <li><span class="font-bold text-yellow-300">打順・守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。得意な守備位置に置き、打順の役割に合った選手を並べることで、同じメンバーでも採点が変わります。条件を満たすと発動する「コンボ」もあります。</li>
+          <li><span class="font-bold text-yellow-300">守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。守れる位置に置けているかどうかで、同じメンバーでも採点が変わります。打順は採点に響かないので、好きな並びで組めます。条件を満たすと発動する「コンボ」もあります。</li>
           <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（28種類）もあります。</li>
           <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手19人を指名できます。</li>
           <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
@@ -2710,7 +2704,7 @@
         <ul class="list-disc pl-5 space-y-1">
           <li><a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール解説</a>：ドラフト方式の違い、スタメンの組み方、ランクの基準、コンボの条件など、ゲームのルールを順番に説明しています</li>
           <li><a href="strategy.html" class="text-yellow-300 hover:underline font-bold">ドラフト攻略ガイド</a>：序盤に誰を取るか、ポジションの偏りをどう防ぐかなど、高いランクを狙うための考え方をまとめています</li>
-          <li><a href="scoring.html" class="text-yellow-300 hover:underline font-bold">採点の仕組み</a>：6つの項目の点数の出し方と、打順・守備位置の適性がランクにどう効くかを解説しています</li>
+          <li><a href="scoring.html" class="text-yellow-300 hover:underline font-bold">採点の仕組み</a>：6つの項目の点数の出し方と、守備位置の適性がランクにどう効くかを解説しています</li>
           <li><a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>：ミートや球威などの能力値を、一軍の成績のどの数字からどう計算しているかを書いています</li>
           <li><a href="simulation-2026.html" class="text-yellow-300 hover:underline font-bold">AIだけのドラフトを1万回回して分かったこと</a>：AI同士で1万回ドラフトをさせた結果から、1巡目に入札が集まる選手やランクの出方を紹介しています</li>
           <li><a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>：料金や対応している環境、選手データの出典などの質問に答えています</li>
@@ -3040,7 +3034,7 @@
         <div class="p-2 md:p-4">
         <h2 class="text-white text-center font-black text-sm md:text-xl mb-1 tracking-widest border-b border-green-600 pb-1">スタメン編成 (守備位置を選択)</h2>
         <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">選手を押してから、置きたい枠を押します</p>
-        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">打＝打順の合い方 ／ 守＝守備の合い方<br>◎とても合う ○合う △ふつう ▲合わない ✕守れない</p>
+        <p class="text-green-200 text-center text-[9px] md:text-[11px] mb-1">守＝守備の合い方：◎とても合う ○合う<br>△ふつう ▲合わない ✕守れない</p>
         <div class="text-center mb-2">
           <button onclick="window.autoLineup()" class="text-[11px] md:text-sm font-bold bg-yellow-400 hover:bg-yellow-300 text-gray-900 px-3 py-1 rounded-full mr-2">⚡ おまかせで並べる</button>
           <button onclick="window.clearLineup()" class="text-[10px] md:text-xs text-green-200 underline underline-offset-2">配置を全解除してやり直す</button>
@@ -3129,7 +3123,6 @@
           </div>
         </div>
 
-        <div id="order-summary" class="mt-2 pt-2 border-t border-green-600 text-[10px] md:text-xs text-white font-bold text-center"></div>
         </div>
       </div>
       <button id="finish-lineup-btn" onclick="finishLineup()" class="btn-mvp text-white font-black py-3 px-4 w-full rounded-full text-sm md:text-lg shrink-0 mb-1">AI採点を見る</button>
@@ -4142,18 +4135,18 @@
 
     const userTeamRef = () => teams.find(t => t.isUser);
 
-    // ★ 打順適性テーブル（各行の合計は1.0）
+    // ★ 打順の並べ方の表（各行の合計は1.0）。AIの球団と「おまかせで並べる」が、だれを何番に置くかを決めるときだけ使う。採点・試合には使わない
     const ORDER_WEIGHTS = {
-      1: { meet:.38, pow:.02, run:.55, def:.05, label:"出塁と足で流れを作る" },
+      1: { meet:.38, pow:.02, run:.55, def:.05 }, // 出塁と足で流れを作る
       // ★ 2026-12 2番にもパワーを（今の野球は2番に強打者を置くことが多い。11/26）。前は meet .48・pow .17・run .28
-      2: { meet:.40, pow:.30, run:.23, def:.07, label:"出塁と長打で4番につなぐ" },
-      3: { meet:.40, pow:.42, run:.13, def:.05, label:"打率と長打の両立" },
-      4: { meet:.27, pow:.68, run:.00, def:.05, label:"チーム最強の長打力" },
-      5: { meet:.32, pow:.58, run:.05, def:.05, label:"4番の後を打つ長距離砲" },
-      6: { meet:.38, pow:.38, run:.16, def:.08, label:"バランス型" },
-      7: { meet:.32, pow:.28, run:.20, def:.20, label:"打撃も守備も" },
-      8: { meet:.26, pow:.14, run:.20, def:.40, label:"守備重視" },
-      9: { meet:.33, pow:.04, run:.48, def:.15, label:"第2の1番・つなぎ" }
+      2: { meet:.40, pow:.30, run:.23, def:.07 }, // 出塁と長打で4番につなぐ
+      3: { meet:.40, pow:.42, run:.13, def:.05 }, // 打率と長打の両立
+      4: { meet:.27, pow:.68, run:.00, def:.05 }, // チーム最強の長打力
+      5: { meet:.32, pow:.58, run:.05, def:.05 }, // 4番の後を打つ長距離砲
+      6: { meet:.38, pow:.38, run:.16, def:.08 }, // バランス型
+      7: { meet:.32, pow:.28, run:.20, def:.20 }, // 打撃も守備も
+      8: { meet:.26, pow:.14, run:.20, def:.40 }, // 守備重視
+      9: { meet:.33, pow:.04, run:.48, def:.15 } // 第2の1番・つなぎ
     };
     // ★ DHを最初に処理する。DHは守備適性を問わず純粋な打撃力(getPosScoreのDH分岐)で決まるため、
     // 最後に回すと「他の守備位置を先に貪欲に埋めた後の余り物」がDHになってしまい、本来DHに
@@ -4327,38 +4320,6 @@
       const w = ORDER_WEIGHTS[order], s = p.fStats;
       return s.meet*w.meet + s.pow*w.pow + s.run*w.run + s.def*w.def;
     }
-    // ★ 比較基準（avg）を「4項目を均等に25%ずつ」から「9打順の重み平均」に変更。
-    // 守備力は8番（def:.40）だけが極端に重く見る特殊枠で、9打順平均では実質12%程度
-    // しか効いていない。均等25%のままだと、守備型の選手（例：田中幹也・吉川尚輝の
-    // ような堅守の二塁手）は守備力の高さで基準の平均点自体が底上げされてしまい、
-    // 守備をほぼ見ない2番（def:.07）のような打順では「平均より活きていない」と
-    // 誤判定され、実際にも起用される打順なのに▲・✕が付いていた。9打順の重み平均を
-    // 基準にすることで、各能力がその選手の適性判定にどれだけ効くかを打順側の
-    // 重み付けと整合させた。
-    const ORDER_WEIGHT_AVG = (() => {
-      const list = Object.values(ORDER_WEIGHTS);
-      const sum = { meet: 0, pow: 0, run: 0, def: 0 };
-      list.forEach(w => { sum.meet += w.meet; sum.pow += w.pow; sum.run += w.run; sum.def += w.def; });
-      return { meet: sum.meet / list.length, pow: sum.pow / list.length, run: sum.run / list.length, def: sum.def / list.length };
-    })();
-    // その選手の「9打順平均でどれだけ活きるか」に対して、その打順がどれだけ「活きる」か
-    function getOrderDiff(p, order) {
-      if (!p || !p.fStats) return 0;
-      const w = ORDER_WEIGHT_AVG, s = p.fStats;
-      const avg = s.meet*w.meet + s.pow*w.pow + s.run*w.run + s.def*w.def;
-      return getOrderFit(p, order) - avg;
-    }
-    // ★ しきい値：以前は4.5/1.5/-1.5/-4.5で、パワーが平均よりやや低いだけの
-    // バランス型選手（例:吉川尚輝）でも9打順中2枠しか○が付かず、96野手中11人が
-    // どの打順にも○以上が一つも付かない状態になっていた。○・◎をもう少し
-    // 出やすくして、平均的な打者でも得意な打順がちゃんと見えるようにした。
-    function orderMark(d) {
-      if (d >=  3.5) return { mark:"◎", cls:"text-pink-600"   };
-      if (d >=  1.0) return { mark:"○", cls:"text-blue-600"   };
-      if (d >= -1.0) return { mark:"△", cls:"text-gray-500"   };
-      if (d >= -3.5) return { mark:"▲", cls:"text-orange-500" };
-      return                { mark:"✕", cls:"text-red-600"    };
-    }
     function posMark(s) {
       if (s >= 75) return { mark:"◎", cls:"text-pink-600"   };
       if (s >= 68) return { mark:"○", cls:"text-blue-600"   };
@@ -4366,16 +4327,9 @@
       if (s >= 52) return { mark:"▲", cls:"text-orange-500" };
       return              { mark:"✕", cls:"text-red-600"    };
     }
-    function calcOrderBuff(arr) {
-      if (!arr.length) return 0;
-      return arr.reduce((s, b) => s + getOrderDiff(b.p, b.order), 0) / arr.length;
-    }
-    // ★ 2026-12 打順の適性が採点に効きすぎていたので小さくする（11/26 ）。
-    //   打順をでたらめに並べると12球団で真ん中 −3点（下から1割は −6点）下がっていた。AIがふつうに組んだときの値（約1.0）を中心に、
-    //   そこからの差を半分にする。AIの点数の出方（＝ランクの区切り）はほとんど変わらず、打順を気にしない並べ方の損だけが小さくなる。
-    //   画面の「打順適性ボーナス」の数字とコメントは今までどおり元の値で出す（採点と試合で使うのはこの値）
-    const ORDER_BUFF_CENTER = 1.0, ORDER_BUFF_SCALE = 0.5;
-    function orderBuffForScore(raw) { return ORDER_BUFF_CENTER + (raw - ORDER_BUFF_CENTER) * ORDER_BUFF_SCALE; }
+    // ★ 2026-12 打順の適性で点を上げ下げするのはやめた。どの打順に置いても、採点も試合も同じ値を使う。
+    //   前にAIがふつうに組んだときに足されていた分（平均で約1.0）は、全部の球団に同じだけ足したままにする（ランクの区切りがずれないように）
+    const BAT_BASE_BUFF = 1.0;
 
     // コンボ/適性バフを試合エンジンへ流し込む際の上下限（採点上の見た目だけが暴走しないための安全弁）
     function clampBuff(v) {
@@ -6638,12 +6592,12 @@
       if (typeof gtag === 'function') gtag('event', 'cta_click', { target: 'mp_switch_ai' });
     };
 
-    // データの版（2台で選手データが違うと、指名や採点が食い違う。古いページを読んでいた疑いの件）。手番の知らせに入れて比べる
+    // データの版（採点の決まりを変えたときは、下の「採点2」の数字も上げる。2台で選手データが違うと、指名や採点が食い違う。古いページを読んでいた疑いの件）。手番の知らせに入れて比べる
     let MP_DATA_VER_CACHE = null;
     function mpDataVer() {
       if (MP_DATA_VER_CACHE) return MP_DATA_VER_CACHE;
       let h = 2166136261;
-      const str = JSON.stringify([initialDatabase, MLB_DATABASE, OB_DATABASE].map(db => db.map(p => [p.id, p.team, p.bestPos, p.fStats, p.pStats])));
+      const str = '採点2' + JSON.stringify([initialDatabase, MLB_DATABASE, OB_DATABASE].map(db => db.map(p => [p.id, p.team, p.bestPos, p.fStats, p.pStats])));
       for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
       MP_DATA_VER_CACHE = (h >>> 0).toString(36);
       return MP_DATA_VER_CACHE;
@@ -7943,8 +7897,6 @@
         pool.appendChild(card);
       });
 
-      let orderDiffs = [];
-
       // タップ配置中、選択選手が置ける枠だけ枠線を光らせてどこに置けるか分かるようにする
       const selectedPlayer = selectedPoolPlayerId ? user.roster.find(x => x.id === selectedPoolPlayerId) : null;
       const selectedType = selectedPlayer ? (selectedPlayer.pos === "投手" ? "pitcher" : "batter") : null;
@@ -7960,15 +7912,11 @@
             const oi = slot.id.startsWith('slot-b') ? parseInt(slot.id.replace('slot-b','')) : 0;
             let badge = '';
             if (oi) {
-              const diff = getOrderDiff(p, oi);
-              orderDiffs.push(diff);
-              const om = orderMark(diff);
               const posValue = document.getElementById(`pos-b${oi}`).value;
-              badge = `<span class="ml-1 text-[10px] ${om.cls} font-black" title="${ORDER_WEIGHTS[oi].label}">打${om.mark}</span>`;
               // ★ DHは守備に就かないので、守備適性バッジは表示しない
               if (posValue !== "DH") {
                 const dm = posMark(getPosScore(p, posValue));
-                badge += `<span class="ml-0.5 text-[10px] ${dm.cls} font-black">守${dm.mark}</span>`;
+                badge = `<span class="ml-1 text-[10px] ${dm.cls} font-black">守${dm.mark}</span>`;
               }
             }
             slot.innerHTML = `<div class="bg-green-100 w-full h-full rounded flex items-center justify-center font-bold text-[10px] md:text-sm border border-green-500 text-green-900 truncate px-1 cursor-grab" draggable="true"><span class="truncate">${shortenForeignName(p.name)}</span>${badge}</div>`;
@@ -7991,16 +7939,6 @@
           slot.dataset.filled = "false";
         }
       });
-
-      // 打順適性のサマリー
-      const summary = document.getElementById('order-summary');
-      if (orderDiffs.length) {
-        const avg = orderDiffs.reduce((a, b) => a + b, 0) / orderDiffs.length;
-        const cls = avg >= 1.5 ? 'text-yellow-300' : avg <= -1.5 ? 'text-red-300' : 'text-green-200';
-        summary.innerHTML = `打順適性ボーナス <span class="${cls}">${avg >= 0 ? '+' : ''}${avg.toFixed(1)}</span>　(${orderDiffs.length}/9人配置)`;
-      } else {
-        summary.innerHTML = `<span class="text-green-200">選手を打順に配置すると適性が表示されます</span>`;
-      }
     }
 
     // ==========================================
@@ -8023,7 +7961,7 @@
       localFinishLineup();
     };
 
-    // スタメンの採点（素の実力＋配置・打順適性）。batters：[{ p, pos, order }]、pitchers：[{ p, pos: 役割 }]
+    // スタメンの採点（素の実力＋守備位置の適性）。batters：[{ p, pos, order }]、pitchers：[{ p, pos: 役割 }]
     // 結果の画面・マイチーム（js/my-team.js）で同じ計算を使う。85を超えた分は逓減し、100は事実上到達困難にする
     function rateLineup(batters, pitchers) {
       const mean = k => batters.reduce((sum, b) => sum + b.p.fStats[k], 0) / (batters.length || 1);
@@ -8038,8 +7976,7 @@
       batters.forEach(b => posSum += getPosScore(b.p, b.pos));
       pitchers.forEach(x => posSum += getPosScore(x.p, x.pos));
       const posBuff = (posSum / Math.max(1, batters.length + pitchers.length) - 50) * 0.5;
-      const orderBuffRaw = calcOrderBuff(batters);
-      const orderBuff = orderBuffForScore(orderBuffRaw);
+      const orderBuff = BAT_BASE_BUFF;
       const vals = [
         scoreCurve(rescaleStat(p_pow  + posBuff + orderBuff, 'pow')),
         scoreCurve(rescaleStat(p_meet + posBuff + orderBuff, 'meet')),
@@ -8048,7 +7985,7 @@
         scoreCurve(rescaleStat(p_sp   + posBuff, 'sp')),
         scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'))
       ];
-      return { posBuff, orderBuffRaw, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
+      return { posBuff, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
     }
 
     // コンボ：roster（選手の配列。空きは null）から、付くコンボの名前・画面の札・出身球団ごとの上乗せ（○○愛・二刀流）を出す
@@ -8185,21 +8122,20 @@
            pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x => x.p);
         }
 
-        // --- 3. 各項目の素の平均・配置適性・打順適性・総合点（rateLineup） ---
+        // --- 3. 各項目の素の平均・守備位置の適性・総合点（rateLineup） ---
         const rated = rateLineup(batters, pitchers);
 
-        // --- 5. 配置適性 & 打順適性 ---
-        const { posBuff, orderBuffRaw, orderBuff } = rated;
+        // --- 5. 守備位置の適性 ---
+        const { posBuff, orderBuff } = rated;
 
         t.posBuff = posBuff;
-        t.orderBuff = orderBuffRaw;
         t.teamLoveBonus = teamLoveBonus;
 
-        // コンボ・守備適性・打順適性は試合エンジン側にのみ反映する（採点は素の実力＋配置・打順適性のみ。matchBuffs）
+        // コンボは試合エンジン側にのみ反映する（採点は素の実力＋守備位置の適性のみ。matchBuffs）
         Object.assign(t, matchBuffs(comboNames, posBuff, orderBuff));
 
         // --- 6. 最終値 ---
-        // ★ コンボはロマン要素として試合では少し効くが、採点自体は素の実力＋配置・打順適性で決まる
+        // ★ コンボはロマン要素として試合では少し効くが、採点自体は素の実力＋守備位置の適性で決まる
         t.radarData = rated.radar;
         // ★ レーダーチャートの面積(平均)がそのまま総合ptになる ★
         // ★ 2026-12-13 プレイテスト：同点（整数に丸めた点）の並びが登録順のままだった。丸める前の点も持っておき、順位はそれで決める（finalScoreKey）
@@ -8207,7 +8143,7 @@
         t.finalScore = Math.round(t.finalScoreExact);
 
         // コメントは全球団の点がそろってから作る（ほかの球団とくらべるため。下の commentOf）
-        commentOf.push(i => generateTeamComment(teams.map(x => x.radarData), i, orderBuffRaw, t.finalScore, teams.length, batters.map((b, k) => ({ ...b, order: b.order || k + 1 })), pitchers));
+        commentOf.push(i => generateTeamComment(teams.map(x => x.radarData), i, t.finalScore, teams.length, batters.map((b, k) => ({ ...b, order: b.order || k + 1 })), pitchers));
 
         // --- 実績判定（担当球団のみ。AI球団の結果では解除しない） ---
         if (t.isUser) {
@@ -8303,8 +8239,7 @@
           : (t.aiLineup ? t.aiLineup.batters : []);
 
         let lineupStr = rows.map(r => {
-          const om = orderMark(getOrderDiff(r.p, r.order));
-          return `<span class="${om.cls} font-black">${om.mark}</span>${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}）</span>` : isObPlayer(r.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(r.p)}）</span>` : isGachaPlayer(r.p) ? `<span class="text-amber-300 text-[10px] font-bold">（ガチャ）</span>` : ''}`;
+          return `${r.order}番[${r.pos}]${r.p.name}${isMlbPlayer(r.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(r.p)}）</span>` : isObPlayer(r.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(r.p)}）</span>` : isGachaPlayer(r.p) ? `<span class="text-amber-300 text-[10px] font-bold">（ガチャ）</span>` : ''}`;
         }).join(' / ');
 
         const pitcherObjs = t.isUser
@@ -8316,7 +8251,7 @@
         const pNames = pitcherObjs.map(x => x.p.name + (isMlbPlayer(x.p) ? `<span class="text-indigo-300 text-[10px] font-bold">（${mlbTeamLabel(x.p)}）</span>` : isObPlayer(x.p) ? `<span class="text-gray-300 text-[10px] font-bold">（${obTeamLabel(x.p)}）</span>` : isGachaPlayer(x.p) ? `<span class="text-amber-300 text-[10px] font-bold">（ガチャ）</span>` : ''));
 
         lineupStr += ` ／ (投)${pNames.join(",")}`;
-        lineupStr += `<br><span class="text-[10px] text-yellow-300 font-black">打順適性 ${t.orderBuff >= 0 ? '+' : ''}${t.orderBuff.toFixed(1)}　守備適性 ${t.posBuff >= 0 ? '+' : ''}${t.posBuff.toFixed(1)}</span>`;
+        lineupStr += `<br><span class="text-[10px] text-yellow-300 font-black">守備適性 ${t.posBuff >= 0 ? '+' : ''}${t.posBuff.toFixed(1)}</span>`;
 
         // シェアカード用に、打順・守備位置だけを保持しておく（◎〜✕マークは画像だけ見ても意味が分からないため含めない）。
         // オーダーカード（編成一覧の縦長カード）用に、出身球団も合わせて持たせておく。
