@@ -3225,7 +3225,11 @@
     <!-- スピード調整ボタン付きヘッダー -->
     <div class="flex justify-between items-center w-full max-w-3xl mb-2 px-2 mt-4 shrink-0">
       <h2 class="text-lg md:text-2xl font-black text-yellow-400 tracking-widest">⚾ 頂上決戦</h2>
-      <button id="speed-btn" onclick="window.toggleSpeed()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors">▶️ 通常スピード</button>
+      <div id="speed-btn" role="group" aria-label="試合の速さ" class="inline-flex shrink-0 overflow-hidden rounded-md border border-gray-600 divide-x divide-gray-600">
+        <button type="button" data-speed="slow" onclick="window.setMatchSpeed('slow')" aria-pressed="false" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">じっくり</button>
+        <button type="button" data-speed="normal" onclick="window.setMatchSpeed('normal')" aria-pressed="true" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">通常</button>
+        <button type="button" data-speed="fast" onclick="window.setMatchSpeed('fast')" aria-pressed="false" class="min-h-[36px] px-3 text-xs font-bold whitespace-nowrap bg-gray-800 text-gray-300 aria-pressed:bg-[#f3f1ea] aria-pressed:text-[#15171c]">早送り</button>
+      </div>
     </div>
 
     <!-- スコアボード -->
@@ -3256,6 +3260,9 @@
       </div>
     </div>
 
+    <!-- 試合の立体表示（js/match-view.js）。ひとりで見る試合だけ。タップで次の打席へ -->
+    <div id="match-view" onclick="window.tapMatchView()" class="hidden w-full max-w-3xl mb-4 shrink-0"></div>
+
     <!-- リアルタイム勝率メーター -->
     <div class="w-full max-w-3xl bg-gray-800 rounded-lg p-3 mb-4 shadow-xl border border-gray-700 shrink-0">
       <p class="text-center text-xs font-bold text-gray-400 mb-1">勝つ見込み（この打席の時点）</p>
@@ -3273,6 +3280,8 @@
     <div id="match-log" class="w-full max-w-3xl bg-white text-gray-900 rounded-lg p-4 flex-1 min-h-[200px] max-h-[300px] overflow-y-auto font-bold text-sm shadow-inner space-y-2 mb-4 shrink-0">
       <!-- ログがここに追加されます -->
     </div>
+
+    <button id="match-to-end" type="button" onclick="window.finishLiveMatch()" class="hidden w-full max-w-sm min-h-[44px] mb-4 shrink-0 rounded-md border border-gray-500 bg-gray-800 text-gray-100 text-sm font-bold">結果まで進める</button>
 
     <!-- 試合終了後に表示されるスコアブック -->
     <div id="match-scorebook" class="hidden w-full max-w-3xl bg-gray-800 rounded-lg p-4 mb-4 shadow-xl border border-gray-700 shrink-0">
@@ -5705,6 +5714,7 @@
       });
       document.getElementById(screenId).classList.remove('hidden-screen');
       document.getElementById('screen-setup').classList.remove('first-view');
+      if (screenId !== 'screen-match') closeMatchView();
 
       const label = SCREEN_GA_LABEL[screenId];
       if (label && typeof gtag === 'function') {
@@ -5742,6 +5752,7 @@
     function showStartingLineupAnnouncement(team, onContinue, opts) {
       const batters = team.shareLineup || [];
       let pitchers = team.sharePitchers || [];
+      if (!mpRoomId && !team.isUser) loadMatchView().catch(() => {}); // 対戦相手の発表を見ているあいだに、試合の立体表示を読み込む
       // ★ 2026-12-13 プレイテスト：本格のシリーズでは先発を試合ごとに回しているのに、試合前の発表はいつも先発1から並べていて、
       //   「同じ先発が第1〜3戦に続けて出ている」ように見えた。その試合の先発だけを先頭に出し、ほかの先発は出さない
       if (opts && opts.gameNo != null && isHonkaku() && pitchers.filter(p => p.pos === '先発').length > 1) {
@@ -8309,7 +8320,9 @@
     // ==========================================
     // 試合エンジン（ライブ観戦／瞬間シミュレーションの共用コア）
     // ==========================================
-    let matchSpeed = 1000;
+    const MATCH_PACE = { slow: 2000, normal: 1000, fast: 200 }; // 立体表示がないときの、1打席の長さ（ミリ秒）
+    let matchMode = 'normal';
+    var matchView = null, matchViewLoad = null; // 試合の立体表示（js/match-view.js）
     let matchState = null; // ライブ観戦中（screen-match表示用）の試合状態
     // ★ 2026-11-20 決定：延長は実際のプロ野球と同じ12回まで（前は21回）。12回で同点なら延長規定（総合pt）で勝敗を決める
     const MAX_INNING = 12;
@@ -8898,33 +8911,71 @@
       logDiv.prepend(p);
     }
 
-    window.toggleSpeed = function() {
-      if (!matchState || !matchState.timer) return;
-
-      clearInterval(matchState.timer);
-      const btn = document.getElementById('speed-btn');
-
-      if (matchSpeed === 1000) {
-        matchSpeed = 200;
-        btn.textContent = "⏩ 超早送り中";
-        btn.className = "bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-      } else {
-        matchSpeed = 1000;
-        btn.textContent = "▶️ 通常スピード";
-        btn.className = "bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-      }
-      matchState.timer = setInterval(liveTick, matchSpeed);
-    };
-
-    function liveTick() {
-      const r = gameTick(matchState, addLog);
-      updateMatchUI();
-      if (r.done) endMatch();
+    // ==========================================
+    // 試合の立体表示（js/match-*.js）と、ひとりで見る試合の進行
+    // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
+    // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
+    // ==========================================
+    const MATCH_VIEW_VER = '20261223a';
+    function loadMatchView() {
+      return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
+        const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'match-view3d', 'match-view']; let left = files.length + 1;
+        const add = (el) => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { matchViewLoad = null; ng(new Error('match-view')); }; document.head.appendChild(el); };
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/match-view.css?v=${MATCH_VIEW_VER}`; add(css);
+        files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${MATCH_VIEW_VER}`; add(s); });
+      }).then(() => { const s = MatchView3D.supported(); return s.ok && !s.soft ? MatchView.loadThree().catch(() => {}) : null; }));
     }
+    const matchTrack = name => { if (typeof gtag === 'function') gtag('event', name); };
+    const matchTeam = team => { const name = team.name.replace('(AI)', ''); return { name, color: MatchView.COLORS[team.baseName || name] || '#64748b' }; };
+
+    function closeMatchView() {
+      const v = matchView; matchView = null; if (v) v.destroy();
+      const box = document.getElementById('match-view'); if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+    }
+    async function openMatchView(state) {
+      const box = document.getElementById('match-view'); box.classList.remove('hidden');
+      box.innerHTML = '<p class="w-full aspect-[4/3] sm:aspect-video max-h-[62vh] flex items-center justify-center rounded-lg bg-gray-800 text-sm font-bold text-gray-400">球場を準備しています</p>';
+      await Promise.race([loadMatchView(), new Promise((_, ng) => setTimeout(() => ng(new Error('slow')), 6000))]);
+      if (matchState !== state) return;
+      const v = matchView = new MatchView(box, { away: matchTeam(state.teamA), home: matchTeam(state.teamB), night: Math.random() < 0.6, seed: Math.floor(Math.random() * 1e6), onmode: m => matchTrack(m === '3d' ? 'match_3d' : 'match_simple') });
+      await v.start(); if (matchView === v) v.updateBoard(liveBoard(state));
+    }
+    const liveBoard = (s, at) => ({ a: s.scoreA, b: s.scoreB, inning: Math.min(MAX_INNING, (at || s).inning), isTop: (at || s).isTop, outs: s.outs });
+    // 打者と投手の利き腕（絵の向き）。両打ちは投手と反対の打席に入る
+    function liveHands(s, ev) {
+      const side = h => (h === '左' ? 'L' : h === '両' ? 'S' : 'R'), pit = side(profOf(ev.isTop ? s.currentPitcherB : s.currentPitcherA).th) === 'L' ? 'L' : 'R';
+      const h = ev.play ? side(profOf((ev.isTop ? s.lineupA : s.lineupB).batters[ev.play.order - 1]).bt) : 'R'; return { pit, bat: h === 'S' ? (pit === 'L' ? 'R' : 'L') : h };
+    }
+
+    // 1打席進める。立体表示があるときは、計算をしてから、結果が分かる瞬間に得点と実況を更新する
+    function liveStep(skip) {
+      const s = matchState; if (!s || !s.live) return; clearTimeout(s.timer); clearTimeout(s.timer2); if (s.flush) { s.flush(); s.flush = null; }
+      if (s.over) { endMatch(); return; }
+      const v = matchView;
+      if (!v) { const r = gameTick(s, addLog); updateMatchUI(); if (r.done) endMatch(); else s.timer = setTimeout(liveStep, MATCH_PACE[matchMode]); return; }
+      if (skip === true) v.skip();
+      const E = MatchEvents, before = E.snap(s), logs = [], r = gameTick(s, t => logs.push(t)); if (!logs.length && r.done) { endMatch(); return; }
+      s.over = r.done; const ev = E.derive(before, E.snap(s), logs);
+      const { ms, reveal } = v.play(ev, { mode: matchMode, hands: liveHands(s, ev), score: [s.scoreA, s.scoreB], last: E.isOver(s, r.done, MAX_INNING), pitcher: ((ev.isTop ? s.currentPitcherB : s.currentPitcherA) || {}).name, defense: (ev.isTop ? s.lineupB : s.lineupA).batters.map(b => ({ name: b.name, pos: b.fieldPos })) });
+      s.flush = () => { logs.forEach(addLog); updateMatchUI(); if (matchView) matchView.updateBoard({ ...liveBoard(s, before), outs: ev.change ? 3 : s.outs }); };
+      s.timer2 = setTimeout(() => { if (s.flush) { s.flush(); s.flush = null; } }, reveal); s.timer = setTimeout(liveStep, ms);
+    }
+    window.tapMatchView = function() { if (matchState && matchState.live && matchState.ready) liveStep(true); };
+    // 残りをすぐに計算して、試合終了まで進める
+    window.finishLiveMatch = function() {
+      const s = matchState; if (!s || !s.live) return; clearTimeout(s.timer); clearTimeout(s.timer2); if (s.flush) { s.flush(); s.flush = null; }
+      s.jumped = true; for (let g = 0; g < 700 && !s.over; g++) s.over = gameTick(s, addLog).done; updateMatchUI(); endMatch(); matchTrack('match_to_end');
+    };
+    function markMatchSpeed() { document.querySelectorAll('#speed-btn [data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === matchMode))); }
+    window.setMatchSpeed = function(mode) {
+      if (mode === matchMode) return; matchMode = mode; markMatchSpeed(); if (mode === 'slow') matchTrack('match_slow');
+      if (matchState && matchState.live && matchState.ready) liveStep(true);
+    };
 
     // プレーオフの1試合をライブ観戦画面で開始する（ユーザーが絡む試合用）
     function startLiveMatch(teamA, teamB, opts) {
-      matchState = createMatchState(teamA, teamB, opts);
+      closeMatchView();
+      const state = matchState = createMatchState(teamA, teamB, opts); state.live = true;
 
       document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
       document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
@@ -8933,16 +8984,17 @@
       document.getElementById('match-scorebook').classList.add('hidden');
       hideAdBreak('match');
       document.getElementById('speed-btn').style.display = '';
+      document.getElementById('match-to-end').classList.remove('hidden');
+      markMatchSpeed();
 
       showScreen('screen-match');
+      document.getElementById('screen-match').scrollTop = 0;
       checkPitcherChange(matchState, addLog);
       updateMatchUI();
 
-      matchSpeed = 1000;
-      document.getElementById('speed-btn').textContent = "▶️ 通常スピード";
-      document.getElementById('speed-btn').className = "bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 px-3 rounded-full shadow-lg text-xs transition-colors";
-
-      matchState.timer = setInterval(liveTick, matchSpeed);
+      // 「結果まで進める」や画面の移動で先に終わっていたら、何もしない
+      const go = () => { if (matchState !== state || !state.live) return; state.ready = true; state.timer = setTimeout(liveStep, matchView ? 700 : MATCH_PACE[matchMode]); };
+      openMatchView(state).then(go, () => { if (matchState === state) closeMatchView(); go(); });
     }
 
     // ★ 対人戦用：startLiveMatch()とほぼ同じ画面初期化だが、gameTick()をその場で呼ぶ
@@ -8960,9 +9012,10 @@
       document.getElementById('match-scorebook').classList.add('hidden');
       hideAdBreak('match');
       document.getElementById('speed-btn').style.display = 'none';
+      document.getElementById('match-to-end').classList.add('hidden');
+      closeMatchView();
 
       showScreen('screen-match');
-      matchSpeed = 1000;
 
       let idx = 0;
       const applyTick = () => {
@@ -8983,7 +9036,7 @@
           mpApplyFinalStats(matchState, recording.finalStats);
           endMatch(recording.winnerIsA ? matchState.teamA : matchState.teamB);
         }
-      }, matchSpeed);
+      }, MATCH_PACE.normal);
     }
 
     function updateMatchUI() {
@@ -9027,7 +9080,9 @@
     function endMatch(forcedWinner) {
       clearInterval(matchState.timer);
       matchState.timer = null;
+      matchState.live = false;
       document.getElementById('speed-btn').style.display = 'none';
+      document.getElementById('match-to-end').classList.add('hidden');
 
       addLog(`<span class="text-xl text-red-600">試合終了！ ${matchState.scoreA} - ${matchState.scoreB}</span>`);
       // ★ 2026-12-13 プレイテスト：試合が終わっても「10回表 0アウト」のままだった（最後のアウトで次の回に進んだ状態が残る）
@@ -9037,6 +9092,12 @@
       if (matchState.scoreA === matchState.scoreB) {
         const w = matchWinnerIsA(matchState) ? matchState.teamA : matchState.teamB;
         addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
+      }
+
+      if (matchView) {
+        const s = matchState, aWins = matchWinnerIsA(s);
+        matchView.updateBoard({ ...liveBoard(s), inning: 0, big: '試合終了' });
+        matchView.end(aWins ? 'away' : 'home', [s.scoreA, s.scoreB], s.scoreA === s.scoreB ? '延長規定' : '', s.jumped);
       }
 
       recordPlayoffLiveResult(matchState, forcedWinner);
@@ -9120,7 +9181,7 @@
       setTimeout(() => {
         const btns = document.getElementById('match-end-buttons');
         if (btns) btns.scrollIntoView({ block: 'end', behavior: 'smooth' });
-      }, 100);
+      }, matchView && !matchState.jumped ? 1900 : 100); // 立体表示があるときは、「試合終了」の帯を見せてから動かす
     }
 
     // ==========================================
@@ -9617,6 +9678,7 @@
 
     // ライブ観戦の試合が終わったあと「プレーオフに戻る」ボタンから呼ばれる
     window.continuePlayoffAfterLiveGame = function() {
+      if (matchState && matchState.live) window.finishLiveMatch(); // 途中で戻るときは、残りを計算して結果を記録してから
       const match = getCurrentPlayoffMatch();
       if (match && match.resolved) advancePlayoffPointer();
       renderPlayoffScreen();

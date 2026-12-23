@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), E = window.MatchEvents;
-  const COLOR = { 巨人: '#f97316', 阪神: '#eab308', DeNA: '#0ea5e9', ヤクルト: '#22c55e', 中日: '#2563eb', 広島: '#dc2626', オリックス: '#1e3a8a', ロッテ: '#6b7280', ソフトバンク: '#facc15', 楽天: '#9f1239', 日本ハム: '#38a3d9', 西武: '#0891b2' };
+  const COLOR = MatchView.COLORS;
   const set = { time: Q.get('time') || 'auto', view: Q.get('view') || 'auto', speed: Q.get('speed') || 'normal' };
   let W = null, G = null, warm = null;
 
