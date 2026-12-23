@@ -34,7 +34,7 @@
     // ---------- カメラ ----------
     cam(shot) {
       const T = this.T, a = this.w / this.h, c = new T.PerspectiveCamera(30, a, 1, 2600);
-      if (shot === 'cf') { const v = Math.max(2.32, 3.02 / a) / 129; c.fov = 2 * Math.atan(v) * 180 / Math.PI; c.near = 30; c.position.set(-10, 8.7, -128); const aim = new T.Vector3(0.28, 0.68 + (v * 129 - 2.32) * 0.3, -1.2); c.lookAt(aim); c.userData = { p: c.position.clone(), t: aim }; }
+      if (shot === 'cf') { const v = Math.max(1.97, 2.6 / a) / 129; c.fov = 2 * Math.atan(v) * 180 / Math.PI; c.near = 30; c.position.set(-10, 8.7, -128); const aim = new T.Vector3(0.28, 0.50 + (v * 129 - 1.97) * 0.3, -1.2); c.lookAt(aim); c.userData = { p: c.position.clone(), t: aim }; }
       else { const v = Math.max(0.615 / a, 0.425); c.fov = 2 * Math.atan(v) * 180 / Math.PI; c.position.set(0, 34.5, 47); const p = clamp(0.345 + (v - 0.40) * 0.35, 0.32, 0.47); c.lookAt(0, 34.5 - Math.tan(p) * 100, 47 - 100); }
       c.updateProjectionMatrix(); c.updateMatrixWorld(); return c;
     }
@@ -115,25 +115,40 @@ ${proj ? 'vec3 s=w; float g=.03; for(int i=0;i<3;i++){ s=uL.w<.5?w-uL.xyz*((w.y-
       }
       this.sbT.needsUpdate = true;
     }
+    // 寄りの画面の選手は、細かい体（js/gacha-hero.js）で描く。形のデータは、寄りの画面を使うときに初めて読む。届くまでと、重い端末では、これまでの体のまま
+    wantHero(url) {
+      const G = root.GachaHero; if (!G || this.heroWait || this.noHero) return; this.heroWait = true;
+      G.load(url).then(ok => {
+        if (!ok) { this.heroWait = false; return; } if (this.gone || this.lost || this.noHero) return; const r = this.r, h = new G.Hero(this, { rows: 6, cols: 3, tile: 768, plain: true, fade: true });
+        h.g.instanceCount = 1; r.setRenderTarget(h.rt); r.clear(true, true, true); r.render(h.depS, this.flat); const w = new this.T.WebGLRenderTarget(16, 16); r.setRenderTarget(w); r.render(this.scene, this.cams.cf); r.setRenderTarget(null); w.dispose(); h.g.instanceCount = 0; this.hero = h; // 先に1回、見えない所に描いて、寄った瞬間の引っかかりをなくす
+      }).catch(() => {});
+    }
+    dropHero() { const had = !!this.hero; this.noHero = true; this.heroOn = false; if (had) { const h = this.hero; this.hero = null; this.scene.remove(h.mesh); h.g.dispose(); h.rt.depthTexture.dispose(); h.rt.dispose(); } return had; }
+    heroKit(t) { const k = t.color + (t.home ? 'h' : 'a'); this.hkits = this.hkits || {}; return this.hkits[k] || (this.hkits[k] = root.GachaHero.teamKit(t.color, t.home)); }
     setSides(o) { this.sides = o; } // { atk, def }：攻撃側と守備側の色
 
     palette(row, s) {
       const Z = root.MatchFigure.Z, d = this.palData, N = root.MatchFigure.ZONES, set = (z, c) => { const k = (row * N + z) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; }, A = s.a, side = A.side; let P;
       if (side === 2) P = this.palUmp || (this.palUmp = this.mkPal('#4d5868', '#4d5868', '#5b606a', '#22252c', '#16181d', '#0c0d10')); else { const t = side === 1 ? this.sides.def : this.sides.atk, key = t.color + (t.home ? 'h' : 'a'); this.pals = this.pals || {}; P = this.pals[key] || (this.pals[key] = this.kit(t)); }
-      const sk = (A.id * 37 % 5) / 5, skin = lin('#c99772').map((v, i) => v + (lin('#9a6a48')[i] - v) * sk); for (const z in Z) set(Z[z], P[z]); set(Z.skin, skin); const mask = A.role === '捕' || A.role === '球審'; set(Z.face, skin); set(Z.flap, P.cap); d[(row * N + Z.face) * 4 + 3] = mask ? 1 : 0; d[(row * N + Z.flap) * 4 + 3] = side === 0 && A.role !== 'コーチ' ? (A.hand === 'L' ? -1 : 1) : 0; if (A.role === '捕' || A.role === '球審') { set(Z.front, side === 2 ? lin('#1d2027') : P.gear); set(Z.trim, P.jersey); if (side === 1) set(Z.shin, P.gear); } if (side === 0) set(Z.tool, lin('#c79a62')); if (side !== 2 && A.id % 3 === 1 && A.role !== '捕') set(Z.shin, P.sock); d[(row * N) * 4 + 3] = s.fade;
+      const skin = this.skinOf(A); for (const z in Z) set(Z[z], P[z]); set(Z.skin, skin); const mask = A.role === '捕' || A.role === '球審'; set(Z.face, skin); set(Z.flap, P.cap); d[(row * N + Z.face) * 4 + 3] = mask ? 1 : 0; d[(row * N + Z.flap) * 4 + 3] = side === 0 && A.role !== 'コーチ' ? (A.hand === 'L' ? -1 : 1) : 0; if (A.role === '捕' || A.role === '球審') { set(Z.front, side === 2 ? lin('#1d2027') : P.gear); set(Z.trim, P.jersey); if (side === 1) set(Z.shin, P.gear); } if (side === 0) set(Z.tool, lin('#c79a62')); if (side !== 2 && A.id % 3 === 1 && A.role !== '捕') set(Z.shin, P.sock); d[(row * N) * 4 + 3] = s.fade;
     }
+    skinOf(A) { const k = (A.id * 37 % 5) / 5, b = lin('#9a6a48'); return lin('#c99772').map((v, i) => v + (b[i] - v) * k); }
     mkPal(j, sl, p, cap, shoe, belt, trim, gear, sock) { const m = { jersey: lin(j), front: lin(j), sleeve: lin(sl), skin: [0.5, 0.3, 0.2], face: [0.5, 0.3, 0.2], pants: lin(p), shin: lin(p), shoe: lin(shoe || '#15171b'), cap: lin(cap), flap: lin(cap), brim: lin(cap), hair: lin('#15110e'), tool: lin('#7a4a26'), trim: lin(trim || j) }; m.gear = lin(gear || '#1d2026'); m.sock = lin(sock || cap); return m; }
     kit(t) { const c = t.color, hsl = lin(c), lum = hsl[0] * 0.3 + hsl[1] * 0.6 + hsl[2] * 0.1, cap = lum > 0.45 ? '#1b2430' : c; return t.home ? this.mkPal('#e4e3de', lum > 0.45 ? '#1b2430' : c, '#e2e1db', cap, '#17191d', '#15171b', c, c, c) : this.mkPal('#8f949c', lum > 0.45 ? '#1b2430' : c, '#8b9098', cap, '#17191d', '#15171b', c, c, c); }
 
     // ---------- 1コマ ----------
     // f: Director.frame() の結果。dt: 前のコマからの秒。k: 時間の縮め具合（早いほど向きもすばやく変える）
     render(f, o) {
-      const T = this.T, F = root.MatchFigure, U = this.U, r = this.r, shot = this.shot, cam = this.cams[shot], dt = o.dt, comp = o.comp || 1; if (this.lost) return; this.time += dt; if (this.poseShot !== shot) { this.poseShot = shot; this.poses.clear(); } // 画面が切り替わったら、前の場面の姿勢からの続きにしない（構えに変わる途中が見えないように）
+      const T = this.T, F = root.MatchFigure, U = this.U, r = this.r, shot = this.shot, cam = this.cams[shot], dt = o.dt, comp = o.comp || 1; if (this.lost) return; this.time += dt; if (this.poseShot !== shot) { this.poseShot = shot; this.poses.clear(); this.heroOn = shot === 'cf' && !!this.hero; } // 画面が切り替わったら、前の場面の姿勢からの続きにしない（構えに変わる途中が見えないように）
       const sizeAt = y => (shot === 'cf' ? 1 : 1.70 + 0.36 * clamp((y + 4) / 96, 0, 1)), N = F.BONES * 12, B = this.boneData; let n = 0; const seen = new Set();
       const bl = f.ball, ballP = bl ? [bl.x, bl.y] : null, watch = ballP && bl.seg.kind !== 'pitch' ? ballP : [0, 0];
       this.tops = [];
+      // 打って走り出したあとの、地面のバット
+      const props = () => { for (const b of f.props || []) { if (n >= F.MAX) break; const u = clamp((f.t - b.t0) / (900 / comp + 60), 0, 1), sc = sizeAt(b.y), bx = b.x * (shot === 'cf' ? 1 : 1.4), an = b.side * (0.5 + 1.9 * u); F.solveBat([sc, 0, 0, bx, 0, sc, 0, 0, 0, 0, sc, -b.y], B, n * N, [Math.sin(an), -0.9 * (1 - u) * (1 - u) + 0.02, Math.cos(an)], [0, 0.86 * (1 - u * u) + 0.045, 0]); this.palette(n, { a: { side: 0, role: '具', id: 0 }, fade: 1 }); this.blob.array[n * 4 + 3] = 0; n++; } };
+      // 細かい体で描く人（投手・打者・捕手・球審と、出入りする打者）。並びの最後に置く
+      const H = this.heroOn ? this.hero : null, close = H ? f.actors.filter(s => Math.abs(s.x) < 7 && s.y < 20 && s.fade * Math.min(1, o.veil) > 0.01).sort((a, b) => (a.a.role === '去') - (b.a.role === '去')).slice(0, H.max) : [], figs = []; if (H) props(); let far = n;
       // 寄り（cf）では、カメラとマウンドの間にいる人（二塁の走者など）を描かない
-      for (const s of f.actors) {
+      for (const s of close.length ? [...f.actors.filter(s => !close.includes(s)), ...close] : f.actors) {
         if (o.veil < 1) s.fade *= o.veil; if (n >= F.MAX || s.fade <= 0.01 || (shot === 'cf' && s.y > 26)) continue; const A = s.a, scale = sizeAt(s.y); seen.add(A.id); let x = s.x, y = s.y; const near = Math.hypot(x, y) < 5.2; if (shot !== 'cf' && near && (A.role === '捕' || A.role === '球審' || A.role === '打')) { x *= 1.4; y *= A.role === '打' ? 1 : 1.5; }
         const face = p => Math.atan2(p[0] - s.x, -(p[1] - s.y)); let kind = s.kind, h, tau = 70 / comp, p = { p: s.p, t: this.time * 1000 }, tgt, lefty = A.hand === 'L', opt = { glove: A.side === 1 ? (lefty && A.role !== '捕' ? 'R' : 'L') : null, mitt: A.role === '捕' ? MITT : null, bat: A.bat && !(f.t >= A.dropAt), lefty: lefty && A.role !== '次', capScale: (A.side === 0 && A.role !== 'コーチ') || A.role === '捕' || A.role === '球審' ? 1.09 : 1 };
         const moving = s.sp > (s.walk ? 0.5 : 0.9), back = moving && A.side === 1 && s.extra === null && s.sp < 2.4;
@@ -150,13 +165,14 @@ ${proj ? 'vec3 s=w; float g=.03; for(int i=0;i<3;i++){ s=uL.w<.5?w-uL.xyz*((w.y-
         // 立っている人も、息をするくらいは動く
         const q = this.tmpP || (this.tmpP = new Float32Array(F.K.N)); q.set(ps); if (kind !== 'run' && kind !== 'pitch' && kind !== 'swing') { const w = this.time * (0.9 + A.id % 5 * 0.13) + A.id * 2.1; q[0] += Math.sin(w) * 0.013; q[1] += Math.sin(w * 1.9) * 0.005; q[7] += Math.sin(w * 0.7) * 0.03; q[10] += Math.sin(w * 0.53) * 0.10; }
         const c = Math.cos(hd) * scale, sn = Math.sin(hd) * scale, MH = root.MatchField.moundH, onM = Math.hypot(s.x, s.y - 18.44) < 4.5, hAt = (lx, lz) => MH(x + c * lx + sn * lz, y + sn * lx - c * lz), gy = onM ? hAt(q[0], q[2]) : 0; if (onM) for (const j of [F.K.fL, F.K.fR]) q[j + 1] += (hAt(q[j], q[j + 2]) - gy) / scale;
-        const rootM = [c, 0, sn, x, 0, scale, 0, gy, -sn, 0, c, -y]; F.solve(q, rootM, B, n * N, opt); this.palette(n, s);
+        const rootM = [c, 0, sn, x, 0, scale, 0, gy, -sn, 0, c, -y];
+        if (close.includes(s)) { const g = { row: n, role: A.role, side: A.side, kit: A.side === 2 ? null : this.heroKit(A.side === 1 ? this.sides.def : this.sides.atk), hand: A.hand, glove: opt.glove, bat: opt.bat, helmet: A.side === 0 && A.role !== 'コーチ', fade: s.fade, skin: this.skinOf(A), h: hd, x, y, gy }; if (opt.bat) H.grip(q, g, (p, out, off) => F.solve(p, rootM, out, off, opt), clamp(q[F.K.two], 0, 1)); figs.push(g); } else far = n + 1;
+        F.solve(q, rootM, B, n * N, opt); this.palette(n, s);
         const bi = n * 4, hx = B[n * N + 3] + B[n * N] * 0 + B[n * N + 1] * 0.95, hz = B[n * N + 11] + B[n * N + 9] * 0.95; this.blob.array[bi] = hx; this.blob.array[bi + 1] = hz; this.blob.array[bi + 2] = 0.72 * scale; this.blob.array[bi + 3] = (this.night ? 0.52 : 0.42) * s.fade; if (A.side === 0) this.tops.push({ A, x, y, z: 2.05 * scale, fade: s.fade, role: A.role }); n++;
       }
-      // 打って走り出したあとの、地面のバット
-      for (const b of f.props || []) { if (n >= F.MAX) break; const u = clamp((f.t - b.t0) / (900 / comp + 60), 0, 1), sc = sizeAt(b.y), bx = b.x * (shot === 'cf' ? 1 : 1.4), an = b.side * (0.5 + 1.9 * u); F.solveBat([sc, 0, 0, bx, 0, sc, 0, 0, 0, 0, sc, -b.y], B, n * N, [Math.sin(an), -0.9 * (1 - u) * (1 - u) + 0.02, Math.cos(an)], [0, 0.86 * (1 - u * u) + 0.045, 0]); this.palette(n, { a: { side: 0, role: '具', id: 0 }, fade: 1 }); this.blob.array[n * 4 + 3] = 0; n++; }
+      if (H) { H.rows(figs); H.mesh.visible = figs.length > 0; H.shadow([cam.position.x, cam.position.y, cam.position.z]); } else { if (this.hero) this.hero.mesh.visible = false; props(); far = n; }
       for (const id of this.poses.keys()) if (!seen.has(id)) { this.poses.delete(id); this.heads.delete(id); }
-      this.bodyG.instanceCount = this.bodyM.instanceCount = this.bodyL.instanceCount = n; this.body.geometry = shot === 'cf' ? this.bodyG : this.bodyM; this.shadows.forEach(m => { m.geometry = shot === 'cf' ? this.bodyM : this.bodyL; }); this.blobG.instanceCount = n; this.blob.needsUpdate = this.boneT.needsUpdate = this.palT.needsUpdate = true;
+      this.bodyM.instanceCount = this.bodyL.instanceCount = n; this.bodyG.instanceCount = far; this.body.geometry = shot === 'cf' ? this.bodyG : this.bodyM; this.shadows.forEach(m => { m.geometry = shot === 'cf' ? this.bodyM : this.bodyL; }); this.blobG.instanceCount = n; this.blob.needsUpdate = this.boneT.needsUpdate = this.palT.needsUpdate = true;
       // 影の光
       const S = this.shadows; if (this.night) { const use = shot === 'cf' ? [4, 5, 2, 3] : [0, 1, 2, 3]; use.forEach((l, i) => { const p = this.st.LAMPS[l]; S[i].visible = true; S[i].material.uniforms.uL.value.set(p[0], p[1], p[2], 1); S[i].material.uniforms.uAl.value = 0.125; }); } else { S.forEach((m, i) => { m.visible = i === 0; }); const s = this.sun0 || U.uSun.value; S[0].material.uniforms.uL.value.set(s.x, s.y, s.z, 0); S[0].material.uniforms.uAl.value = 0.50; }
       // 球

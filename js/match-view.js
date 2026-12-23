@@ -10,7 +10,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const short = n => (n && n.length > 7 && n.includes('・') ? n.split('・').pop() : n || ''); // 長いカタカナの名前は、名字だけ
   const POS = { 投: 'ピッチャー', 捕: 'キャッチャー', 一: 'ファースト', 二: 'セカンド', 三: 'サード', 遊: 'ショート', 左: 'レフト', 中: 'センター', 右: 'ライト' };
-  let lib = null; const base = (document.currentScript && document.currentScript.src || '').replace(/match-view\.js.*$/, '');
+  let lib = null; const base = (document.currentScript && document.currentScript.src || '').replace(/match-view(-next)?\.js.*$/, '');
   function loadThree() { if (root.THREE) return Promise.resolve(); return lib || (lib = new Promise((ok, ng) => { const s = document.createElement('script'); s.src = base + 'vendor/three-r128.min.js'; s.onload = ok; s.onerror = () => { lib = null; ng(new Error('three')); }; document.head.appendChild(s); })); }
 
   class MatchView {
@@ -35,7 +35,7 @@
       const mode = o.mode || 'normal', ms = root.MatchEvents.pace(ev, mode), slow = mode === 'slow', fast = mode === 'fast', pre = !ev.play ? 0 : fast ? 0 : slow ? 2100 : this.wiped ? 340 : 235; const chg = ev.change && !o.last ? (fast ? 0 : slow ? 560 : 230) : 0;
       if (this.sideTop !== ev.isTop) { this.sideTop = ev.isTop; this.sides(ev.isTop); if (this.bd) this.updateBoard({ ...this.bd, inning: ev.inning, isTop: ev.isTop, outs: 0 }); }
       const hold = mode === 'normal' ? root.MatchEvents.HOLD : 0, was = this.cur, before = this.lastEv;
-      this.dir.begin(ev, { ms, pre, slow, hold, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
+      if (slow && this.mode3d) this.view.wantHero(base + '../data/gacha-hero.json?v=' + (this.o.ver || '1')); this.dir.begin(ev, { ms, pre, slow, hold, hands: o.hands, defense: o.defense, change: chg }); const D = this.dir, c = this.cur = { ev, ms, mode, t0: performance.now(), comp: fast ? 9 : slow ? 1.7 : 4.2, score: o.score, shown: false }; const k = ev.play && ev.play.kind;
       c.cut = slow && ev.play && this.mode3d ? (k === 'so' ? Infinity : k === 'bb' ? D.contact + 760 : D.contact + 190) : 0; c.cf0 = slow && ev.steal && ev.play ? 1400 : slow && this.wiped ? 620 : 0; const end = ms - chg - hold; c.reveal = !ev.play ? end * 0.86 : fast ? 0 : D.contact + (end - D.contact) * ({ hr: 0.6, '3b': 0.62, '2b': 0.5, '1b': 0.4, so: 0.2, bb: 0.2, out: 0.66, dp: 0.77, error: 0.62, fine: 0.56 }[k] || 0.6);
       c.veil = chg && !fast ? [ms - chg, slow ? 260 : 120] : null; c.unveil = this.wiped ? (slow ? 420 : 150) : 0; this.wipeOut(); c.wipeAt = chg ? ms - chg : 0; this.lastEv = ev;
       // 今の打者の名前に替えるのは、投球が届く少し前。それまでは直前の結果を大きいまま残す（飛ばしたときも、結果は必ず一度出す）
@@ -80,7 +80,7 @@
       this.watch(real);
     }
     // 重い端末を見つける：なめらかさを測り、細かさを下げても追いつかなければ簡易表示へ
-    watch(ms) { if (!this.mode3d || this.o.prefer === '3d' || ms > 400 || ms <= 0) return; const s = this.stat; s.n++; if (s.n < 12) return; s.sum += ms; if (s.n < 72) return; const avg = s.sum / 60; this.fps = 1000 / avg; s.n = 11; s.sum = 0; if (avg > 38) { s.slow++; if (s.slow === 1) { this.view.q = 0.7; this.view.resize(); s.n = -20; } else if (s.slow >= 2) this.fallback('slow'); } }
+    watch(ms) { if (!this.mode3d || this.o.prefer === '3d' || ms > 400 || ms <= 0) return; const s = this.stat; s.n++; if (s.n < 12) return; s.sum += ms; if (s.n < 72) return; const avg = s.sum / 60; this.fps = 1000 / avg; s.n = 11; s.sum = 0; if (avg > 38) { if (this.view.dropHero && this.view.dropHero()) { s.n = -20; return; } s.slow++; if (s.slow === 1) { this.view.q = 0.7; this.view.resize(); s.n = -20; } else if (s.slow >= 2) this.fallback('slow'); } }
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); if (this.view) this.view.dispose(); this.root.innerHTML = ''; }
   }
   const clampDt = v => (v < 0 ? 0 : v > 0.1 ? 0.1 : v);
