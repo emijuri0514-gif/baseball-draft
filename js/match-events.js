@@ -84,7 +84,7 @@
   }
 
   // この打席で試合が終わったか（計算の側は、延長の決着を次の呼び出しの頭で返すので、先に見分ける）
-  const isOver = (s, done, maxInning = 12) => !!done || (s.inning > 9 && s.scoreA !== s.scoreB) || s.inning > maxInning;
+  const isOver = (s, done, maxInning = 12) => !!done || !!s.over || s.inning > maxInning || (s.over === undefined && s.inning > 9 && s.scoreA !== s.scoreB);
 
   root.MatchEvents = { isOver, snap, derive, pace, strip, PACE, HOLD };
 })(typeof window !== 'undefined' ? window : globalThis);
