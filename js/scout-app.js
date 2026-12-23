@@ -797,7 +797,7 @@
   const shotOf = n => run.mode + (((run.shot || 0) + n) % 2 ? '2' : '');
   // 左の選手は、写真を裏返して合わせる
   const isLefty = () => (run.mode === 'pitcher' ? /^左投/ : /左打/).test(run.hand || '');
-  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.mobRun, PHOTO.mobFront, PHOTO.mobGold, PHOTO.rush, PHOTO.letters, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.miss[run.mode], PHOTO.rival].forEach(u => { new Image().src = u; }); }
+  function preloadPhotos() { window.ScoutPaper.preload(shotOf(1)); [PHOTO.mobRun, PHOTO.mobFront, PHOTO.mobGold, PHOTO.rush, PHOTO.letters, PHOTO.wait, PHOTO.called, PHOTO.push, PHOTO.time, PHOTO.miss[run.mode], PHOTO.rival].reduce((p, u) => p.then(() => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = u; })), Promise.resolve()); } // 1枚ずつ読む（会場やAIドラフトの読み込みを先に通すため）
   const RIVAL = { '捕手': [['捕'], '捕手'], '一塁': [['一'], '一塁手'], '二塁': [['二'], '二塁手'], '三塁': [['三'], '三塁手'], '遊撃': [['遊'], '遊撃手'], '左翼': [['外', '左', '中', '右'], '外野手'], '中堅': [['外', '左', '中', '右'], '外野手'], '右翼': [['外', '左', '中', '右'], '外野手'],
     '先発': [['先発'], '先発投手'], '中継ぎ': [['中継'], '中継ぎ投手'], '抑え': [['抑え'], '抑え投手'] };
   const isRival = e => !e.isMe && !!RIVAL[run.position] && RIVAL[run.position][0].includes(e.bp);
@@ -840,9 +840,9 @@
   const closeShow = () => { if (show && show.open) show.close(true); };
 
   async function playDraft(tok) {
-    const missing = () => { $('drWait').innerHTML = `<p>会場の映像を読み込めませんでした</p>${btn('drRetry', 'もう一度読み込む')}${btn('drResult', '結果だけ見る', '', 'ghost')}`; };
-    let S; try { [S] = await Promise.all([loadShow(), run.draft ? null : decide()]); } catch (e) { if (tok === token) missing(); return; }
-    if (tok !== token) return;
+    const missing = e => { $('drWait').innerHTML = `<p>会場の映像を読み込めませんでした<small>目印：${esc((e && e.why) || (e && e.message) || '不明')}</small></p>${btn('drRetry', 'もう一度読み込む')}${btn('drResult', '結果だけ見る', '', 'ghost')}`; };
+    let S; try { [S] = await Promise.all([loadShow(), run.draft ? null : decide()]); } catch (e) { if (tok === token) missing(e); return; }
+    Engine.free(); if (tok !== token) return;
     NPB12.forEach((n, i) => { T12[n] = T12[n] || { id: i + 1, name: n, baseName: n, isUser: false, roster: [] }; TS[n] = { ...T12[n], name: n === 'ソフトバンク' ? 'ソフトB' : n }; });
     const d = run.draft; if (d.sv !== STEPS_V) { d.sv = STEPS_V; d.i = 0; } // 前の並びの途中だったときは、会議の頭から（結果は同じ）
     const q = inquiry(), letters = new Set(q.teams.filter(t => t.arrived).map(t => t.name)), hot = new Set(q.teams.filter(t => t.arrived && t.hot).map(t => t.name)), tmap = Object.fromEntries(q.teams.map(t => [t.name, t]));

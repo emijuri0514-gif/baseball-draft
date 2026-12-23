@@ -35,13 +35,13 @@
 
   // 1年の7つの時期。at：全国大会の場所（金のピン）、cats：その大会に出る区分、loc：地方で見やすい区分
   const TURNS = [
-    { m: '前年11月', name: '明治神宮大会', at: ['東京'], cats: ['hs', 'univ'], note: '高校の新チームと大学の秋の日本一が、東京で決まる' },
-    { m: '3月', name: '春の甲子園', at: ['兵庫'], cats: ['hs'], note: '冬を越えた高校生を、兵庫でまとめて見られる' },
-    { m: '4・5月', name: '春季大会と各地の開幕', at: [], cats: [], bonus: 1, note: '全国大会はない。地方を歩く時期。行動が1回多い' },
-    { m: '6月', name: '全日本大学選手権', at: ['東京'], cats: ['univ'], note: '各地の大学の代表が、東京に集まる' },
-    { m: '7月', name: '夏の地方大会', at: [], cats: [], bonus: 1, wild: true, note: '47都道府県で同時に始まる。無名校の逸材を見つける最大の山場。行動が1回多い' },
-    { m: '8月', name: '夏の甲子園と都市対抗', at: ['兵庫', '東京'], cats: ['hs', 'corp'], note: '兵庫で高校生、東京で社会人。どちらへ行くか' },
-    { m: '9・10月', name: '最後の面談', at: [], cats: [], last: true, note: '高校生はプロ志望届の締め切り。迷っている選手に会える最後の機会' }
+    { cut: { img: 'title', at: '30% 50%', e: '開幕', s: '高校と大学、秋の日本一を決める戦い' }, m: '前年11月', name: '明治神宮大会', at: ['東京'], cats: ['hs', 'univ'], note: '高校の新チームと大学の秋の日本一が、東京で決まる' },
+    { cut: { img: 'next-univ', at: '50% 40%', e: '開幕', s: '冬を越えた高校生が、甲子園に戻ってくる' }, m: '3月', name: '春の甲子園', at: ['兵庫'], cats: ['hs'], note: '冬を越えた高校生を、兵庫でまとめて見られる' },
+    { cut: { t: '春季大会', img: 'farm-batter', at: '50% 40%', e: '開幕', s: '新しいチームが、各地で走り出した' }, m: '4・5月', name: '春季大会と各地の開幕', at: [], cats: [], bonus: 1, note: '全国大会はない。地方を歩く時期' },
+    { cut: { img: 'farm-pitcher', at: '60% 40%', e: '開幕', s: '大学の日本一を懸けて、代表が東京へ' }, m: '6月', name: '全日本大学選手権', at: ['東京'], cats: ['univ'], note: '各地の大学の代表が、東京に集まる' },
+    { cut: { img: 'career/watch', at: '42% 50%', e: '開幕', s: '47都道府県で、いっせいに夏が始まった' }, m: '7月', name: '夏の地方大会', at: [], cats: [], bonus: 1, wild: true, note: '47都道府県で同時に始まる。無名校の逸材を見つける最大の山場' },
+    { cut: { t: '夏の甲子園', img: 'hero-interview', at: '70% 40%', e: '開幕', s: '高校生の頂点が、甲子園で決まる' }, cut2: { t: '都市対抗', img: 'paper-batter', at: '50% 20%', e: '開幕', s: '社会人の日本一を懸けて、東京のドームへ' }, m: '8月', name: '夏の甲子園と都市対抗', at: ['兵庫', '東京'], cats: ['hs', 'corp'], note: '兵庫で高校生、東京で社会人。どちらへ行くか' },
+    { cut: { img: 'not-picked', at: '50% 60%', e: '', s: '夏が終わり、選手たちが進路を決める' }, m: '9・10月', name: '最後の面談', at: [], cats: [], last: true, note: '高校生はプロ志望届の締め切り。迷っている選手に会える最後の機会' }
   ];
 
   const TEAMS = [
@@ -81,6 +81,17 @@
     { id: 'roman', name: '夢野', title: '一芸派', love: 'tool', line: '平均点の選手を集めても、優勝はできない' }
   ];
 
+  // 同僚の名前（異動・退職で入れ替わる。性格は id のまま）
+  const CREW = { old: ['鬼塚', '大曽根', '岩飛', '古館'], data: ['数原', '計良', '算所', '理崎'], roman: ['夢野', '星影', '浪漫寺', '野心谷'] };
+  const BYE = [{ k: 'move', t: '{n}が、{to}のスカウトに引き抜かれた', s: '会食で会えば、昔のよしみで話してくれる。' }, { k: 'old', t: '{n}が、定年で退職した', s: '' }, { k: 'office', t: '{n}が、球団の事務所に異動した', s: '' }];
+  // 後輩。good・bad は、得意と苦手（投手 p・野手 b・高校生 hs・大人の選手 adult）
+  const KIDS = [
+    { n: '小室', good: 'p', bad: 'b', g: '投手', w: '野手', gt: '投手の球を見る目がある', bt: '打者のスイングの良し悪しは読めない' },
+    { n: '若槻', good: 'b', bad: 'p', g: '野手', w: '投手', gt: '打者のスイングを見る目がある', bt: '投手は、球の速さしか見ていない' },
+    { n: '早船', good: 'hs', bad: 'adult', g: '高校生', w: '大学・社会人', gt: '高校野球に詳しい', bt: '大人の選手の細かい所を見落とす' },
+    { n: '堅田', good: 'adult', bad: 'hs', g: '大学・社会人', w: '高校生', gt: '完成度の高い選手を見抜く', bt: '高校生の伸びしろは読めない' }
+  ];
+
   const KEYS = { b: ['meet', 'pow', 'run', 'def', 'eye'], p: ['pow', 'con', 'sta', 'vel'] };
   const LABEL = { b: { meet: 'ミート', pow: 'パワー', run: '走力', def: '守備', eye: '選球眼' }, p: { pow: '球威', con: '制球', sta: 'スタミナ', vel: '最速' } };
 
@@ -104,8 +115,12 @@
   const HEARTS = {
     none: '12球団どこでも行きます', team: '{team}に行きたいと、小さいころから決めています', east: '家族のことがあって、関東の球団がいいんです', west: '関西から西の球団だとうれしいです', first: '1位でなければ、進学か残留を選びます', two: '2位までなら、行くつもりです'
   };
+  // 信頼が深まった後（気持ちがこちらに向いてきたとき）
+  const HEARTS2 = {
+    none: 'あなたの球団に行けたら、うれしいです', team: '{team}に憧れていました。でも今は、あなたの球団に気持ちが向いています', east: '関東がいいと思っていました。でも、あなたの所なら行きます', west: '西の球団がいいと思っていました。でも、あなたの所なら行きます', first: '1位がいいです。でも、あなたの球団なら考えます', two: '2位までと思っていました。でも、あなたの球団なら考えます'
+  };
   const EAST = ['巨人', 'ヤクルト', 'DeNA', 'ロッテ', '西武'], WEST = ['阪神', 'オリックス', '広島', 'ソフトバンク'];
 
-  root.CareerData = { REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, EAST, WEST };
+  root.CareerData = { REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, HEARTS2, CREW, BYE, KIDS, EAST, WEST };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerData;
 })(typeof window !== 'undefined' ? window : globalThis);

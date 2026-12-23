@@ -10,28 +10,32 @@
   <!-- ★ 確認用（スカウト20年記）。検索に出さない・広告・GA4・canonical・サイトマップ・ほかのページからのリンクなし。本番にするときに外す -->
   <meta name="robots" content="noindex, nofollow">
   <title>プロ野球スカウト20年記（確認用）</title>
-  <link rel="stylesheet" href="css/scout-career.css?v=4">
+  <link rel="preload" href="data/gacha-players.json" as="fetch" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/scout-career.css?v=6">
 </head>
 <body>
   <!-- 画面の中身は js/career-app.js が #app に出す -->
   <header id="top" hidden><button type="button" id="book" data-a="book">手帳</button><b id="ttl"></b><span id="rgt"></span></header>
-  <main id="app"></main>
+  <main id="app"><section class="load" role="status"><b>スカウト20年記</b><p id="ldt">ゲームを読み込んでいます</p><div><i id="ldb"></i></div></section></main>
   <div id="bar" hidden></div>
   <div id="sheet" hidden></div>
   <div id="toast" role="status" hidden></div>
-  <footer><button type="button" id="snd" data-a="sound">音 オン</button><a href="/">AIドラフトのトップ</a></footer>
+  <footer><button type="button" id="snd" data-a="sound">音 オン</button><a href="/">AIドラフト</a><a href="/gacha.html">能力値ガチャ</a></footer>
   <noscript><p style="padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+  <script>document.getElementById('ldb').style.width = '30%';</script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
   <script src="js/gacha-names.js"></script>
-  <script src="js/career-data.js?v=2"></script>
+  <script src="js/career-data.js?v=4"></script>
   <script src="js/career-map.js?v=1"></script>
-  <script src="js/career-core.js?v=2"></script>
-  <script src="js/career-draft.js?v=1"></script>
-  <script src="js/career-meeting.js?v=2"></script>
-  <script src="js/career-season.js?v=2"></script>
-  <script src="js/scout-paper.js?v=1"></script>
-  <script src="js/career-share.js?v=1"></script>
-  <script src="js/career-app.js?v=5"></script>
+  <script src="js/career-core.js?v=4"></script>
+  <script src="js/career-draft.js?v=3"></script>
+  <script src="js/career-meeting.js?v=3"></script>
+  <script src="js/career-season.js?v=4"></script>
+  <script src="js/scout-paper.js?v=2"></script>
+  <script src="js/career-share.js?v=3"></script>
+  <script src="js/show-load.js?v=1"></script>
+  <script src="js/career-show.js?v=3"></script>
+  <script src="js/career-app.js?v=7"></script>
 </body>
 </html>

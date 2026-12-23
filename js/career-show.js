@@ -1,0 +1,74 @@
+// スカウト20年記のドラフト当日の見せ方と、カットイン。
+// ・会場・モニター・抽選箱は、AIドラフト本編の部品（js/draft-show.js・draft-hall.js・draft-lot.js・draft-crew.js）をそのまま使う。本編のファイルは変えない
+// ・「だれが、だれを」は js/career-app.js が決める。ここは順に見せるだけ
+(function (root) {
+  'use strict';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const RATE = 1.35, FAST = 2.2, CLOCK = 900, NAME = 1420, MINE = 1500; // CLOCK・NAME は本編の1球団の長さ。RATE は、本編より速める割合
+
+  let sh = null, loading = null, hurry = false, skip = false, // skip：自分の番まで飛ばす。hurry：この会議の終わりまで早送りする
+     cur = null, live = 0;
+  // 1拍。時間が来るか、画面が押されたら次へ
+  const beat = ms => new Promise(ok => { const f = () => { clearTimeout(t); if (cur === f) cur = null; ok(); }, t = setTimeout(f, ms); cur = f; }), advance = () => { if (cur) cur(); };
+
+  const make = Base => class CareerShow extends Base {
+    constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
+    at(ms, f) { super.at(ms / this.rate, f); }
+    // 名前に空白があれば、そこで姓と名に分ける
+    name(p) { const q = p.name.split(/[ 　]+/); if (q.length < 2) return super.name(p); const s = this.fitU(q.join('　'), 296, 58, 18, .02); return `<div class="ds-name" style="font-size:${s}px">${q.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="ds-sub"><span>${esc(this.g.pos(p))}</span><span>${esc(this.g.belong(p))}</span></div>`; }
+    // 6巡目は育成ドラフトとして見せる
+    title(a, b) { return a === '第6巡' ? super.title('育成', '選手選択') : super.title(a, b); }
+    card(t, round, inner) { const p = super.card(t, round, inner); if (round === 6) p.querySelector('.ds-club em').textContent = '育成'; return p; }
+    cap(o) { this.head(o.round === 6 ? '育成ドラフト' : `第${o.round}巡　${o.mode}`, o.order ? `${o.order}／${o.total}` : ''); }
+    controls() { this.buttons([this.g.canSkip() && ['自分の番まで進む', () => this.g.skipAll()], !hurry && ['ずっと早送り', () => { hurry = true; this.g.skipAll(); }]]); this.onTap = () => this.g.advance(); }
+    // 抽選の絵も同じ割合で速める（play が返す長さは、at で割られる分を戻しておく）
+    quicken() { const l = this.lot, play = l.play.bind(l), r = this.rate; l.play = q => play({ ...q, speed: (q.speed || 1) * r }) * r; }
+  };
+  function load(game) {
+    if (!loading) { loading = root.ShowLoad.load(make, game).then(x => (sh = x)); loading.catch(() => { loading = null; }); }
+    return loading;
+  }
+
+  // ---------- 1巡目の1回ぶん ----------
+  // o：{ entries:[{team, player}], lots:[{player, teams, win（球団）, me（自分が入っているか）, note（追っていた選手か）}], again, fast, cuts:[カットイン], sound }
+  async function lap(o) {
+    const id = ++live, ok = () => id === live; if (!o.again) hurry = false; skip = false; sh.rate = o.fast ? FAST : RATE; await new Promise(n => sh.first({ entries: o.entries, round: 1, again: o.again }, n)); if (!ok()) return false;
+    const lots = o.fast ? o.lots.filter(l => l.me || l.note) : o.lots; await new Promise(n => sh.result({ conflicts: lots.map(l => ({ player: l.player, teams: l.teams })), skipped: 0 }, n)); if (!ok()) return false;
+    for (const l of lots) { if (l.me) o.sound('crowd'); await lot(l, o.sound); if (!ok()) return false; }
+    for (const c of o.cuts) { await cut(c); if (!ok()) return false; } return true;
+  }
+  function lot(l, sound) {
+    return new Promise(next => {
+      const n = l.teams.length, w = l.teams.indexOf(l.win), end = () => { sound(l.me && l.win.isUser ? 'good' : l.me ? 'bad' : 'page'); next(); };
+      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); beat(1100).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
+      let done = false; const go = q => { if (done) return; done = true; setTimeout(() => sound('stamp'), 900); sh.openEnv({ winner: l.win, player: l.player, ...q }, end); };
+      // 封筒を選ぶ前に当たりは決まっている。選んだ封筒に合わせて、だれがどれを持つかを並べる
+      const pick = i => { const others = l.teams.filter(t => !t.isUser && t !== l.win), seat = Array(n).fill(null); seat[i] = l.teams.find(t => t.isUser); let win = i; if (!l.win.isUser) { win = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; seat[win] = l.win; } for (let k = 0; k < n; k++) if (!seat[k]) seat[k] = others.pop(); go({ assigned: seat, selected: i, win }); };
+      sh.lottery({ teams: l.teams, player: l.player, round: 1, user: !!l.me, names: l.me ? null : l.teams, onPick: pick, onSkip: () => { if (done) return; done = true; sh.quick({ winner: l.win, player: l.player }, end); } }); sh.quicken(); if (!l.me) sh.at(1000, () => go({ assigned: l.teams, selected: w, win: w }));
+    });
+  }
+
+  // ---------- 2巡目から ----------
+  // o：{ round, list:[{team, player, mine, no, cut}], fast, sound }
+  async function picks(o) {
+    const id = ++live; skip = !!o.fast || hurry;
+    for (const g of o.list) {
+      const r = sh.rate = o.fast || hurry ? FAST : RATE; if (skip && !g.mine && !g.cut) continue; const q = { team: g.team, round: o.round, mode: '選択希望選手', order: g.no, total: 12 };
+      sh.clock(q); await beat(CLOCK / r); if (id !== live) return false;
+      sh.pick({ ...q, player: g.player, mine: g.mine }); o.sound(g.mine ? 'stamp' : 'page'); await beat((g.mine ? MINE : NAME) / r); if (id !== live) return false;
+      if (g.cut) { await cut(g.cut); if (id !== live) return false; } if (g.mine && !o.fast && !hurry) skip = false;
+    }
+    return true;
+  }
+  const close = () => { live++; if (cur) { const f = cur; cur = null; f(); } if (sh) sh.close(true); document.querySelectorAll('.cut').forEach(e => e.remove()); };
+
+  // ---------- カットイン ----------
+  const over = (e, ms, sound) => new Promise(ok => { (sh && sh.open ? sh.root : document.body).appendChild(e); if (sound) sound(); let end = false; const f = () => { if (end) return; end = true; clearTimeout(t); e.classList.add('out'); setTimeout(() => { e.remove(); ok(); }, 160); }, t = setTimeout(f, ms); e.addEventListener('click', x => { x.stopPropagation(); f(); }); });
+  // 追っていた選手が指名された：画面を横切る帯。{ kind, color, photo, flip, kick, name, sub, ms, sound }
+  function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b style="font-size:${Math.min(46, 330 / Math.max(5, [...o.name].length))}px">${esc(o.name)}</b><span>${esc(o.sub)}</span></div></div>`; return over(e, o.ms, o.sound); }
+  // その月に起こっていること：画面いっぱいの写真と大きな見出し。{ img, at, m, t, e, s, ms, sound }
+  // 写真は、読み終わってから出す（1.2秒待っても来なければ、文字だけで出す）
+  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); const e = document.createElement('div'); e.className = 'mon'; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
+
+  root.CareerShow = { load, lap, picks, close, cut, month, get ready() { return !!sh; } };
+})(window);

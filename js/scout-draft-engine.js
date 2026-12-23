@@ -29,6 +29,8 @@
   }
 
   let loading = null;
+  // 使い終わったら片付ける（AIドラフトのページが1枚ぶん、端末のメモリに残ったままにならないように）。次に使うときは、また読み込む
+  function free() { const l = loading; loading = null; if (l) l.then(w => { const f = w.frameElement; if (f) f.remove(); }, () => {}); }
   function load() {
     if (loading) return loading;
     loading = (async () => {
@@ -41,7 +43,8 @@
         .replace(/<script type="module">[\s\S]*?<\/script>/, '')
         // 画面に出さないので、画像・フォント・CSS の読み込みも外す（通信を減らす）
         .replace(/<link\b[^>]*>/g, '')
-        .replace(/url\((['"]?)images\/[^)]*\)/g, 'none');
+        .replace(/url\((['"]?)images\/[^)]*\)/g, 'none')
+        .replace(/\bsrc="images\//g, 'data-src="images/');
       // 外せていなければ使わない（AIドラフトのページの作りが変わったとき）
       if (html === before || /<script[^>]*src="[^"]*(googletagmanager|js\/ads\.js|error-tracking\.js)/.test(html) || /import\("https:\/\/www\.gstatic\.com\/firebasejs/.test(html)) throw new Error('engine-strip');
       const f = document.createElement('iframe');
@@ -142,5 +145,5 @@
     return out;
   }
 
-  root.ScoutDraftEngine = { load, simulate, EVEN, HEAT, UPSET, ikuseiRate, ROUNDS };
+  root.ScoutDraftEngine = { load, free, simulate, EVEN, HEAT, UPSET, ikuseiRate, ROUNDS };
 })(typeof window !== 'undefined' ? window : globalThis);
