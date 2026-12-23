@@ -12,7 +12,7 @@
     // 調査書：現役選手と比べた強さ（proCompare）で決まる。進路ごとの補正はしない
     //   興味 ＝ base ＋ slope ×（支配下の線からの離れ具合。現役の散らばりを1とする）＋ トレンド×係数 ＋ 球団の好み ＋ 球団ごとのばらつき
     base: 46, slope: 12, trendScale: 0.55, prefCareer: 6, loveKey: 6, teamSd: 11,
-    arrive: 64, hot: 88,
+    arrive: 64, hot: 88, near: 50,
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
@@ -28,20 +28,21 @@
   // odd：1つの能力が飛び抜ける割合、rush：その能力から「覚醒ラッシュ」に入る割合（入ると RUSH.keep の割合で次の能力も続く）
   const ROLL = {
     batter: {
-      hs:        { meet: [62, 5.5], pow: [62, 5.5], run: [64, 6], def: [56, 6], eye: [62, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
-      univ:      { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0015, focus: 3.5 },
-      indie:     { meet: [67.5, 4.5], pow: [68, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.0015, focus: 3.5 },
+      hs:        { meet: [63.5, 5.5], pow: [63.5, 5.5], run: [65, 6], def: [57, 6], eye: [63, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
+      univ:      { meet: [65.5, 5], pow: [66, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0015, focus: 3.5 },
+      indie:     { meet: [66.5, 4.5], pow: [67, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.0015, focus: 3.5 },
       dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.003, focus: 3.5 }
     },
     pitcher: {
-      hs:        { pow: [68.5, 4.5], con: [64, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
-      univ:      { pow: [74, 3], con: [70, 4.5], sta: [66.5, 4], vel: [74, 3], odd: 0.007, rush: 0.0018, focus: 2.5 },
-      indie:     { pow: [75, 2.8], con: [71.5, 4], sta: [67.5, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0018, focus: 2.5 },
-      dokuritsu: { pow: [74, 3], con: [70, 4.5], sta: [66.5, 4], vel: [74, 3], odd: 0.009, rush: 0.0035, focus: 2.5 }
+      hs:        { pow: [68.5, 4.5], con: [63.5, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
+      univ:      { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.007, rush: 0.0018, focus: 2.5 },
+      indie:     { pow: [75, 2.8], con: [70, 4], sta: [66, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0018, focus: 2.5 },
+      dokuritsu: { pow: [74, 3], con: [68.8, 4.5], sta: [65.3, 4], vel: [74, 3], odd: 0.009, rush: 0.0035, focus: 2.5 }
     }
   };
-  // 進学したときの伸び。draws：引く回数（いちばん良い値を残す）、revenge：指名漏れのあとの回数、min・wide：伸ばす武器が必ず上がる幅（min から wide の幅）
-  const GROW = { draws: 2, revenge: 3, min: 2, wide: 4 };
+  // 進学したときの伸び。draws：引く回数（いちばん良い値を残す）、min・wide：伸ばす武器が必ず上がる幅（min から wide の幅）
+  // 指名漏れのあとは、引く回数は同じで、飛び抜けた能力（odd）と覚醒ラッシュ（rush）の割合が dream 倍になる
+  const GROW = { draws: 2, min: 2, wide: 4, dream: 3 };
   const RUSH = { keep: 0.8, from: 84, spread: 3, max: 96 }, ODD = { from: 78, spread: 3, max: 95 };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -121,7 +122,7 @@
       originTag: '🎓大学成長',
       kicker: 'SCOUTING REPORT // UNIVERSITY (22)',
       boardTitle: '🎓 大学4年・秋季リーグ視察レポート（即戦力査定）',
-      maxSwaps: 2,
+      maxSwaps: 3,
       bgmKey: 'night_chance'
     },
     indie: {
@@ -133,7 +134,7 @@
       originTag: '🏢社会人覚醒',
       kicker: 'SCOUTING REPORT // CORPORATE LEAGUE (25)',
       boardTitle: '🏢 社会人・都市対抗視察レポート（最終一芸査定）',
-      maxSwaps: 1,
+      maxSwaps: 2,
       bgmKey: 'night_chance'
     },
     dokuritsu: {
@@ -145,7 +146,7 @@
       originTag: '🔥独立L逆襲',
       kicker: 'INDEPENDENT LEAGUE // REVENGE REPORT (26)',
       boardTitle: '🔥 独立リーグ・NPBスカウト最終視察レポート（背水の1枠覚醒）',
-      maxSwaps: 1,
+      maxSwaps: 2,
       bgmKey: 'gekiatsu_reach'
     }
   };
@@ -161,8 +162,8 @@
       summary: '各球団とも先発・ブルペンの台所事情が火の車。投手の評価が全体的に底上げされ、野手はやや狭き門となる。',
       detail: '今期の編成会議は「まず投手」が合言葉。多少粗削りでもマウンド度胸のある投手には調査書が一斉に発送されている。一方の野手陣は確実な武器がないと後回しにされやすい市場環境だ。',
       evalFit(ctx) {
-        if (ctx.mode === 'pitcher') return { delta: 10.5, tone: 'good', badge: '🔥 投手不足で強い追い風！（調査書UP）' };
-        return { delta: -3.5, tone: 'bad', badge: '💦 投手優先市場で野手はやや逆風' };
+        if (ctx.mode === 'pitcher') return { delta: 10.5, tone: 'good', badge: '投手不足で強い追い風！（調査書UP）' };
+        return { delta: -3.5, tone: 'bad', badge: '投手優先市場で野手はやや逆風' };
       }
     },
     {
@@ -174,10 +175,10 @@
       evalFit(ctx) {
         const powP = ctx.mode === 'batter' ? ctx.parts?.find(p => p.key === 'pow') : null;
         if (ctx.mode === 'batter' && (ctx.focusKey === 'pow' || (powP && powP.val >= 75))) {
-          return { delta: 11.5, tone: 'good', badge: '🔥 長距離砲ブーム直撃！（調査書大幅UP）' };
+          return { delta: 11.5, tone: 'good', badge: '長距離砲ブーム直撃！（調査書大幅UP）' };
         }
-        if (ctx.mode === 'batter') return { delta: 2.0, tone: 'neutral', badge: '📋 野手注目年（パワーを伸ばせば大チャンス）' };
-        return { delta: -2.0, tone: 'neutral', badge: '📋 打者優先ムード（投手は標準相場）' };
+        if (ctx.mode === 'batter') return { delta: 2.0, tone: 'neutral', badge: '野手注目年（パワーを伸ばせば大チャンス）' };
+        return { delta: -2.0, tone: 'neutral', badge: '打者優先ムード（投手は標準相場）' };
       }
     },
     {
@@ -192,8 +193,8 @@
           ctx.focusKey === 'run' || ctx.focusKey === 'def' ||
           (ctx.parts && ctx.parts.some(p => (p.key === 'run' || p.key === 'def') && p.val >= 75))
         );
-        if (isCenterLine || hasRunDef) return { delta: 11.0, tone: 'good', badge: '🔥 センターライン＆俊足堅守に追い風！' };
-        return { delta: 0, tone: 'neutral', badge: '📋 あなたのポジションは標準相場' };
+        if (isCenterLine || hasRunDef) return { delta: 11.0, tone: 'good', badge: 'センターライン＆俊足堅守に追い風！' };
+        return { delta: 0, tone: 'neutral', badge: 'あなたのポジションは標準相場' };
       }
     },
     {
@@ -206,10 +207,10 @@
         if (ctx.mode === 'pitcher') {
           const fast = ctx.focusKey === 'vel' || ctx.focusKey === 'pow' ||
             (ctx.parts && ctx.parts.some(p => (p.key === 'vel' || p.key === 'pow') && p.val >= 77));
-          if (fast) return { delta: 12.0, tone: 'good', badge: '🔥 剛速球・奪三振トレンド直撃！！' };
-          return { delta: 3.5, tone: 'good', badge: '✨ 投手注目年（球速・球威があればさらにUP）' };
+          if (fast) return { delta: 12.0, tone: 'good', badge: '剛速球・奪三振トレンド直撃！！' };
+          return { delta: 3.5, tone: 'good', badge: '投手注目年（球速・球威があればさらにUP）' };
         }
-        return { delta: -1.5, tone: 'neutral', badge: '📋 剛腕投手注目年（野手は標準相場）' };
+        return { delta: -1.5, tone: 'neutral', badge: '剛腕投手注目年（野手は標準相場）' };
       }
     },
     {
@@ -219,8 +220,8 @@
       summary: '高校生ライバルが多すぎて高卒時の調査書ハードルが上昇💦 逆に4年後の進学組や即戦力組は狙い目に！',
       detail: '甲子園スターがひしめく大豊作年のため、高卒で並の能力だと他校の陰に埋もれやすい厳しい市場。高卒で特A武器がない場合は、大学へ進学して4年後の市場変化を待つのが賢明な戦略となる。',
       evalFit(ctx) {
-        if (ctx.stageKey === 'hs') return { delta: -6.5, tone: 'bad', badge: '💦 高校生ライバル過多で査定厳格化（進学も有力）' };
-        return { delta: 8.5, tone: 'good', badge: '🔥 即戦力枠が手薄な穴場イヤー！（追い風）' };
+        if (ctx.stageKey === 'hs') return { delta: -6.5, tone: 'bad', badge: '高校生ライバル過多で査定厳格化（進学も有力）' };
+        return { delta: 8.5, tone: 'good', badge: '即戦力枠が手薄な穴場イヤー！（追い風）' };
       }
     },
     {
@@ -233,9 +234,9 @@
         const smart = ctx.focusKey === 'eye' || ctx.focusKey === 'con' ||
           (ctx.parts && ctx.parts.some(p => (p.key === 'eye' || p.key === 'con') && p.val >= 75));
         const adult = ctx.stageKey !== 'hs';
-        if (smart && adult) return { delta: 13.0, tone: 'good', badge: '🔥 即戦力×データ派トレンド完全合致！！' };
-        if (smart || adult) return { delta: 8.0, tone: 'good', badge: '🔥 データ＆即戦力シフトが追い風！' };
-        return { delta: -3.5, tone: 'bad', badge: '💦 高卒ロマン型にはやや厳しい即戦力市場' };
+        if (smart && adult) return { delta: 13.0, tone: 'good', badge: '即戦力×データ派トレンド完全合致！！' };
+        if (smart || adult) return { delta: 8.0, tone: 'good', badge: 'データ＆即戦力シフトが追い風！' };
+        return { delta: -3.5, tone: 'bad', badge: '高卒ロマン型にはやや厳しい即戦力市場' };
       }
     },
     {
@@ -247,9 +248,9 @@
       evalFit(ctx) {
         const h = ctx.handedness || '';
         if (h.includes('左') || h.includes('両')) {
-          return { delta: 10.5, tone: 'good', badge: '🔥 左利きプレミアム需要で強い追い風！' };
+          return { delta: 10.5, tone: 'good', badge: '左利きプレミアム需要で強い追い風！' };
         }
-        return { delta: -2.0, tone: 'neutral', badge: '📋 右投右打は実力勝負の標準相場' };
+        return { delta: -2.0, tone: 'neutral', badge: '右投右打は実力勝負の標準相場' };
       }
     },
     {
@@ -260,12 +261,28 @@
       detail: '「プロで生き残るのは一芸が突き抜けた奴だ」というトレンドが席巻。オール70前後のまとまった選手よりも、1項目だけ80を超える劇薬タイプの評価が跳ね上がる一発逆転イヤー。',
       evalFit(ctx) {
         const hasA = ctx.parts && ctx.parts.some(p => p.val >= 80);
-        if (hasA) return { delta: 13.5, tone: 'good', badge: '🔥 特A武器あり！一芸ロマン市場で大沸騰！！' };
-        if (!ctx.parts) return { delta: 0, tone: 'neutral', badge: '📋 Aランク(80+)を1つでも引けば調査書急増！' };
-        return { delta: -3.0, tone: 'bad', badge: '💦 突出したAランク武器がないと埋もれやすい年' };
+        if (hasA) return { delta: 13.5, tone: 'good', badge: '特A武器あり！一芸ロマン市場で大沸騰！！' };
+        if (!ctx.parts) return { delta: 0, tone: 'neutral', badge: 'Aランク(80+)を1つでも引けば調査書急増！' };
+        return { delta: -3.0, tone: 'bad', badge: '突出したAランク武器がないと埋もれやすい年' };
       }
     }
   ];
+
+  // その年の指名傾向が、この選手にとって得か損かの1文（調査書の増えた・減った理由に使う）
+  function trendSay(trend, fit, mode, stageKey) {
+    const up = (fit.delta || 0) > 2.5, down = (fit.delta || 0) < 0, pit = mode === 'pitcher';
+    switch (trend.key) {
+      case 'pitcher_shortage': return pit ? '今年は投手が足りず、投手が狙われやすい' : '今年は投手が優先で、野手は少し不利';
+      case 'slugger_boom': return up ? '今年はパワーのある打者が狙われやすい' : pit ? '今年は打者が優先で、投手は少し不利' : '今年は打者に注目が集まっている';
+      case 'speed_defense': return up ? '今年は足と守りのいい選手が狙われやすい' : '今年は足と守りの選手が人気。この選手には影響なし';
+      case 'fireball_era': return up ? '今年は速い球を投げる投手が狙われやすい' : '今年は速球派の投手が人気で、野手は少し不利';
+      case 'hs_bumper_crop': return down ? '今年は高校生の好選手が多く、埋もれやすい' : '今年は高校生に目が向き、ほかの候補は穴場';
+      case 'pro_ready_shift': return down ? '今年はすぐ使える選手が人気で、高校生は不利' : '今年はすぐ使える選手が狙われやすい';
+      case 'lefty_demand': return up ? '今年は左の選手が足りず、狙われやすい' : '今年は左の選手が人気で、右の選手は少し不利';
+      case 'one_tool_romance': return up ? '今年は80以上の武器を持つ選手が狙われやすい' : '今年は80以上の武器がないと、埋もれやすい';
+      default: return '';
+    }
+  }
 
   // ---------- 能力の抽選 ----------
   // 先に値を決め、その値に近い選手（現役・MLB組・OB）を1人選ぶ（「〇〇級」）。能力値は、選んだ選手の AIドラフト本編の値そのもの。
@@ -279,19 +296,20 @@
     const t = ROLL[mode][stageKey] || ROLL[mode].hs; if (!t[key]) return null;
     const [m, sd] = t[key], all = data ? poolFor(poolOf(mode, data), key).map(p => p[key]) : [42, 99]; let a = 0, b = 0;
     for (let v = Math.max(Math.min(...all), 42); v <= m + 14; v++) { const w = Math.exp(-((v - m) ** 2) / (2 * sd * sd)); a += v * w; b += w; }
-    return { mid: Math.round(a / b), up: Math.round(a / b + t.focus), top: Math.max(...all) };
+    const mid = Math.round(a / b), up = Math.round(a / b + t.focus), kmh = v => { const l = data && key === 'vel' ? data.pitchers.filter(p => Math.abs(p.vel - v) <= 1) : []; return l.length ? Math.round(l.reduce((s, p) => s + p.kmh, 0) / l.length) : 0; };
+    return { mid, up, top: Math.max(...all), midKmh: kmh(mid), upKmh: kmh(up) };
   }
-  function rollOnce(mode, data, stageKey, focusKey, rnd, before) {
+  function rollOnce(mode, data, stageKey, focusKey, rnd, before, dream = 1) {
     const t = ROLL[mode][stageKey] || ROLL[mode].hs, pool = poolOf(mode, data);
     const top = o => Math.min(o.max, Math.round(o.from - o.spread * Math.log(1 - rnd())));
     let rush = false;
     return cats(mode).map((c, i) => {
       const its = poolFor(pool, c.key), lowest = Math.min(...its.map(p => p[c.key]));
-      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush;
+      const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush * dream;
       rush = rush ? rnd() < RUSH.keep : start;
       let v, kind = '';
       if (rush) { v = top(RUSH); kind = 'rush'; }
-      else if (rnd() < t.odd * (isFocus ? 2 : 1)) { v = top({ ...ODD, from: t.oddFrom || ODD.from }); kind = 'odd'; }
+      else if (rnd() < t.odd * dream * (isFocus ? 2 : 1)) { v = top({ ...ODD, from: t.oddFrom || ODD.from }); kind = 'odd'; }
       else for (let n = 0; n < 30; n++) { v = Math.round(clamp(m + gauss(rnd) * sd, 42, m + 14)); if (v >= lowest) break; }
       if (isFocus && !kind) v = Math.max(v, lowest) + t.focus;
       // 進学のとき、伸ばす武器は必ず前より上がる
@@ -302,12 +320,12 @@
       return pt;
     });
   }
-  // 進学（before があるとき）は2回、指名漏れからの再挑戦は3回引いて、項目ごとにいちばん良い値を残す（縛りで断ったときは引き直さない）
-  const drawsOf = (before, revenge) => (revenge ? GROW.revenge : before ? GROW.draws : 1);
-  function rollStageParts(mode, data, stageKey, focusKey, revengeBoost, rnd = Math.random, before = null) {
+  // 進学（before があるとき）は2回引いて、項目ごとに良い方を残す。revenge：指名漏れからの再挑戦（縛りで断ったときは引き直さない）
+  function rollStageParts(mode, data, stageKey, focusKey, revenge, rnd = Math.random, before = null) {
+    const dream = revenge ? GROW.dream : 1;
     const meta = STAGE_META[stageKey] || STAGE_META.hs;
-    let parts = rollOnce(mode, data, stageKey, focusKey, rnd, before);
-    for (let n = drawsOf(before, revengeBoost); n > 1; n--) { const alt = rollOnce(mode, data, stageKey, focusKey, rnd, before); parts = parts.map((p, i) => (alt[i].val > p.val ? alt[i] : p)); }
+    let parts = rollOnce(mode, data, stageKey, focusKey, rnd, before, dream);
+    for (let n = before ? GROW.draws : 1; n > 1; n--) { const alt = rollOnce(mode, data, stageKey, focusKey, rnd, before, dream); parts = parts.map((p, i) => (alt[i].val > p.val ? alt[i] : p)); }
     parts.forEach(p => { p.originStage = stageKey; p.originLabel = meta.originTag; });
     return parts;
   }
@@ -385,11 +403,11 @@
       let sc = base + t.noise;
       if (t.prefCareer === stageKey) sc += TUNE.prefCareer;
       if (t.loveKeys.includes(maxPart.key) || (focusKey && focusKey !== 'any' && t.loveKeys.includes(focusKey))) sc += TUNE.loveKey;
-      return { ...t, interest: Math.round(sc * 10) / 10, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot };
+      return { ...t, interest: Math.round(sc * 10) / 10, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
     const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest);
     return {
-      count: teams.filter(t => t.arrived).length, hotCount: teams.filter(t => t.hot).length,
+      count: teams.filter(t => t.arrived).length, hotCount: teams.filter(t => t.hot).length, nearCount: teams.filter(t => t.near).length, stage: stageKey,
       teams, sortedTeams, pro, avg: GC.scoreOf(parts), rar: rarityOf(mode, GC.scoreOf(parts)),
       maxPart, minPart, trend, trendFit
     };
@@ -410,13 +428,13 @@
   function roundTable(count) { for (const [min, t] of ROUND_BY_COUNT) if (count >= min) return t; return ROUND_BY_COUNT[ROUND_BY_COUNT.length - 1][1]; }
   // 見込みの文は、AIドラフトの12球団AIで指名したときの通数ごとの出方（js/scout-draft-engine.js、1万回）に合わせた
   function forecastOf(inq) {
-    const c = inq.count;
+    const c = inq.count, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
     if (inq.hotCount >= 2) return { key: 'top', text: '1位〜3位（1位の可能性もある）' };
     if (c >= 9) return { key: 'upper', text: '2位〜3位が中心' };
     if (c >= 7) return { key: 'middle', text: 'ほぼ支配下（2位〜6位）' };
     if (c >= 5) return { key: 'middle', text: '支配下が有力（4位〜6位が中心）' };
-    if (c >= 3) return { key: 'edge', text: '五分五分（支配下・育成・指名漏れの境目）' };
-    if (c >= 1) return { key: 'low', text: '指名漏れが濃い（呼ばれても下位か育成）' };
+    if (c >= 3) return { key: 'edge', text: corp ? '五分五分（呼ばれるか、指名漏れか）' : '五分五分（支配下・育成・指名漏れの境目）' };
+    if (c >= 1) return { key: 'low', text: `指名漏れが濃い（呼ばれても${corp ? '下位' : '下位か育成'}）` };
     return { key: 'none', text: '指名漏れの危機（支配下では、まず呼ばれない）' };
   }
 
@@ -489,7 +507,7 @@
     const seasons = [], titleCounts = {}; let totalManYen = contractMan, titles = 0, best = null, first = null;
     const stay = player.finalParts.find(p => p.key === (mode === 'batter' ? 'def' : 'sta'));
     const maxAge = Math.min(43, Math.round(36.5 + Math.max(0, (stay.val - 66) * 0.12) + gauss(rnd) * 1.6));
-    const luck = gauss(rnd) * 2.2 - (mode === 'batter' ? 2.6 : 4.1); // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
+    const luck = gauss(rnd) * 2.2 - (mode === 'batter' ? 3.4 : 4.9); // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
     let pay = rookiePay(player), ikusei = !!(player.draftResult && player.draftResult.finalRound === 7), bench = 0, sub = 0, age = entryAge;
     for (; age <= maxAge; age++) {
       const i = age - entryAge, mod = ageMod(stage, entryAge, age) + luck * Math.min(1, i / 4) + (i ? gauss(rnd) * 1.2 : 0); // 年ごとの調子の波
@@ -504,6 +522,7 @@
       ['h', 'hr', 'rbi', 'sb', 'ab', 'bb', 'w', 'l', 'so'].forEach(k => { x[k] = Math.round((r[k] || 0) * play); });
       x.sv = Math.round((r.sv || 0) * play * lev); x.hld = Math.round((r.hld || 0) * play * lev);
       const won = play >= 0.85 && !(lev < 1 && /セーブ|中継ぎ/.test(sim.titles.join())) ? sim.titles.slice() : [];
+      x.won = won.map(t => t.replace(/^\S+\s/, '')); x.line = play ? lineOf(mode, role, x) : '';
       won.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
       Object.keys(tot).forEach(k => { tot[k] += x[k]; });
       totalManYen += pay; seasons.push(x);
@@ -557,7 +576,7 @@
   const api = {
     TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, RECORDS, LEGENDS, ROUND_BY_COUNT,
     ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
-    forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, letterRank, swapParts, normName
+    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

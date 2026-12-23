@@ -42,16 +42,21 @@
     live(o) { return this.page(el(`sh-live ${o.cls || ''}`, `<i style="background-image:url('${o.img}')"></i><em>${esc(o.tag || '控室')}</em><p><small>${o.small || ''}</small><b>${o.big}</b></p>`)); }
     // 1球団の指名。label があれば「第◯巡」の代わりに出す
     call(t, round, inner, label) { const p = this.card(t, round, inner); if (label) p.querySelector('.ds-club em').textContent = label; return this.page(p); }
+    // ほかの選手の抽選を1枚に。戻り値を呼ぶと、当てた球団だけが残る
+    lots(rows) { const p = el('ds-all sh-lots', `<div class="ds-cap">${this.capHtml}<em>競合 ${rows.length}件</em></div><ul>${rows.map(r => `<li><b>${esc(this.disp(r.p))}</b><span>${r.teams.map(t => `<i data-w="${t === r.win ? 1 : 0}" style="background:${this.colorOf(t)}">${esc(t.name)}</i>`).join('')}</span></li>`).join('')}</ul>`); this.page(p); return () => p.classList.add('done'); }
+    colorOf(t) { const s = document.createElement('div'); s.innerHTML = this.slabs([t], 20); return s.querySelector('.ds-slab').style.background; }
     // 育成：12球団の席。指名を終えた球団から暗くなる
-    seats(teams, cap) { const p = el('ds-vs sh-seats', `<div class="ds-cap">${cap}<em></em></div>${this.slabs(teams, 20)}`); [...p.querySelectorAll('.ds-slab')].forEach((d, i) => { d.dataset.t = teams[i].name; }); return this.page(p); }
+    seats(teams, cap) { const p = el('ds-vs sh-seats', `<div class="ds-cap">${cap}<em></em></div>${this.slabs(teams, 20)}`); [...p.querySelectorAll('.ds-slab')].forEach((d, i) => { d.dataset.t = teams[i].baseName; }); return this.page(p); }
 
-    // 作った選手の抽選：代表が並んで封筒を開け、当てた球団がガッツポーズ。終わったら next
-    mine(o, next) { // {teams, win（番号）, player, sound}
+    // 作った選手の抽選：代表が並んで封筒を開け、当てた球団がガッツポーズ。画面を押しても飛ばない（飛ばすのは右下のボタンだけ）。終わったら next
+    mine(o, next) { // {teams, win（番号）, hope（行きたい球団の番号。なければ -1）, player, sound}
       this.lottery({ teams: o.teams, player: o.player, round: 1, user: false, names: o.teams, onSkip: () => {} });
-      const w = o.teams[o.win]; let over = false; const fade = () => this.labs.forEach(l => { l.style.opacity = 0; });
-      const result = () => { if (over) return; over = true; this.stop(); fade(); this.lot.finish(); this.telopWin(w, o.player); this.speak(`交渉権確定 ${w.name} ${o.player.name}`); o.sound('win'); const done = () => { this.stop(); this.onTap = null; this.telopOff(true); this.leaveLot(); this.shownLot = false; next(); }; this.buttons([['次へ進む', done, true]]); this.onTap = done; this.at(2600, done); };
-      const start = () => { this.onTap = result; this.at(260, fade); const T = this.lot.play({ first: o.win, win: o.win, lost: false, speed: 1, crew: o.win }); this.at(this.lot.press, () => o.sound('stamp')); this.at(T - 160, result); };
-      this.buttons([['結果だけ見る', result]]); this.onTap = () => { this.stop(); start(); }; o.sound('drum'); this.at(1500, start);
+      const w = o.teams[o.win], n = o.teams.length; let over = false; const fade = () => this.labs.forEach(l => { l.style.opacity = 0; }); this.onTap = null; this.ctl.classList.add('slim');
+      if (n > 3 && !this.wide) { this.lot.o.bottom = 100; this.lot.resize(); this.lot.rects().forEach((q, i) => { this.labs[i].style.left = q.x + q.w / 2 + 'px'; this.labs[i].style.top = q.y + q.h + 4 + 'px'; }); } // 封筒の札が、下のボタンに隠れないように
+      if (o.hope >= 0) { this.tags[o.hope].classList.add('hope'); this.tags[o.hope].insertAdjacentHTML('beforeend', '<u>希望</u>'); this.tagW = []; }
+      const result = () => { if (over) return; over = true; this.stop(); fade(); this.lot.finish(); this.telopWin(w, o.player); if (o.hope >= 0) this.l3.querySelector('.win').insertAdjacentHTML('beforeend', `<i>${o.hope === o.win ? '希望どおり' : '希望とは別の球団'}</i>`); this.speak(`交渉権確定 ${w.name} ${o.player.name}`); o.sound('win'); const done = () => { this.ctl.classList.remove('slim'); this.stop(); this.onTap = null; this.telopOff(true); this.leaveLot(); this.shownLot = false; next(); }; this.ctl.classList.remove('slim'); this.buttons([['次へ進む', done, true]]); };
+      const start = () => { this.at(260, fade); const T = this.lot.play({ first: o.win, win: o.win, lost: false, speed: 1, crew: o.win }); this.at(this.lot.press, () => o.sound('stamp')); this.at(T - 160, result); };
+      this.buttons([['結果だけ見る', result]]); o.sound('drum'); this.at(1600, start);
     }
   };
 

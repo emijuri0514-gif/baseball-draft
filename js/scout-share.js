@@ -188,10 +188,10 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#991b1b';
   ctx.font = `900 26px ${JP}`;
-  ctx.fillText(`✉️ 調査書到着：${data.inquiryCount} / 12球団`, fx + 68, fy + 129);
+  ctx.fillText(`調査書到着：${data.inquiryCount} / 12球団`, fx + 68, fy + 129);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1c1917';
-  drawFittedText(ctx, `${data.playIcon || '🏆'} ${data.playResult}`, fx + fw - 68, fy + 129, 500, 26, '900', JP, 18);
+  drawFittedText(ctx, data.playResult, fx + fw - 68, fy + 129, 500, 26, '900', JP, 18);
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -283,7 +283,7 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#fef3c7';
   ctx.font = `900 30px ${JP}`;
-  ctx.fillText('📋 AIドラフト｜ドラフト候補ガチャ', 56, H - 32);
+  ctx.fillText('AIドラフト｜ドラフト候補ガチャ', 56, H - 32);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#fde047';
   ctx.font = '700 26px Oswald, sans-serif';
