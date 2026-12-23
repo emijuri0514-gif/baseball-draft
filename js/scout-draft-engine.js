@@ -8,7 +8,7 @@
   // 作った選手は、能力値どおりに現役の選手と比べる。AIドラフトは、現役の選手には一軍での実績のぶんも足して見ているので、
   // 実績のない作った選手には、同じくらいの能力の現役選手と同じくらいの巡で呼ばれるだけの点を足す（進路や調査書の数では変えない）。
   // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は none（支配下ではまず指名しない）
-  const EVEN = { '野手': { a: 2.35, from: 72, k: 1.06, max: 11 }, '先発': { a: 5.2, from: 99, k: 0, max: 5.2 }, '救援': { a: 7.4, from: 99, k: 0, max: 7.4 } }, NONE = -40;
+  const EVEN = { '野手': { a: 1, from: 72, k: 1.06, max: 10 }, '先発': { a: 3.8, from: 99, k: 0, max: 3.8 }, '救援': { a: 5.6, from: 99, k: 0, max: 5.6 } }, NONE = -40;
   const evenOf = pro => { const e = EVEN[pro.role]; return Math.min(e.max, e.a + Math.max(0, pro.v - e.from) * e.k); };
   // 育成：支配下で名前が呼ばれなかったとき、現役と比べた強さ（支配下の線からの離れ具合 z）で決まる割合で育成指名（いちばん興味の高い球団）。
   // 独立Lは調査書の有無で決まる（1通でもあれば60%、0通なら25%）
@@ -56,7 +56,7 @@
   }
 
   // 1回分のドラフト。events に、画面で発表する順に経過を積む（画面は js/scout-app.js）。作った選手が指名されたらそこで止める
-  //   { type:'bids', lap, bids:[{team,name,pos,from,isMe}] }        1巡目の入札（lap 0）・外れ1位の入札（lap 1〜）。その回に入札した球団を全部
+  //   { type:'bids', lap, bids:[{team,name,pos,from,isMe,sn（短い名前）,st（能力値）}] }        1巡目の入札（lap 0）・外れ1位の入札（lap 1〜）。その回に入札した球団を全部
   //   { type:'lot', lap, name, pos, from, isMe, teams, win }         2球団以上が重なった選手の抽選（作った選手の抽選は、その回の最後に置く）
   //   { type:'pick', round, team, name, pos, from, isMe }            2〜6巡目の指名
   //   { type:'ikusei', order:[球団], team }                          育成。team は作った選手を指名した球団（いなければ null）。ほかの球団は「選択終了」
@@ -77,7 +77,7 @@
     const setAvail = a => { avail = a; w.eval('(v => { availablePlayers = v; })')(a); };
     setAvail(avail);
     const getAIPick = w.eval('getAIPick');
-    const even = evenOf(opts.inquiry.pro);
+    const even = evenOf(opts.inquiry.pro) + (opts.inquiry.pro.tool || 0); // 80を超える一芸のぶんも足す
     const bias = team => ((tInfo[team.baseName] || {}).arrived ? even : NONE);
     const pickFor = team => {
       const b = bias(team);
@@ -88,7 +88,7 @@
     };
     const take = (team, p) => { team.roster.push(p); setAvail(avail.filter(x => x.id !== p.id)); };
     const events = [];
-    const info = p => ({ name: p.name, pos: p.pos, bp: (p.bestPos || [])[0] || '', from: p.scoutMe ? '' : (typeof w.teamLabelOf === 'function' ? w.teamLabelOf(p) : p.team || ''), isMe: !!p.scoutMe });
+    const info = p => ({ name: p.name, pos: p.pos, bp: (p.bestPos || [])[0] || '', from: p.scoutMe ? '' : (typeof w.teamLabelOf === 'function' ? w.teamLabelOf(p) : p.team || ''), isMe: !!p.scoutMe, sn: p.scoutMe || typeof w.shortenForeignName !== 'function' ? undefined : w.shortenForeignName(p.name), st: p.scoutMe ? undefined : p.pStats ? [p.pStats.pow, p.pStats.con, p.pStats.sta] : [p.fStats.meet, p.fStats.pow, p.fStats.run, p.fStats.def] });
     const out = { events, finalRound: 8, team: null, bidders: [], bidCount: 0, order: names };
 
     // 1巡目：入札 → 重複は抽選 → 外れた球団は再入札
