@@ -3,7 +3,7 @@
 // ・「だれが、だれを」と見せる順番は js/scout-app.js の playDraft が決める。ここは絵を出すだけ
 (function (root) {
   'use strict';
-  const VER = '20261223e'; // index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編とこのページで使い回すため）
+  const VER = '20261224b'; // index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編とこのページで使い回すため）
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (cls, html) => { const e = document.createElement('div'); e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const add = (tag, o) => new Promise((ok, ng) => { const e = document.createElement(tag); Object.assign(e, o); e.onload = ok; e.onerror = () => { e.remove(); ng(new Error('draft-show')); }; document.head.appendChild(e); });
@@ -12,7 +12,7 @@
   // game：draft-show.js に渡す、選手の表示のしかた（pos・belong・kind・stats）
   function load(game) {
     if (!loading) {
-      loading = Promise.all([add('link', { rel: 'stylesheet', href: `css/draft-show.css?v=${VER}` }), ...['draft-hall', 'draft-show', 'draft-crew-next', 'draft-lot'].map(f => add('script', { async: false, src: `js/${f}.js?v=${VER}` }))])
+      loading = Promise.all([add('link', { rel: 'stylesheet', href: `css/draft-show.css?v=${VER}` }), ...['draft-hall', 'draft-show', 'draft-crew', 'draft-lot'].map(f => add('script', { async: false, src: `js/${f}.js?v=${VER}` }))])
         .then(() => { if (!window.THREE && root.DraftLot.supported()) add('script', { src: 'js/vendor/three-r128.min.js' }).catch(() => {}); return new (make())(game); });
       loading.catch(() => { loading = null; });
     }
