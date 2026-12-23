@@ -850,6 +850,7 @@
     //   前の「1人ずつ、能力値の平均が〇〇未満」は、数字を0.25動かすだけで0%から3割に飛び、能力値を入れ替えるたびに取れなくなっていた。
     //   ほかの球団との差で見るので、選手や能力値が変わっても大きくは動かない
     const WEEDS_GAP = { 6: 4.6, 7: 4.3, 8: 4.0, 9: 3.7, 10: 3.6, 11: 3.5, 12: 3.3 };
+    const WEEDS_GAP_HONKAKU = { ...WEEDS_GAP, 11: 3.6, 12: 3.4 }; // 本格は、12球団だと同じ値で17%取れてしまうので少しきつく
     function rosterMean(t) {
       const L = t.roster.filter(Boolean).map(p => (p.fStats ? (p.fStats.meet + p.fStats.pow + p.fStats.run + p.fStats.def) / 4 : (p.pStats.pow + p.pStats.con + p.pStats.sta) / 3));
       return L.length ? L.reduce((x, y) => x + y, 0) / L.length : 0;
@@ -8360,7 +8361,7 @@
           if (t.roster.every(p => p && p.team !== t.baseName)) unlockAchievement('total_away');
 
           // 雑草魂：選手の総合の平均が、ほかの球団の平均より WEEDS_GAP 以上低い。5球団以下では取れない。前に取った人の記録は消さない
-          const weedsGap = WEEDS_GAP[teams.length], others = teams.filter(x => x !== t);
+          const weedsGap = (isHonkaku() ? WEEDS_GAP_HONKAKU : WEEDS_GAP)[teams.length], others = teams.filter(x => x !== t);
           const weak = !!weedsGap && t.roster.every(Boolean) && others.reduce((x, y) => x + rosterMean(y), 0) / others.length - rosterMean(t) >= weedsGap;
           if (rankAch && weak && (grade === 'C' || grade === 'B' || grade === 'A' || grade === 'S')) {
             unlockAchievement('weeds_spirit');
