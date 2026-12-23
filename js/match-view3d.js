@@ -132,8 +132,9 @@ ${proj ? 'vec3 s=w; float g=.03; for(int i=0;i<3;i++){ s=uL.w<.5?w-uL.xyz*((w.y-
       const sizeAt = y => (shot === 'cf' ? 1 : 1.70 + 0.36 * clamp((y + 4) / 96, 0, 1)), N = F.BONES * 12, B = this.boneData; let n = 0; const seen = new Set();
       const bl = f.ball, ballP = bl ? [bl.x, bl.y] : null, watch = ballP && bl.seg.kind !== 'pitch' ? ballP : [0, 0];
       this.tops = [];
+      // 寄り（cf）では、カメラとマウンドの間にいる人（二塁の走者など）を描かない
       for (const s of f.actors) {
-        if (o.veil < 1) s.fade *= o.veil; if (n >= F.MAX || s.fade <= 0.01 || (shot === 'cf' && s.y > 26)) continue; // 寄りでは、カメラとマウンドの間にいる人（二塁の走者など）を描かない const A = s.a, scale = sizeAt(s.y); seen.add(A.id); let x = s.x, y = s.y; const near = Math.hypot(x, y) < 5.2; if (shot !== 'cf' && near && (A.role === '捕' || A.role === '球審' || A.role === '打')) { x *= 1.4; y *= A.role === '打' ? 1 : 1.5; }
+        if (o.veil < 1) s.fade *= o.veil; if (n >= F.MAX || s.fade <= 0.01 || (shot === 'cf' && s.y > 26)) continue; const A = s.a, scale = sizeAt(s.y); seen.add(A.id); let x = s.x, y = s.y; const near = Math.hypot(x, y) < 5.2; if (shot !== 'cf' && near && (A.role === '捕' || A.role === '球審' || A.role === '打')) { x *= 1.4; y *= A.role === '打' ? 1 : 1.5; }
         const face = p => Math.atan2(p[0] - s.x, -(p[1] - s.y)); let kind = s.kind, h, tau = 70 / comp, p = { p: s.p, t: this.time * 1000 }, tgt, lefty = A.hand === 'L', opt = { glove: A.side === 1 ? (lefty && A.role !== '捕' ? 'R' : 'L') : null, mitt: A.role === '捕' ? MITT : null, bat: A.bat && !(f.t >= A.dropAt), lefty: lefty && A.role !== '次', capScale: (A.side === 0 && A.role !== 'コーチ') || A.role === '捕' || A.role === '球審' ? 1.09 : 1 };
         const moving = s.sp > (s.walk ? 0.5 : 0.9), back = moving && A.side === 1 && s.extra === null && s.sp < 2.4;
         if (A.role === '打' && (kind === 'stance' || kind === 'swing')) { h = lefty ? -Math.PI / 2 : Math.PI / 2; if (kind === 'swing') { tau = 6; p.p = s.extra.miss ? Math.min(1, s.p * 1.25) : s.p; } }
