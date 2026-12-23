@@ -2799,6 +2799,8 @@
         <p>本物のドラフト会議で指名されるのはアマチュア選手ですが、このゲームでは「もし今の現役選手でドラフトをやり直したら？」という“if”を楽しめます。抽選やウェーバーなど、実際のドラフト会議に近いルールで指名を進め、最後は組み上がったチームの強さをAIが採点し、試合のシミュレーションで優勝を争います。</p>
         <p>2026年9月1日から11月25日までに、このゲームでは<span class="font-black text-yellow-300">7万回以上</span>ドラフトが行われました（Googleアナリティクスで数えた「ドラフトを始めた回数」。計測を止めている環境の分は入っていないので、実際はもう少し多くなります）。同じ選手でも、相手のAI球団や抽選の結果しだいで毎回ちがうチームになるので、何度か遊んで「自分の最強チーム」を探してもらえたらうれしいです。</p>
       </article>
+      <!-- トップの広告（最初の説明の後。設定のボタンからは離れている） -->
+      <div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
         <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
@@ -2827,8 +2829,8 @@
         </ul>
         <p class="text-blue-200 text-xs md:text-sm">※選手の能力値は、プロ野球の成績をもとに当サイトが独自に計算したゲーム用の数値です。実際の実力や評価を正確に表すものではありません。詳しくは<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>をご覧ください。</p>
       </section>
-      <!-- ★ 2026-12-14 夜 トップの2か所目（。設定のボタンからは離れた、文章の節の間。12/28 に残すか決める） -->
-      <div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
+      <!-- トップの広告（「こんな人におすすめ」の後） -->
+      <div class="ad-break" data-ad-place="top_third" data-ad-auto hidden></div>
       <!-- ★ 2026-12-03 トップの短いFAQ（くわしい質問は faq.html）。下の FAQPage の構造化データは、ここに見えている質問と答えと同じ文にそろえる -->
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">よくある質問</h2>
@@ -3290,19 +3292,21 @@
   <div id="screen-stamen" class="hidden-screen fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center p-4 text-white overflow-y-auto fade-in">
     <h2 id="stamen-title" class="text-xl md:text-3xl font-black text-yellow-400 mb-1 tracking-widest mt-4 text-center"></h2>
     <p class="text-xs text-gray-400 mb-6">スターティングメンバー発表</p>
-    <!-- ★ 2026-12-18 スタメン発表の広告（見出しの下。カードが1枚ずつ並ぶ間に届くよう、画面を出したらすぐ読み込む。「次へ」はカードの下で離れている） -->
-    <div class="ad-break" data-ad-place="stamen" hidden style="margin-top:0 !important;margin-bottom:24px !important"></div>
-    <div id="stamen-cards" class="w-full max-w-md space-y-1.5 pb-6"></div>
+    <div id="stamen-cards" class="w-full max-w-md space-y-1.5"></div>
+    <!-- スタメン発表の広告（打者の発表と投手陣の発表の間。見出しの下だと、行が並ぶのに合わせて画面が下へ送られ、見えないまま終わっていた。「次へ」は投手陣の下で離れている） -->
+    <div class="ad-break shrink-0" data-ad-place="stamen" hidden style="margin-top:20px !important;margin-bottom:12px !important"></div>
+    <div id="stamen-cards-pitchers" class="w-full max-w-md space-y-1.5 pb-6"></div>
     <button id="stamen-next-btn" onclick="window.stamenAnnounceContinue()" class="mt-4 mb-10 bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-10 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-500">次へ</button>
   </div>
 
   <!-- 画面5: ランキング＆戦力評価 -->
   <div id="screen-ranking" class="hidden-screen fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center p-4 text-white overflow-y-auto fade-in">
     <h2 class="text-2xl md:text-4xl font-black text-yellow-400 mb-6 tracking-widest border-b-2 border-yellow-400 pb-2">🏆 ドラフト結果</h2>
+    <div id="ranking-first" class="w-full max-w-4xl space-y-4"></div>
+    <!-- ドラフトの結果の広告（1位の球団のカードの後。カードの中のボタンからは間を空ける）。一覧の下にもう1か所 -->
+    <div class="ad-break" data-ad-place="ranking" hidden style="margin-top:56px !important;margin-bottom:32px !important"></div>
     <div id="ranking-container" class="w-full max-w-4xl space-y-4 pb-20"></div>
-    <!-- ★ 2026-12-14 区切りの画面の広告。2026-12-18 ボタンの並びのさらに下から、順位の一覧の直後に移した（ボタンからは上下とも間を空ける）。
-         いちばん下だと、ほとんどの人がそこまで見ずにプレーオフへ進み、広告が読み込まれないまま終わっていた（結果の画面の表示に対して広告は1割以下） -->
-    <div class="ad-break" data-ad-place="ranking" hidden style="margin-top:24px !important;margin-bottom:56px !important"></div>
+    <div class="ad-break" data-ad-place="ranking_end" hidden style="margin-top:24px !important;margin-bottom:56px !important"></div>
     <p class="text-sm text-gray-400 mb-2">もっと高いランクを狙うなら <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
     <!-- ★ 月別に内容を切り替えるCTA枠。表示内容はcta-config.jsonで管理し、コード変更なしで差し替えられる -->
     <div id="cta-slot-result" class="w-full max-w-md mb-2"></div>
@@ -3327,7 +3331,7 @@
     <div id="playoff-standings-note" class="w-full max-w-md mb-4"></div>
     <div id="playoff-bracket" class="w-full max-w-md space-y-4 mb-4"></div>
     <div id="playoff-next-panel" class="w-full max-w-md bg-gray-800 rounded-lg p-4 shadow-xl border border-gray-700 mb-10"></div>
-    <!-- ★ 2026-12-14 プレーオフの結果（優勝が決まった後だけ）の広告 -->
+    <!-- ★ 2026-12-14 プレーオフの表の広告（試合と試合の間と、優勝が決まった後。ボタンの並びの下） -->
     <div class="ad-break" data-ad-place="playoff" hidden></div>
   </div>
 
@@ -5953,7 +5957,8 @@
     // ★ 2026-12-14 区切りの画面の広告（js/ads.js）。友達対戦（部屋に入っている間）では出さない
     // ★ 2026-12-14 夜 ：友達対戦の結果の画面（ドラフト結果・試合の結果・プレーオフの結果）にも出す（1人用と同じ場所・同じ決まり）
     // ★ 2026-12-18 画面に近づくのを待たずに、出したらすぐ読み込みを始める（ガチャで、読み込みを待つ間に次へ進まれて広告が出ないことが多かった）
-    function showAdBreak(place) { if (window.dtAds) { window.dtAds.show(place); if (window.dtAds.fillNow) window.dtAds.fillNow(place); } }
+    // lazy：画面の下のほうにある枠は、近づいてから読み込む（見えないまま読み込まない）
+    function showAdBreak(place, lazy) { if (window.dtAds) { window.dtAds.show(place); if (!lazy && window.dtAds.fillNow) window.dtAds.fillNow(place); } }
     function hideAdBreak(place) { if (window.dtAds) window.dtAds.hide(place); }
 
     function showScreen(screenId) {
@@ -6016,9 +6021,10 @@
 
       let html = buildStamenSectionLabel('▼ 打者', 0);
       batters.forEach((b, i) => { html += buildStamenRow(String(b.order), b.pos, b, team, (i + 1) * staggerMs); });
-      html += buildStamenSectionLabel('▼ 投手陣', (batters.length + 1) * staggerMs);
-      pitchers.forEach((p, i) => { html += buildStamenRow(STAMEN_PITCHER_BADGE[p.pos] || p.pos, p.pos, p, team, (batters.length + 2 + i) * staggerMs); });
       document.getElementById('stamen-cards').innerHTML = html;
+      html = buildStamenSectionLabel('▼ 投手陣', (batters.length + 1) * staggerMs);
+      pitchers.forEach((p, i) => { html += buildStamenRow(STAMEN_PITCHER_BADGE[p.pos] || p.pos, p.pos, p, team, (batters.length + 2 + i) * staggerMs); });
+      document.getElementById('stamen-cards-pitchers').innerHTML = html;
 
       // ★ この画面は自チーム発表とプレーオフ前の相手チーム発表で使い回すため、
       //   前回スクロールした位置が残ったまま開くと中途半端な位置から始まってしまう。
@@ -6027,7 +6033,7 @@
 
       // ★ スマホだと画面に全員入りきらないため、行が登場するタイミングに合わせて
       //   自動で追従スクロールする（すでに見えている行なら何もしない）。
-      document.querySelectorAll('#stamen-cards .stamen-row').forEach((row, i) => {
+      document.querySelectorAll('#screen-stamen .stamen-row').forEach((row, i) => {
         setTimeout(() => { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, i * staggerMs);
       });
 
@@ -7872,6 +7878,7 @@
       document.getElementById('round-indicator').textContent = 'スタメン編成';
       applyLineupStyle();
       loadDragDropTouch();
+      if (window.dtAds && window.dtAds.prepare) window.dtAds.prepare(); // このあとの発表・結果の画面の広告に備える
       mpBroadcastTurn();
       if (!lineupPhaseInitialized) {
         const poolContainer = document.getElementById('lineup-pool-container');
@@ -8438,7 +8445,9 @@
       // ★ teams本体は並べ替えず、表示用のコピーだけソートする
       const ranked = [...teams].sort(byFinalScore);
 
-      const container = document.getElementById('ranking-container');
+      // 1位の球団のカードだけ別の入れ物に入れる（間に広告の枠を置くため。枠ごと作り直すと、届いた広告が消える）
+      const container = document.getElementById('ranking-first'), restBox = document.getElementById('ranking-container');
+      restBox.innerHTML = '';
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
       // ★ OBモードも同じ帯（ランクの実績は数えない）
       container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn || shibariOn)
@@ -8492,7 +8501,7 @@
         t.mlbMode = mlbModeOn;
         t.obMode = obModeOn;
 
-        container.innerHTML += `
+        (index ? restBox : container).innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
             <div class="flex justify-between items-center mb-2 border-b border-gray-600 pb-2">
               <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}</h3>
@@ -8537,6 +8546,7 @@
       showStartingLineupAnnouncement(userTeam, () => {
         showScreen('screen-ranking');
         showAdBreak('ranking');
+        showAdBreak('ranking_end', true);
 
         // ★ AI採点の結果画面が実際に表示されたタイミングをGA4で計測する（自分の順位・参加球団数も一緒に送る）
         // ★ 2026-10-09 シェア率（share_click÷result_view）を文言別・ランク別に出せるよう、自分のチームの
@@ -9464,7 +9474,7 @@
       // ★ 2026-12-14 下に広告の枠を置いたので、いちばん下ではなく「プレーオフに戻る」のボタンが見える所まで動かす（広告の上で止めない）
       setTimeout(() => {
         const btns = document.getElementById('match-end-buttons');
-        if (btns) btns.scrollIntoView({ block: 'end', behavior: 'smooth' });
+        if (btns) btns.scrollIntoView({ block: 'center', behavior: 'smooth' });
       }, matchView && !matchState.jumped ? 1900 : 100); // 立体表示があるときは、「試合終了」の帯を見せてから動かす
     }
 
@@ -9828,6 +9838,7 @@
       bracket.innerHTML = html;
 
       const nextPanel = document.getElementById('playoff-next-panel');
+      showAdBreak('playoff', true);
 
       if (playoffState.champion) {
         const champ = playoffState.champion;
@@ -9858,7 +9869,6 @@
           <button onclick="window.confirmReset()" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full w-full mt-2">トップへ戻る</button>
           <p class="text-xs text-gray-400 text-center mt-3">${champ.isUser ? 'お見事！次はパーフェクトロマンも狙ってみよう。' : '次こそ優勝を掴むなら'} <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="text-blue-400 underline font-bold">🎯 攻略ガイド</a> をチェック</p>
         `;
-        showAdBreak('playoff');
         return;
       }
 

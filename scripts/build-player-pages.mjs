@@ -94,7 +94,9 @@ ${defPos}<div class="flex items-center justify-between gap-2 flex-wrap"><a href=
 </div>`;
 }
 const sorted = TEAMS.flatMap(t => db.filter(p => p.team === t));
-const cardsHtml = sorted.map(p => card(p)).join('\n');
+// 一覧の途中の広告の枠（中身は js/ads.js が作る）。カードではないので <aside> にして、絞り込みの対象から外す
+const adBreak = place => `<aside class="ad-break col-span-full" data-ad-place="${place}" data-ad-auto hidden></aside>`;
+const cardsHtml = TEAMS.flatMap((t, i) => [...sorted.filter(p => p.team === t).map(p => card(p)), ...(i === 0 ? [adBreak('list_top')] : [])]).join('\n');
 // MLB組：出てきた日の順（同じ日は元の並び）。OB：追加の日の順
 const byFrom = (a, b, k) => (a[k].from < b[k].from ? -1 : a[k].from > b[k].from ? 1 : 0);
 const mlbHtml = [...mlbDb].sort((a, b) => byFrom(a, b, 'mlb')).map(p => card(p, { label: `${p.mlb.team}（元${p.team}）`, note: `能力値は日本時代（${p.mlb.years}年）の成績から`, from: p.mlb.from, noRank: true })).join('\n');
@@ -128,7 +130,8 @@ ${rows}
 </section>`;
 }
 const batters = db.filter(p => p.fStats), pitchers = db.filter(p => p.pStats);
-const rankingHtml = [...BATTER_POS.map(pos => posCard(pos, batters)), ...PITCHER_POS.map(pos => posCard(pos, pitchers))].join('\n');
+const rankingHtml = [...BATTER_POS.map(pos => posCard(pos, batters)), ...PITCHER_POS.map(pos => posCard(pos, pitchers))]
+  .flatMap((h, i) => i === 1 ? [h, adBreak('list_top')] : i === 7 ? [h, adBreak('list_mid')] : [h]).join('\n');
 
 // ---- 書き込む ----
 function put(src, name, content) {
