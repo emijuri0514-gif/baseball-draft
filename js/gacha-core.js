@@ -346,6 +346,8 @@
     };
   }
 
-  const api = { ERA_ADJ, BAT_CATS, PIT_CATS, TAP, RARITY, RARITY_CUTS, HINT, rollParts, upgradeParts, scoreOf, rarityOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
+  // 追加の日（from。日本時間）がまだ来ていない選手を外す
+  const released = (d, now = Date.now()) => { const day = new Date(now + 9 * 36e5).toISOString().slice(0, 10), on = p => !p.from || p.from <= day; return { ...d, batters: d.batters.filter(on), pitchers: d.pitchers.filter(on) }; };
+  const api = { released, ERA_ADJ, BAT_CATS, PIT_CATS, TAP, RARITY, RARITY_CUTS, HINT, rollParts, upgradeParts, scoreOf, rarityOf, epithet, simulateBatter, simulatePitcher, batRates, pitRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GachaCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
