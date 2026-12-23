@@ -8548,12 +8548,37 @@
     // ★ 2026-11-20 決定：延長は実際のプロ野球と同じ12回まで（前は21回）。12回で同点なら延長規定（総合pt）で勝敗を決める
     const MAX_INNING = 12;
 
-    // ★ RE24モデル
-    const RUN_EXPECTANCY = [
-      [0.481, 0.859, 1.100, 1.350, 1.437, 1.704, 1.964, 2.282], // 0アウト
-      [0.254, 0.509, 0.664, 0.950, 0.884, 1.130, 1.376, 1.520], // 1アウト
-      [0.098, 0.224, 0.319, 0.353, 0.430, 0.478, 0.580, 0.736]  // 2アウト
+    // 塁とアウトの24通り（アウト×8＋塁）ごとに、その回にあと0〜7点入る割合（‰）。このゲームの試合の計算で24,000試合を回して数えた
+    const RUNS_LEFT = [
+      [776,120,58,26,11,5,2,1],[647,134,113,59,27,11,5,4],[472,293,120,63,29,11,6,5],[395,360,127,66,30,12,6,4],
+      [475,173,125,120,58,28,13,9],[399,253,121,118,56,26,16,10],[384,95,292,121,63,22,13,9],[344,117,181,135,115,55,25,26],
+      [864,83,34,13,5,2,1,0],[764,101,80,34,13,5,2,1],[603,250,88,37,14,6,2,1],[524,329,86,39,13,5,3,1],
+      [611,153,95,84,34,15,5,3],[523,231,99,89,34,13,6,3],[524,81,248,89,34,13,6,5],[490,111,155,105,83,34,13,10],
+      [942,40,12,4,1,0,0,0],[884,57,40,13,4,1,0,0],[780,156,45,13,4,1,0,0],[723,214,43,15,3,1,0,0],
+      [778,105,56,42,13,5,2,0],[721,159,62,41,10,5,1,1],[723,54,161,44,12,3,1,1],[692,82,104,59,43,14,5,2]
     ];
+    // 先攻が勝つ見込み（0〜1）。得点の割合から「残りの回がこう進んだら」を最後の回まで足し合わせる。
+    //   前の式は点差×残りアウトの一次式で、9回裏1点差・走者ありでも1%と出ていた（出した2%が実際は9%、98%が89%だった）
+    let WIN_TABLE = null;
+    function winChanceA(state) {
+      const C = 20, cl = d => Math.max(-C, Math.min(C, d));
+      const half = (W, h, st, d) => { // h：半回（0＝1回表…23＝12回裏）、d：先攻の点−後攻の点
+        const top = h % 2 === 0, inn = (h >> 1) + 1, P = RUNS_LEFT[st], sum = P.reduce((x, y) => x + y, 0); let w = 0;
+        for (let r = 0; r < 8; r++) { const e = cl(top ? d + r : d - r); w += P[r] / sum * (inn >= 9 && e < 0 ? 0 : inn >= 9 && !top && e > 0 ? 1 : W[h + 1][e + C]); }
+        return w;
+      };
+      if (!WIN_TABLE) WIN_TABLE = [0, 1].map(tie => { // tie：12回で同点のとき、総合ptで先攻の勝ちになるか
+        const W = Array.from({ length: 25 }, () => Array(2 * C + 1).fill(0)); for (let d = -C; d <= C; d++) W[24][d + C] = d > 0 ? 1 : d < 0 ? 0 : tie;
+        for (let h = 23; h >= 0; h--) for (let d = -C; d <= C; d++) W[h][d + C] = half(W, h, 0, d); return W;
+      });
+      const over = state.over || state.inning > MAX_INNING || (!state.isTop && state.inning >= 9 && state.scoreB > state.scoreA), diff = state.scoreA - state.scoreB, gap = (state.teamA.finalScore || 0) - (state.teamB.finalScore || 0);
+      if (over && diff) return diff > 0 ? 1 : 0;
+      if (state.inning > MAX_INNING) return state.done ? 0.5 : tiebreakWinnerIsA(state.teamA, state.teamB) ? 1 : 0;
+      const h = (state.inning - 1) * 2 + (state.isTop ? 0 : 1), at = tie => half(WIN_TABLE[tie], h, Math.min(2, state.outs) * 8 + getBaseIndex(state.bases), cl(diff));
+      const w = Math.max(0.001, Math.min(0.999, state.done ? (at(0) + at(1)) / 2 : at(tiebreakWinnerIsA(state.teamA, state.teamB) ? 1 : 0)));
+      const l = Math.log(w / (1 - w)) + 0.02 * gap * Math.max(0, 1 - (h + state.outs / 3) / 18); // 総合ptの差は、残りの回が多いほど効く
+      return 1 / (1 + Math.exp(-l));
+    }
 
     function getBaseIndex(bases) {
       if (!bases[0] && !bases[1] && !bases[2]) return 0;
@@ -8847,7 +8872,7 @@
       //   （走力67の筒香は、実際は出塁の約4%なのにゲームでは約14%）。走力ごとの実際の企図率に合わせた曲線にする：
       //   1回出塁あたりの目標 T = 2.1% × e^(0.1164×(走力−60))（走力60で約2%、70で約7%、75で約12%、80で約21%、85で約38%。上限45%）。
       //   この判定は一塁にいる間の打席ごとに行われ、何度も判定されるぶん実際より多く出るので、1000試合ほど回して合うように打席ごとの確率に直した（指数2.3）
-      const stintTarget = Math.min(0.45, 0.021 * Math.exp(0.1164 * (runSpeed - 60)));
+      const stintTarget = Math.min(0.6, Math.min(0.45, 0.021 * Math.exp(0.1164 * (runSpeed - 60))) * (state.runRate ? state.runRate[state.isTop ? 0 : 1] : 1)); // runRate：シーズンモードの作戦（走る回数）
       const attemptChance = 1 - Math.pow(1 - stintTarget, 1 / 2.3);
       if (Math.random() >= attemptChance) return;
 
@@ -8886,8 +8911,12 @@
         // ★ 9回以降、裏の攻撃前に後攻がリードしていれば試合終了
         if (state.inning >= 9 && state.scoreB > state.scoreA) return { done: true };
       } else {
+        // 9回以降は、裏まで終わって点差があれば試合終了。前は「10回以降に点差がついたら終わり」としていたので、
+        //   延長の表に先攻が勝ち越すと、後攻が裏の攻撃をしないまま終わっていた
+        state.over = state.inning >= 9 && state.scoreA !== state.scoreB;
         state.isTop = true;
         state.inning++;
+        if (state.over) return { done: true };
       }
       return { done: false };
     }
@@ -8908,7 +8937,7 @@
     // 1打席分をシミュレートして状態を更新する。試合が決着したら { done: true } を返す。
     // log を渡すとテキスト実況を生成する（ライブ観戦用）。null なら瞬間シミュレーション。
     function gameTick(state, log) {
-      if (state.inning > 9 && state.scoreA !== state.scoreB) return { done: true };
+      if (state.over) return { done: true };
       if (state.inning > MAX_INNING) {
         // ★ 延長規定：12回を終えても同点なら、総合pt（AI採点）が高い方の勝ち（2026-11-20 に21回から12回へ）。
         // 以前は安全弁として先攻に1点を足して決着させていたが、必ず先攻が勝つのは不公平なので改めた（2026-10-02 決定）。
@@ -9272,21 +9301,7 @@
       document.getElementById('base-2').className = `absolute top-0 left-1/2 transform -translate-x-1/2 w-4 h-4 rotate-45 ${matchState.bases[1] ? 'bg-yellow-400 shadow-[0_0_8px_#facc15]' : 'bg-gray-600'}`;
       document.getElementById('base-3').className = `absolute top-1/2 left-0 transform -translate-y-1/2 w-4 h-4 rotate-45 ${matchState.bases[2] ? 'bg-yellow-400 shadow-[0_0_8px_#facc15]' : 'bg-gray-600'}`;
 
-      const expectedRuns = RUN_EXPECTANCY[Math.min(2, matchState.outs)][getBaseIndex(matchState.bases)];
-      let realScoreDiff = matchState.scoreA - matchState.scoreB;
-      if (matchState.isTop) realScoreDiff += expectedRuns;
-      else realScoreDiff -= expectedRuns;
-
-      let remainingOutsA = Math.max(1, (9 - matchState.inning) * 3 + (matchState.isTop ? (3 - matchState.outs) : 0));
-      let remainingOutsB = Math.max(1, (9 - matchState.inning) * 3 + (!matchState.isTop ? (3 - matchState.outs) : 0));
-      let totalRemainingOuts = remainingOutsA + remainingOutsB;
-
-      const weightMultiplier = Math.max(2, (54 / totalRemainingOuts));
-      let wpDiff = realScoreDiff * weightMultiplier * 6.5;
-      wpDiff += (matchState.teamA.finalScore - matchState.teamB.finalScore) * 0.5;
-
-      let wpA = 50 + wpDiff;
-      wpA = Math.max(1, Math.min(99, wpA));
+      const w = winChanceA(matchState), wpA = w === 0 || w === 1 ? w * 100 : Math.max(1, Math.min(99, w * 100)); // 終わった試合だけ 0%・100%
       const wpB = 100 - wpA;
 
       document.getElementById('wp-a-bar').style.width = `${wpA}%`;
@@ -9307,6 +9322,7 @@
       document.getElementById('speed-btn').style.display = 'none';
       document.getElementById('match-to-end').classList.add('hidden');
 
+      updateMatchUI(); // 点数・勝つ見込みを、終わった形にそろえる
       addLog(`<span class="text-xl text-red-600">試合終了！ ${matchState.scoreA} - ${matchState.scoreB}</span>`);
       // ★ 2026-12-13 プレイテスト：試合が終わっても「10回表 0アウト」のままだった（最後のアウトで次の回に進んだ状態が残る）
       document.getElementById('match-inning').textContent = '試合終了';

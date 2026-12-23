@@ -41,7 +41,7 @@
     }
     paint(s) {
       $('sA').textContent = s.scoreA; $('sB').textContent = s.scoreB; $('inn').textContent = `${Math.min(12, s.inning)}回${s.isTop ? '表' : '裏'}`; $('outs').textContent = '●'.repeat(s.outs) + '○'.repeat(Math.max(0, 3 - s.outs)) + ` ${s.outs}アウト`; [0, 1, 2].forEach(i => { $('b' + (i + 1)).style.background = s.bases[i] ? '#facc15' : '#4b5563'; });
-      const RE = W.eval('RUN_EXPECTANCY')[Math.min(2, s.outs)][W.eval('getBaseIndex')(s.bases)]; let d = s.scoreA - s.scoreB + (s.isTop ? RE : -RE); const oa = Math.max(1, (9 - s.inning) * 3 + (s.isTop ? 3 - s.outs : 0)), ob = Math.max(1, (9 - s.inning) * 3 + (!s.isTop ? 3 - s.outs : 0)), w = Math.max(1, Math.min(99, 50 + d * Math.max(2, 54 / (oa + ob)) * 6.5)); $('wA').textContent = Math.round(w) + '%'; $('wB').textContent = Math.round(100 - w) + '%'; $('wbA').style.width = w + '%'; $('wbB').style.width = 100 - w + '%';
+      const w = Math.max(1, Math.min(99, W.eval('winChanceA')(s) * 100)); $('wA').textContent = Math.round(w) + '%'; $('wB').textContent = Math.round(100 - w) + '%'; $('wbA').style.width = w + '%'; $('wbB').style.width = 100 - w + '%';
     }
     toEnd() { this.jumped = true; this.timers.forEach(clearTimeout); if (this.pend) { this.pend(); this.pend = null; } let g = 0; while (!this.done && g++ < 700) { const logs = [], r = W.eval('gameTick')(this.s, t => logs.push(t)); logs.forEach(t => this.log(t)); this.done = r.done; } this.paint(this.s); this.view.updateBoard(this.board(this.s)); this.finish(); }
     finish() {
