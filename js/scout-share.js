@@ -191,7 +191,7 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.fillText(`✉️ 調査書到着：${data.inquiryCount} / 12球団`, fx + 68, fy + 129);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1c1917';
-  drawFittedText(ctx, `🏆 ${data.playResult}`, fx + fw - 68, fy + 129, 500, 26, '900', JP, 18);
+  drawFittedText(ctx, `${data.playIcon || '🏆'} ${data.playResult}`, fx + fw - 68, fy + 129, 500, 26, '900', JP, 18);
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -274,11 +274,10 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textAlign = 'left';
   ctx.fillStyle = '#57534e';
   ctx.font = `900 30px ${JP}`;
-  ctx.fillText('1年目の年俸', lx + 10, yy + 62);
+  ctx.fillText(data.footLabel || '1年目の年俸', lx + 10, yy + 62);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#b91c1c';
-  ctx.font = `900 58px ${JP}`;
-  ctx.fillText(data.salary, lx + lw - 10, yy + 62);
+  drawFittedText(ctx, data.salary, lx + lw - 10, yy + 62, lw - 240, 58, '900', JP, 26);
 
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';

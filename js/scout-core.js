@@ -28,18 +28,20 @@
   // odd：1つの能力が飛び抜ける割合、rush：その能力から「覚醒ラッシュ」に入る割合（入ると RUSH.keep の割合で次の能力も続く）
   const ROLL = {
     batter: {
-      hs:        { meet: [60, 6], pow: [60, 6], run: [63, 6], def: [55, 6], eye: [60, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
+      hs:        { meet: [62, 5.5], pow: [62, 5.5], run: [64, 6], def: [56, 6], eye: [62, 6], odd: 0.045, rush: 0.008, focus: 5, oddFrom: 81 },
       univ:      { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.006, rush: 0.0015, focus: 3.5 },
       indie:     { meet: [67.5, 4.5], pow: [68, 4.5], run: [69, 4.5], def: [60.5, 5], eye: [67.5, 4.5], odd: 0.005, rush: 0.0015, focus: 3.5 },
       dokuritsu: { meet: [66, 5], pow: [67, 5], run: [68, 5], def: [59, 5.5], eye: [66, 5], odd: 0.008, rush: 0.003, focus: 3.5 }
     },
     pitcher: {
-      hs:        { pow: [66, 5], con: [62, 6], sta: [60, 6], vel: [66, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
+      hs:        { pow: [68.5, 4.5], con: [64, 5.5], sta: [62, 5.5], vel: [68, 5], odd: 0.055, rush: 0.01, focus: 4, oddFrom: 82 },
       univ:      { pow: [74, 3], con: [70, 4.5], sta: [66.5, 4], vel: [74, 3], odd: 0.007, rush: 0.0018, focus: 2.5 },
       indie:     { pow: [75, 2.8], con: [71.5, 4], sta: [67.5, 3.8], vel: [75, 2.8], odd: 0.006, rush: 0.0018, focus: 2.5 },
       dokuritsu: { pow: [74, 3], con: [70, 4.5], sta: [66.5, 4], vel: [74, 3], odd: 0.009, rush: 0.0035, focus: 2.5 }
     }
   };
+  // 進学したときの伸び。draws：引く回数（いちばん良い値を残す）、revenge：指名漏れのあとの回数、min・wide：伸ばす武器が必ず上がる幅（min から wide の幅）
+  const GROW = { draws: 2, revenge: 3, min: 2, wide: 4 };
   const RUSH = { keep: 0.8, from: 84, spread: 3, max: 96 }, ODD = { from: 78, spread: 3, max: 95 };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -61,7 +63,7 @@
 
   // ---------- レア度（このページだけの区切り。能力の抽選が能力値ガチャと違うため） ----------
   const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
-  const RARITY_CUTS = { batter: [0, 67.2, 69.8, 72.4, 75.8], pitcher: [0, 72.0, 74.1, 76.2, 78.8] };
+  const RARITY_CUTS = { batter: [0, 67.6, 70.4, 73.2, 76.6], pitcher: [0, 73.2, 75.6, 77.8, 80.6] };
   function rarityOf(mode, score) {
     const cuts = RARITY_CUTS[mode]; let i = 0;
     for (let k = cuts.length - 1; k >= 0; k--) if (score >= cuts[k]) { i = k; break; }
@@ -266,48 +268,61 @@
   ];
 
   // ---------- 能力の抽選 ----------
-  // 先に値を決め、その値に近い選手（現役・MLB組・OB）を1人選ぶ。プロにはいない低い値のときは、将来の姿として「〇〇タイプ」の選手を選ぶ（like）
+  // 先に値を決め、その値に近い選手（現役・MLB組・OB）を1人選ぶ（「〇〇級」）。能力値は、選んだ選手の AIドラフト本編の値そのもの。
+  // 本編のいちばん低い値より下には決めない（lowest で引き直す）
   function partAt(c, pool, target, rnd) {
     const near = pool.filter(p => Math.abs(p[c.key] - target) <= 1);
-    if (near.length) return { ...partFrom(c, pick(near, rnd)), like: false };
-    if (target > Math.min(...pool.map(p => p[c.key]))) return { ...partFrom(c, pool.reduce((a, b) => (Math.abs(b[c.key] - target) < Math.abs(a[c.key] - target) ? b : a))), like: false };
-    const p = pick(pool.filter(x => !x.ob), rnd), pt = { ...partFrom(c, p), val: target, like: true };
-    if (c.key === 'vel') pt.kmh = Math.round(p.kmh - (p.vel - target) * 0.85);
-    if (c.key === 'eye') pt.em = Math.max(0.2, p.em - (p.eye - target) * 0.022);
-    return pt;
+    return partFrom(c, near.length ? pick(near, rnd) : pool.reduce((a, b) => (Math.abs(b[c.key] - target) < Math.abs(a[c.key] - target) ? b : a)));
   }
-  function rollOnce(mode, data, stageKey, focusKey, rnd) {
+  // 伸ばす武器の効き方（高校の抽選。画面に出す）：その能力の、ふつうの平均と、武器に選んだときの平均。本編のいちばん低い値より下は引き直すぶんも入れる
+  function focusInfo(mode, stageKey, key, data) {
+    const t = ROLL[mode][stageKey] || ROLL[mode].hs; if (!t[key]) return null;
+    const [m, sd] = t[key], low = data ? Math.min(...poolFor(poolOf(mode, data), key).map(p => p[key])) : 0;
+    const mean = c => { let a = 0, b = 0; for (let v = Math.max(low, 42); v <= m + 14; v++) { const w = Math.exp(-((v - c) ** 2) / (2 * sd * sd)); a += v * w; b += w; } return Math.round(a / b); };
+    return { mid: mean(m), up: mean(m + t.focus) };
+  }
+  function rollOnce(mode, data, stageKey, focusKey, rnd, before) {
     const t = ROLL[mode][stageKey] || ROLL[mode].hs, pool = poolOf(mode, data);
     const top = o => Math.min(o.max, Math.round(o.from - o.spread * Math.log(1 - rnd())));
     let rush = false;
-    return cats(mode).map(c => {
+    return cats(mode).map((c, i) => {
+      const its = poolFor(pool, c.key), lowest = Math.min(...its.map(p => p[c.key]));
       const isFocus = c.key === focusKey, [m, sd] = t[c.key], start = !rush && rnd() < t.rush;
       rush = rush ? rnd() < RUSH.keep : start;
       let v, kind = '';
       if (rush) { v = top(RUSH); kind = 'rush'; }
       else if (rnd() < t.odd * (isFocus ? 2 : 1)) { v = top({ ...ODD, from: t.oddFrom || ODD.from }); kind = 'odd'; }
-      else v = Math.round(clamp(m + (isFocus ? t.focus : 0) + gauss(rnd) * sd, 42, m + 14));
-      const pt = partAt(c, poolFor(pool, c.key), v, rnd);
+      else for (let n = 0; n < 30; n++) { v = Math.round(clamp(m + (isFocus ? t.focus : 0) + gauss(rnd) * sd, 42, m + 14)); if (v >= lowest) break; }
+      // 進学のとき、伸ばす武器は必ず前より上がる
+      if (isFocus && before) v = Math.max(v, before[i].val + GROW.min + Math.floor(rnd() * GROW.wide));
+      const pt = partAt(c, its, Math.max(v, lowest), rnd);
       if (isFocus) pt.isFocus = true;
       if (kind) pt.kind = kind;
       return pt;
     });
   }
-  // 指名漏れからの再挑戦は2回引いて、項目ごとに良い方（縛りで断ったときは付かない）
-  function rollStageParts(mode, data, stageKey, focusKey, revengeBoost, rnd = Math.random) {
+  // 進学（before があるとき）は2回、指名漏れからの再挑戦は3回引いて、項目ごとにいちばん良い値を残す（縛りで断ったときは引き直さない）
+  const drawsOf = (before, revenge) => (revenge ? GROW.revenge : before ? GROW.draws : 1);
+  function rollStageParts(mode, data, stageKey, focusKey, revengeBoost, rnd = Math.random, before = null) {
     const meta = STAGE_META[stageKey] || STAGE_META.hs;
-    let parts = rollOnce(mode, data, stageKey, focusKey, rnd);
-    if (revengeBoost) { const alt = rollOnce(mode, data, stageKey, focusKey, rnd); parts = parts.map((p, i) => (alt[i].val > p.val ? alt[i] : p)); }
+    let parts = rollOnce(mode, data, stageKey, focusKey, rnd, before);
+    for (let n = drawsOf(before, revengeBoost); n > 1; n--) { const alt = rollOnce(mode, data, stageKey, focusKey, rnd, before); parts = parts.map((p, i) => (alt[i].val > p.val ? alt[i] : p)); }
     parts.forEach(p => { p.originStage = stageKey; p.originLabel = meta.originTag; });
     return parts;
   }
 
   // ---------- 現役選手と比べた強さ ----------
   // AIドラフトが指名のときに見る能力の重みと同じ配分で1つの点にして、同じ役割の現役選手（MLB組・OB は除く）と比べる
+  // AIドラフトの指名は最速と選球眼を見ないので、最速が球威より（選球眼がミートより）高いときは、その差の半分を球威（ミート）に足して見る
+  const LIFT = 0.5, lift = (a, b) => (b > a ? a + (b - a) * LIFT : a);
   function valueOf(role, m) {
-    if (role === '野手') return (m.pow * 1.65 + m.meet * 1.45 + m.run * 0.4 + m.def * 0.5) / 4;
-    return role === '先発' ? m.con * 0.4 + m.sta * 0.35 + m.pow * 0.25 : m.pow * 0.55 + m.con * 0.3 + m.sta * 0.15;
+    if (role === '野手') return (m.pow * 1.65 + lift(m.meet, m.eye) * 1.45 + m.run * 0.4 + m.def * 0.5) / 4;
+    const pow = lift(m.pow, m.vel); return role === '先発' ? m.con * 0.4 + m.sta * 0.35 + pow * 0.25 : pow * 0.55 + m.con * 0.3 + m.sta * 0.15;
   }
+  // ドラフト会議（12球団AI）に渡す能力値
+  function draftStats(mode, parts) { const m = {}; parts.forEach(p => { m[p.key] = p.val; }); if (mode === 'batter') m.meet = Math.round(lift(m.meet, m.eye)); else m.pow = Math.round(lift(m.pow, m.vel)); return m; }
+  // 上の配分を画面に出すときの割合（%）。選球眼はミートに、最速は球威に入れて見る（上の lift）
+  const WEIGHTS = { '野手': [['pow', 41], ['meet', 36], ['def', 13], ['run', 10]], '先発': [['con', 40], ['sta', 35], ['pow', 25]], '救援': [['pow', 55], ['con', 30], ['sta', 15]] };
   const proCache = new WeakMap();
   function proTable(data) {
     let t = proCache.get(data);
@@ -323,7 +338,7 @@
   function proCompare(mode, data, parts, position) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; });
     const role = mode === 'batter' ? '野手' : position === '先発' ? '先発' : '救援', t = proTable(data)[role], v = valueOf(role, m);
-    return { role, v, z: (v - t.line) / t.sd, rank: t.filter(x => x > v).length + 1, total: t.length, play: clamp((v - t.low) / (t.full - t.low), 0, 1) };
+    return { role, v, line: t.line, z: (v - t.line) / t.sd, rank: t.filter(x => x > v).length + 1, total: t.length, play: clamp((v - t.low) / (t.full - t.low), 0, 1) };
   }
 
   // ---------- 12球団（指名先として名前と色だけ使う。好みは遊ぶたびにくじで決まる架空の設定） ----------
@@ -397,8 +412,8 @@
     if (c >= 9) return { key: 'upper', text: '2位〜3位が中心' };
     if (c >= 7) return { key: 'middle', text: 'ほぼ支配下（2位〜6位）' };
     if (c >= 5) return { key: 'middle', text: '支配下が有力（4位〜6位が中心）' };
-    if (c >= 3) return { key: 'edge', text: '支配下・育成・指名漏れの境目' };
-    if (c >= 1) return { key: 'low', text: '指名漏れが濃い。呼ばれても育成' };
+    if (c >= 3) return { key: 'edge', text: '五分五分（支配下・育成・指名漏れの境目）' };
+    if (c >= 1) return { key: 'low', text: '指名漏れが濃い（呼ばれても下位か育成）' };
     return { key: 'none', text: '指名漏れの危機（支配下では、まず呼ばれない）' };
   }
 
@@ -471,7 +486,7 @@
     const seasons = [], titleCounts = {}; let totalManYen = contractMan, titles = 0, best = null, first = null;
     const stay = player.finalParts.find(p => p.key === (mode === 'batter' ? 'def' : 'sta'));
     const maxAge = Math.min(43, Math.round(36.5 + Math.max(0, (stay.val - 66) * 0.12) + gauss(rnd) * 1.6));
-    const luck = gauss(rnd) * 2.2 - 2; // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
+    const luck = gauss(rnd) * 2.2 - (mode === 'batter' ? 2.6 : 3.6); // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
     let pay = rookiePay(player), ikusei = !!(player.draftResult && player.draftResult.finalRound === 7), bench = 0, sub = 0, age = entryAge;
     for (; age <= maxAge; age++) {
       const i = age - entryAge, mod = ageMod(stage, entryAge, age) + luck * Math.min(1, i / 4) + (i ? gauss(rnd) * 1.2 : 0); // 年ごとの調子の波
@@ -538,7 +553,7 @@
 
   const api = {
     TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, RECORDS, LEGENDS, ROUND_BY_COUNT,
-    ROLL, RUSH, ROOKIE_PAY, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, teamTastes, computeInquiry,
+    ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
     forecastOf, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, letterRank, swapParts, normName
   };
   root.ScoutCore = api;

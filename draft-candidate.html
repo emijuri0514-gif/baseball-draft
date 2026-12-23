@@ -14,28 +14,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/candidate/title.webp">
-  <link rel="stylesheet" href="css/scout.css?v=20261222l">
+  <link rel="stylesheet" href="css/scout.css?v=20261223a">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body>
   <!-- 画面の中身は js/scout-app.js が #app に1つずつ出す -->
   <header class="sg-header"><a href="/" class="sg-home" aria-label="AIドラフトのトップへ">⚾</a><b>ドラフト候補ガチャ</b><button type="button" id="soundBtn" class="sg-mini" data-act="sound">🔊 音 オン</button></header>
   <div id="steps" class="sg-steps" aria-hidden="true"></div>
+  <div id="tools" class="sg-tools" hidden></div>
   <main id="app"></main>
   <div id="flash" aria-hidden="true"></div>
+  <div id="sheet" class="sg-sheet" hidden></div>
   <div id="toast" role="status" hidden></div>
   <canvas id="shareCanvas" width="1200" height="675" hidden></canvas>
   <noscript><p style="color:#fff;padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
 
-  <script src="js/pick-card-safety.js?v=20261222l"></script>
-  <script src="js/gacha-core.js?v=20261222l"></script>
-  <script src="js/scout-core.js?v=20261222l"></script>
-  <script src="js/scout-draft-engine.js?v=20261222l"></script>
-  <script src="js/gacha-names.js?v=20261222l"></script>
-  <script src="js/back-name.js?v=20261222l"></script>
-  <script src="js/scout-share.js?v=20261222l"></script>
-  <script src="js/scout-paper.js?v=20261222l"></script>
-  <script src="js/scout-jersey.js?v=20261222l"></script>
-  <script src="js/scout-app.js?v=20261222l"></script>
+  <script src="js/pick-card-safety.js?v=20261223a"></script>
+  <script src="js/gacha-core.js?v=20261223a"></script>
+  <script src="js/scout-core.js?v=20261223a"></script>
+  <script src="js/scout-draft-engine.js?v=20261223a"></script>
+  <script src="js/gacha-names.js?v=20261223a"></script>
+  <script src="js/back-name.js?v=20261223a"></script>
+  <script src="js/scout-share.js?v=20261223a"></script>
+  <script src="js/scout-paper.js?v=20261223a"></script>
+  <script src="js/scout-jersey.js?v=20261223a"></script>
+  <script src="js/scout-show.js?v=20261223a"></script>
+  <script src="js/scout-app.js?v=20261223a"></script>
 </body>
 </html>
