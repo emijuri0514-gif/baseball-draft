@@ -1,5 +1,5 @@
 // ドラフト候補ガチャのドラフト会議を、AIドラフト本編と同じ放送風の会場（js/draft-show.js・draft-hall.js・draft-lot.js・draft-crew.js）で見せる。
-// ・本編のファイルは変えず、ここで候補ガチャに要る絵（控室の中継・育成の席・状況の帯・予想のボタン・紙吹雪）だけを足す
+// ・本編のファイルは変えず、ここで候補ガチャに要る絵（控室の場面・育成の席・状況の帯・予想のボタン・紙吹雪）だけを足す
 // ・「だれが、だれを」と見せる順番は js/scout-app.js の playDraft が決める。ここは絵を出すだけ
 (function (root) {
   'use strict';
@@ -25,7 +25,7 @@
       this.stat = el('sh-stat', ''); this.stat.setAttribute('aria-live', 'polite'); this.panel = el('sh-panel', ''); this.root.classList.add('sh'); this.root.append(this.stat, this.panel);
     }
     size() { super.size(); this.root.style.setProperty('--mb', this.m.y + this.m.h + 'px'); }
-    close(now) { super.close(now); if (now) { this.status(''); this.lower(''); this.focus(null); this.rain(null); } }
+    close(now) { super.close(now); if (now) { this.status(''); this.lower(''); this.focus(null); this.rain(null); this.roomOff(true); } }
     // 名前に空白があれば、そこで姓と名に分ける
     name(p) { const q = p.name.split(/[ 　]+/); if (q.length < 2) return super.name(p); const s = this.fitU(q.join('　'), 296, 58, 18, .02); return `<div class="ds-name" style="font-size:${s}px">${q.map(x => `<span>${esc(x)}</span>`).join('')}</div><div class="ds-sub"><span>${esc(this.g.pos(p))}</span><span>${esc(this.g.belong(p))}</span></div>`; }
     disp(p) { return p.sn || p.name; }
@@ -38,8 +38,9 @@
     focus(c) { this.root.style.setProperty('--tc', c || 'transparent'); this.root.classList.toggle('sh-focus', !!c); }
     rain(c) { const o = this.root.querySelector('.confetti'); if (o) o.remove(); if (c) { const e = el('confetti', Array.from({ length: 34 }, (_, n) => `<i style="left:${(n * 29) % 100}%;background:${['#f3f1ea', '#b3281d', c][n % 3]};animation-delay:${(n % 9) * 0.13}s"></i>`).join('')); e.setAttribute('aria-hidden', 'true'); this.root.appendChild(e); } }
 
-    // 控室からの中継を、会場のモニターに映す
-    live(o) { return this.page(el(`sh-live ${o.cls || ''}`, `<i style="background-image:url('${o.img}')"></i><em>${esc(o.tag || '控室')}</em><p><small>${o.small || ''}</small><b>${o.big}</b></p>`)); }
+    // 控室の場面。会場のモニターには映さず、画面いっぱいに切り替える。html があれば、文字はそのまま出す
+    room(o) { this.roomOff(true); const e = this.rm = el(`dr-scene ${o.cls || ''}`, o.html || `<p><small>${o.small || ''}</small><b>${o.big}</b>${o.foot ? `<span>${o.foot}</span>` : ''}</p>`); e.style.backgroundImage = `url('${o.img}')`; this.root.insertBefore(e, this.stat); return e; }
+    roomOff(now) { const e = this.rm; if (!e) return; this.rm = null; if (now) e.remove(); else { e.classList.add('out'); setTimeout(() => e.remove(), 220); } }
     // 1球団の指名。label があれば「第◯巡」の代わりに出す
     call(t, round, inner, label) { const p = this.card(t, round, inner); if (label) p.querySelector('.ds-club em').textContent = label; return this.page(p); }
     // ほかの選手の抽選を1枚に。戻り値を呼ぶと、当てた球団だけが残る
