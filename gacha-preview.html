@@ -267,45 +267,6 @@
     }
     .pachi-btn-up { animation: pachiBtnLevelUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
 
-    /* スイング直前カットイン帯 */
-    @keyframes swingCutinIn {
-      0%   { transform: translateX(60%) skewY(-5deg) scale(1.15); opacity: 0; filter: brightness(2.2); }
-      12%  { transform: translateX(0%) skewY(-5deg) scale(0.99); opacity: 1; filter: brightness(1.2); }
-      18%  { transform: translateX(0%) skewY(-5deg) scale(1); opacity: 1; filter: brightness(1); }
-      90%  { transform: translateX(0%) skewY(-5deg) scale(1.01); opacity: 1; }
-      100% { transform: translateX(-35%) skewY(-5deg) scale(1.05); opacity: 0; }
-    }
-    /* ★ カットインの打者・投手のシルエット。帯からはみ出す大きさで、色ごとに縁を光らせる */
-    .pachi-cutin-figure {
-      height: 112px;
-      width: auto;
-      margin: -34px 0 -26px -4px;
-      filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--fig-glow, #ef4444)) drop-shadow(0 0 22px var(--fig-glow, #ef4444));
-    }
-    @media (min-width: 640px) { .pachi-cutin-figure { height: 150px; margin: -46px 0 -34px -6px; } }
-    .pachi-cutin-figure.is-rainbow { animation: figRainbow 1.2s linear infinite; }
-    @keyframes figRainbow { from { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(0deg); } to { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(360deg); } }
-    .pachi-swing-band {
-      width: 104%;
-      margin-left: -2%;
-      padding: 14px 18px;
-      border-top: 3px solid #ffffff;
-      border-bottom: 3px solid #ffffff;
-      box-shadow: 0 0 48px rgba(0,0,0,0.85);
-      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .pachi-band-blue    { background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(29,78,216,0.96), rgba(56,189,248,0.92), rgba(15,23,42,0.92)); border-color: #93c5fd; }
-    .pachi-band-green   { background: linear-gradient(90deg, rgba(6,78,59,0.94), rgba(5,150,105,0.96), rgba(52,211,153,0.94), rgba(6,78,59,0.94)); border-color: #a7f3d0; }
-    .pachi-band-red     { background: linear-gradient(90deg, rgba(69,10,10,0.95), rgba(220,38,38,0.97), rgba(251,113,133,0.95), rgba(69,10,10,0.95)); border-color: #fecaca; }
-    .pachi-band-gold    { background: linear-gradient(90deg, rgba(69,26,3,0.95), rgba(217,119,6,0.98), rgba(253,224,71,0.96), rgba(69,26,3,0.95)); border-color: #fef08a; box-shadow: 0 0 55px rgba(250,204,21,0.8); }
-    .pachi-band-rainbow {
-      background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047, #10b981, #38bdf8, #a855f7, #ec4899);
-      background-size: 200% 200%;
-      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards, flowRainbow 0.9s linear infinite;
-      border-color: #ffffff;
-      box-shadow: 0 0 68px rgba(250,204,21,0.95);
-    }
-
     /* 群予告（激アツ横切り） */
     /* ★ 群予告はジェット風船。下から一斉に舞い上がる */
     @keyframes balloonRise {
@@ -375,25 +336,13 @@
       animation: bgmToastSlide 2.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* 台枠ゲーミングネオン（チャンス・激熱・超激熱で枠自体がビカビカ光る） */
-    @keyframes framePulseRed {
-      0%, 100% { box-shadow: 0 0 18px rgba(239,68,68,0.45), inset 0 0 16px rgba(239,68,68,0.28); border-color: #ef4444; }
-      50%      { box-shadow: 0 0 36px rgba(251,113,133,0.9), inset 0 0 28px rgba(239,68,68,0.52); border-color: #fecdd3; }
-    }
-    @keyframes framePulseGold {
-      0%, 100% { box-shadow: 0 0 24px rgba(250,204,21,0.65), inset 0 0 20px rgba(250,204,21,0.35); border-color: #facc15; }
-      50%      { box-shadow: 0 0 54px rgba(254,240,138,1), inset 0 0 36px rgba(250,204,21,0.65); border-color: #ffffff; }
-    }
-    @keyframes frameStrobeRainbow {
-      0%   { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
-      25%  { border-color: #fde047; box-shadow: 0 0 54px rgba(250,204,21,0.98), inset 0 0 34px rgba(52,211,153,0.55); }
-      50%  { border-color: #38bdf8; box-shadow: 0 0 54px rgba(56,189,248,0.98), inset 0 0 34px rgba(168,85,247,0.55); }
-      75%  { border-color: #ec4899; box-shadow: 0 0 54px rgba(236,72,153,0.98), inset 0 0 34px rgba(239,68,68,0.55); }
-      100% { border-color: #ef4444; box-shadow: 0 0 46px rgba(239,68,68,0.95), inset 0 0 30px rgba(250,204,21,0.55); }
-    }
-    .pachi-frame-red     { border-width: 3px !important; animation: framePulseRed 0.9s ease-in-out infinite; }
-    .pachi-frame-gold    { border-width: 3px !important; animation: framePulseGold 0.62s ease-in-out infinite; }
-    .pachi-frame-rainbow { border-width: 3px !important; animation: frameStrobeRainbow 0.72s linear infinite; }
+    /* ★ カットインのあとに残す色。光らせず、色の付いた枠だけにする */
+    .pachi-frame-red     { border: 4px solid #a31f16 !important; }
+    .pachi-frame-gold    { border: 5px solid #d3a23a !important; }
+    .pachi-frame-rainbow { border: 5px solid #d3a23a !important; }
+    .led-board.pachi-frame-rainbow { position: relative; overflow: hidden; }
+    .pachi-frame-rainbow::before, .pachi-frame-rainbow::after { content: ''; position: absolute; z-index: 31; left: 0; right: 0; top: 0; height: 9px; pointer-events: none; background: linear-gradient(90deg, #b3281d 0 14.300%, #d9691a 0 28.600%, #dba91f 0 42.900%, #2f8049 0 57.100%, #2563a8 0 71.400%, #4a3f94 0 85.700%, #9c3a72 0); }
+    .pachi-frame-rainbow::after { top: auto; bottom: 0; }
 
     /* 保留玉（野球ボール保留：白→青→緑→赤→金→虹＋点滅変化） */
     @keyframes holdChangePop {
@@ -434,14 +383,6 @@
     }
 
     /* 一発告知「キュイン!!」パトランプ（光ればリクエスト逆転覚醒or高レア確定！） */
-    @keyframes patoSpin {
-      0%   { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    @keyframes patoFlash {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 26px #ef4444, 0 0 56px #fde047; }
-      50%      { transform: scale(1.12); box-shadow: 0 0 46px #ffffff, 0 0 92px #f43f5e; }
-    }
     .pachi-pato-lamp {
       position: relative;
       overflow: hidden;
@@ -450,23 +391,9 @@
       color: #64748b;
       transition: all 0.2s ease;
     }
-    .pachi-pato-lamp.is-lit {
-      background: radial-gradient(circle at 45% 35%, #ffffff 0%, #fef08a 26%, #ef4444 65%, #991b1b 100%);
-      border-color: #ffffff;
-      color: #ffffff;
-      animation: patoFlash 0.36s ease-in-out infinite;
-    }
-    .pachi-pato-beam {
-      position: absolute;
-      inset: -60%;
-      background: conic-gradient(from 0deg, transparent 0deg 60deg, rgba(255,255,255,0.8) 85deg 105deg, transparent 130deg 240deg, rgba(253,224,71,0.8) 265deg 285deg, transparent 310deg 360deg);
-      opacity: 0;
-      pointer-events: none;
-    }
-    .pachi-pato-lamp.is-lit .pachi-pato-beam {
-      opacity: 1;
-      animation: patoSpin 0.55s linear infinite;
-    }
+    /* 確定のときは、点滅も回転もさせず、赤く点けたままにする */
+    .pachi-pato-lamp.is-lit { background: #c9291c; border-color: #f0c860; color: #ffffff; }
+    .pachi-pato-beam { display: none; }
 
     /* 電光掲示板「再始動（フェイク停止→逆回転昇格）」エフェクト */
     @keyframes slotFakeRestart {
@@ -482,6 +409,7 @@
       box-shadow: 0 0 24px rgba(250, 204, 21, 0.75) !important;
     }
   </style>
+  <link rel="stylesheet" href="css/gacha-cutin.css?v=20261223b">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="selection:bg-yellow-400 selection:text-slate-950">
@@ -935,26 +863,6 @@
           </div>
         </div>
 
-        <!-- パチンコ演出1：スイング直前カットイン（色×キャラ期待度変化） -->
-        <div id="swingCutinOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none overflow-hidden bg-slate-950/45 backdrop-blur-[2px]">
-          <div id="swingCutinBand" class="pachi-swing-band pachi-band-red">
-            <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <img id="swingCutinFigure" src="images/gacha/cutin-batter.webp" alt="" class="pachi-cutin-figure shrink-0" />
-                <div class="text-left min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="swingCutinTierChip" class="font-led px-2 py-0.5 rounded bg-black/65 text-[10px] font-black tracking-widest text-yellow-300 border border-white/25">RED CUT-IN</span>
-                    <span id="swingCutinExpectChip" class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-950 text-[10px] font-black">チャンスUP!</span>
-                  </div>
-                  <div id="swingCutinCharName" class="text-sm sm:text-xl font-black text-white tracking-tight leading-snug break-keep drop-shadow">主力クリーンナップ参戦！！</div>
-                  <div id="swingCutinQuote" class="text-[11px] sm:text-xs font-bold text-yellow-100/95 leading-snug break-keep">「芯で捉えろ！スタンドまで運べ！！」</div>
-                </div>
-              </div>
-              <div id="swingCutinRightStamp" class="hidden sm:block font-led text-2xl font-black italic text-white/90 tracking-wider shrink-0 drop-shadow">CHANCE!!</div>
-            </div>
-          </div>
-        </div>
-
         <!-- パチンコ演出2：激アツ『群』予告レイヤー -->
         <div id="mureFlockOverlay" class="hidden absolute inset-0 z-30 pointer-events-none overflow-hidden">
           <div id="mureBannerTop" class="absolute top-16 inset-x-0 text-center" style="z-index:2">
@@ -1113,7 +1021,8 @@
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js"></script>
-  <script src="js/gacha-request-fx.js"></script>
+  <script src="js/gacha-request-fx.js?v=20261223b"></script>
+  <script src="js/gacha-cutin.js?v=20261223b"></script>
   <script src="js/gacha-names.js"></script>
   <script>
     /* =========================================================================
@@ -1215,20 +1124,6 @@
         const base = 520 + tier * 150;
         this.tone(base, base * 1.35, 0.11, 'sine', 0.16, 0);
         this.tone(base * 1.35, base * 1.75, 0.14, 'triangle', 0.18, 0.06);
-      }
-      swingCutin(colorKey) {
-        if (colorKey === 'rainbow') {
-          this.tone(580, 2950, 0.34, 'sawtooth', 0.20, 0);
-          [1318, 1568, 2093, 2637].forEach((f, i) => this.tone(f, null, 0.22, 'sine', 0.16, 0.08 + i * 0.045));
-        } else if (colorKey === 'gold') {
-          [587, 880, 1174, 1760].forEach((f, i) => this.tone(f, f * 1.02, 0.28, 'triangle', 0.19, i * 0.04));
-          this.noise(0.25, 1800, 0.16, 'highshelf');
-        } else if (colorKey === 'red') {
-          this.tone(330, 660, 0.22, 'sawtooth', 0.18, 0);
-          this.tone(660, 880, 0.24, 'triangle', 0.18, 0.08);
-        } else {
-          this.tone(420, 620, 0.16, 'sine', 0.14, 0);
-        }
       }
       mureRush() {
         // ジェット風船の「ピューー」。少しずつずらして何本も鳴らす
@@ -2765,7 +2660,6 @@
         if (el) el.classList.add('is-lit');
       });
       sfx.kyuin();
-      triggerFlash('bg-white');
       triggerShake(true);
     }
 
@@ -2828,82 +2722,17 @@
       const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
       const cKey = pachiPick(PACHI_CUT[heat]);
       if (cKey && !state.skipRequested) {
-        // カットインに登場するキャラ（継承した実在選手名やレジェンドOB/MLB組と連動させると熱い！）
-        const isLegendTeam = bestPart && (bestPart.team.includes('OB') || bestPart.team.includes('MLB'));
-        let charTitle = '';
-        let avatar = isBatter ? '⚾' : '🔥';
-        let quote = '';
-        let expectLabel = '';
-
-        if (cKey === 'rainbow') {
-          avatar = '🌈';
-          charTitle = `伝説降臨：${bestPart.name}`;
-          quote = isBatter ? '「この一振り、歴史に刻め――！！」' : '「魂のストレートで粉砕せよ――！！」';
-          expectLabel = '超激熱!! 覚醒濃厚!?';
-        } else if (cKey === 'gold') {
-          avatar = isLegendTeam ? '👑' : '⚡';
-          charTitle = `${isLegendTeam ? 'レジェンド' : '超一流'}：${bestPart.name}`;
-          quote = isBatter ? '「迷わず振り抜け！特大アーチの予感だ！！」' : '「ミットを突き破れ！渾身の勝負球！！」';
-          expectLabel = '激アツ!! 大チャンス!';
-        } else if (cKey === 'red') {
-          avatar = '🔥';
-          charTitle = `主力参戦：${bestPart.name}`;
-          quote = isBatter ? '「甘い球は逃すな！スタンドへ運べ！」' : '「コーナーいっぱいに投げ込め！！」';
-          expectLabel = 'チャンスUP!!';
-        } else if (cKey === 'green') {
-          avatar = isBatter ? '🏏' : '🧤';
-          charTitle = `先発メンバー声援`;
-          quote = isBatter ? '「タイミング合ってるぞ！食らいつけ！」' : '「テンポよく投げ込んでいこう！」';
-          expectLabel = '期待度 中';
-        } else {
-          avatar = '📣';
-          charTitle = 'ベンチからの声援';
-          quote = isBatter ? '「まずはセンター返しでいこう！」' : '「低めを意識して丁寧に！」';
-          expectLabel = '期待度 小';
-        }
-
-        const ov = document.getElementById('swingCutinOverlay');
-        const band = document.getElementById('swingCutinBand');
-        { const fig = document.getElementById('swingCutinFigure');
-          fig.src = isBatter ? 'images/gacha/cutin-batter.webp' : 'images/gacha/cutin-pitcher.webp';
-          fig.style.setProperty('--fig-glow', { blue: '#38bdf8', green: '#34d399', red: '#ef4444', gold: '#fde047', rainbow: '#f472b6' }[cKey] || '#ef4444');
-          fig.classList.toggle('is-rainbow', cKey === 'rainbow'); }
-        document.getElementById('swingCutinTierChip').textContent = `${cKey.toUpperCase()} CUT-IN`;
-        document.getElementById('swingCutinExpectChip').textContent = expectLabel;
-        document.getElementById('swingCutinCharName').textContent = charTitle;
-        document.getElementById('swingCutinQuote').textContent = quote;
-        document.getElementById('swingCutinRightStamp').textContent =
-          cKey === 'rainbow' ? 'LEGEND!!' : (cKey === 'gold' ? 'GEKIATSU!!' : (cKey === 'red' ? 'CHANCE!!' : 'GO!!'));
-
-        band.className = `pachi-swing-band pachi-band-${cKey}`;
-        // ★ 文字が読めるように2秒ほど見せる。金・虹は長めに見せる
-        const cutinMs = (cKey === 'gold' || cKey === 'rainbow') ? 2500 : 2100;
-        band.style.setProperty('--cutin-ms', cutinMs + 'ms');
-        // ★ 金・虹カットイン発生で台枠が発光し、BGMが激熱リーチ曲へ「楽曲変化」！！
-        if (cKey === 'rainbow') {
-          setPachiFrameGlow('rainbow');
-          bgm.play('gekiatsu_reach', { toast: true, customSub: '🌈 RAINBOW CUT-IN // 超激熱楽曲変化!!' });
-        } else if (cKey === 'gold') {
-          setPachiFrameGlow('gold');
-          bgm.play('gekiatsu_reach', { toast: true, customSub: '🔥 GOLD CUT-IN // 激熱楽曲変化!!' });
-        } else if (cKey === 'red') {
-          setPachiFrameGlow('red');
-          if (bgm.currentKey === 'day_normal') {
-            bgm.play('night_chance', { toast: true, customSub: '⚡ CHANCE UP // 応援歌ヒートアップ!!' });
-          }
-        }
-
-        ov.classList.remove('hidden');
-        sfx.swingCutin(cKey);
-        if (cKey === 'gold' || cKey === 'rainbow') triggerFlash('bg-yellow-200');
-
-        // ★ リクエスト覚醒またはUR確定時の一部（約45%）で、カットイン中に突然「キュイーン!!」一発告知パトランプが炸裂！
-        if ((player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45))) {
-          setTimeout(() => { if (!state.skipRequested) triggerKyuinPatoLamp(); }, 420);
-        }
-
-        await sleep(cutinMs);
-        ov.classList.add('hidden');
+        // ★ 2026-12-23 カットインを作り直した（js/gacha-cutin.js）。色ごとに、大きさ・入り方・長さ・音が違う。
+        //   出す能力：リクエストで入れ替わらない能力の中で、いちばん高いもの（先にリクエストの結果が分からないように）。全部入れ替わるときだけ、最後の能力から
+        const keep = player.finalParts.filter((x, i) => !player.upgradedIdx.includes(i)).sort((a, b) => b.val - a.val), cutPart = keep[0] || bestPart, big = cKey === 'gold' || cKey === 'rainbow';
+        // 音楽：赤で1段階目。金・虹は、いちど静かになって、絵が開いた瞬間に2段階目
+        if (big) bgm.duck(GachaCutin.OPEN[cKey]);
+        else if (cKey === 'red') { setPachiFrameGlow('red'); if (bgm.currentKey === 'day_normal') bgm.play('night_chance', { toast: false }); }
+        const open = () => { setPachiFrameGlow(cKey); bgm.duck(0); if (bgm.currentKey !== 'gekiatsu_reach') bgm.play('gekiatsu_reach', { toast: false }); };
+        // 確定の知らせ（リクエストが通るか UR のときの一部）は、カットインの札・判が押される瞬間に
+        const tell = (player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45));
+        await GachaCutin.play({ tier: cKey, mode: player.mode, part: cutPart, rank: getLetterRank(cutPart.val), stage: document.getElementById('actionTapZone'), sfx,
+          skipped: () => state.skipRequested, skip: () => { state.skipRequested = true; }, open: big ? open : null, tell: tell ? triggerKyuinPatoLamp : null });
       }
 
       // 群予告（パチンコ王道の激アツ演出：heat >= 3 のとき高確率で画面を横切る！）
@@ -3022,6 +2851,7 @@
     }
 
     async function run3DInteractivePhase(preRoll, handInfo) {
+      GachaCutin.probe(); // 端末の速さを見て、遅ければカットインの動きを減らす
       showScreen('screen3D');
       await sleep(25);
       if (!stadium) stadium = new DualStadium3D('threeContainer');
@@ -3360,6 +3190,7 @@
         kmh: player.shownSpeed || 155,
         tapLabel: `${player.tap.rule.code}　リクエスト ${Math.round(player.tap.rule.upgradeRate * 100)}%`,
         upgrades, sound: sfx.enabled,
+        cutin: o => GachaCutin.manager({ ...o, sfx, skip: () => { state.skipRequested = true; } }),
         isSkipped: () => state.skipRequested
       });
     }

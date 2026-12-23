@@ -1,0 +1,73 @@
+/* 能力値ガチャのカットイン（js/gacha-cutin.js）。段階ごとに、大きさ・形・入り方・抜け方を変える。
+   ★ 白いフラッシュ・点滅・光るふち・白い強調の線は使わない。目立たせるのは、面の大きさと、止まる間と、動きで */
+.gc { position: absolute; z-index: 32; inset: 0; overflow: hidden; color: #fff6e3; font-weight: 900; line-height: 1.15; user-select: none; -webkit-user-select: none; touch-action: manipulation; contain: layout paint; }
+.gc.full { position: fixed; z-index: 58; }
+.gc * { box-sizing: border-box; }
+.gc em, .gc i, .gc u { font-style: normal; text-decoration: none; }
+.gc-num { font-family: 'Oswald', "Hiragino Sans", "Noto Sans CJK JP", sans-serif; font-weight: 700; line-height: 1; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gc-num small { margin-left: .06em; font-size: .24em; letter-spacing: 0; }
+/* ランクの札：どの色の板の上でも読めるように、墨色の枠を付ける */
+.gc-rank { display: inline-flex; flex: none; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 700; line-height: 1; text-shadow: none; box-shadow: 0 0 0 4px #0b0d12; }
+.gc em { white-space: nowrap; } .gc-name b { display: block; white-space: nowrap; } .gc-name span { font-weight: 700; }
+.gc-shade { position: absolute; inset: 0; background: #06080d; }
+.gc-hd { display: flex; align-items: center; justify-content: flex-end; gap: 14px; } .gc.pitcher .gc-hd { justify-content: flex-start; }
+.gc-txt { position: absolute; text-align: right; } .gc.pitcher .gc-txt { text-align: left; } .gc-txt em { display: block; }
+.gc-skip { position: absolute; z-index: 5; right: 12px; top: calc(10px + env(safe-area-inset-top)); min-height: 44px; padding: 0 14px; border: 1px solid #5c6474; border-radius: 6px; background: #0b0d12; color: #dfe3ea; font: 700 13px/1 inherit; font-family: inherit; cursor: pointer; } .gc-gold.batter .gc-skip { right: auto; left: 12px; } .gc-skip:focus-visible { outline: 3px solid #f0c48a; }
+
+/* 影絵。打者は左、投手は右に立つ。u は片側だけの細い縁（光らせず、板と同じ系統の色で） */
+.gc-fig { position: absolute; bottom: 0; } .gc-fig i, .gc-fig u { position: absolute; inset: 0; background: center bottom / contain no-repeat; transform-origin: 50% 100%; }
+.gc-fig i { background-image: url('../images/gacha/cut-batter.webp'); } .gc.pitcher .gc-fig i { background-image: url('../images/gacha/cut-pitcher.webp'); }
+.gc-fig u { background: var(--rim, #7f1d14); -webkit-mask: url('../images/gacha/cut-batter-rim.webp') center bottom / contain no-repeat; mask: url('../images/gacha/cut-batter-rim.webp') center bottom / contain no-repeat; } .gc.pitcher .gc-fig u { -webkit-mask-image: url('../images/gacha/cut-pitcher-rim.webp'); mask-image: url('../images/gacha/cut-pitcher-rim.webp'); }
+
+/* ---------- 青：下の細い帯だけ ---------- */
+.gc-blue .gc-bar { position: absolute; left: 0; right: 0; bottom: 76px; display: flex; align-items: center; gap: 12px; height: 60px; padding-right: 16px; background: #14315f; }
+.gc-blue .gc-rank { align-self: stretch; width: 50px; font-size: 26px; box-shadow: none; } .gc-blue .gc-l { flex: 1; min-width: 0; } .gc-blue em { display: block; color: #bcd3f5; font-size: 13px; } .gc-blue .gc-name { overflow: hidden; white-space: nowrap; } .gc-blue .gc-name b { display: inline; font-size: calc(17px * min(1, 8 / var(--n))); } .gc-blue .gc-name span { margin-left: 8px; color: #bcd3f5; font-size: 12px; } .gc-blue .gc-num { font-size: 38px; }
+
+/* ---------- 緑：影絵の入った帯 ---------- */
+.gc-green .gc-bar { position: absolute; left: -3%; right: -3%; bottom: 92px; display: flex; align-items: center; gap: 10px; height: 108px; padding: 0 24px 0 0; background: #1c6b45; transform: skewY(-3deg); --rim: #4fb586; }
+.gc-green .gc-cut { position: relative; align-self: stretch; width: 124px; flex: none; overflow: hidden; background: #124a30; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); } .gc-green .gc-fig { left: -66px; bottom: -92px; width: 186px; height: 200px; } .gc-green.pitcher .gc-fig { left: 14px; bottom: -112px; width: 94px; height: 212px; }
+.gc-green .gc-l { flex: 1; min-width: 0; } .gc-green em { display: block; font-size: 18px; } .gc-green .gc-name { margin-top: 7px; } .gc-green .gc-name b { font-size: max(15px, calc(20px * min(1, 4.6 / var(--n)))); } .gc-green .gc-name span { color: #bfe5d1; font-size: 12px; } .gc-green .gc-hd { justify-content: flex-start; gap: 9px; } .gc-green .gc-rank { width: 28px; height: 28px; font-size: 19px; box-shadow: 0 0 0 3px #0b0d12; } .gc-green .gc-num { font-size: 58px; } .gc-green .kmh { font-size: 40px; }
+
+/* ---------- 赤：球場の画面を、斜めの板がふさぐ ---------- */
+.gc-red .gc-shade { background: rgba(6, 8, 13, .66); }
+.gc-red .gc-clip { position: absolute; left: -2%; right: -2%; top: 13%; bottom: 13%; } .gc-red .gc-panel { position: absolute; inset: 0; clip-path: polygon(0 9%, 100% 0, 100% 91%, 0 100%); overflow: hidden; background: #a31f16; --rim: #e8674a; }
+.gc-red .gc-bg { position: absolute; inset: 0; background: linear-gradient(104deg, #b8291d 0 50%, #8a180f 50.2%); } .gc-red.pitcher .gc-bg { background: linear-gradient(-104deg, #b8291d 0 42%, #8a180f 42.2%); }
+.gc-red .gc-fig { left: -15%; bottom: -19%; width: 88%; height: 112%; } .gc-red.pitcher .gc-fig { left: auto; right: 1%; bottom: -19%; width: 48%; height: 114%; }
+.gc-red .gc-txt { right: 24px; top: 13%; } .gc-red.pitcher .gc-txt { right: auto; left: 28px; } .gc-red em { font-size: 25px; } .gc-red .gc-num { font-size: 128px; } .gc-red .kmh { font-size: 92px; } .gc-red .gc-rank { width: 46px; height: 46px; font-size: 32px; }
+.gc-plate { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #0b0d12; text-align: right; } .gc.batter .gc-plate { flex-direction: row-reverse; } .gc.pitcher .gc-plate { text-align: left; } .gc-plate .gc-name { min-width: 0; }
+.gc-red .gc-plate { bottom: 10%; padding: 9px 28px 10px; } .gc-red .gc-name b { font-size: calc(30px * min(1, 5.6 / var(--n))); } .gc-red .gc-name span { color: #e3b7ae; font-size: 14px; }
+.gc-tag { flex: none; padding: 5px 12px; background: #a31f16; font-size: 16px; white-space: nowrap; }
+
+/* ---------- 金・虹：画面いっぱい。揺れても端にすき間が出ないように、16px 外まで描く ---------- */
+.gc.full .gc-clip { position: absolute; inset: 0; } .gc.full .gc-panel { position: absolute; inset: -16px; overflow: hidden; } .gc-panel.still * { animation: none !important; }
+.gc.full em { font-size: 34px; text-shadow: 3px 3px 0 #0b0d12; } .gc.full .gc-rank { width: 62px; height: 62px; font-size: 44px; } .gc.full .gc-num { display: flex; justify-content: flex-end; align-items: flex-end; } .gc.full .gc-num small { padding-bottom: .5em; } .gc.full .gc-name span { color: #d2a642; font-size: 17px; } .gc.full .gc-name b { letter-spacing: -.01em; }
+/* 金：膝から上の大きな構図。数字は頭の上、後ろの金を沈めて読みやすく */
+.gc-pre { position: absolute; left: 0; right: 0; top: 45%; color: #d2a642; font-size: 38px; letter-spacing: .3em; text-align: center; text-indent: .3em; }
+.gc-gold { --rim: #f0c860; } .gc-gold .gc-bg { position: absolute; inset: 0; background: linear-gradient(176deg, #7d540c 0%, #a87519 32%, #d8a93a 62%, #e6bf58 100%); }
+.gc-park { position: absolute; left: 0; bottom: 0; width: 100%; height: 66%; fill: #b17f1e; } .gc-park .l { fill: #e6bf58; }
+.gc-gold .gc-fig { left: -16%; bottom: -8%; width: min(122vw, 72vh); height: min(131vw, 77vh); } .gc-gold.pitcher .gc-fig { left: auto; right: -7%; bottom: -21%; width: min(68vw, 40vh); height: min(154vw, 90vh); }
+.gc-gold .gc-txt { right: 38px; top: 34px; text-shadow: 5px 5px 0 #14161b; } .gc-gold.pitcher .gc-txt { right: auto; left: 38px; } .gc-gold .gc-num { font-size: min(45vw, 27vh, 230px); } .gc-gold .kmh { font-size: min(35vw, 24vh, 190px); } .gc-gold.pitcher .gc-num { justify-content: flex-start; }
+.gc-gold .gc-plate { bottom: 0; padding: 18px 38px calc(40px + env(safe-area-inset-bottom)); } .gc-gold .gc-name b { font-size: calc(clamp(28px, 10.2vw, 58px) * min(1, 5 / var(--n))); } .gc-gold .gc-tag { background: #d3a23a; color: #14161b; font-size: 18px; }
+/* 虹：全身が7色の幕の前に立つ。下の3割は墨色の台で、左に数字、右に名前 */
+.gc-rainbow { --rim: #f0c48a; } .gc-rainbow .gc-fig { left: 0; right: 0; bottom: calc(31% + 6px); height: 60%; } .gc-rainbow.batter .gc-fig { left: -2%; } .gc-rainbow.pitcher .gc-fig { left: 14%; }
+.gc-deck { position: absolute; left: 0; right: 0; bottom: 0; height: calc(31% + 16px); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 36px calc(24px + env(safe-area-inset-bottom)); background: #0b0d12; } .gc-deck .gc-txt { position: static; flex: none; text-align: left; } .gc-deck .gc-hd, .gc-deck .gc-num { justify-content: flex-start !important; } .gc.full .gc-deck em { font-size: 27px; } .gc.full .gc-deck .gc-rank { width: 50px; height: 50px; font-size: 36px; box-shadow: none; }
+.gc-deck .gc-num { margin-top: 4px; font-size: min(36vw, 19vh, 170px); } .gc-deck .kmh { font-size: min(25vw, 15vh, 130px); } .gc-deck .gc-name { min-width: 0; text-align: right; } .gc-deck .gc-name b { font-size: calc(clamp(26px, 10.6vw, 56px) * min(1, 4 / var(--n))); }
+.gc-seal { position: absolute; left: 32px; top: 34px; display: grid; place-items: center; width: 132px; height: 132px; border: 8px solid #b3281d; border-radius: 50%; background: #fff6e3; color: #b3281d; font-size: 33px; line-height: 1.08; text-align: center; transform: rotate(-11deg); } .gc-rainbow.batter .gc-seal { left: 26px; top: 31%; width: 118px; height: 118px; font-size: 30px; }
+.gc-gold .gc-rank { transform: rotate(-5deg); } .gc-rainbow .gc-rank { transform: rotate(-5deg); }
+/* 数字の歯車：10 まわって、最後の数で止まる */
+.gc-reel { display: inline-block; height: 1em; overflow: hidden; } .gc-reel i { display: block; line-height: 1; transform: translateY(-10em); animation: gcReel var(--t) cubic-bezier(.3, .5, .3, 1) var(--roll) both; } @keyframes gcReel { from { transform: translateY(0); } to { transform: translateY(-10em); } }
+/* 7色の応援幕 */
+.gc-flags { position: absolute; inset: -3% -1% 0; display: flex; } .gc-flags i { position: relative; flex: 1; margin-right: -1px; background: linear-gradient(90deg, rgba(0,0,0,.24), transparent 26% 74%, rgba(0,0,0,.2)), var(--c); } .gc-flags i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(6, 8, 13, .5)); }
+/* 投手の抜け：球がミットに収まる */
+.gc-ball { position: absolute; z-index: 4; width: 48px; height: 48px; margin: -24px; border-radius: 50%; overflow: hidden; background: #efe6d2; } .gc-ball::before, .gc-ball::after { content: ''; position: absolute; top: -20%; width: 90%; height: 140%; border: 3px solid #b3281d; border-radius: 50%; } .gc-ball::before { right: 72%; } .gc-ball::after { left: 72%; }
+
+.gc.lite .gc-fig u { display: none; }
+.gc.calm .gc-reel i { animation: none; }
+@media (max-width: 360px) { .gc-red .gc-tag { position: absolute; left: 20px; top: -15px; font-size: 14px; } .gc-red.pitcher .gc-tag { right: 20px; left: auto; } .gc-red .gc-num { font-size: 112px; } .gc-red .kmh { font-size: 78px; } .gc-green .gc-cut { width: 96px; } .gc-green .gc-fig { left: -92px; } .gc-green.pitcher .gc-fig { left: 2px; } .gc-gold .gc-tag { font-size: 15px; padding: 5px 9px; } .gc-green .gc-name b { font-size: max(13px, calc(20px * min(1, 4.6 / var(--n)))); } .gc-green .kmh { font-size: 32px; } .gc-green .gc-bar { gap: 8px; padding-right: 18px; } .gc-skip { right: 8px; padding: 0 9px; font-size: 12px; } .gc-gold.batter .gc-skip { left: 8px; } .gc.full em { font-size: 28px; } .gc.full .gc-rank { width: 50px; height: 50px; font-size: 36px; } }
+@media (min-width: 700px) { .gc-red .gc-num { font-size: 138px; } .gc-red .kmh { font-size: 112px; } .gc-red .gc-txt { top: 9%; } .gc-red .gc-name b { font-size: calc(40px * min(1, 8 / var(--n))); } .gc-red .gc-fig { left: 2%; width: 60%; } .gc-red.pitcher .gc-fig { right: 14%; width: 30%; } .gc-gold .gc-fig { left: 6%; width: 84vh; height: 90vh; bottom: -14%; } .gc-gold.pitcher .gc-fig { right: 14%; } .gc-gold .gc-txt { right: 10%; } .gc-gold.pitcher .gc-txt { left: 10%; } .gc-gold .gc-plate, .gc-deck { padding-right: 10%; padding-left: 10%; } .gc-blue .gc-bar { left: 22%; right: 22%; } .gc-green .gc-bar { left: 8%; right: 8%; } .gc-seal { left: 12%; } }
+
+/* ---------- 監督リクエスト。赤は後ろの掲示板が透ける。虹は応援幕で画面をふさぐ ---------- */
+.gm-in { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -54%; } .gm-pic { height: min(77vw, 46vh, 420px); overflow: hidden; border: solid #0b0d12; border-width: 7px 0; } .gm-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gm-red .gc-shade { background: rgba(6, 8, 13, .72); } .gm-t { padding: 12px 20px 14px; background: #0b0d12; } .gm-t b { display: block; font-size: clamp(28px, 9.200vw, 52px); letter-spacing: -.01em; } .gm-t span { display: block; margin-top: 3px; color: #e8d9b6; font-size: 15px; font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.gm-odds { width: max-content; margin: 18px 18px 0 auto; padding: 8px 16px; background: #a31f16; font-size: 21px; } .gm-rainbow .gm-odds { background: #fff6e3; color: #b3281d; font-size: 25px; rotate: -3deg; }
+@media (min-width: 700px) { .gm .gm-in { left: 16%; right: 16%; } }
