@@ -1058,7 +1058,7 @@
 
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
-  <script src="js/gacha-core.js"></script>
+  <script src="js/gacha-core.js?v=20261224"></script>
   <script src="js/gacha-request-fx.js?v=20261223c"></script>
   <script src="js/gacha-shine.js?v=20261223c"></script>
   <script src="js/gacha-cutin.js?v=20261223c"></script>
@@ -4733,7 +4733,7 @@
       const playBtn = document.getElementById('playBallBtn');
       playBtn.disabled = true;
       fetch('data/gacha-players.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).then(d => {
-        state.data = d;
+        d = GachaCore.released(d); state.data = d;
         state.realNameSet = PickCardSafety.buildRealNameSet(d.realNames || []);
         playBtn.disabled = false;
       }).catch(e => { console.error(e); playBtn.textContent = '選手のデータを読み込めませんでした'; });
