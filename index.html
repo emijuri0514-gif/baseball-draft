@@ -718,7 +718,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261224c';
+    const SEASON_VER = '20261224d';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {

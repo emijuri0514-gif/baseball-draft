@@ -641,7 +641,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261224c';
+    const SEASON_VER = '20261224d';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -2287,7 +2287,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/23 の3回目）</p>
+    <p style="font-weight:800">確認用のページ（12/23 の4回目）</p>
     <p>ドラフトを飛ばして、結果の画面から試せます。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
