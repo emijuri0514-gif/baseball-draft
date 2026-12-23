@@ -269,6 +269,7 @@ body.is-draft { background: #000; } .is-draft .sg-header, .is-draft .sg-steps { 
 
 /* ---------- ドラフト会議：本編の放送風の会場（css/draft-show.css）に足す部品 ----------
    モニターの中の大きさは、本編と同じく --u（モニターの幅 ÷ 344）を単位にする */
+.dr-wait small { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; opacity: .75; }
 .dr-wait { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 76vh; color: #f3f1ea; font-size: 16px; font-weight: 800; text-align: center; }
 .sh .env { width: 20px; height: 14px; stroke-width: 2.2; }
 .sh-stat { position: absolute; z-index: 5; left: 12px; right: 12px; top: calc(var(--mb) + 10px); text-align: center; pointer-events: none; } .sh-stat span { display: inline-block; max-width: 100%; padding: 5px 14px; background: rgba(10, 17, 34, .92); color: #f3f1ea; font-size: 15px; font-weight: 800; line-height: 1.45; } .sh-stat .red { color: #ff9a8f; } .sh-stat .gold { color: #ffe08a; }

@@ -727,22 +727,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div class="rounded-xl bg-amber-500/15 border border-amber-400/60 p-2.5">
             <div class="text-xs font-black text-amber-300">🔥 PERFECT</div>
-            <div class="font-led text-lg font-black text-white">昇格率 45%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 55%</div>
             <div id="notePerfect" class="text-[10px] text-amber-200/80"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-rose-500/40 p-2.5">
             <div class="text-xs font-black text-rose-400">⚡ GREAT</div>
-            <div class="font-led text-lg font-black text-white">昇格率 25%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 35%</div>
             <div id="noteGreat" class="text-[10px] text-slate-400"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-sky-500/40 p-2.5">
             <div class="text-xs font-black text-sky-400">✨ GOOD</div>
-            <div class="font-led text-lg font-black text-white">昇格率 12%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 20%</div>
             <div id="noteGood" class="text-[10px] text-slate-400"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-slate-700 p-2.5">
             <div class="text-xs font-black text-slate-400">💦 MISS</div>
-            <div class="font-led text-lg font-black text-slate-300">昇格率 5%</div>
+            <div class="font-led text-lg font-black text-slate-300">昇格率 10%</div>
             <div id="noteMiss" class="text-[10px] text-slate-500"></div>
           </div>
         </div>
@@ -1050,7 +1050,7 @@
       <p class="mt-2">選球眼は、打席で四球を選ぶ力です。ゲームの中では「平均の打者の何倍、四球を選びやすいか」という倍率で持っています。ガチャでは、ほかの能力と並べて比べられるように点数に直していて、いちばん四球を選びやすい選手（近藤健介選手）が87、平均的な選手が72、いちばん少ない選手が54になります。</p>
       <p class="mt-2">能力値の決め方・計算の方法は<a href="ability-method.html" class="text-yellow-300 underline">「能力値の決め方」</a>にまとめています。選球眼の計算の手順は<a href="ability-method.html#eye" class="text-yellow-300 underline">こちら</a>です。</p>
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
-      <p class="mt-2">タイトルは、2024〜2026年に各年の上位だった選手の数字（打率.311・35本塁打・35盗塁・防御率1.57 など）に届いたら獲得にしています。打点と勝利は元の成績にないので、102打点・15勝で決めています。レア度は、能力の平均の高さで決まります（UR は約100回に1回）。AI査定の推定年俸は、ゲームの中で成績から出す目安で、実際の年俸とは関係ありません。</p>
+      <p class="mt-2">タイトルは、2024〜2026年に各年の上位だった選手の数字（打率.311・35本塁打・35盗塁・防御率1.57 など）に届いたら獲得にしています。打点と勝利は元の成績にないので、102打点・15勝で決めています。レア度は、能力の平均の高さで決まります（UR は約60回に1回）。AI査定の推定年俸は、ゲームの中で成績から出す目安で、実際の年俸とは関係ありません。</p>
     </div>
     <div class="ad-break" data-ad-place="gacha_about" data-ad-auto hidden></div>
   </section>
@@ -1060,6 +1060,8 @@
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
   <script src="js/gacha-core.js?v=20261224"></script>
+  <!-- 確認中の設定：リクエストが通る確率（本番は 45・25・12・5%）。100万回で数えた出方は、UR 1.0〜1.3% → 1.5〜1.8%、SSR 以上 15〜17% → 20〜22% -->
+  <script>Object.entries({ PERFECT: .55, GREAT: .35, GOOD: .2, MISS: .1 }).forEach(([k, v]) => { GachaCore.TAP[k].upgradeRate = v; });</script>
   <script src="js/gacha-request-fx.js?v=20261224"></script>
   <script src="js/gacha-shine.js?v=20261223c"></script>
   <script src="js/gacha-cutin.js?v=20261223c"></script>

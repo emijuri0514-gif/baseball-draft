@@ -9,7 +9,8 @@
   const SRC = { batter: { src: 'images/candidate/paper-batter.webp', top: 0.05 }, batter2: { src: 'images/candidate/paper-batter2.webp', top: 0, left: true }, pitcher: { src: 'images/candidate/paper-pitcher.webp', top: 0.015 }, pitcher2: { src: 'images/candidate/paper-pitcher2.webp', top: 0.03 }, retire: { src: 'images/candidate/paper-retire.webp', top: 0, still: true } };
   const keyOf = d => (SRC[d.photo] ? d.photo : d.mode === 'pitcher' ? 'pitcher' : 'batter');
   const cache = {};
-  const load = k => cache[k] || (cache[k] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = SRC[k].src; }));
+  const fetchImg = src => cache[src] || (cache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; })), load = k => fetchImg(SRC[k].src);
+  const shotOf = d => d.img || SRC[keyOf(d)]; // d.img：呼び出し側が写真を決めるとき { src, top, still, left }
   const preload = k => load(SRC[k] ? k : 'batter');
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   // 毎回同じ紙の汚れになるように、決まった乱数を使う
@@ -59,8 +60,8 @@
   function photo(c, img, d, x, y, w, h, wide) {
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#0b1220'; c.fillRect(x, y, w, h);
     if (img) {
-      const s = Math.max(w / img.width, h / img.height) * (wide ? 1.04 : 1.02), iw = img.width * s, ih = img.height * s, top = Math.min(ih - h, ih * SRC[keyOf(d)].top);
-      c.save(); c.translate(x + w / 2, y - top); if (!SRC[keyOf(d)].still && !!d.lefty !== !!SRC[keyOf(d)].left) c.scale(-1, 1); c.drawImage(img, -iw / 2, 0, iw, ih); c.restore();
+      const s = Math.max(w / img.width, h / img.height) * (wide ? 1.04 : 1.02), iw = img.width * s, ih = img.height * s, top = Math.min(ih - h, ih * shotOf(d).top);
+      c.save(); c.translate(x + w / 2, y - top); if (!shotOf(d).still && !!d.lefty !== !!shotOf(d).left) c.scale(-1, 1); c.drawImage(img, -iw / 2, 0, iw, ih); c.restore();
     }
     // 照明の光に、球団の色をうっすらと
     c.globalCompositeOperation = 'screen'; let g;
@@ -133,7 +134,7 @@
     paper(c, W, H, true);
   }
   async function draw(canvas, data, format) {
-    const img = await preload(keyOf(data)), w = format === 'wide';
+    const img = await (data.img ? fetchImg(data.img.src) : preload(keyOf(data))), w = format === 'wide';
     canvas.width = w ? 1200 : 1080; canvas.height = w ? 675 : 1350; (w ? wide : tall)(canvas.getContext('2d'), data, img);
   }
   root.ScoutPaper = { draw, preload };
