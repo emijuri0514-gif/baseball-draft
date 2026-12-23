@@ -55,6 +55,11 @@ button.sn-p.on:hover { background: #15171c; }
 .sn-tabs button { flex: 1; min-height: 44px; font-weight: 700; color: #4a4841; }
 .sn-tabs button[aria-selected=true] { background: #15171c; color: #fff; }
 
+.sn-tac div { display: grid; grid-template-columns: 44px repeat(3, 1fr); align-items: center; margin-bottom: 6px; }
+.sn-tac span { font-weight: 700; font-size: 13px; }
+.sn-tac button { min-height: 44px; border: 2px solid #15171c; margin-left: -2px; background: #fffdf6; font-size: 13px; font-weight: 700; }
+.sn-tac button[aria-pressed=true] { background: #15171c; color: #fff; }
+
 /* 月と月のあいだ */
 .sn-me { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #15171c; color: #fff; border-left: 10px solid var(--c); }
 .sn-me div { flex: 1; min-width: 0; }
