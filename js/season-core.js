@@ -122,7 +122,7 @@
     // ---------- 月 ----------
     // 月が終わったら：調子が変わり、AIの球団が動き、申し込みが来る
     nextMonth() {
-      this.m++; this.asks = 0; this.refused = []; this.rollForm(); this.t.forEach(t => { if (!t.hand) t.or = null; this.fix(t); this.dirty(t); }); this.offers = []; if (this.m >= MONTHS.length) { this.phase = 'post'; return; } if (this.m <= DEADLINE) { this.aiMoves(); this.join(); this.makeOffers(); }
+      this.m++; this.asks = 0; this.refused = []; if (this.m >= MONTHS.length) { this.offers = []; this.fresh = []; this.phase = 'post'; return; } this.rollForm(); this.t.forEach(t => { if (!t.hand) t.or = null; this.fix(t); this.dirty(t); }); this.offers = []; if (this.m <= DEADLINE) { this.aiMoves(); this.join(); this.makeOffers(); }
     }
     // 途中加入：ドラフトに出ていない選手（MLB組。いなければOB）が、月に2人ずつ、契約できる選手に加わる。前の月に残った選手は、ほかの球団も取りに来る
     join() {
