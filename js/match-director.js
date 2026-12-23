@@ -90,11 +90,13 @@
       // 塁の人と、計算の側の塁を合わせる（早送りや途中からの表示でもずれないように）
       const occ = (ev.steal ? [{ name: ev.steal.name }, null, ev.basesAtBat[2]] : ev.basesAtBat);
       for (let i = 0; i < 3; i++) { if (!occ[i]) this.bases[i] = null; else if (!this.bases[i]) { const p = this.lead(i), a = this.bases[i] = new Actor(this.nextId++, '走', 0, p[0], p[1]); a.name = occ[i].name; } }
-      this.hold = o.hold || 0; const live = Math.min(o.pre, T), slowly = o.slow || o.pre > 1000, back = slowly ? 1500 : Math.min(420, T * 0.42);
+      this.hold = o.hold || 0; const live = Math.min(o.pre, T), slowly = o.slow || o.pre > 1000, back = (this.slow = slowly) ? 1500 : Math.min(420, T * 0.42);
+      // 投手・捕手・球審は、打球のたびに歩いて戻らない（ふだんは持ち場から動かない）。自分でさばいた後だけ、次の打席の始めに持ち場へ置き直す。じっくりでは、ここで画面が投手と打者の寄りに切り替わるので、置き直しは見えない
+      const put = (a, h) => { a.x = h[0]; a.y = h[1]; a.legs = []; a.tip = null; }; put(this.by['投'], HOME.投); put(this.by['捕'], HOME.捕);
       this.def.forEach(a => { const h = this.spot(a.role); if (dist(a.pos(), h) > 0.3) a.go(0, clamp(slowly ? Math.max(dist(a.pos(), h) * 115, Math.min(dist(a.pos(), h) * 330, 640)) : dist(a.pos(), h) * 12, 120, Math.max(back, live * 0.95, slowly ? T * 0.9 : T * 0.6)), [h]); });
       this.bases.forEach((a, i) => { if (a) { const p = this.lead(i); if (dist(a.pos(), p) > 0.3) a.go(0, back, [p], { walk: true }); } });
 
-      const L = o.hands && o.hands.bat === 'L', um = this.umps[0], ux = L ? 0.35 : -0.35; if (Math.abs(um.x - ux) > 0.05 || Math.abs(um.y - UMP[0][1]) > 0.05) um.go(0, slowly ? 700 : 160, [[ux, UMP[0][1]]], { walk: true });
+      const L = o.hands && o.hands.bat === 'L', um = this.umps[0], ux = L ? 0.35 : -0.35; put(um, [ux, UMP[0][1]]);
       let t = 0;
       if (ev.steal) t = this.playSteal(ev, 0, ev.play ? Math.min(MatchPace.steal(o), T * 0.45) : T, o); this.stealEnd = t;
       if (ev.play) this.playBat(ev, t, T, o, live);
@@ -132,19 +134,17 @@
       const c = [zone[0], 0.55, zone[1]];
       const reach = { '1b': 1, '2b': 2, '3b': 3, hr: 4, bb: 1, error: 1 }[p.kind];
       const drop = t => { b.dropAt = t; if (!this.quick) { const q = b.at(t); this.props.push({ t0: t, x: q.x + ux * 0.25, y: q.y - 0.55, side: ux }); } };
-      // 三振：捕手は構えたまま、球審が横へ半歩出て拳を引く
-      if (p.kind === 'so') { const u = this.umps[0]; u.go(U(0.06), U(0.26), [[-ux * 0.95, UMP[0][1] + 0.1]], { walk: true }); u.act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = slow ? [U(0.93), T + 20] : [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72) + this.hold, U(1) + this.hold]; this.gone.push(b); this.batter = null; pit.go(U(0.45), U(1.1), [[0.7, 16.4]], { walk: true }); return; }
+      // 三振：捕手は構えたまま、球審がその場で拳を引く
+      if (p.kind === 'so') { this.umps[0].act('outcall', U(0.22), U(1.05)); b.go(U(0.42), U(1.1), [[b.x + ux * 2.6, b.y - 1.6]], { walk: true, a: 0.1, b: 0.05 }); b.fadeOut = slow ? [U(0.93), T + 20] : [U(0.9), T + 420]; if (ev.change) b.fadeOut = [U(0.72) + this.hold, U(1) + this.hold]; this.gone.push(b); this.batter = null; return; }
       drop(p.kind === 'bb' ? U(0.12) : swingAt + sw * 0.62);
-      // 打った後の捕手：走路をあけて、本塁の前（本塁打なら脇）へ
-      if (p.kind === 'hr') cat.go(U(0.1), U(0.4), [[-2.7, -1.5]], { walk: true }); else if (p.kind !== 'bb' && !(p.hit && p.hit.pos === '捕')) cat.go(U(0.05), U(0.3), [[1.15, 1.2]]);
-      if (p.kind === 'hr') this.umps[0].go(U(0.12), U(0.45), [[2.2, -3.2]], { walk: true }); else if (p.kind !== 'bb') this.umps[0].go(U(0.1), U(0.38), [[-2.3, -2.3]], { walk: true });
+      // 打った後も、捕手と球審は持ち場にいる（自分でさばく打球のときだけ、捕手が動く）
 
       // ---- 打球 ----
       let play = null; const H = p.hit;
       if (p.kind === 'bb') play = null;
       else if (p.kind === 'hr') play = this.flyHR(c, U);
       else if (reach && p.kind !== 'error') play = this.hitBall(p.kind, c, U, ev);
-      else play = this.fielded(p, H || this.guess(p, o), c, U, ev, end);
+      else { const h = H || this.guess(p, o); play = this.fielded(p, h, c, U, ev, end); if (!this.slow && !ev.change && (h.pos === '投' || h.pos === '捕')) this.by[h.pos].go(U(0.84), U(1), [HOME[h.pos]]); } // 通常の速さは画面が切り替わらないので、投手・捕手がさばいたときは、打席の終わりに持ち場へ戻しておく
 
       // ---- 走者 ----
       const mv = ev.moves.slice(), arr = play && play.arrive;
@@ -164,7 +164,7 @@
     near(x, y, roles) { let best = null, bd = 1e9; (roles || FIELD).forEach(r => { const a = this.by[r], d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; best = r; } }); return best; }
     // 打球を追う野手：t0 から走り、t1 までに着く。ほかの外野手は少し寄る
     chase(role, t0, t1, to, o) { const a = this.by[role]; a.go(t0, t1, [to], { a: 0.2, b: 0.12, ...o }); return a; }
-    drift(t0, t1, to, except, k = 0.16) { FIELD.forEach(r => { if (except.includes(r) || r === '捕') return; const a = this.by[r]; const p = [lerp(a.x, to[0], k * (r === '投' ? 0.3 : 1)), lerp(a.y, to[1], k * (r === '投' ? 0.2 : 1))]; a.go(t0, t1, [p]); }); }
+    drift(t0, t1, to, except, k = 0.16) { FIELD.forEach(r => { if (except.includes(r) || r === '捕' || r === '投') return; const a = this.by[r]; const p = [lerp(a.x, to[0], k), lerp(a.y, to[1], k)]; a.go(t0, t1, [p]); }); }
 
     flyHR(c, U) {
       const R = this.rnd; let a; do a = (R() - 0.5) * 1.36; while (Math.abs(a) < 0.17); const fr = fenceR(a), r = fr + 7 + R() * 13, h = 6.2 + (r - fr) * 0.52, to = polar(a, r), role = a < -0.24 ? '左' : a > 0.24 ? '右' : '中', apex = 17 + R() * 6;
@@ -181,9 +181,8 @@
       this.chase(role, U(0.04), U(tf + 0.02), E); this.by[role].act('scoop', U(tf - 0.05), U(tf + 0.1));
       if (ground) { const near = polar(a, 41), inf = this.near(near[0], near[1], ['一', '二', '三', '遊']), i = this.by[inf], dp = Math.hypot(i.x, i.y) + 1, on = polar(a, dp), gd = dist(on, i), k = clamp((gd - 1.5) / Math.max(gd, 0.1), 0, Math.min(1, 6.5 / Math.max(gd, 0.1))), q = [lerp(i.x, on[0], k), lerp(i.y, on[1], k)]; this.chase(inf, U(0.02), U(0.19), q); i.act('dive', U(0.15), U(0.42), { to: on }); this.drift(U(0.05), U(0.45), E, [role, inf]); } else this.drift(U(0.05), U(0.5), E, [role]);
       // 返球：本塁を狙う走者がいれば本塁へ、いなければ先の塁へ
-      const home = ev.moves.some(m => m.to === 3 && m.from >= 0 && m.from < 2 && kind !== '3b'), HP = [1.05, 1.1], bi = home ? 3 : Math.min(2, { '1b': 1, '2b': 1, '3b': 2 }[kind]), tgt = bi === 3 ? HP : BASES[bi], cov = ['一', a > 0 ? '遊' : '二', '三', '捕'][bi];
+      const home = ev.moves.some(m => m.to === 3 && m.from >= 0 && m.from < 2 && kind !== '3b'), HP = [0.12, -0.95], bi = home ? 3 : Math.min(2, { '1b': 1, '2b': 1, '3b': 2 }[kind]), tgt = bi === 3 ? HP : BASES[bi], cov = ['一', a > 0 ? '遊' : '二', '三', '捕'][bi];
       if (bi < 3) this.chase(cov, U(0.12), U(0.5), [tgt[0] + (tgt[0] ? -Math.sign(tgt[0]) * 0.4 : 0), tgt[1] + 0.3]);
-      if (kind !== '1b' || home) { const v = [tgt[0] - E[0], tgt[1] - E[1]], l = Math.hypot(v[0], v[1]) || 1; this.chase('投', U(0.12), U(0.72), [tgt[0] + v[0] / l * 8.5, tgt[1] + v[1] / l * 8.5]); }
       const dd = dist(E, tgt); if (dd > 62) { const mid = [lerp(E[0], tgt[0], 0.45), lerp(E[1], tgt[1], 0.45)], cut = a < 0 ? '遊' : '二', cc = cut === cov ? (cut === '遊' ? '二' : '遊') : cut; this.chase(cc, U(0.1), U(0.62), mid); this.throwTo(U(tf + 0.07), U(tf + 0.2), E, mid, role); this.throwTo(U(tf + 0.24), U(0.97), mid, tgt, cc); } else this.throwTo(U(tf + 0.08), U(0.94), E, tgt, role);
       this.by[cov].act('catch', U(0.86), U(1.05)); this.umps[bi === 3 ? 0 : bi + 1].act('safe', U(0.96), U(1.12));
       return { arrive: { '-1': { '1b': 0.72, '2b': 0.9, '3b': 0.94 }[kind], 0: 0.9, 1: 0.88, 2: 0.6 } };
@@ -200,7 +199,7 @@
         if (err) { const q = [e[0] + (e[0] < 0 ? -1 : 1) * (2.2 + R() * 3), e[1] + 3 + R() * 4]; this.addBall(U(tg), U(tg + 0.24), [e[0], e[1], 0.3], [q[0], q[1], 0.06], { kind: 'bounce', apex: 0.9 }); this.chase(pos, U(tg + 0.14), U(tg + 0.42), q); a.act('scoop', U(tg + 0.38), U(1)); if (pos !== '一') this.chase('一', U(0.06), U(0.4), first); this.umps[1].act('safe', U(0.86), U(1.1)); return { arrive: { '-1': 0.82, 0: 0.84, 1: 0.84, 2: 0.7 } }; }
         if (p.kind === 'dp') {
           const cov = pos === '遊' || pos === '三' ? '二' : '遊', bag = [cov === '二' ? 0.7 : -0.7, BASE * 2 - 0.3], r = this.bases[0]; this.chase(cov, U(0.02), U(0.36), bag); this.throwTo(U(0.34), U(0.47), e, bag, pos); this.by[cov].act('catch', U(0.42), U(0.5));
-          if (pos === '一') this.chase('投', U(0.05), U(0.62), first); else this.chase('一', U(0.03), U(0.4), first); this.throwTo(U(0.54), U(0.76), bag, first, cov); this.by[pos === '一' ? '投' : '一'].act('stretch', U(0.66), U(0.95));
+          if (pos === '一') this.chase('一', U(0.4), U(0.7), first); else this.chase('一', U(0.03), U(0.4), first); this.throwTo(U(0.54), U(0.76), bag, first, cov); this.by['一'].act('stretch', U(0.66), U(0.95));
           if (r) { r.go(U(0), U(0.54), [[0.4, BASE * 2 - 0.9]], { slide: true, a: 0.1, b: 0.05 }); r.fadeOut = ev.change ? [U(0.72) + this.hold, U(0.98) + this.hold] : [T + 120, T + 520]; this.gone.push(r); this.bases[0] = null; } this.umps[2].act('outcall', U(0.52), U(0.95)); this.umps[1].act('outcall', U(0.8), U(1.15)); b.go(U(0.05), U(0.84), [lane], { a: 0.12, b: 0.02 }).go(U(0.84), U(1), [[lane[0] + 4.4, lane[1] + 4.6]], { a: 0.01, b: 0.6 }); gone(0.8, 1.0); return {};
         }
         // 一塁へ（一塁走者は飛び出し、打者がアウトになってから塁へ戻る）
