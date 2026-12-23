@@ -191,9 +191,11 @@
     }
 
     // ★ ゲストが自分の指名を「郵便受け」に投函する。確定はホスト側が行う（commitPick参照）。
+    //   key：投函ごとの印。ホストは1度読んだ key を無視するので、読んだ後に空にする書き込みが要らない（mpHostHandlePendingPick）
     async function submitPendingPick(roomId, slotIndex, playerId) {
+      const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       await updateDoc(doc(db, 'rooms', roomId), {
-        pendingPick: { slotIndex, playerId }, updatedAt: serverTimestamp()
+        pendingPick: { slotIndex, playerId, key }, updatedAt: serverTimestamp()
       });
     }
 
@@ -7119,16 +7121,19 @@
       }
     }
 
+    let mpSeenPickKeys = new Set(); // 読み終えた投函の key（友達対戦のホスト）
     function mpHostHandlePendingPick(data) {
       const pp = data.pendingPick;
       if (!pp) return;
+      if (pp.key && mpSeenPickKeys.has(pp.key)) return;
       if (mpPendingRemotePick && mpPendingRemotePick.slotIndex === pp.slotIndex && mpPendingRemotePick.playerId === pp.playerId) return;
       const player = availablePlayers.find(p => p.id === pp.playerId) || findAnyPlayer(pp.playerId);
       if (!player) return;
       // ★ 2026-12-13 もう誰かが取った選手の指名は受け付けない（同じ指名が2回届いたときに、次の巡の指名として使っていた）。
       //   郵便受けを空にして手番を送り直し、相手がもう一度選べるようにする
       if (!availablePlayers.some(p => p.id === pp.playerId)) {
-        window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), { pendingPick: null, updatedAt: window.MP.serverTimestamp() }).catch(() => {});
+        if (pp.key) mpSeenPickKeys.add(pp.key);
+        else window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), { pendingPick: null, updatedAt: window.MP.serverTimestamp() }).catch(() => {});
         mpBroadcastTurn();
         return;
       }
@@ -7138,7 +7143,10 @@
       //   （抽選待ちなど）そのまま残ってしまう。空にしないまま次の指名サイクルに進むと、
       //   この古い投函内容を新しい指名だと誤認してすぐに確定させてしまう不具合があったため、
       //   読み取った時点でこちらから空にしておく。
-      window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
+      // key 付きの投函は、読んだ key を覚えておけば取り違えないので、空にする書き込みをしない（次の指名の記録と一緒に空になる）。
+      //   key のない投函は、読み込み直していない古いページの相手から来たもの。今までどおり空にする
+      if (pp.key) mpSeenPickKeys.add(pp.key);
+      else window.MP.updateDoc(window.MP.doc(window.MP.db, 'rooms', mpRoomId), {
         pendingPick: null, updatedAt: window.MP.serverTimestamp()
       }).catch(() => {});
       if (mpAwaitingSlot !== null && mpAwaitingSlot === pp.slotIndex && mpAwaitingCallback) {
@@ -7202,7 +7210,7 @@
       Promise.resolve().then(() => {
         mpOutQueued = false;
         if (mpFlushUrgent()) mpFlushOutbox();
-        else if (!mpOutTimer) mpOutTimer = setTimeout(mpFlushOutbox, MP_FLUSH_MS);
+        else if (!mpOutTimer && mpOutbox.length) mpOutTimer = setTimeout(mpFlushOutbox, MP_FLUSH_MS); // AIの番が続く間、手番だけは送らない（すぐ後の指名と一緒に送る）
       });
     }
     function mpFlushOutbox() {
