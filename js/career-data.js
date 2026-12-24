@@ -50,6 +50,13 @@
     { name: 'ソフトバンク', color: '#d8a900', home: '福岡' }, { name: '楽天', color: '#9f1239', home: '宮城' }, { name: '日本ハム', color: '#2a8fc4', home: '北海道' }, { name: '西武', color: '#0891b2', home: '埼玉' }
   ];
 
+  // 球団の色（このゲームの中での設定）。k：会議で後押しされる選手（js/career-eye.js の RULE）、needs：補強ポイントに出やすいもの
+  const COLOR = {
+    巨人: { k: 'ready', s: '即戦力を求める', t: '大学生と社会人は、会議で通りやすい', needs: ['sp', 'bat', 'rp'] }, 阪神: { k: 'pit', s: '投手を大事にする', t: '投手は、会議で通りやすい', needs: ['sp', 'lsp', 'ace'] }, DeNA: { k: 'data', s: '数字を信じる', t: '3回見て数字のそろった選手は、会議で通りやすい', needs: ['fast', 'bat', 'four'] }, ヤクルト: { k: 'bat', s: '打線で勝つ', t: '打てる野手は、会議で通りやすい', needs: ['bat', 'of', 'four'] },
+    中日: { k: 'def', s: '守りから入る', t: '制球のいい投手と守れる野手は、会議で通りやすい', needs: ['ace', 'mid', 'c'] }, 広島: { k: 'hs', s: '高校生を育てる', t: '高校生は、会議で通りやすい', needs: ['hsp', 'hsb', 'mid'] }, オリックス: { k: 'hsp', s: '投手を一から育てる', t: '高校生と独立リーグの投手は、会議で通りやすい', needs: ['hsp', 'fast', 'sp'] }, ロッテ: { k: 'one', s: '一芸を買う', t: 'とびぬけた武器のある選手は、会議で通りやすい', needs: ['run', 'fast', 'four'] },
+    ソフトバンク: { k: 'ik', s: '育成から育てる', t: '育成で推す選手は、会議で通りやすい', needs: ['hsb', 'hsp', 'run'] }, 楽天: { k: 'local', s: '東北の選手を大切に', t: '東北の選手は、会議で通りやすい', needs: ['of', 'lsp', 'c'] }, 日本ハム: { k: 'star', s: 'いちばんの選手を1位で', t: '評判の高い選手は、1位で通りやすい', needs: ['four', 'hsp', 'of'] }, 西武: { k: 'pow', s: '長打の選手を好む', t: '長打力のある野手は、会議で通りやすい', needs: ['four', 'hsb', 'fast'] }
+  };
+
   // 役職。act：1つの時期に動ける回数、say：会議で推せる人数、fund：1年の調査費、at：なるのに要る通算の評価点
   const RANKS = [
     { name: 'スカウト', act: 2, say: 2, fund: 3, at: 0 }, { name: '主任スカウト', act: 2, say: 3, fund: 4, at: 26 }, { name: 'チーフ補佐', act: 3, say: 3, fund: 5, at: 70 },
@@ -59,19 +66,19 @@
   // 補強ポイント。f：候補が合うか
   const isP = c => c.m === 'p', isB = c => c.m === 'b', ready = c => c.cat !== 'hs';
   const NEEDS = [
-    { id: 'lsp', name: '即戦力の左腕先発', f: c => isP(c) && c.hand === '左' && c.pos === '先発' && ready(c) },
-    { id: 'sp', name: 'ローテーションに入る先発', f: c => isP(c) && c.pos === '先発' && ready(c) },
-    { id: 'hsp', name: '将来のエース候補の高校生投手', f: c => isP(c) && c.cat === 'hs' },
-    { id: 'rp', name: '終盤を任せる救援', f: c => isP(c) && c.pos !== '先発' },
-    { id: 'fast', name: '150km/hを超える本格派', f: c => isP(c) && c.now.kmh >= 150 },
-    { id: 'ace', name: '制球のいい投手', f: c => isP(c) && c.dna.con >= 75 },
-    { id: 'c', name: '次の正捕手', f: c => c.pos === '捕手' },
-    { id: 'mid', name: '二遊間の守備職人', f: c => c.pos === '二塁' || c.pos === '遊撃' },
-    { id: 'four', name: '将来の4番候補', f: c => isB(c) && c.dna.pow >= 78 },
-    { id: 'bat', name: '1年目から打てる野手', f: c => isB(c) && ready(c) && c.dna.meet >= 71 },
-    { id: 'run', name: '足で点を取れる選手', f: c => isB(c) && c.dna.run >= 77 },
-    { id: 'of', name: '強打の外野手', f: c => ['左翼', '中堅', '右翼'].includes(c.pos) && c.dna.pow >= 72 },
-    { id: 'hsb', name: '高校生の大型野手', f: c => isB(c) && c.cat === 'hs' }
+    { id: 'lsp', y: '去年、左の先発が勝ったのは3試合だけだった', name: '即戦力の左腕先発', f: c => isP(c) && c.hand === '左' && c.pos === '先発' && ready(c) },
+    { id: 'sp', y: '8月に、先発が4人しか残っていなかった', name: 'ローテーションに入る先発', f: c => isP(c) && c.pos === '先発' && ready(c) },
+    { id: 'hsp', y: 'エースは32歳。次を、いまから育てたい', name: '将来のエース候補の高校生投手', f: c => isP(c) && c.cat === 'hs' },
+    { id: 'rp', y: '去年は、7回までのリードを14回ひっくり返された', name: '終盤を任せる救援', f: c => isP(c) && c.pos !== '先発' },
+    { id: 'fast', y: '力で押せる投手が、1人もいない', name: '150km/hを超える本格派', f: c => isP(c) && c.now.kmh >= 150 },
+    { id: 'ace', y: '去年の四球は、12球団でいちばん多かった', name: '制球のいい投手', f: c => isP(c) && c.dna.con >= 75 },
+    { id: 'c', y: '正捕手が、来年で35歳になる', name: '次の正捕手', f: c => c.pos === '捕手' },
+    { id: 'mid', y: '二遊間の失策が、去年は30を超えた', name: '二遊間の守備職人', f: c => c.pos === '二塁' || c.pos === '遊撃' },
+    { id: 'four', y: '4番を、助っ人に頼りきっている', name: '将来の4番候補', f: c => isB(c) && c.dna.pow >= 78 },
+    { id: 'bat', y: '代打の打率が、1割台だった', name: '1年目から打てる野手', f: c => isB(c) && ready(c) && c.dna.meet >= 71 },
+    { id: 'run', y: '去年の盗塁は、チーム全体で41', name: '足で点を取れる選手', f: c => isB(c) && c.dna.run >= 77 },
+    { id: 'of', y: '外野の3人で、本塁打が合わせて12本', name: '強打の外野手', f: c => ['左翼', '中堅', '右翼'].includes(c.pos) && c.dna.pow >= 72 },
+    { id: 'hsb', y: '5年後の打線に、名前が1人も浮かばない', name: '高校生の大型野手', f: c => isB(c) && c.cat === 'hs' }
   ];
 
   // 同じ球団のスカウト3人。love：推し方、eval は js/career-core.js
@@ -158,14 +165,14 @@
   const GROW = { early: '早熟', std: '標準', late: '晩成' };
   // 本人の気持ち（好感度が上がると聞ける）
   const HEARTS = {
-    none: '12球団どこでも行きます', team: '{team}に行きたいと、小さいころから決めています', east: '家族のことがあって、関東の球団がいいんです', west: '関西から西の球団だとうれしいです', first: '1位でなければ、進学か残留を選びます', two: '2位までなら、行くつもりです'
+    none: '12球団どこでも行きます', mlb: 'いつかは、メジャーでやりたいと思っています', team: '{team}に行きたいと、小さいころから決めています', east: '家族のことがあって、関東の球団がいいんです', west: '関西から西の球団だとうれしいです', first: '1位でなければ、進学か残留を選びます', two: '2位までなら、行くつもりです'
   };
   // 信頼が深まった後（気持ちがこちらに向いてきたとき）
   const HEARTS2 = {
-    none: 'あなたの球団に行けたら、うれしいです', team: '{team}に憧れていました。でも今は、あなたの球団に気持ちが向いています', east: '関東がいいと思っていました。でも、あなたの所なら行きます', west: '西の球団がいいと思っていました。でも、あなたの所なら行きます', first: '1位がいいです。でも、あなたの球団なら考えます', two: '2位までと思っていました。でも、あなたの球団なら考えます'
+    none: 'あなたの球団に行けたら、うれしいです', mlb: 'メジャーの夢は変わりません。でも、最初の球団は、あなたの所がいいです', team: '{team}に憧れていました。でも今は、あなたの球団に気持ちが向いています', east: '関東がいいと思っていました。でも、あなたの所なら行きます', west: '西の球団がいいと思っていました。でも、あなたの所なら行きます', first: '1位がいいです。でも、あなたの球団なら考えます', two: '2位までと思っていました。でも、あなたの球団なら考えます'
   };
   const EAST = ['巨人', 'ヤクルト', 'DeNA', 'ロッテ', '西武'], WEST = ['阪神', 'オリックス', '広島', 'ソフトバンク'];
 
-  root.CareerData = { REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, HEARTS2, CREW, BYE, KIDS, MGRS, THIN, FIRED, THANKS, EAST, WEST };
+  root.CareerData = { COLOR, REGIONS, PREFS, prefIndex, HOMES, ISLES, CATS, TURNS, TEAMS, RANKS, NEEDS, MATES, KEYS, LABEL, RUMOR, HEAD, PROOF, GROW, HEARTS, HEARTS2, CREW, BYE, KIDS, MGRS, THIN, FIRED, THANKS, EAST, WEST };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerData;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js');
-  const ERA = () => root.CareerEra || require('./career-era.js'), PASS = 75, MAX = 80, SLOT = ['1位', '2位', '3位', '4位', '5位', '育成'], WALL = [-20, -11, -4, 0, 4, 12];
+  const ERA = () => root.CareerEra || require('./career-era.js'), EYE = () => root.CareerEye || require('./career-eye.js'), PASS = 80, MAX = 80, SLOT = ['1位', '2位', '3位', '4位', '5位', '育成'], WALL = [-20, -11, -4, 0, 4, 12];
 
   // ---------- 言葉の読み取り ----------
   const W = {
@@ -77,35 +77,51 @@
 
   // ---------- 納得度 ----------
   function base(S, c, slot) {
-    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); if (c.wood === 2) L.push(['代表合宿で通用した', 6]); if (c.kin && !c.kin.bad) L.push(['教え子の' + (c.kin.k === 'son' ? '息子' : '弟'), 8]); return L;
+    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); const hue = EYE().tint(S, c, slot); if (hue) L.push([`${S.team}の色に合う`, hue]); if (S.mood) L.push([S.mood > 0 ? '会議の空気が温まっている' : '会議の空気が冷えている', S.mood]); const no = S.spk || 0; if (no === 0 && S.phase === 'meeting') L.push(['最初の話は、よく聞いてもらえる', 4]); else if (no >= 2) L.push(['話が長くなってきた', -3]); if (c.wood === 2) L.push(['代表合宿で通用した', 6]); if (c.kin && !c.kin.bad) L.push(['教え子の' + (c.kin.k === 'son' ? '息子' : '弟'), 8]); return L;
   }
   const total = L => L.reduce((s, x) => s + x[1], 0);
   // 同僚の案で、指名の一覧の下書きを作る
   // 順位ごとに、そのころまで残っていそうな選手から推しを選ぶ
-  function draft(S) { const DR = root.CareerDraft || require('./career-draft.js'), mk = DR.market(S), used = new Set(), take = (id, s) => { const m = D.MATES.find(x => x.id === id), L = [...S.fav[id].map(i => C.byId(S, i)), ...C.open(S).slice().sort((a, b) => C.mateScore(S, m, b) - C.mateScore(S, m, a))].filter(x => x && !x.out && !used.has(x.id)), c = L.find(x => DR.remain(mk[x.id], s) >= (s ? 0.72 : 1)) || L.sort((a, b) => mk[b.id] - mk[a.id])[0]; used.add(c.id); return { id: c.id, by: id }; }; S.board = ['old', 'data', 'roman', 'old', 'data', 'roman'].map(take); S.phase = 'meeting'; S.said = 0; S.rejected = []; S.deal = S.deal || null; return S.board; }
-  const left = S => C.rankOf(S).say - S.said;
+  function draft(S) { const DR = root.CareerDraft || require('./career-draft.js'), mk = DR.market(S), used = new Set(), take = (id, s) => { const m = D.MATES.find(x => x.id === id), L = [...S.fav[id].map(i => C.byId(S, i)), ...C.open(S).slice().sort((a, b) => C.mateScore(S, m, b) - C.mateScore(S, m, a))].filter(x => x && !x.out && !used.has(x.id)), c = L.find(x => DR.remain(mk[x.id], s) >= (s ? 0.72 : 1)) || L.sort((a, b) => mk[b.id] - mk[a.id])[0]; used.add(c.id); return { id: c.id, by: id }; }; S.board = ['old', 'data', 'roman', 'old', 'data', 'roman'].map(take); S.phase = 'meeting'; S.said = 0; S.spk = 0; S.mood = 0; S.nogo = {}; S.rejected = []; S.deal = S.deal || null; return S.board; }
+  const left = S => C.rankOf(S).say - S.said, log = (S, id, tx) => { (S.led = S.led || []).push({ y: S.year, id, n: C.mateOf(S, id).name, t: tx }); if (S.led.length > 60) S.led.shift(); };
   // 根回しで増えた枠のうち、まだ使っていない順位
   const extra = S => (S.deal ? S.deal.get.filter(i => S.board[i] && !S.board[i].fix && S.board[i].by !== 'me') : []);
   // 根回し：同僚の推しに1つ賛成する代わりに、自分の2つの順位に賛成してもらう（その順位は、発言の数を使わない）
   // ・付き合いが浅いうちは1位を求められ、2位と3位を助けてくれる。深くなる（3から）と、3位でよくなり、1位と2位を助けてくれる
   // ・譲った年は「貸し」になる。翌年からは、何も譲らずに1つの順位で賛成してもらえる（使うと消える）
   const lent = (S, mate) => { const o = (S.owe || {})[mate]; return !!(o && o.n > 0 && o.y < S.year); };
-  const terms = (S, mate) => (lent(S, mate) ? { give: null, get: [S.mates[mate] >= 3 ? 0 : 1] } : S.mates[mate] >= 3 ? { give: 2, get: [0, 1] } : { give: 0, get: [1, 2] });
+  const terms = (S, mate) => (lent(S, mate) && S.owe[mate].n >= 2 ? { give: null, get: [0, 1] } : lent(S, mate) ? { give: null, get: [S.mates[mate] >= 3 ? 0 : 1] } : S.mates[mate] >= 3 ? { give: 2, get: [0, 1] } : { give: 0, get: [1, 2] });
+  // 貸しを返してもらうとき、付き合いが浅いと、約束を破られることがある。破られた貸しは倍になって、翌年に残る
+  const doubt = (S, mate) => (lent(S, mate) && S.owe[mate].n < 2 ? [0, 0.3, 0.2, 0.1, 0.04, 0][Math.min(5, S.mates[mate])] : 0);
+  function ask(S, mate) { if (C.rnd(S) >= doubt(S, mate)) return true; const o = S.owe[mate]; o.n = 2; o.x = S.year; S.mates[mate] = Math.max(1, S.mates[mate] - 1); (S.nogo = S.nogo || {})[mate] = 1; C.count(S, 'broken'); log(S, mate, '貸しを返す約束を、破った'); return false; }
   // これまでの貸し借りを、ひと言で
-  function story(S, mate) { const o = (S.owe || {})[mate], since = y => (S.year - y === 1 ? '去年' : `${S.year - y}年前`); return !o ? 'まだ貸し借りはない' : lent(S, mate) ? `${since(o.y)}、${o.nm}を${SLOT[o.s]}で通した貸しがある` : `${since(o.b || o.y)}、貸しを返してもらった`; }
+  function story(S, mate) { const o = (S.owe || {})[mate], since = y => (S.year === y ? '今年' : S.year - y === 1 ? '去年' : `${S.year - y}年前`); return !o ? 'まだ貸し借りはない' : lent(S, mate) && o.n >= 2 ? `${since(o.x || o.y)}、約束を破られた。貸しは倍になっている` : lent(S, mate) ? `${since(o.y)}、${o.nm}を${SLOT[o.s]}で通した貸しがある` : `${since(o.b || o.y)}、貸しを返してもらった`; }
   // その同僚が推してくる選手（こちらがよく見てきた選手は、なるべく避ける）
   function plea(S, mate) { const DR = root.CareerDraft || require('./career-draft.js'), mk = DR.market(S); return S.fav[mate].map(id => C.byId(S, id)).filter(x => x && !x.out).sort((a, b) => (a.lv > 1) - (b.lv > 1) || mk[a.id] - mk[b.id])[0] || null; }
   function deal(S, mate) {
-    const t = terms(S, mate), c = plea(S, mate), O = S.owe || (S.owe = {}); S.deal = { mate, ...t }; if (t.give === null) { O[mate] = { ...O[mate], n: 0, b: S.year }; C.count(S, 'deal'); return S.board; }
+    const t = terms(S, mate), c = plea(S, mate), O = S.owe || (S.owe = {}); S.deal = { mate, ...t }; if (t.give === null) { log(S, mate, O[mate].n >= 2 ? '倍にして、貸しを返してくれた' : '貸しを返してくれた'); O[mate] = { ...O[mate], n: 0, b: S.year }; S.mates[mate] = Math.min(5, S.mates[mate] + 1); C.count(S, 'deal'); return S.board; }
+    log(S, mate, `${c ? c.nm : '推しの選手'}を${SLOT[t.give]}で通す側に回り、貸しを作った`);
     O[mate] = { n: 1, y: S.year, nm: c ? c.nm : '推しの選手', s: t.give }; if (c) { const j = S.board.findIndex(b => b.id === c.id); if (j >= 0 && j !== t.give) S.board[j] = S.board[t.give]; S.board[t.give] = { id: c.id, by: mate, fix: 1 }; } S.mates[mate] = Math.min(5, S.mates[mate] + 1); C.count(S, 'deal'); return S.board; }
   const helped = (S, slot) => !!(S.deal && S.deal.get.includes(slot));
-  function propose(S, id, slot, text, o = {}) {
-    if ((left(S) < 1 && !helped(S, slot)) || (S.board[slot] && (S.board[slot].fix || S.board[slot].by === 'me')) || S.board.some(b => b.id === id && b.fix)) return null; if (!helped(S, slot)) S.said++; const c = C.byId(S, id), L = base(S, c, slot), r = read(S, c, text, { ...o, slot }), b = total(L), luck = Math.round((C.rnd(S) - 0.5) * 16), short = PASS - b - r.v - luck; if (short > 0 && helped(S, slot)) { const m = r.mates.find(x => x.id === S.deal.mate); r.said.push({ who: m.n, t: '約束は守る。ここは私が責任を持つ', v: short }); r.v += short; m.v = 5; } const sum = b + r.v, ok = sum + luck >= PASS; // 賛成の約束がある順位は、足りない分を同僚が埋める。だから必ず通る
-    if (r.all) C.count(S, 'allin'); if (r.bluff) C.count(S, 'bluff'); if (o.free) C.count(S, 'free'); if (ok && C.fits(S, c) === 0) C.count(S, 'force');
-    if (ok) { const old = S.board[slot]; S.board[slot] = { id, by: 'me', bluff: r.bluff, all: r.all }; const j = S.board.findIndex((x, i) => i !== slot && x.id === id); if (j >= 0) S.board[j] = old; else if (old && old.id !== id) { // 同僚の案と同じ選手を同じ順位で推したときは、案の名札が替わるだけ（下の順位に重ねない）
-      const k = S.board.findIndex((x, i) => i > slot && i < 5 && x.by !== 'me' && !x.fix); if (k >= 0) S.board[k] = old; } C.count(S, 'pass'); } else { S.rejected.push(id); C.count(S, 'fail'); if (r.all) S.trust = C.clamp(S.trust - 3, 0, 100); }
-    return { ok, base: L, b, read: r, sum: sum + luck, pass: PASS };
+  // 通った：一覧に自分の推薦を入れる
+  function settle(S, id, slot, r) {
+    const old = S.board[slot]; S.board[slot] = { id, by: 'me', bluff: r.bluff, all: r.all }; const j = S.board.findIndex((x, i) => i !== slot && x.id === id); if (j >= 0) S.board[j] = old; else if (old && old.id !== id) { // 同僚の案と同じ選手を同じ順位で推したときは、案の名札が替わるだけ（下の順位に重ねない）
+      const k = S.board.findIndex((x, i) => i > slot && i < 5 && x.by !== 'me' && !x.fix); if (k >= 0) S.board[k] = old; } C.count(S, 'pass'); S.mood = Math.min(6, (S.mood || 0) + 3);
   }
-  root.CareerMeeting = { chips, faces, PASS, MAX, SLOT, WALL, read, options, base, total, draft, terms, lent, story, extra, plea, helped, deal, propose, left };
+  function drop(S, id, r, mood = -4) { S.rejected.push(id); C.count(S, 'fail'); if (r.all) S.trust = C.clamp(S.trust - 3, 0, 100); S.mood = Math.max(-8, (S.mood || 0) + mood); }
+  const NEAR = 15;
+  function propose(S, id, slot, text, o = {}) {
+    if ((left(S) < 1 && !helped(S, slot)) || (S.board[slot] && (S.board[slot].fix || S.board[slot].by === 'me')) || S.board.some(b => b.id === id && b.fix)) return null; const c = C.byId(S, id), L = base(S, c, slot); if (!helped(S, slot)) S.said++; S.spk = (S.spk || 0) + 1; const r = read(S, c, text, { ...o, slot }), b = total(L), luck = Math.round((C.rnd(S) - 0.5) * 16), short = PASS - b - r.v - luck; if (short > 0 && helped(S, slot)) { const m = r.mates.find(x => x.id === S.deal.mate); r.said.push({ who: m.n, t: '約束は守る。ここは私が責任を持つ', v: short }); r.v += short; m.v = 5; } const sum = b + r.v, ok = sum + luck >= PASS; // 賛成の約束がある順位は、足りない分を同僚が埋める。だから必ず通る
+    if (r.all) C.count(S, 'allin'); if (r.bluff) C.count(S, 'bluff'); if (o.free) C.count(S, 'free'); if (ok && C.fits(S, c) === 0) C.count(S, 'force'); const near = !ok && PASS - sum - luck <= NEAR ? 1 : 0;
+    if (ok) settle(S, id, slot, r); else if (!near || o.once) drop(S, id, r); return { ok, base: L, b, read: r, sum: sum + luck, pass: PASS, near: near && !o.once ? 1 : 0 };
+  }
+  // 部長に「この順位で獲る選手か」と聞かれた後。down：順位を下げる・more：材料をもう1つ出す・bow：引き下がる
+  const lower = (S, slot) => S.board.findIndex((x, i) => i > slot && i < 5 && !x.fix && x.by !== 'me');
+  function replies(S, id, slot) { const c = C.byId(S, id), s2 = lower(S, slot), L = []; if (s2 > 0) L.push({ k: 'down', t: `「${SLOT[s2]}でなら、いかがですか」`, s: '順位を下げて、もう一度聞いてもらう', slot: s2, v: WALL[s2] - WALL[slot] + 2 }); L.push(c.proof ? { k: 'more', t: `「${D.PROOF[c.m][c.top]}を、もう一度見てください」`, s: '証拠を、机の上に置く', v: 9 } : c.lv >= 2 ? { k: 'more', t: `「${c.lv}回見てきたのは、私だけです」`, s: '自分の足で見た回数で押す', v: 5 + c.lv } : { k: 'more', t: '「私の目を、信じてください」', s: '材料はない。気持ちだけで押す', v: 1 }); L.push({ k: 'bow', t: '「分かりました。今年は引きます」', s: '見送り。会議の空気は悪くならない', v: 0 }); return L; }
+  function second(S, id, slot, r, k) {
+    const q = replies(S, id, slot).find(x => x.k === k), to = q.slot || slot; if (k === 'bow') { drop(S, id, r.read, 1); return { k, ok: false, slot, q: '引き際を知っている。次の話を聞こう' }; } const luck = Math.round((C.rnd(S) - 0.5) * 10), sum = r.sum + q.v + luck, ok = sum >= PASS; if (ok) { settle(S, id, to, r.read); if (C.fits(S, C.byId(S, id)) === 0) C.count(S, 'force'); } else drop(S, id, r.read, -5); C.count(S, ok ? 'secok' : 'secng');
+    return { k, ok, slot: to, sum, q: ok ? (k === 'down' ? `${SLOT[to]}なら、話は別だ。いいだろう` : 'そこまで言うなら、預けてみよう') : k === 'down' ? `${SLOT[to]}でも、うちの選手ではないな` : 'それは、さっきも聞いた' };
+  }
+  root.CareerMeeting = { doubt, ask, log, replies, second, lower, chips, faces, PASS, MAX, SLOT, WALL, read, options, base, total, draft, terms, lent, story, extra, plea, helped, deal, propose, left };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerMeeting;
 })(typeof window !== 'undefined' ? window : globalThis);

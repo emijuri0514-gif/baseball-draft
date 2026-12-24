@@ -165,6 +165,8 @@
   function stepStage(f0) {
     const focus = f0 === 'any' ? pick(cats(run.mode)).key : f0;
     const next = STAGE[run.stage].next;
+    // 縛りで断った後に進学・就職したとき：年数がたつので、評価の下がり方は独立リーグで待つときの半分。球団の好みは新しい年のものになる
+    if (run.result && run.result.kind === 'refused') { run.penalty = Math.round(SC.TUNE.boundMissPenalty / 2); run.revenge = true; run.seedNext = newSeed(); }
     if (!run.result && logNow()) logNow().out = `${STAGE[next].school}へ`;
     run.before = run.parts; run.stage = next; run.path.push(next); run.focus = focus;
     if (next === 'dokuritsu') run.trends.dokuritsu = otherTrend(run.trends.dokuritsu);
@@ -187,6 +189,8 @@
   // 入れ替えたあとの能力。swapMode：none＝入れ替えない、pick＝選んだものだけ、all＝全部
   const swapped = () => (run.swapMode === 'all' ? run.rolled : SC.swapParts(run.before, run.rolled, run.swapMode === 'pick' ? run.swap : []));
   function fixSwap() { const p = swapped(); if (JSON.stringify(p) !== JSON.stringify(run.parts)) run.lettersDone = false; run.parts = p; run.swapSet = true; }
+  // 縛りで断った後、ふつうに進める先（高校→大学、大学→社会人）。社会人の次は独立リーグだけ
+  const schoolNext = () => (['hs', 'univ'].includes(run.stage) ? STAGE[run.stage].next : null);
   // 縛りで断った：独立リーグで1年待ち、能力はそのままで翌年のドラフトへ
   function stepWait() {
     run.entryAge = (run.entryAge || STAGE[run.stage].age) + 1;
@@ -478,7 +482,7 @@
           ${nowStrip()}
           <div class="sg-label">伸ばす武器<small>選んだ能力だけに効く</small></div>${chips('planFocus', weapons(run.mode), run.plan.focus)}
           <p class="sg-note">${STAGE[next].school}では、${focusNote(run.mode, next, run.plan.focus)}</p>
-          <p class="sg-note">入れ替えるかどうかは、新しい能力を見てから選べます（${max}つまで・全部・なし）。${run.boost ? '<b>指名漏れの悔しさをバネに、飛び抜けた能力が出やすくなっています。</b>' : ''}</p>
+          <p class="sg-note">入れ替えるかどうかは、新しい能力を見てから選べます（${max}つまで・全部・なし）。${run.boost ? '<b>指名漏れの悔しさをバネに、飛び抜けた能力が出やすくなっています。</b>' : run.result && run.result.kind === 'refused' ? '<b>入団を断ったことで、各球団の評価は少し下がります。</b>' : ''}</p>
         </div>
         ${btn('move', '能力値の抽選へ')}${backLink()}`;
     },
@@ -502,11 +506,11 @@
           ${btn('toCareer', 'プロの歩みへ')}`;
       }
       if (r.kind === 'refused') {
-        const age = (run.entryAge || STAGE[run.stage].age) + 1;
+        const age = (run.entryAge || STAGE[run.stage].age) + 1, sn = schoolNext(), wait1 = `1年後・${age}歳。能力はそのまま。評価は大きく下がる`;
         return `<div class="scout-paper sg-card sg-msg"><h2>入団を断った</h2>
             <p>${r.team}の指名は<b>${r.rankLabel}</b>。「${run.bound === 'top3' ? '上位縛り（3位以内）' : '支配下縛り'}」の条件に届きませんでした。</p>
-            <p>独立リーグで1年待ち、<b>${age}歳</b>で翌年のドラフトに出ます。能力はそのままで、各球団の評価は少し下がります。</p></div>
-          ${btn('waitYear', '独立リーグで1年待つ')}`;
+            ${sn ? `<p>${esc(run.name)}は、次の進路を決めます。断ったことで、各球団の評価は下がります。</p>` : `<p>独立リーグで1年待ち、<b>${age}歳</b>で翌年のドラフトに出ます。能力はそのままで、各球団の評価は少し下がります。</p>`}</div>
+          ${sn ? btn('toAdvance', STAGE[run.stage].go, `${STAGE[run.stage].years}年後・${STAGE[sn].age}歳。能力を引き直す。評価は少し下がる`) + btn('waitYear', '独立リーグで1年待つ', wait1, 'ghost') : btn('waitYear', '独立リーグで1年待つ')}`;
       }
       if (r.kind === 'last') return `<div class="scout-paper sg-card sg-msg"><h2>育成の最後の枠</h2><p>名前は呼ばれませんでした。それでも、調査書を送ってくれた<b>${r.team}</b>が、育成の最後の枠で手を挙げています。</p></div>${btn('takeLast', '育成の最後の枠でプロ入りする')}`;
       if (r.kind === 'ended') return `<div class="scout-paper sg-card sg-msg"><h2>現役を終える</h2><p>独立リーグでの最後の挑戦でしたが、${q ? `調査書は${q}通だけ。手を挙げる球団は現れませんでした` : '調査書は1通も届きませんでした'}。</p><p>プロ入りはならなかった。それでも、ここまで追いかけた日々は消えない。</p>${missWhy()}</div>${btn('toFinish', 'この候補生のまとめへ')}`;
@@ -733,7 +737,7 @@
 
   function boundNote() {
     if (run.bound === 'any') return '条件を付けても、指名のされ方は変わりません。';
-    return `${run.bound === 'top3' ? '4位以下' : '育成'}なら入団を断り、独立リーグで1年待ちます（能力はそのまま、評価は少し下がる）。取り消しはできません。`;
+    return `${run.bound === 'top3' ? '4位以下' : '育成'}なら入団を断り、${schoolNext() ? `${STAGE[schoolNext()].school}に進むか、独立リーグで1年待ちます` : '独立リーグで1年待ちます'}（評価は少し下がる）。取り消しはできません。`;
   }
 
   // ---------- 8. ドラフト会議（見せ方は AIドラフト本編の「開票」と「ウェーバー指名」と同じ。決め方は js/scout-draft-engine.js） ----------
@@ -948,12 +952,12 @@
         // 重なった選手を1人ずつ、代表が並んで封筒を開ける場面で見せる。飛ばしているとき・早送り・立体を描けない端末では、1枚の表にまとめる
         let rest = st.lots.slice(); S.lower(''); S.telopOff(); S.status('');
         if (!fast && S.canLot()) {
-          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); S.page(S.title('第1巡 抽選', `${rest.length}人の指名が重なった`)); await pause(1100); if (tok !== token) return; S.lotAll = rest.length; S.lotN = 0;
+          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); S.page(S.title('第1巡 抽選', `${rest.length}人の指名が競合した`)); await pause(1100); if (tok !== token) return; S.lotAll = rest.length; S.lotN = 0;
           while (rest.length) { const l = rest[0], r = await new Promise(res => S.other({ teams: l.teams.map(t => T12[t]), win: l.teams.indexOf(l.win), player: showP(l), rest: rest.length > 1, sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(false); else sfx.call(); } }, res)); if (tok !== token) return; if (r === 'all') break; rest.shift(); }
           S.lotAll = 0; drCtl();
         }
         if (rest.length) {
-          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); const rows = rest.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('重なった選手は、抽選で決まる'); await pause(1700); if (tok !== token) return;
+          S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); const rows = rest.map(l => ({ p: showP(l), teams: l.teams.map(t => TS[t]), win: TS[l.win] })), mark1 = S.lots(rows); S.status('競合した選手は、抽選で決まる'); await pause(1700); if (tok !== token) return;
           mark1(); if (!fast) sfx.stamp(false); S.status('抽選の結果'); await pause(2100); if (tok !== token) return;
         }
         S.telopOff();
@@ -1059,7 +1063,7 @@
       const k = run.result && run.result.kind;
       if (k === 'pro' || k === 'ended') break;
       if (k === 'last') takeLastSpot();
-      else if (k === 'refused') stepWait();
+      else if (k === 'refused') { if (schoolNext()) stepStage(run.focus); else stepWait(); } // 一気に進めるときは、能力を引き直せるほうへ
       else {
         if (k === 'miss') { if (!await flushRows()) return; stepStage(run.focus0 === 'any' ? 'any' : run.focus); }
         run.rollDone = true; if (run.rolled && !run.swapSet) fixSwap();
@@ -1131,7 +1135,7 @@
   const SCRAP_KEY = 'dt9_scout_scrapbook_v1';
   const NPB12 = ['巨人', '阪神', 'DeNA', '広島', 'ヤクルト', '中日', 'ソフトバンク', '日本ハム', 'ロッテ', '楽天', 'オリックス', '西武'];
   const BADGES = [ // id は保存済みの記録とそろえるため変えない
-    { id: 'bid_monster', title: '競合の怪物', desc: '3球団以上の1位指名が重なる' },
+    { id: 'bid_monster', title: '競合の怪物', desc: '3球団以上の1位指名が競合する' },
     { id: 'full_inquiry', title: '全球団から調査書', desc: '12球団すべてから調査書が届いてプロ入り' },
     { id: 'gekokujo', title: '下克上', desc: '4位以下・育成から、1年目にタイトル' },
     { id: 'rank_bound_win', title: '強気の交渉', desc: '上位縛りで、3位以内の指名' },
@@ -1204,7 +1208,7 @@
       kicker: r.upset ? '調査書なしから、まさかの大逆転' : r.love ? '相思相愛！ 会見の言葉が現実に' : run.revenge ? `${p.careerShort}から逆襲のプロ入り` : r.bidCount >= 2 ? `${r.bidCount}球団競合！ 運命の抽選` : r.finalRound === 1 ? '単独1位！ 鮮やか一本釣り' : r.finalRound === 1.5 ? '外れ1位で射止めた大器' : r.finalRound <= 3 ? '上位指名！ 期待の星' : r.finalRound <= 6 ? 'プロの門をこじ開けた' : '育成から下克上へ',
       sub: pro.rank === 1 ? `現役の${pro.role}${pro.total}人と比べても「いちばん上」` : pro.rank <= pro.total * 0.45 ? `現役の${pro.role}${pro.total}人と比べて上から${pro.rank}番目級` : `武器は${weapon}`,
       lead: r.upset ? '控室がどよめく' : run.revenge ? '涙の指名' : r.finalRound <= 1.5 ? '控室に歓声' : r.finalRound === 7 ? '三ケタ番号の出発' : '控室に笑顔' };
-    const pick1 = r.bidCount >= 2 ? `${r.bidCount}球団の1位指名が重なった${who}は、抽選の末に${r.team}へ。` : `${r.team}が${label}で${who}を指名した。`;
+    const pick1 = r.bidCount >= 2 ? `${r.bidCount}球団の1位指名が競合した${who}は、抽選の末に${r.team}へ。` : `${r.team}が${label}で${who}を指名した。`;
     o.body = `${pick1}${r.upset ? 'この球団からの調査書は、届いていなかった。' : ''}${r.love ? 'ドラフト前の会見で「行きたい」と話した、意中の球団だった。' : ''}武器は${weapon}。${run.revenge ? '一度は呼ばれなかった名前が、ついに会場に響いた。' : '控室で名前を聞くと、静かに拳を握った。'}背番号は${r.jerseyNo}。契約金${SC.yen(SC.contractOf(p))}、1年目の年俸は${SC.yen(SC.rookiePay(p))}。`;
     if (kind === 'share') o.body = `${pick1}${debutText(c, s)}。${c.yearsCount}年の現役で${careerLine(c)}、生涯年俸は${SC.yen(c.totalManYen)}。`;
     if (kind === 'legend' || (kind === 'share' && c.isRecord)) {
