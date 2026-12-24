@@ -2,6 +2,7 @@
 //
 //   npm run build:position-thresholds            # 学習150回＋検証150回（3方式×12球団）→ 見逃し0件なら index.html に書き込む
 //   npm run build:position-thresholds -- --runs 40 --dry-run   # お試し（書き込まない）
+//   npm run build:position-thresholds -- --timeslip 2018 --out board.json   # タイムスリップモードの表（index.html には書かず、JSON に出す）
 //   ★ 2026-12 本格モード（15人・投手6人）は指名の進み方が違うので、同じ手順で別の表（honkaku）も作る。手軽の表は今までどおり table。
 //
 // 流れ：
@@ -32,6 +33,8 @@ const DRY = args.includes('--dry-run');
 const FORCE = args.includes('--force');
 const QUANTILE = 0.99;
 const NMAX = 33;
+const TSY = +opt('timeslip', 0), OUT = opt('out');
+if (TSY && !OUT) { console.error('--timeslip には --out が要ります'); process.exit(1); }
 const MODES = ['npb', 'lottery', 'waiver'];
 const POS = ['捕', '一', '二', '三', '遊', '左', '中', '右', '先発', '中継', '抑え'];
 const STYLES = ['casual', 'honkaku'];
@@ -54,13 +57,14 @@ function simulate({ RUNS, T, mode, collectTimelines }) {
   const POS = ['捕', '一', '二', '三', '遊', '左', '中', '右', '先発', '中継', '抑え'];
   const isW = r => mode === 'lottery' ? false : mode === 'waiver' ? true : r >= 2;
   // 「守れる」は選手ごとに固定なので先に計算しておく
-  const can = new Map(initialDatabase.map(p => [p.id, POS.map(x => canPlayForBoard(p, x))]));
+  const DB = typeof tsData !== 'undefined' && tsData ? tsData.players : initialDatabase;
+  const can = new Map(DB.map(p => [p.id, POS.map(x => canPlayForBoard(p, x))]));
   const counts = () => POS.map((_, k) => availablePlayers.reduce((s, p) => s + (can.get(p.id)[k] ? 1 : 0), 0));
   const timelines = [], events = [];
   for (let run = 0; run < RUNS; run++) {
-    availablePlayers = [...initialDatabase];
+    availablePlayers = [...DB];
     const names = shuffleArray([...ALL_TEAMS]).slice(0, T);
-    teams = names.map((n, i) => ({ id: i, name: n + '(AI)', baseName: n, isUser: false, color: TEAM_STYLE[n], roster: [], needsPick: true, scouting: TEAM_SCOUTING[n] || DEFAULT_SCOUTING }));
+    teams = names.map((n, i) => ({ id: i, name: n + '(AI)', baseName: n, isUser: false, color: TEAM_STYLE[n], roster: [], needsPick: true, scouting: scoutingOf(n) }));
     const human = teams[Math.floor(Math.random() * T)];
     const base = shuffleArray(teams.map(t => t.id));
     const humanPick = () => { // ポジションを気にせず総合力順（人数の枠だけは守る）
@@ -125,6 +129,7 @@ async function runPhase(seed, collectTimelines, style) {
   await page.goto(`${base}/index.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof computeBoardN === 'function' && typeof getAIPick === 'function');
   await page.evaluate(s => { if (typeof setGameStyle === 'function') setGameStyle(s); }, style);
+  if (TSY) await page.evaluate(async y => { await loadTimeslip(y); setTimeslip(y); }, TSY);
   const out = {};
   for (const mode of MODES) {
     process.stdout.write(`  ${mode}…`);
@@ -189,6 +194,12 @@ POS.forEach(p => console.log(`  ${p.padEnd(3, '　')}  ` + [1, 5, 11, 22, 33].ma
 results[style] = { table, validation };
 }
 await browser.close(); server.close();
+
+if (TSY) {
+  if (totalMiss > 0 && !FORCE) { console.error(`\n✗ 検証で見逃しが${totalMiss}件あったため、書き出していません（--force で強制）。`); process.exit(1); }
+  fs.writeFileSync(OUT, JSON.stringify({ table: results.casual.table, honkaku: { table: results.honkaku.table } }));
+  console.log(`\n✓ ${OUT} に書き出しました（タイムスリップ ${TSY}年）`); process.exit(0);
+}
 
 const indexPath = path.join(ROOT, '_src', 'index.html');
 const html = fs.readFileSync(indexPath, 'utf8');

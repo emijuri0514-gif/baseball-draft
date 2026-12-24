@@ -1103,6 +1103,7 @@
     };
     function gradeLinesFor(teamCount) {
       const n = Math.min(12, Math.max(2, Math.round(Number(teamCount) || 4)));
+      if (tsTune('lines')) return tsTune('lines')[n];
       return (typeof obModeOn !== 'undefined' && obModeOn ? GRADE_LINES_OB : GRADE_LINES_BY_TEAMS)[n];
     }
     // 球団数ごとの区切りで、S〜G の各段の min・max を作り直した表
@@ -1386,10 +1387,12 @@
     }
     function shareStatMeans(teamCount) {
       const hk = typeof isHonkaku === 'function' && isHonkaku(), ob = typeof obModeOn !== 'undefined' && obModeOn;
+      if (tsTune('means')) return nearestByTeams(tsTune('means')[hk ? 'honkaku' : 'casual'], teamCount);
       return nearestByTeams(ob ? (hk ? SHARE_STAT_MEANS_OB_HONKAKU : SHARE_STAT_MEANS_OB) : (hk ? SHARE_STAT_MEANS_HONKAKU : SHARE_STAT_MEANS), teamCount);
     }
     function shareStatSds(teamCount) {
       const hk = typeof isHonkaku === 'function' && isHonkaku(), ob = typeof obModeOn !== 'undefined' && obModeOn;
+      if (tsTune('sds')) return nearestByTeams(tsTune('sds')[hk ? 'honkaku' : 'casual'], teamCount);
       return nearestByTeams(ob ? (hk ? SHARE_STAT_SDS_OB_HONKAKU : SHARE_STAT_SDS_OB) : (hk ? SHARE_STAT_SDS_HONKAKU : SHARE_STAT_SDS), teamCount);
     }
 
@@ -1650,7 +1653,7 @@
       }
 
       // ★ メジャー組モード・OBモード：右上に印（日本時代の年の注記は 2026-12 に外した。MLB組モードの切り替えに一度だけ書く）
-      if (team.mlbMode || team.obMode) {
+      if (team.mlbMode || team.obMode || team.tsYear) {
         drawMlbModeBadge(ctx, W - 140, 46, 19, team);
       }
 
@@ -1758,13 +1761,14 @@
         ctx.fillText(`${team.shareTeamCount}球団中 ${team.shareRank}位`, L.badgeCx, L.badgeCy + L.badgeR + 80);
       }
 
+      const rankGap = team.shareRank && team.shareTeamCount ? 13 : 0; // 順位の行があるときは、下の2行を少し下げる（文字が重なるため）
       ctx.fillStyle = gradeInfo.color;
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`${gradeInfo.grade}ランク基準：${gradeInfo.min}〜${gradeInfo.max}pt`, L.badgeCx, L.badgeCy + L.badgeR + 95, badgeColW);
+      ctx.fillText(`${gradeInfo.grade}ランク基準：${gradeInfo.min}〜${gradeInfo.max}pt`, L.badgeCx, L.badgeCy + L.badgeR + 95 + rankGap, badgeColW);
 
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(gradeInfo.tagline, L.badgeCx, L.badgeCy + L.badgeR + 129, badgeColW);
+      ctx.fillText(gradeInfo.tagline, L.badgeCx, L.badgeCy + L.badgeR + 129 + rankGap, badgeColW);
 
       // 6項目の内訳バー（合計ptの根拠が一目で足し算できるよう、数字を主役にしたバー表示）
       ctx.textAlign = 'left';
@@ -1810,7 +1814,7 @@
       }
 
       // ★ メジャー組モード・OBモード：フッターの上に印（日本時代の年の注記は 2026-12 に外した）
-      if (team.mlbMode || team.obMode) {
+      if (team.mlbMode || team.obMode || team.tsYear) {
         drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30, team);
       }
 
@@ -1872,7 +1876,7 @@
       ctx.fillStyle = bannerTextColor;
       ctx.font = 'bold 50px sans-serif';
       ctx.fillText(team.name.replace('(AI)', ''), W / 2, 94, W - 40);
-      if (team.mlbMode || team.obMode) drawMlbModeBadge(ctx, W - 130, 30, 18, team);
+      if (team.mlbMode || team.obMode || team.tsYear) drawMlbModeBadge(ctx, W - 130, 30, 18, team);
 
       const marginX = 50;
       const colLabelX = marginX;
@@ -2043,11 +2047,12 @@
     // ★ 印の文字：MLB組モード・OBモード（両方なら「MLB組・OBモード」）。OB だけのときは灰色
     function drawMlbModeBadge(ctx, cx, cy, size, team) {
       const ob = !!(team && team.obMode), mlb = !team || team.mlbMode;
-      const text = mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : 'MLB組モード';
+      const ts = team && team.tsYear; // ★ タイムスリップモード（ほかのモードとは一緒に使わない）
+      const text = ts ? `タイムスリップ ${ts}年` : mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : 'MLB組モード';
       ctx.save();
       ctx.font = `900 ${size}px sans-serif`;
       const w = Math.min(ctx.measureText(text).width, size * 11) + size * 1.2, h = size * 1.6;
-      ctx.fillStyle = (ob && !mlb) ? '#374151' : '#4338ca';
+      ctx.fillStyle = ts ? '#9a3412' : (ob && !mlb) ? '#374151' : '#4338ca';
       ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, cx, cy + 1, size * 11);
@@ -2147,7 +2152,7 @@
           }
         }
       }
-      if (mlbModeOn || obModeOn) drawMlbModeBadge(ctx, W / 2, H - footH / 2, story ? 34 : 24, { mlbMode: mlbModeOn, obMode: obModeOn });
+      if (mlbModeOn || obModeOn || tsData) drawMlbModeBadge(ctx, W / 2, H - footH / 2, story ? 34 : 24, { mlbMode: mlbModeOn, obMode: obModeOn, tsYear: tsData && tsData.year });
       ctx.textBaseline = 'alphabetic';
       return canvas;
     }
@@ -2233,7 +2238,10 @@
 
     // ドラフト会議の会場のモニターに、指名の一覧を映した画像（js/draft-show.js の poster）
     function renderDraftCard(team) {
-      const dataUrl = draftShow.poster({ team, teams, rounds: TOTAL_ROUNDS }).toDataURL('image/png');
+      const cv = draftShow.poster({ team, teams, rounds: TOTAL_ROUNDS });
+      // ★ タイムスリップモードの印：モニターの下の段の真ん中（AIドラフト と URL の間）
+      if (team.tsYear) drawMlbModeBadge(cv.getContext('2d'), 540, 70 + draftShow.m.h * 1000 / draftShow.m.w - 41, 26, team);
+      const dataUrl = cv.toDataURL('image/png');
       const gaParams = { team_owner: team.isUser ? 'own' : (mpRoomId ? 'opponent' : 'ai') };
       if (team.shareTeamCount) gaParams.team_count = team.shareTeamCount;
       if (lastShareCardState) lastShareCardState.gaParams = gaParams;
@@ -2617,6 +2625,15 @@
       <p class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug">本格は、プレーオフが3勝・4勝先取のシリーズになります。</p>
       </div>
 
+      <!-- ★ タイムスリップモード：ある年の選手だけでドラフトする（公開日になるまでは出さない） -->
+      <div id="ts-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
+        <label for="ts-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+          <input type="checkbox" id="ts-mode" class="w-5 h-5 flex-shrink-0">
+          タイムスリップ（2018年の選手だけ）
+        </label>
+        <p class="text-[11px] text-gray-600 mt-1 leading-snug">2018年に各球団にいた20人ずつ、計240人でドラフトします。能力値は、その年の成績から計算しています。MLB組・OB・ガチャの選手・縛りは一緒に使えません。このモードでは、ランクの実績は数えません。</p>
+        <p id="ts-mode-msg" class="hidden text-[11px] text-red-700 font-bold mt-1 leading-snug"></p>
+      </div>
       <!-- ★ メジャー組モード（2026-11-25 から。日付になるまでは出さない） -->
       <div id="mlb-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
         <label for="mlb-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
@@ -2693,6 +2710,15 @@
           var today = window.__mlbPreviewDate || new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
           window.__mlbModeSelectable = today >= '2026-11-25';
           if (window.__mlbModeSelectable) document.getElementById('mlb-mode-row').classList.remove('hidden');
+          // ★ タイムスリップモード：選んだら、一緒に使えない設定をしまう。公開日は __tsFrom（確認用ページだけ __tsPreview で先に出す）
+          window.__tsFrom = '9999-12-31';
+          window.__tsSelectable = !!window.__tsPreview || today >= window.__tsFrom;
+          var tsBox = document.getElementById('ts-mode');
+          window.__syncTsRows = function () {
+            ['mlb-mode-row', 'ob-mode-row', 'gacha-mode-row', 'shibari-mode-row'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = tsBox.checked ? 'none' : ''; });
+          };
+          if (window.__tsSelectable) document.getElementById('ts-mode-row').classList.remove('hidden');
+          tsBox.addEventListener('change', window.__syncTsRows);
           try {
             var skipBox = document.getElementById('skip-ai');
             skipBox.checked = localStorage.getItem('dt9_skip_ai_v1') === '1';
@@ -2719,11 +2745,12 @@
           var obBox = document.getElementById('ob-mode');
           if (obBox) obBox.checked = saved.ob === 1;
           var obOnToday = today >= '2026-12-12' && saved.ob === 1; // OB の第1弾の日（OB_STAGE[1]）
+          var tsOn = window.__tsSelectable && saved.ts === 2018; tsBox.checked = tsOn; window.__syncTsRows();
           // 「設定を変える」の後にどの項目を変えたかを比べるため、選択欄に戻した値を控えておく
           window.__lastSetupValues = { team: document.getElementById('user-team').value, ai: document.getElementById('ai-count').value, mode: document.getElementById('draft-mode').value, mlb: document.getElementById('mlb-mode').checked, style: (document.getElementById('game-style') || {}).value || 'casual' };
           var teams = Number(document.getElementById('ai-count').value) + 1;
           var mode = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[document.getElementById('draft-mode').value] || '';
-          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '') + (function () { try { return localStorage.getItem('dt9_gacha_mode_v1') === '1' && (JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]') || []).length ? '／ガチャの選手あり' : ''; } catch (e) { return ''; } })() + (function () { try { return localStorage.getItem('dt9_shibari_v1') === '1' ? '／縛りドラフト' : ''; } catch (e) { return ''; } })();
+          document.getElementById('quick-start-summary').textContent = document.getElementById('user-team').value + '／計' + teams + '球団／' + mode + (document.getElementById('game-style') && document.getElementById('game-style').value === 'honkaku' ? '／本格' : '') + (tsOn ? '／タイムスリップ2018年' : (document.getElementById('mlb-mode').checked ? '／MLB組あり' : '') + (obOnToday ? '／OBあり' : '') + (function () { try { return localStorage.getItem('dt9_gacha_mode_v1') === '1' && (JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]') || []).length ? '／ガチャの選手あり' : ''; } catch (e) { return ''; } })() + (function () { try { return localStorage.getItem('dt9_shibari_v1') === '1' ? '／縛りドラフト' : ''; } catch (e) { return ''; } })());
           document.getElementById('quick-start').classList.remove('hidden');
           document.getElementById('setup-fields').classList.add('hidden');
           document.getElementById('start-game-btn').textContent = 'すぐに始める';
@@ -2736,7 +2763,7 @@
         // メジャー組のチェックを変えたら「すぐに始める」の要約も合わせる
         document.getElementById('mlb-mode').addEventListener('change', function () {
           var el = document.getElementById('quick-start-summary');
-          if (!el || !el.textContent) return;
+          if (!el || !el.textContent || tsBox.checked) return;
           el.textContent = el.textContent.replace(/／MLB組あり$/, '') + (this.checked ? '／MLB組あり' : '');
         });
         window.openSetupFields = function () {
@@ -3450,7 +3477,7 @@
     };
     function isHonkaku() { return gameStyle === 'honkaku'; }
     // GA4 の mode（登録済み）の値：MLB組のオン・オフ。本格モードは新しい定義を作らずに末尾へ「_honkaku」を付ける（2026-12）
-    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : '') + (typeof gachaModeOn !== 'undefined' && gachaModeOn ? '_gacha' : '') + (typeof shibariOn !== 'undefined' && shibariOn ? '_shibari' : ''); }
+    function gaModeValue() { return (mlbModeOn ? 'mlb_on' : 'mlb_off') + (typeof obModeOn !== 'undefined' && obModeOn ? '_ob' : '') + (isHonkaku() ? '_honkaku' : '') + (typeof gachaModeOn !== 'undefined' && gachaModeOn ? '_gacha' : '') + (typeof shibariOn !== 'undefined' && shibariOn ? '_shibari' : '') + (tsData ? '_ts' + tsData.year : ''); }
     function pitcherSlotDefs() { return PITCHER_SLOT_DEFS[gameStyle] || PITCHER_SLOT_DEFS.casual; }
     function setGameStyle(style) {
       gameStyle = style === 'honkaku' ? 'honkaku' : 'casual';
@@ -3460,7 +3487,7 @@
     // ★ 外国人枠：1球団が指名できる外国人選手は最大3人まで（実際のNPBの試合出場枠を意識した人数）。
     //   外国人選手かどうかは、フルネーム表記（例：「フランミル・レイエス」）に含まれる「・」で判定する。
     const FOREIGN_PLAYER_LIMIT = 3;
-    function isForeignPlayer(p) { return p.name.includes('・'); }
+    function isForeignPlayer(p) { return p.name.includes('・') || !!p.fr; } // fr：名前に「・」のない外国人選手（C.C.メルセデス）
     function foreignCount(team) { return team.roster.filter(isForeignPlayer).length; }
     const ALL_TEAMS = ["巨人", "阪神", "DeNA", "ヤクルト", "中日", "広島", "オリックス", "ロッテ", "ソフトバンク", "楽天", "日本ハム", "西武"];
 
@@ -3498,6 +3525,8 @@
       "西武":       { label: "俊足強打の機動力野球", pow: 1.00, meet: 0.90, run: 1.30, def: 0.90, pitcher: 0.90 }
     };
     const DEFAULT_SCOUTING = { label: "バランス重視", pow: 1.0, meet: 1.0, run: 1.0, def: 1.0, pitcher: 1.0 };
+    // 球団の好みは今の球団のものなので、タイムスリップモードではどの球団も同じにする
+    function scoutingOf(team) { return (!tsData && TEAM_SCOUTING[team]) || DEFAULT_SCOUTING; }
 
     function getValClass(val) {
       if(val >= 90) return 'val-S';
@@ -3887,7 +3916,7 @@
     function mlbPlayersOn(dateStr) { return MLB_DATABASE.filter(p => p.mlb.from <= dateStr); }
     function isMlbPlayer(p) { return !!(p && p.mlb); }
     // 友達対戦の同期で、もう一覧から消えた選手を id で探す（MLB組の選手も含める。2026-11-28）
-    function findAnyPlayer(id) { return initialDatabase.find(p => p.id === id) || MLB_DATABASE.find(p => p.id === id) || (typeof OB_DATABASE !== 'undefined' && OB_DATABASE.find(p => p.id === id)) || null; }
+    function findAnyPlayer(id) { return (tsData && tsData.players.find(p => p.id === id)) || initialDatabase.find(p => p.id === id) || MLB_DATABASE.find(p => p.id === id) || (typeof OB_DATABASE !== 'undefined' && OB_DATABASE.find(p => p.id === id)) || null; }
     // 「ドジャース（元オリックス）」の形。MLB の球団はロゴ・色を使わず名前の文字だけ
     function mlbTeamLabel(p) { return `${p.mlb.team}（元${p.team}）`; }
     // ★「日本時代の能力値（◯〜◯年）」は 2026-12 に選手のそばから外した（12/2：MLB組モードの切り替えに一度だけ書く。11/16 の決定を変更）
@@ -3941,6 +3970,23 @@
     //   開始画面で3人まで選ぶと、そのドラフトだけ指名できる選手に加わる（AIも指名する）。友達対戦では使わない。
     //   id は 98000000x（実在の id と重ならない。週刊ベースボールONLINE へのリンクは出さない）。team は空（○○愛に数えない）
     // ==========================================
+    // ==========================================
+    // ★ タイムスリップモード：ある年に各球団にいた選手（20人ずつ）だけでドラフトする。ひとり用だけ
+    //   選手と、このモードだけの数字（区切り・ひと言の平均・残数ボードの表）は js/timeslip-<年>.js にあり、選んだときだけ読み込む。
+    //   id は今の選手と同じ番号（同じ人なら同じ id）なので、tsData があるときは必ずこちらを先に見る
+    // ==========================================
+    const TIMESLIP_FILES = { 2018: 'js/timeslip-2018.js?v=1' };
+    let tsData = null, tsLoading = null;
+    function tsTune(key) { return tsData && tsData[key]; }
+    function setTimeslip(year) { tsData = year ? window.TIMESLIP_DATA[year] : null; foreignSurnameDup = null; }
+    function loadTimeslip(year) {
+      return tsLoading || (tsLoading = new Promise((ok, ng) => {
+        const s = document.createElement('script'); s.src = TIMESLIP_FILES[year];
+        s.onload = () => { const d = window.TIMESLIP_DATA && window.TIMESLIP_DATA[year]; if (!d) return s.onerror(); d.players.forEach(p => { p.ts = year; }); ok(d); };
+        s.onerror = () => { tsLoading = null; ng(new Error('timeslip')); };
+        document.head.appendChild(s);
+      }));
+    }
     const GACHA_SAVE_KEY = 'dt9_gacha_saved_v1';
     const GACHA_DRAFT_MAX = 3;
     let gachaModeOn = false;
@@ -4581,13 +4627,23 @@
     }
 
     window.startGame = function() {
+      // ★ タイムスリップモード：その年の選手をまだ読んでいなければ、読んでから始める
+      const tsWant = window.__tsSelectable && document.getElementById('ts-mode').checked ? 2018 : 0;
+      if (tsWant && !(window.TIMESLIP_DATA && window.TIMESLIP_DATA[tsWant])) {
+        const btn = document.getElementById('start-game-btn'), msg = document.getElementById('ts-mode-msg'), label = btn.textContent;
+        btn.disabled = true; btn.textContent = `${tsWant}年の選手を読み込み中…`; msg.classList.add('hidden');
+        const back = () => { btn.disabled = false; btn.textContent = label; };
+        loadTimeslip(tsWant).then(() => { back(); window.startGame(); }, () => { back(); if (window.openSetupFields && !document.getElementById('quick-start').classList.contains('hidden')) window.openSetupFields(); msg.textContent = `${tsWant}年の選手を読み込めませんでした。通信を確かめて、もう一度押してください。`; msg.classList.remove('hidden'); msg.scrollIntoView({ block: 'center' }); });
+        return;
+      }
+      setTimeslip(tsWant);
       loadDragDropTouch();
       loadChartJs().catch(() => {});
       const userTeamSelect = document.getElementById('user-team').value;
       const aiCount = parseInt(document.getElementById('ai-count').value);
       const draftModeSelect = document.getElementById('draft-mode').value;
       // ★ メジャー組モード：日付になっていて、チェックが入っているときだけ（友達対戦では使わない）
-      const mlbSelect = mlbModeAvailable() && document.getElementById('mlb-mode').checked;
+      const mlbChecked = mlbModeAvailable() && document.getElementById('mlb-mode').checked, mlbSelect = mlbChecked && !tsWant;
       const styleEl = document.getElementById('game-style');
       const styleSelect = styleEl && styleEl.value === 'honkaku' ? 'honkaku' : 'casual';
       setGameStyle(styleSelect);
@@ -4605,14 +4661,14 @@
         // ★ 2026-11-25 MLB組モードのオン・オフ（指示。登録済みの mode を使う。game_sim_complete の mode とはイベントが別）
         //   ★ 2026-12 本格モードは、新しいカスタム定義を作らずに同じ mode の末尾に「_honkaku」を付けて数える（手軽は今までどおりの値）
         //   ★ OBモードは同じ mode の末尾に「_ob」（新しい定義は作らない）
-        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (obModeAvailable() && document.getElementById('ob-mode') && document.getElementById('ob-mode').checked ? '_ob' : '') + (styleSelect === 'honkaku' ? '_honkaku' : '')
+        mode: (mlbSelect ? 'mlb_on' : 'mlb_off') + (!tsWant && obModeAvailable() && document.getElementById('ob-mode') && document.getElementById('ob-mode').checked ? '_ob' : '') + (styleSelect === 'honkaku' ? '_honkaku' : '') + (tsWant ? '_ts' + tsWant : '')
       };
       if (window.__setupChangeOpened && window.__lastSetupValues) {
         const last = window.__lastSetupValues, changed = [];
         if (last.team !== userTeamSelect) changed.push('team');
         if (String(last.ai) !== String(aiCount)) changed.push('count');
         if (last.mode !== draftModeSelect) changed.push('mode');
-        if (!!last.mlb !== mlbSelect) changed.push('mlb');
+        if (!!last.mlb !== mlbChecked) changed.push('mlb');
         if ((last.style || 'casual') !== styleSelect) changed.push('style');
         startParams.setup_changed = changed.length ? changed.join('+') : 'none';
       }
@@ -4629,7 +4685,7 @@
       // 完走率を始め方ごとに比べるため、ドラフト完了のイベントにも同じ値を付ける
       window.__draftStartParams = { start_from: window.__quickStartShown ? 'quick' : 'full', has_last_setup: window.__hasLastSetup ? 1 : 0, mode: startParams.mode };
       // 次に来たときの「すぐに始める」用に、今回の設定を覚えておく（この端末・このブラウザだけ）
-      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbSelect ? 1 : 0, mlbv: 2, ob: (document.getElementById('ob-mode') || {}).checked ? 1 : 0 })); } catch (e) {}
+      try { localStorage.setItem('dt9_last_setup_v1', JSON.stringify({ team: userTeamSelect, ai: aiCount, mode: draftModeSelect, style: styleSelect, mlb: mlbChecked ? 1 : 0, mlbv: 2, ob: (document.getElementById('ob-mode') || {}).checked ? 1 : 0, ts: tsWant })); } catch (e) {}
 
       // 実績「方式マスター」：3つのドラフト方式をすべて使ったかどうかを記録する
       if (!achState.stats.draftModesUsed.includes(draftModeSelect)) {
@@ -4641,11 +4697,11 @@
       userHadSRankThisRun = false;
       mlbModeOn = mlbSelect;
       const obEl = document.getElementById('ob-mode');
-      obModeOn = obModeAvailable() && !!(obEl && obEl.checked);
-      availablePlayers = mlbModeOn ? [...initialDatabase, ...mlbPlayersOn(mlbTodayJst())] : [...initialDatabase];
+      obModeOn = !tsData && obModeAvailable() && !!(obEl && obEl.checked);
+      availablePlayers = tsData ? [...tsData.players] : mlbModeOn ? [...initialDatabase, ...mlbPlayersOn(mlbTodayJst())] : [...initialDatabase];
       if (obModeOn) availablePlayers.push(...obPlayersOn(mlbTodayJst()));
       { const gEl = document.getElementById('gacha-mode');
-        const gp = gEl && gEl.checked ? gachaPlayersForDraft() : [];
+        const gp = !tsData && gEl && gEl.checked ? gachaPlayersForDraft() : [];
         gachaModeOn = gp.length > 0;
         // ★ AIの評価：実績の表（AI_PLAYER_VALUE）がない選手は「確実さ」で下げるが、ガチャの選手は OB と同じく実績がないのが当たり前なので
         //   中立の値を置いて下げない（能力値だけで比べる）。置かないと、先発で一番の能力でも12球団が最後まで取らなかった
@@ -4654,10 +4710,10 @@
         try { localStorage.setItem('dt9_gacha_pick_v1', JSON.stringify(gachaSelectedSids())); localStorage.setItem('dt9_gacha_mode_v1', gEl && gEl.checked ? '1' : '0'); } catch (e) {} }
       // ★ 縛りドラフト：開始のときに巡ごとの縛りを決めておく（発表は各巡の前）
       { const sEl = document.getElementById('shibari-mode');
-        shibariOn = !!(sEl && sEl.checked);
+        shibariOn = !tsData && !!(sEl && sEl.checked);
         shibariPlan = shibariOn && document.getElementById('shibari-kind').value === 'own' ? shibariOwnPlan(TOTAL_ROUNDS) : {}; // 自分で決めたときは、先に全部の巡を入れる
         if (shibariOn && document.getElementById('shibari-kind').value === 'own' && !Object.values(shibariPlan).some(Boolean)) { shibariOn = false; shibariPlan = {}; }
-        try { localStorage.setItem('dt9_shibari_v1', shibariOn ? '1' : '0'); } catch (e) {} }
+        if (!tsData) try { localStorage.setItem('dt9_shibari_v1', shibariOn ? '1' : '0'); } catch (e) {} }
       syncMlbTeamFilter();
       resetPositionBoard();
 
@@ -4669,8 +4725,8 @@
         color: TEAM_STYLE[userTeamSelect],
         roster: [],
         needsPick: true,
-        scouting: TEAM_SCOUTING[userTeamSelect] || DEFAULT_SCOUTING,
-        personality: (TEAM_SCOUTING[userTeamSelect] || DEFAULT_SCOUTING).label
+        scouting: scoutingOf(userTeamSelect),
+        personality: scoutingOf(userTeamSelect).label
       }];
 
       let availableAiTeams = shuffleArray(ALL_TEAMS.filter(t => t !== userTeamSelect));
@@ -4685,8 +4741,8 @@
           color: TEAM_STYLE[teamName],
           roster: [],
           needsPick: true,
-          scouting: TEAM_SCOUTING[teamName] || DEFAULT_SCOUTING,
-          personality: (TEAM_SCOUTING[teamName] || DEFAULT_SCOUTING).label
+          scouting: scoutingOf(teamName),
+          personality: scoutingOf(teamName).label
         });
       }
 
@@ -4939,7 +4995,7 @@
     // N回の指名で、そのポジションの人数が（99%の場合）最大何人減るか
     function boardThreshold(pos, N) {
       // ★ 本格モード（15人・投手6人）は、同じ作り方で作った別の表を使う
-      const src = (isHonkaku() && POSITION_BOARD_THRESHOLDS.honkaku) ? POSITION_BOARD_THRESHOLDS.honkaku : POSITION_BOARD_THRESHOLDS;
+      const all = tsTune('board') || POSITION_BOARD_THRESHOLDS, src = (isHonkaku() && all.honkaku) ? all.honkaku : all;
       const t = src.table[pos];
       if (!t || N == null || N <= 0) return 0;
       if (N < t.length) return t[N];
@@ -5094,13 +5150,13 @@
       Object.assign(m, { 'シ': 'S', 'チ': 'C', 'ツ': 'T', 'フ': 'F', 'ジ': 'J', 'ヴ': 'V' });
       return m;
     })();
-    let foreignSurnameDup = null;
+    var foreignSurnameDup = null; // タイムスリップの切り替え（setTimeslip）でも空にする
     function shortenForeignName(name) {
       const idx = name.lastIndexOf('・');
       if (idx === -1) return name;
       const surname = name.slice(idx + 1);
       if (!foreignSurnameDup) {
-        const all = initialDatabase.concat(typeof MLB_DATABASE !== 'undefined' ? MLB_DATABASE : []);
+        const all = tsData ? tsData.players : initialDatabase.concat(typeof MLB_DATABASE !== 'undefined' ? MLB_DATABASE : []);
         const count = {};
         all.forEach(p => { const i = p.name.lastIndexOf('・'); if (i !== -1) { const k = p.name.slice(i + 1); count[k] = (count[k] || 0) + 1; } });
         foreignSurnameDup = new Set(Object.keys(count).filter(k => count[k] > 1));
@@ -5377,7 +5433,7 @@
       }).then(() => {
         draftShow = new DraftShow({
           pos: pickPosLabel, belong: teamLabelOf,
-          kind: p => isMlbPlayer(p) ? 'MLB組' : isObPlayer(p) ? 'OB' : isGachaPlayer(p) ? 'ガチャ' : '現役',
+          kind: p => isMlbPlayer(p) ? 'MLB組' : isObPlayer(p) ? 'OB' : isGachaPlayer(p) ? 'ガチャ' : p.ts ? `${p.ts}年` : '現役',
           mark: p => isMlbPlayer(p) ? 'M' : isObPlayer(p) ? 'OB' : isGachaPlayer(p) ? 'G' : '',
           short: n => shortenForeignName(n).replace(/^大谷翔平（(.)[手者]）$/, '大谷($1)'),
           stats: p => p.pStats ? [['球威', p.pStats.pow], ['制球', p.pStats.con], ['スタミナ', p.pStats.sta]] : [['ミート', p.fStats.meet], ['パワー', p.fStats.pow], ['走力', p.fStats.run], ['守備', p.fStats.def]],
@@ -5434,7 +5490,7 @@
       shibariDraw(currentRound);
       const sRule = shibariRule();
       document.getElementById('round-indicator').textContent =
-        `第 ${currentRound} 巡 ${isWaiverRound(currentRound) ? 'ウェーバー指名' : '選択希望選手'}${sRule ? `｜縛り：${sRule.short}` : ''}`;
+        `第 ${currentRound} 巡 ${isWaiverRound(currentRound) ? 'ウェーバー指名' : '選択希望選手'}${sRule ? `｜縛り：${sRule.short}` : ''}${tsData ? `｜${tsData.year}年` : ''}`;
       // ★ 縛りドラフト：巡の前に縛りを発表し、閉じてから指名を始める
       if (sRule) { showShibariAnnounce(sRule, beginRoundAfterAnnounce); return; }
       beginRoundAfterAnnounce();
@@ -5851,7 +5907,7 @@
         score += getPositionalStandoutBonus(p, candidates);
 
         // ★ 2026-11-10 貢献度・スター度・確実さ（決定）。スター度は上限付きで「能力が同じくらいなら実績のある選手を先に」程度
-        { const v = AI_PLAYER_VALUE[p.id];
+        { const v = p.ts ? p.ai || [0, 0, 1, 0] : AI_PLAYER_VALUE[p.id]; // タイムスリップの選手は、今の実績ではなくその年の値で比べる
           if (v) {
             // ★ 2026-11-11 投手の貢献度は野手より小さく出るので目盛りを合わせる（pContrib）。先発と救援の両方を務めた投手に少し加点（flexBonus。指摘：モイネロ・平良）
             score += AI_PICK_TUNE.contribW * Math.max(-1, Math.min(AI_PICK_TUNE.contribMax, v[0] * (p.pStats ? AI_PICK_TUNE.pContrib : 1)));
@@ -5869,7 +5925,7 @@
         //   ベテランの衰えが入りきらない。35歳から1歳ごとに−1（上限−4）。生年は選手ID（週刊ベースボールONLINEのID）の先頭4桁
         // ★ 2026-12-09 OBの選手は引退した人なので年齢では下げない（下げると、1950年以降に生まれた落合・イチロー・松坂などだけ後回しになっていた）
         if (!p.ob) { const by = Math.floor(p.id / 10000);
-          if (by >= 1950 && by <= 2015) score -= Math.min(AI_PICK_TUNE.ageMax, Math.max(0, (2026 - by) - AI_PICK_TUNE.ageFrom + 1) * AI_PICK_TUNE.ageW); }
+          if (by >= 1950 && by <= 2015) score -= Math.min(AI_PICK_TUNE.ageMax, Math.max(0, ((p.ts || 2026) - by) - AI_PICK_TUNE.ageFrom + 1) * AI_PICK_TUNE.ageW); }
         // ★ 2026-11-10 1巡目（まだ誰も取っていない球団）は球団ごとの好みのばらつきを大きくし、入札が同じ選手に集まりすぎないようにする
         if (isFirstPick) score += Math.random() * AI_PICK_TUNE.r1Noise;
 
@@ -7049,6 +7105,7 @@
       userHadSRankThisRun = false;
       // ★ 2026-11-28 友達対戦の MLB組（11/30 から）：部屋に mlb: true があるときだけ。2台で顔ぶれがずれないよう、
       //   日付の判定ではなく MLB組の全員（11/29 までにそろった15人と、12/7 に移した4人）を入れる
+      setTimeslip(0); // ★ タイムスリップモードはひとり用だけ
       mlbModeOn = !!(data && data.mlb) && mpMlbAvailable();
       // ★ 2026-12-20 友達対戦の OB：部屋に ob: true があるときだけ。2台で顔ぶれがずれないよう、部屋を作った日（日本時間）までに追加された OB を入れる
       obModeOn = !!(data && data.ob) && obModeAvailable();
@@ -8399,7 +8456,7 @@
 
           const grade = getGradeInfo(t.finalScore, teams.length).grade;
           // ★ メジャー組モードでは、ランクに関わる実績（S・G・Aランク・雑草魂）は数えない（2026-11-16 決定）
-          const rankAch = !mlbModeOn && !obModeOn && !gachaModeOn && !shibariOn; // ★ OBモード・ガチャの選手を入れた回もランクの実績は数えない（MLB組と同じ）
+          const rankAch = !mlbModeOn && !obModeOn && !gachaModeOn && !shibariOn && !tsData; // ★ OBモード・ガチャの選手を入れた回もランクの実績は数えない（MLB組と同じ）
           if (rankAch && grade === 'S') { unlockAchievement('rank_s'); userHadSRankThisRun = true; }
           if (rankAch && grade === 'G') unlockAchievement('grade_g');
           if (rankAch && (grade === 'S' || grade === 'A')) {
@@ -8463,8 +8520,8 @@
       restBox.innerHTML = '';
       // ★ メジャー組モードの印（結果の画面にも出す。ランクの実績は数えないことも書く）
       // ★ OBモードも同じ帯（ランクの実績は数えない）
-      container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn || shibariOn)
-        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : '', gachaModeOn ? 'ガチャの選手あり' : '', shibariOn ? '縛りドラフト' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
+      container.innerHTML = (mlbModeOn || obModeOn || gachaModeOn || shibariOn || tsData)
+        ? `<div class="bg-indigo-700 text-white rounded-lg px-3 py-2 text-xs md:text-sm font-bold text-center">${[tsData ? `タイムスリップ（${tsData.year}年の選手）` : '', mlbModeOn ? 'MLB組モード' : '', obModeOn ? 'OBモード' : '', gachaModeOn ? 'ガチャの選手あり' : '', shibariOn ? '縛りドラフト' : ''].filter(Boolean).join('・')}なので、ランクの実績は数えません</div>`
         : '';
       // ★ 2026-12-13 同じ点の球団があるときは、順位の決め方を書いておく（丸める前の点で決めている）
       if (ranked.some((t, i) => i > 0 && ranked[i - 1].finalScore === t.finalScore)) {
@@ -8512,6 +8569,7 @@
           teamLabel: isMlbPlayer(x.p) ? x.p.mlb.team : isObPlayer(x.p) ? obTeamLabel(x.p) : isGachaPlayer(x.p) ? 'ガチャ' : '' }));
         t.mlbMode = mlbModeOn;
         t.obMode = obModeOn;
+        t.tsYear = tsData ? tsData.year : 0;
 
         (index ? restBox : container).innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
@@ -9039,7 +9097,7 @@
       hitProb = Math.max(10, hitProb);
       // ★ 2026-11-25 選球眼：打者ごとの四球の出やすさ（BATTER_EYE。平均の打者は1で今と同じ）を掛ける。
       //   下限（2%）より後で掛ける（先に掛けると、制球のよい投手との対戦では下限に張り付いて打者の差が出ないため）
-      bbProb = Math.max(2, bbProb) * (BATTER_EYE[batter.id] ?? 1);
+      bbProb = Math.max(2, bbProb) * (batter.eye ?? BATTER_EYE[batter.id] ?? 1);
       soProb = Math.max(5, soProb);
 
       const rand = Math.random() * 100;
