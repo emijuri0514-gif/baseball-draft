@@ -5229,7 +5229,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261224d';
+    const DRAFT_SHOW_VER = '20261224e';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -5252,7 +5252,7 @@
         });
         renderDraftMatrix();
         // 抽選の寄りの画面と試合の立体表示で使う three.js を、続けて読んでおく
-        if (!window.THREE && DraftLot.supported()) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
+        if (!window.THREE && DraftLot.supported() && !DraftShow.lite('lot')) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
       }));
     }
     // ★ 1位指名の公言と、指名終了後のトレード（js/draft-deal.js）。ひとり用だけ。読み込めないときは、なしで進む

@@ -13,16 +13,14 @@
 
   // 抽選の立体の、重さの見張り。始めの10コマを除いた40コマの平均が 55ms より遅ければ、次の抽選から簡易表示（2D の封筒）にする。1週間覚える
   const LK = 'dt9_scout_career_lot_v1', q3 = new URLSearchParams(location.search).get('3d'); let heavy = q3 === 'off' ? 1 : 0; if (!q3) try { heavy = Date.now() - (+localStorage.getItem(LK) || 0) < 7 * 864e5 ? 1 : 0; } catch (e) { /* 覚えられない端末 */ }
-  // 会場の絵の計算（js/draft-hall.js）も、立体の苦手な端末では省く。それ以外の端末でも、本編より粗くして半分の量にする。計算の間に 0.9 秒より長く止まったら、次から省く
-  const HK = 'dt9_scout_career_hall_v1'; let stall = 0; if (!q3) try { stall = Date.now() - (+localStorage.getItem(HK) || 0) < 7 * 864e5 ? 1 : 0; } catch (e) { /* 覚えられない端末 */ }
-  const weak = () => !!(root.Career3D && root.Career3D.weak), plainHall = () => q3 === 'off' || stall || weak();
-  function baked(f) { const H = root.DraftHall; if (!H) return f(); const B = H.bake; H.bake = plainHall() ? () => ({ done: new Promise(() => {}), cancel() {} }) : o => { const j = B.call(H, { ...o, scale: 1.25, samples: 14 }); let on = 1, last = 0; const w = t => { if (last && t - last > 900 && !document.hidden && !q3) { stall = 1; try { localStorage.setItem(HK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } on = 0; } last = t; if (on) requestAnimationFrame(w); }, end = () => { setTimeout(() => { on = 0; }, 400); }; requestAnimationFrame(w); j.done.then(end, end); return j; }; try { f(); } finally { H.bake = B; } }
+  // 会場の絵の計算を省くかどうかは、本編（js/draft-show.js）が決める
+  const weak = () => !!(root.DraftShow && root.DraftShow.lite('lot'));
   const plainLot = () => !!(heavy || weak() || (root.Career3D && root.Career3D.off)), say = t => { if (!sh || sh.root.querySelector('.cs-note')) return; const e = document.createElement('p'); e.className = 'cs-note'; e.setAttribute('role', 'status'); e.textContent = t; sh.root.appendChild(e); setTimeout(() => e.remove(), 3600); };
   function watch() { let last = 0, n = 0, sum = 0; const f = t => { if (heavy || !sh || !sh.lot) return; const g = last ? t - last : 0; last = t; if (g && g < 500 && ++n > 10) sum += g; if (n >= 50) { const m = sum / 40, D = root.DraftLot; if (m > 55 && (q3 !== 'on' || root.C3TEST) && (D.dpr <= 1 || m > 90)) { heavy = 1; try { localStorage.setItem(LK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } say('この端末では重いので、次の抽選から簡易表示にします'); return; } n = 0; sum = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
   const make = Base => class CareerShow extends Base {
     canLot() { return !plainLot() && super.canLot(); }
-    bake() { baked(() => super.bake()); }
+    note() { /* 知らせは、抽選のときに出す */ }
     constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
     at(ms, f) { super.at(ms / this.rate, f); }
     // 名前に空白があれば、そこで姓と名に分ける
