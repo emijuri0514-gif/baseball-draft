@@ -240,7 +240,7 @@
       <section>
         <h2 class="p-h2 text-lg md:text-xl mb-3">指名の方式：同時指名・ウェーバー・抽選の違い</h2>
         <ul class="list-disc list-inside space-y-1.5">
-          <li><span class="font-bold">同時指名</span>：その巡は全員が同じ候補の中から、ほかの人に見えないように選びます。全員が選び終わったら一斉に発表。誰とも重ならなければそのまま確定です。</li>
+          <li><span class="font-bold">同時指名</span>：その巡は全員が同じ候補の中から、ほかの人に見えないように選びます。全員が選び終わったら一斉に発表。誰とも競合しなければそのまま確定です。</li>
           <li><span class="font-bold">抽選</span>：同時指名で同じものを選んだ人がいたら、競合した人どうしで封筒を1つずつ選び、一斉に開けて「交渉権確定」が入っていた人が獲得します。外れた人は、残った候補からもう一度選び直します。人気の選択肢ほど、思い切って狙うか、確実に取れるものを選ぶかの駆け引きが生まれます。</li>
           <li><span class="font-bold">ウェーバー</span>：決まった順番で1人ずつ指名します。前の人が指名したものは候補から消えます。順番は1巡ごとに折り返すので、最初の巡で後ろだった人は、次の巡では先に選べます。</li>
         </ul>
@@ -264,7 +264,7 @@
       </section>
       <section>
         <h2 class="p-h2 text-lg md:text-xl mb-3">このゲームで大事にしていること</h2>
-        <p class="text-sm md:text-base leading-relaxed mb-2">ドラフトの面白さは、何を選んだかよりも「ほかの人と重なるかもしれない」と考えるところにあると思っています。人気の選択肢を思い切って狙うのか、確実に取れるものに回るのか。同時指名と抽選の形を残したのは、その駆け引きをお題に関係なく楽しめるようにするためです。</p>
+        <p class="text-sm md:text-base leading-relaxed mb-2">ドラフトの面白さは、何を選んだかよりも「ほかの人と競合するかもしれない」と考えるところにあると思っています。人気の選択肢を思い切って狙うのか、確実に取れるものに回るのか。同時指名と抽選の形を残したのは、その駆け引きをお題に関係なく楽しめるようにするためです。</p>
         <p class="text-sm md:text-base leading-relaxed mb-2">1台の端末を回して遊ぶ形にしたのも理由があります。アカウントもサーバーも使わないので、その場で誰でもすぐに始められ、入力したお題や名前がどこかに送られることもありません。そのぶん、離れた人どうしで遊ぶときは、通話で画面を共有してもらう形になります。</p>
         <p class="text-sm md:text-base leading-relaxed mb-2">野球のテンプレートの選手は、AIドラフトのゲームに登場する現役選手の一覧（名前と球団）から読み込んでいます。ゲームに選手が加わると、テンプレートにも同じ選手が入ります。</p>
       </section>
@@ -342,7 +342,7 @@
       <details class="p-fold p-rule-top pt-3 text-sm">
         <summary class="font-bold py-2 cursor-pointer">ルールのくわしい説明</summary>
         <ul class="list-disc list-inside space-y-1.5 pt-1">
-          <li><b>同時指名</b>：その巡は全員が、ほかの人に見えないように選びます。全員が選び終わったら一斉に発表し、重ならなければそのまま確定です。</li>
+          <li><b>同時指名</b>：その巡は全員が、ほかの人に見えないように選びます。全員が選び終わったら一斉に発表し、競合しなければそのまま確定です。</li>
           <li><b>抽選</b>：同じものを選んだ人どうしで封筒を1つずつ選び、一斉に開けて「交渉権確定」が入っていた人が獲得します。外れた人は、残った候補から選び直します。</li>
           <li><b>ウェーバー</b>：決まった順番で1人ずつ指名します。順番は1巡ごとに折り返します。</li>
           <li><b>巡の数</b>：1人が取る数です。最大で「選択肢の数÷人数」（15巡まで）。</li>
@@ -908,7 +908,7 @@
       if (rv.stage === 'list') {
         const l = rv.lots[rv.idx];
         next = el('div', { class: 'ad-anim p-notice p-4 text-center space-y-3' },
-          el('p', { class: 'p-mincho text-lg' }, `「${opt(l.optionId).label}」に${l.players.length}人が重なりました`),
+          el('p', { class: 'p-mincho text-lg' }, `「${opt(l.optionId).label}」に${l.players.length}人が競合しました`),
           el('p', { class: 'text-sm p-sub', text: l.players.map(P).join('・') }),
           btn('抽選へ（封筒を選ぶ）', once(() => { rv.stage = 'lottery'; renderLottery(); })));
       } else {
