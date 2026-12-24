@@ -21,6 +21,16 @@
     card(t, round, inner) { const p = super.card(t, round, inner); if (round === 6) p.querySelector('.ds-club em').textContent = '育成'; return p; }
     cap(o) { this.head(o.round === 6 ? '育成ドラフト' : `第${o.round}巡　${o.mode}`, o.order ? `${o.order}／${o.total}` : ''); }
     controls() { this.buttons([this.g.canSkip() && ['自分の番まで進む', () => this.g.skipAll()], !hurry && ['ずっと早送り', () => { hurry = true; this.g.skipAll(); }]]); this.onTap = () => this.g.advance(); }
+    // 12球団の一覧：モニターには球団と選手の名前だけを出し、自分の球団の指名は、下の客席の所に大きく出す
+    fill(t, e) { super.fill(t, e); const n = this.disp(e.player), b = t.querySelector('b'), s = t.querySelector('small'); if (this.cols > 1) { if (s) s.remove(); b.style.fontSize = this.fitU(n, this.B / this.cols - 22, 23, 10, 0) + 'px'; } if (e.team.isUser) this.own(e); }
+    all(em, list, state) { this.mine(null); const d = super.all(em, list, state), e = list.find(x => x.team.isUser); if (e) { this.mine(e); const g = list.filter(x => x.done && e.done && x.player.id === e.player.id).length; if (e.done) { this.telopOff(true); this.own(e, g); } } return d; }
+    // どこと重なったかを読めるように、出そろった一覧は長めに映す
+    result(o, next) { const r = this.rate; this.rate = r * 0.4; super.result(o, () => { this.rate = r; next(); }); }
+    page(p) { if (!p.classList.contains('ds-all')) this.mine(null); return super.page(p); }
+    show() { super.show(); if (!this.meBox) { this.meBox = document.createElement('div'); this.meBox.className = 'cs-me'; this.root.appendChild(this.meBox); } }
+    mine(e) { if (!this.meBox) return; this.meBox.hidden = !e; if (e) { this.meBox.style.setProperty('--c', e.team ? this.colorOf(e.team) : '#888'); this.meBox.innerHTML = `<small>${esc(e.team.name)}（あなた）の1位</small><b>発表を待っています</b>`; } }
+    own(e, n) { if (!this.meBox) return; this.meBox.hidden = false; this.meBox.innerHTML = `<small>${esc(e.team.name)}（あなた）の1位</small><b>${esc(e.player.name)}</b><span>${esc(this.g.pos(e.player))}　${esc(this.g.belong(e.player))}</span>${n ? `<em class="${n > 1 ? 'hot' : ''}">${n > 1 ? `${n}球団が競合` : '単独'}</em>` : ''}`; }
+    colorOf(t) { return root.CareerData.TEAMS.find(x => x.name === t.name).color; }
     // 抽選の絵も同じ割合で速める（play が返す長さは、at で割られる分を戻しておく）
     quicken() { const l = this.lot, play = l.play.bind(l), r = this.rate; l.play = q => play({ ...q, speed: (q.speed || 1) * r }) * r; }
   };
@@ -68,7 +78,7 @@
   function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b style="font-size:${Math.min(46, 330 / Math.max(5, [...o.name].length))}px">${esc(o.name)}</b><span>${esc(o.sub)}</span></div>${o.no ? `<div class="nos" aria-label="背番号${o.no[0]}から${o.no[1]}へ"><s>${o.no[0]}</s><b>${o.no[1]}</b></div>` : ''}</div>`; if (o.no) e.classList.add('k-up'); return over(e, o.ms, o.sound); }
   // その月に起こっていること：画面いっぱいの写真と大きな見出し。{ img, at, m, t, e, s, ms, sound }
   // 写真は、読み終わってから出す（1.2秒待っても来なければ、文字だけで出す）
-  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); const e = document.createElement('div'); e.className = 'mon'; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
+  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); if (o.live && !o.live()) return; const e = document.createElement('div'); e.className = 'mon'; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
 
   root.CareerShow = { load, lap, picks, close, cut, month, get ready() { return !!sh; } };
 })(window);
