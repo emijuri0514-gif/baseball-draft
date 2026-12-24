@@ -294,45 +294,6 @@
     }
     .pachi-btn-up { animation: pachiBtnLevelUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
 
-    /* スイング直前カットイン帯 */
-    @keyframes swingCutinIn {
-      0%   { transform: translateX(60%) skewY(-5deg) scale(1.15); opacity: 0; filter: brightness(2.2); }
-      12%  { transform: translateX(0%) skewY(-5deg) scale(0.99); opacity: 1; filter: brightness(1.2); }
-      18%  { transform: translateX(0%) skewY(-5deg) scale(1); opacity: 1; filter: brightness(1); }
-      90%  { transform: translateX(0%) skewY(-5deg) scale(1.01); opacity: 1; }
-      100% { transform: translateX(-35%) skewY(-5deg) scale(1.05); opacity: 0; }
-    }
-    /* ★ カットインの打者・投手のシルエット。帯からはみ出す大きさで、色ごとに縁を光らせる */
-    .pachi-cutin-figure {
-      height: 112px;
-      width: auto;
-      margin: -34px 0 -26px -4px;
-      filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--fig-glow, #ef4444)) drop-shadow(0 0 22px var(--fig-glow, #ef4444));
-    }
-    @media (min-width: 640px) { .pachi-cutin-figure { height: 150px; margin: -46px 0 -34px -6px; } }
-    .pachi-cutin-figure.is-rainbow { animation: figRainbow 1.2s linear infinite; }
-    @keyframes figRainbow { from { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(0deg); } to { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #f472b6) drop-shadow(0 0 24px #38bdf8) hue-rotate(360deg); } }
-    .pachi-swing-band {
-      width: 104%;
-      margin-left: -2%;
-      padding: 14px 18px;
-      border-top: 3px solid #ffffff;
-      border-bottom: 3px solid #ffffff;
-      box-shadow: 0 0 48px rgba(0,0,0,0.85);
-      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .pachi-band-blue    { background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(29,78,216,0.96), rgba(56,189,248,0.92), rgba(15,23,42,0.92)); border-color: #93c5fd; }
-    .pachi-band-green   { background: linear-gradient(90deg, rgba(6,78,59,0.94), rgba(5,150,105,0.96), rgba(52,211,153,0.94), rgba(6,78,59,0.94)); border-color: #a7f3d0; }
-    .pachi-band-red     { background: linear-gradient(90deg, rgba(69,10,10,0.95), rgba(220,38,38,0.97), rgba(251,113,133,0.95), rgba(69,10,10,0.95)); border-color: #fecaca; }
-    .pachi-band-gold    { background: linear-gradient(90deg, rgba(69,26,3,0.95), rgba(217,119,6,0.98), rgba(253,224,71,0.96), rgba(69,26,3,0.95)); border-color: #fef08a; box-shadow: 0 0 55px rgba(250,204,21,0.8); }
-    .pachi-band-rainbow {
-      background: linear-gradient(90deg, #ef4444, #f59e0b, #fde047, #10b981, #38bdf8, #a855f7, #ec4899);
-      background-size: 200% 200%;
-      animation: swingCutinIn var(--cutin-ms, 2100ms) cubic-bezier(0.16, 1, 0.3, 1) forwards, flowRainbow 0.9s linear infinite;
-      border-color: #ffffff;
-      box-shadow: 0 0 68px rgba(250,204,21,0.95);
-    }
-
     /* 群予告（激アツ横切り） */
     /* ★ 群予告はジェット風船。下から一斉に舞い上がる */
     @keyframes balloonRise {
@@ -508,7 +469,11 @@
       border-color: #fde047 !important;
       box-shadow: 0 0 24px rgba(250, 204, 21, 0.75) !important;
     }
+    /* 映像の上に重ねる文字の下地（背景が細かくなっても読めるように） */
+    #playTelopBox { background: rgba(5, 9, 20, 0.84); }
+    #timingJudgeBadge, #timingUpgradeChip { background: rgba(5, 9, 20, 0.88); }
   </style>
+  <link rel="stylesheet" href="css/gacha-cutin.css?v=20261223c">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="selection:bg-yellow-400 selection:text-slate-950">
@@ -804,22 +769,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div class="rounded-xl bg-amber-500/15 border border-amber-400/60 p-2.5">
             <div class="text-xs font-black text-amber-300">🔥 PERFECT</div>
-            <div class="font-led text-lg font-black text-white">昇格率 45%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 55%</div>
             <div id="notePerfect" class="text-[10px] text-amber-200/80"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-rose-500/40 p-2.5">
             <div class="text-xs font-black text-rose-400">⚡ GREAT</div>
-            <div class="font-led text-lg font-black text-white">昇格率 25%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 35%</div>
             <div id="noteGreat" class="text-[10px] text-slate-400"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-sky-500/40 p-2.5">
             <div class="text-xs font-black text-sky-400">✨ GOOD</div>
-            <div class="font-led text-lg font-black text-white">昇格率 12%</div>
+            <div class="font-led text-lg font-black text-white">昇格率 20%</div>
             <div id="noteGood" class="text-[10px] text-slate-400"></div>
           </div>
           <div class="rounded-xl bg-slate-950/90 border border-slate-700 p-2.5">
             <div class="text-xs font-black text-slate-400">💦 MISS</div>
-            <div class="font-led text-lg font-black text-slate-300">昇格率 5%</div>
+            <div class="font-led text-lg font-black text-slate-300">昇格率 10%</div>
             <div id="noteMiss" class="text-[10px] text-slate-500"></div>
           </div>
         </div>
@@ -888,7 +853,7 @@
     <section id="screen3D" class="hidden space-y-3">
       <div id="actionTapZone" role="button" tabindex="0"
            class="relative rounded-2xl overflow-hidden border-2 border-slate-700 bg-slate-950 shadow-2xl select-none cursor-pointer h-[460px] sm:h-[510px]">
-        <div id="threeContainer" class="absolute inset-0 z-0 pointer-events-none"></div>
+        <div id="threeContainer" class="absolute inset-0 z-0 pointer-events-none"><p class="absolute inset-x-0 top-1/2 text-center text-xs text-slate-500">球場を準備しています…</p><div id="oldBox" class="absolute inset-0 hidden"></div><div id="parkBox" class="absolute inset-0 hidden"></div></div>
 
         <!-- 上部HUD -->
         <div class="absolute top-3 inset-x-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
@@ -980,23 +945,6 @@
           </div>
         </div>
 
-        <!-- パチンコ演出1：スイング直前カットイン（色×キャラ期待度変化） -->
-        <div id="swingCutinOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none overflow-hidden bg-slate-950/45 backdrop-blur-[2px]">
-          <div id="swingCutinBand" class="pachi-swing-band pachi-band-red">
-            <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <img id="swingCutinFigure" src="images/gacha/cutin-batter.webp" alt="" class="pachi-cutin-figure shrink-0" />
-                <div class="text-left min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="swingCutinTierChip" class="font-led px-2 py-0.5 rounded bg-black/65 text-[10px] font-black tracking-widest text-yellow-300 border border-white/25">RED CUT-IN</span>
-                    <span id="swingCutinExpectChip" class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-950 text-[10px] font-black">チャンスUP!</span>
-                  </div>
-                  <div id="swingCutinCharName" class="text-sm sm:text-xl font-black text-white tracking-tight leading-snug break-keep drop-shadow">主力クリーンナップ参戦！！</div>
-                  <div id="swingCutinQuote" class="text-[11px] sm:text-xs font-bold text-yellow-100/95 leading-snug break-keep">「芯で捉えろ！スタンドまで運べ！！」</div>
-                </div>
-              </div>
-              <div id="swingCutinRightStamp" class="hidden sm:block font-led text-2xl font-black italic text-white/90 tracking-wider shrink-0 drop-shadow">CHANCE!!</div>
-            </div>
           </div>
         </div>
 
@@ -1166,7 +1114,7 @@
       <dl class="space-y-3">
         <div><dt class="font-bold text-white">無料で遊べますか？</dt><dd class="mt-0.5">はい、すべて無料です。登録やアプリのインストールもいりません。</dd></div>
         <div><dt class="font-bold text-white">タップがうまいと、能力は上がりますか？</dt><dd class="mt-0.5">能力そのものは、始める前に決まっています。タップがうまいほど演出が派手になり、低い能力を上げてもらえる「リクエスト」が通りやすくなります。</dd></div>
-        <div><dt class="font-bold text-white">URはどのくらい出ますか？</dt><dd class="mt-0.5">URは約100回に1回です。レア度は、受け継いだ能力の平均の高さで決まります。</dd></div>
+        <div><dt class="font-bold text-white">URはどのくらい出ますか？</dt><dd class="mt-0.5">URは約60回に1回です。レア度は、受け継いだ能力の平均の高さで決まります。</dd></div>
         <div><dt class="font-bold text-white">作った選手は残りますか？</dt><dd class="mt-0.5">結果の画面で「この選手を保存する」を押すと、10人まで残せます。保存先はこの端末のブラウザの中だけで、ほかの人には見えません。</dd></div>
         <div><dt class="font-bold text-white">どんな選手の能力が出てきますか？</dt><dd class="mt-0.5">AIドラフトに入っている選手と同じです。今の選手は<a href="players.html" class="text-yellow-300 underline">選手名鑑</a>で能力値を見られます。</dd></div>
       </dl>
@@ -1179,7 +1127,7 @@
       <p class="mt-2">選球眼は、打席で四球を選ぶ力です。ゲームの中では「平均の打者の何倍、四球を選びやすいか」という倍率で持っています。ガチャでは、ほかの能力と並べて比べられるように点数に直していて、いちばん四球を選びやすい選手（近藤健介選手）が87、平均的な選手が72、いちばん少ない選手が54になります。</p>
       <p class="mt-2">能力値の決め方・計算の方法は<a href="ability-method.html" class="text-yellow-300 underline">「能力値の決め方」</a>にまとめています。選球眼の計算の手順は<a href="ability-method.html#eye" class="text-yellow-300 underline">こちら</a>です。</p>
       <p class="mt-2">成績は、ゲームの能力値の元になった成績（Wikipedia 日本語版の2024〜2026年の一軍）に合わせた式で、1打席ずつ143試合分を計算します。味方は平均的な打者で、作った選手は4番です。同じ選手でも、回すたびに数字は変わります。</p>
-      <p class="mt-2">タイトルは、2024〜2026年に各年の上位だった選手の数字（打率.311・35本塁打・35盗塁・防御率1.57 など）に届いたら獲得にしています。打点と勝利は元の成績にないので、102打点・15勝で決めています。レア度は、能力の平均の高さで決まります（UR は約100回に1回）。AI査定の推定年俸は、ゲームの中で成績から出す目安で、実際の年俸とは関係ありません。</p>
+      <p class="mt-2">タイトルは、2024〜2026年に各年の上位だった選手の数字（打率.311・35本塁打・35盗塁・防御率1.57 など）に届いたら獲得にしています。打点と勝利は元の成績にないので、102打点・15勝で決めています。レア度は、能力の平均の高さで決まります（UR は約60回に1回）。AI査定の推定年俸は、ゲームの中で成績から出す目安で、実際の年俸とは関係ありません。</p>
     </div>
     <div class="ad-break" data-ad-place="gacha_about" data-ad-auto hidden></div>
   </section>
@@ -1188,8 +1136,10 @@
 
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
-  <script src="js/gacha-core.js?v=20261224"></script>
+  <script src="js/gacha-core.js?v=20261224b"></script>
   <script src="js/gacha-request-fx.js?v=20261224"></script>
+  <script src="js/gacha-shine.js?v=20261223c"></script>
+  <script src="js/gacha-cutin.js?v=20261223c"></script>
   <script src="js/gacha-names.js"></script>
   <script>
     /* =========================================================================
@@ -1291,20 +1241,6 @@
         const base = 520 + tier * 150;
         this.tone(base, base * 1.35, 0.11, 'sine', 0.16, 0);
         this.tone(base * 1.35, base * 1.75, 0.14, 'triangle', 0.18, 0.06);
-      }
-      swingCutin(colorKey) {
-        if (colorKey === 'rainbow') {
-          this.tone(580, 2950, 0.34, 'sawtooth', 0.20, 0);
-          [1318, 1568, 2093, 2637].forEach((f, i) => this.tone(f, null, 0.22, 'sine', 0.16, 0.08 + i * 0.045));
-        } else if (colorKey === 'gold') {
-          [587, 880, 1174, 1760].forEach((f, i) => this.tone(f, f * 1.02, 0.28, 'triangle', 0.19, i * 0.04));
-          this.noise(0.25, 1800, 0.16, 'highshelf');
-        } else if (colorKey === 'red') {
-          this.tone(330, 660, 0.22, 'sawtooth', 0.18, 0);
-          this.tone(660, 880, 0.24, 'triangle', 0.18, 0.08);
-        } else {
-          this.tone(420, 620, 0.16, 'sine', 0.14, 0);
-        }
       }
       mureRush() {
         // ジェット風船の「ピューー」。少しずつずらして何本も鳴らす
@@ -2691,6 +2627,34 @@
 
     let stadium = null;
 
+    // 最初の映像（打席・マウンド）：試合の立体表示と同じ球場・選手で描く GachaPark。使えない端末・遅い端末では、上の DualStadium3D（軽い絵）で描く
+    const PARK_V = '20261224a', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
+    const park = { want: new URLSearchParams(location.search).get('3d'), job: null, made: null };
+    const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
+    const parkSlow = v => { try { if (v) localStorage.setItem('dt9_gacha_3d_slow', String(Date.now())); return Date.now() - Number(localStorage.getItem('dt9_gacha_3d_slow') || 0) < 7 * 864e5; } catch (e) { return false; } }; // 遅かった端末は、1週間は軽い絵で始める
+    function loadPark() {
+      if (park.job) return park.job;
+      park.job = (async () => {
+        if (park.want === 'old' || (parkSlow() && park.want !== 'new') || typeof THREE === 'undefined') return null;
+        await Promise.all(PARK_FILES.map(f => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = `js/${f}.js?v=${PARK_V}`; s.async = false; s.onload = ok; s.onerror = ng; document.head.appendChild(s); })));
+        const can = MatchView3D.supported(); if (!can.ok || (can.soft && park.want !== 'new')) return null;
+        await GachaHero.load(`data/gacha-hero.json?v=${PARK_V}`);
+        await idle(); const box = document.getElementById('parkBox');
+        park.made = new (GachaPark.make())(box, { sfx, shake: triggerShake, skipped: () => state.skipRequested, hit: () => { if (park.hit) park.hit(); } });
+        await idle(); if (stadium !== park.made) park.made.warm(); return park.made;
+      })().catch(e => { console.warn('3D:', e); return null; });
+      return park.job;
+    }
+    // 最初の画面で手が止まっているうちに読んでおく（最初の表示の速さには響かない）
+    window.addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => loadPark()), 1200));
+    const parkOk = () => park.made && !park.made.lost && !park.made.tooSlow;
+    async function makeStadium() {
+      if (!stadium && !parkOk()) await Promise.race([loadPark(), sleep(3000)]);
+      if (park.made && park.made.tooSlow) parkSlow(true);
+      if (parkOk()) stadium = park.made; else if (!stadium || stadium === park.made) { if (park.made) park.made.act = null; stadium = park.old || (park.old = new DualStadium3D('oldBox')); }
+      document.getElementById('parkBox').classList.toggle('hidden', stadium !== park.made); document.getElementById('oldBox').classList.toggle('hidden', stadium === park.made);
+    }
+
     /* =========================================================================
        5. タイミング判定・ファウル粘り・ルーレット・143試合シミュレーション
        ========================================================================= */
@@ -2775,6 +2739,8 @@
     //   （当たり＝最後が SSR 以上か、リクエストが通る。全体では約23%）：
     //   ナイター 8%（当たり40%）／ボタンの色 青・緑 各5%（20%）・金 2.3%（75%）・虹 0.3%（100%）／
     //   カットイン 25%（青・緑 各5%＝0%、赤 11%＝68%、金 3.3%＝93%、虹 0.7%＝UR確定）／ジェット風船 3%（96%）／次回予告 2.5%（100%）
+    // ★ 2026-12-24 リクエストが通る確率を上げた後（同じ仮定の200万回。当たりは全体で約31%）：
+    //   カットイン 28%（青 4%・緑 5%＝0%、赤 14%＝74%、金 4%＝94%、虹 1.2%＝UR確定）／ジェット風船 4%（97%）
     //   ナイターとボタンの色は、タップの前に決まっている元の能力のレア度（level）だけで決める。表は [N, R, SR, SSR以上]
     const PACHI_NIGHT = [0.04, 0.04, 0.15, 0.5];
     const PACHI_SUNSET = [0.03, 0.03, 0.1, 0.2];
@@ -2833,13 +2799,13 @@
     }
 
     // ★ 一発告知「キュイーン！！」点灯（リクエスト成功またはUR確定のときだけ鳴る脳汁確定告知！）
-    function triggerKyuinPatoLamp() {
+    function triggerKyuinPatoLamp(flash = true) {
       ['hudPatoLamp', 'boardPatoLamp'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('is-lit');
       });
       sfx.kyuin();
-      triggerFlash('bg-white');
+      if (flash) triggerFlash('bg-white');
       triggerShake(true);
     }
 
@@ -2899,84 +2865,21 @@
 
       // カットインの色（heat ごとの出る割合。出ないこともある）
       const PACHI_CUT = [[['blue', 0.1]], [['blue', 0.08], ['green', 0.1]], [['green', 0.15], ['red', 0.15], ['gold', 0.01]], [['red', 0.35], ['gold', 0.12]], [['gold', 0.3], ['rainbow', 0.7]]];
-      const cKey = pachiPick(PACHI_CUT[heat]);
+      let cKey = pachiPick(PACHI_CUT[heat]);
       if (cKey && !state.skipRequested) {
-        // カットインに登場するキャラ（継承した実在選手名やレジェンドOB/MLB組と連動させると熱い！）
-        const isLegendTeam = bestPart && (bestPart.team.includes('OB') || bestPart.team.includes('MLB'));
-        let charTitle = '';
-        let avatar = isBatter ? '⚾' : '🔥';
-        let quote = '';
-        let expectLabel = '';
-
-        if (cKey === 'rainbow') {
-          avatar = '🌈';
-          charTitle = `伝説降臨：${bestPart.name}`;
-          quote = isBatter ? '「この一振り、歴史に刻め――！！」' : '「魂のストレートで粉砕せよ――！！」';
-          expectLabel = '超激熱!! 覚醒濃厚!?';
-        } else if (cKey === 'gold') {
-          avatar = isLegendTeam ? '👑' : '⚡';
-          charTitle = `${isLegendTeam ? 'レジェンド' : '超一流'}：${bestPart.name}`;
-          quote = isBatter ? '「迷わず振り抜け！特大アーチの予感だ！！」' : '「ミットを突き破れ！渾身の勝負球！！」';
-          expectLabel = '激アツ!! 大チャンス!';
-        } else if (cKey === 'red') {
-          avatar = '🔥';
-          charTitle = `主力参戦：${bestPart.name}`;
-          quote = isBatter ? '「甘い球は逃すな！スタンドへ運べ！」' : '「コーナーいっぱいに投げ込め！！」';
-          expectLabel = 'チャンスUP!!';
-        } else if (cKey === 'green') {
-          avatar = isBatter ? '🏏' : '🧤';
-          charTitle = `先発メンバー声援`;
-          quote = isBatter ? '「タイミング合ってるぞ！食らいつけ！」' : '「テンポよく投げ込んでいこう！」';
-          expectLabel = '期待度 中';
-        } else {
-          avatar = '📣';
-          charTitle = 'ベンチからの声援';
-          quote = isBatter ? '「まずはセンター返しでいこう！」' : '「低めを意識して丁寧に！」';
-          expectLabel = '期待度 小';
-        }
-
-        const ov = document.getElementById('swingCutinOverlay');
-        const band = document.getElementById('swingCutinBand');
-        { const fig = document.getElementById('swingCutinFigure');
-          fig.src = isBatter ? 'images/gacha/cutin-batter.webp' : 'images/gacha/cutin-pitcher.webp';
-          fig.style.setProperty('--fig-glow', { blue: '#38bdf8', green: '#34d399', red: '#ef4444', gold: '#fde047', rainbow: '#f472b6' }[cKey] || '#ef4444');
-          fig.classList.toggle('is-rainbow', cKey === 'rainbow'); }
-        document.getElementById('swingCutinTierChip').textContent = `${cKey.toUpperCase()} CUT-IN`;
-        document.getElementById('swingCutinExpectChip').textContent = expectLabel;
-        document.getElementById('swingCutinCharName').textContent = charTitle;
-        document.getElementById('swingCutinQuote').textContent = quote;
-        document.getElementById('swingCutinRightStamp').textContent =
-          cKey === 'rainbow' ? 'LEGEND!!' : (cKey === 'gold' ? 'GEKIATSU!!' : (cKey === 'red' ? 'CHANCE!!' : 'GO!!'));
-
-        band.className = `pachi-swing-band pachi-band-${cKey}`;
-        // ★ 文字が読めるように2秒ほど見せる。金・虹は長めに見せる
-        const cutinMs = (cKey === 'gold' || cKey === 'rainbow') ? 2500 : 2100;
-        band.style.setProperty('--cutin-ms', cutinMs + 'ms');
-        // ★ 金・虹カットイン発生で台枠が発光し、BGMが激熱リーチ曲へ「楽曲変化」！！
-        if (cKey === 'rainbow') {
-          setPachiFrameGlow('rainbow');
-          bgm.play('gekiatsu_reach', { toast: true, customSub: '🌈 RAINBOW CUT-IN // 超激熱楽曲変化!!' });
-        } else if (cKey === 'gold') {
-          setPachiFrameGlow('gold');
-          bgm.play('gekiatsu_reach', { toast: true, customSub: '🔥 GOLD CUT-IN // 激熱楽曲変化!!' });
-        } else if (cKey === 'red') {
-          setPachiFrameGlow('red');
-          if (bgm.currentKey === 'day_normal') {
-            bgm.play('night_chance', { toast: true, customSub: '⚡ CHANCE UP // 応援歌ヒートアップ!!' });
-          }
-        }
-
-        ov.classList.remove('hidden');
-        sfx.swingCutin(cKey);
-        if (cKey === 'gold' || cKey === 'rainbow') triggerFlash('bg-yellow-200');
-
-        // ★ リクエスト覚醒またはUR確定時の一部（約45%）で、カットイン中に突然「キュイーン!!」一発告知パトランプが炸裂！
-        if ((player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45))) {
-          setTimeout(() => { if (!state.skipRequested) triggerKyuinPatoLamp(); }, 420);
-        }
-
-        await sleep(cutinMs);
-        ov.classList.add('hidden');
+        // ★ 2026-12-23 カットインを作り直した（js/gacha-cutin.js）。色ごとに、大きさ・入り方・長さ・音が違う。
+        //   出す能力：リクエストで入れ替わらない能力の中で、いちばん高いもの（先にリクエストの結果が分からないように）。
+        //   金・虹で、それが Aランク（80）に届かないときは、最後の能力の中でいちばん高いものにする（熱い演出で低い数字を見せない）
+        let big = cKey === 'gold' || cKey === 'rainbow'; const kept = player.finalParts.filter((x, i) => !player.upgradedIdx.includes(i)).sort((a, b) => b.val - a.val)[0], cutPart = kept && (!big || kept.val >= 80) ? kept : bestPart;
+        if (cKey === 'gold' && cutPart.val < 75) { cKey = 'red'; big = false; } // それでも低いときは、赤にする
+        // 音楽：赤で1段階目。金・虹は、いちど静かになって、絵が開いた瞬間に2段階目
+        if (big) bgm.duck(GachaCutin.OPEN[cKey]);
+        else if (cKey === 'red') { setPachiFrameGlow('red'); if (bgm.currentKey === 'day_normal') bgm.play('night_chance', { toast: false }); }
+        const open = () => { setPachiFrameGlow(cKey); bgm.duck(0); if (bgm.currentKey !== 'gekiatsu_reach') bgm.play('gekiatsu_reach', { toast: false }); };
+        // 確定の知らせ（リクエストが通るか UR のときの一部）は、カットインの札・判が押される瞬間に
+        const tell = (player.upgraded || player.finalPlay.level >= 4) && (cKey === 'rainbow' || (cKey === 'gold' && Math.random() < 0.45));
+        await GachaCutin.play({ tier: cKey, mode: player.mode, part: cutPart, rank: getLetterRank(cutPart.val), stage: document.getElementById('actionTapZone'), sfx,
+          skipped: () => state.skipRequested, skip: () => { state.skipRequested = true; }, open: big ? open : null, tell: tell ? () => triggerKyuinPatoLamp(false) : null });
       }
 
       // 群予告（パチンコ王道の激アツ演出：heat >= 3 のとき高確率で画面を横切る！）
@@ -3094,9 +2997,10 @@
     }
 
     async function run3DInteractivePhase(preRoll, handInfo) {
+      GachaCutin.probe(); // 端末の速さを見て、遅ければカットインの動きを減らす
       showScreen('screen3D');
       await sleep(25);
-      if (!stadium) stadium = new DualStadium3D('threeContainer');
+      await makeStadium();
       stadium.init();
 
       const isBatter = state.mode === 'batter';
@@ -3620,7 +3524,8 @@
           };
 
           if (state.mode === 'batter') {
-            sfx.batHit(tap.rule.code, initPlay.playTier);
+            const hit = () => sfx.batHit(tap.rule.code, initPlay.playTier); // 新しい映像では、バットに当たる瞬間に鳴らす
+            if (stadium === park.made) park.hit = hit; else hit();
             await stadium.playBatterFlight(initPlay.playTier, tap.dir, showTelop);
           } else {
             await stadium.playPitcherDelivery(initPlay.playTier, tap.course, showTelop);
