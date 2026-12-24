@@ -7,7 +7,7 @@
   const YEARS = 20, TURNS = D.TURNS.length, LV = 3, LIKE = { open: 45, sign: 60, love: 75 };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 
-  const ERA = () => root.CareerEra || require('./career-era.js'), PLUS = () => root.CareerPlus || require('./career-plus.js'), EYE = () => root.CareerEye || require('./career-eye.js');
+  const ERA = () => root.CareerEra || require('./career-era.js'), PLUS = () => root.CareerPlus || require('./career-plus.js'), EYE = () => root.CareerEye || require('./career-eye.js'), SEA = () => root.CareerSea || require('./career-sea.js');
   // ---------- 乱数 ----------
   const rnd = S => { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = Math.imul(S.rng ^ S.rng >>> 15, 1 | S.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pick = (S, a) => a[Math.floor(rnd(S) * a.length)], range = (S, a, b) => a + rnd(S) * (b - a), gauss = S => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(S); return (u - 3) / Math.sqrt(0.5); };
@@ -102,7 +102,7 @@
   }
   function nextYear(S) {
     S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; ERA().fix(S); ERA().change(S);
-    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); PLUS().year(S); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
+    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); PLUS().year(S); SEA().year(S); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), hue = L.filter(n => EYE().color(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (hue.length && rnd(S) < 0.36 ? hue[0] : like.length && rnd(S) < 0.5 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
     // 同僚の推し
@@ -111,7 +111,7 @@
   // ---------- 人の入れ替わり ----------
   const mateOf = (S, id) => ({ ...D.MATES.find(m => m.id === id), name: S.crew && S.crew[id] ? S.crew[id].n : D.CREW[id][0] });
   // 前の版の保存には、同僚の名前と貸し借りの記録がないので足す
-  function fix(S) { const old = new Set(S.names); [...S.al, ...(S.other || []), ...(S.C || []), ...(S.F || [])].forEach(x => { const k = (x.nm || '').replace(/\s/g, ''); if (k && !old.has(k)) { old.add(k); S.names.push(k); } }); PLUS().fix(S); if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); if (!Array.isArray(S.push)) S.push = []; if (!S.led) S.led = []; titles(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
+  function fix(S) { const old = new Set(S.names); [...S.al, ...(S.other || []), ...(S.C || []), ...(S.F || [])].forEach(x => { const k = (x.nm || '').replace(/\s/g, ''); if (k && !old.has(k)) { old.add(k); S.names.push(k); } }); PLUS().fix(S); SEA().fix(S); if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); if (!Array.isArray(S.push)) S.push = []; if (!S.led) S.led = []; titles(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
   // 同僚の異動・退職（3年目から、年に約2割）。付き合いが深かった相手は、置き土産を残す。後輩は4年で独り立ちする
   function staff(S) {
     fix(S); S.staff = []; if (S.year >= 3 && !(S.hist.slice(-2).some(h => h.bye)) && rnd(S) < 0.34) {
@@ -121,7 +121,7 @@
     }
     if (S.year >= 2) { const k = kidOf(S); if (S.year - S.kid.y >= 4) { const i = (S.kid.i + 1 + Math.floor(rnd(S) * (D.KIDS.length - 1))) % D.KIDS.length; S.staff.push({ kid: 1, was: k.n, next: D.KIDS[i].n, i }); S.kid = { i, exp: 0, y: S.year }; } }
   }
-  function mateScore(S, m, c) { return m.love === 'fame' ? c.fame + (/名門|強豪|1部/.test(c.place) ? 20 : 0) : m.love === 'now' ? nowOf(c) * 3 + (c.cat === 'hs' ? -60 : 0) : Math.max(...keys(c).map(k => c.dna[k])) * 2 - (c.low ? -12 : 0) + (c.cat === 'ind' ? 14 : c.cat === 'hs' ? 8 : 0); }
+  function mateScore(S, m, c) { if (c.sea === 2) return -400; return m.love === 'fame' ? c.fame + (/名門|強豪|1部/.test(c.place) ? 20 : 0) : m.love === 'now' ? nowOf(c) * 3 + (c.cat === 'hs' ? -60 : 0) : Math.max(...keys(c).map(k => c.dna[k])) * 2 - (c.low ? -12 : 0) + (c.cat === 'ind' ? 14 : c.cat === 'hs' ? 8 : 0); }
   const need = (S, k) => D.NEEDS.find(n => n.id === S.need[k]), fits = (S, c) => (need(S, 'main').f(c) ? 2 : need(S, 'sub').f(c) ? 1 : 0), byId = (S, id) => S.C.find(c => c.id === id) || S.F.find(c => c.id === id);
 
   // ---------- 新聞 ----------
@@ -165,13 +165,13 @@
   function endTurn(S) {
     ERA().dispatch(S);
     S.C.forEach(c => { if (rnd(S) < 0.3) c.fame = clamp(c.fame + Math.round(range(S, 0, 7)), 0, 100); }); S.turn++; if (S.turn < TURNS) { S.act = actsOf(S, S.turn); PLUS().prowl(S); paper(S); return { turn: S.turn }; }
-    const stay = [], came = []; S.C.forEach(c => { if (!c.wait) return; if (c.like >= LIKE.sign) { c.wait = 0; c.mine = 1; came.push(c.id); } else if (rnd(S) < 0.45) c.wait = 0; else { c.out = 1; if (c.lv > 0 || c.like > 20) stay.push(c.id); } }); S.phase = 'papers'; return { turn: S.turn, stay, came };
+    const stay = [], came = []; S.C.forEach(c => { if (!c.wait) return; if (c.like >= LIKE.sign) { c.wait = 0; c.mine = 1; came.push(c.id); } else if (rnd(S) < 0.45) c.wait = 0; else { c.out = 1; if (c.lv > 0 || c.like > 20) stay.push(c.id); } }); S.phase = 'papers'; return { turn: S.turn, stay, came, sea: SEA().announce(S) };
   }
   // 指名できる候補（進学を選んだ選手を外す）
   const open = S => S.C.filter(c => !c.out);
   // こちらに気持ちが向いているか：相思相愛（ほかの球団が手を引く）・断られそう
   const love = (S, c) => c.open && c.like >= LIKE.love && (c.heart.k !== 'team' || c.heart.team === S.team || c.like >= 90);
-  function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : h.k === 'mlb' ? 0.5 : 0), 0, 1); }
+  function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : h.k === 'mlb' ? 0.5 : h.k === 'sea' ? 0.9 : 0), 0, 1); }
 
   root.CareerCore = { candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerCore;

@@ -15,6 +15,7 @@
     praise: /完璧|弱点(は|が)?(な|無)|欠点(は|が)?(な|無)|穴(は|が)(な|無)|全部|すべて|何でもでき|文句(な|無)し|間違いな|絶対に|100%|百パーセント|ナンバーワン|日本一|史上最高|怪物/,
     allin: /クビ|首を|辞め|辞表|責任(は|を|も)|懸け|賭け|かけます|保証|進退|覚悟/,
     mgr: /監督の(野球|目指す|好み|考え|求め|やり方)/,
+    sea: /口説|断られ|強行|メジャー|アメリカ|米国|海を渡|引き止め/,
     low: /課題は|課題も|粗い|荒削り|粗削り|まだ(弱|足り)|弱点は|正直|時間(が|は)かか/
   };
   const TOOL = {
@@ -41,6 +42,7 @@
     if (says(t, W.mgr)) { const f = ERA().taste(S, c), m = ERA().mgrOf(S); add('監督', f > 0 ? '分かっているな。うちの野球に合う選手だ' : f < 0 ? `${m.st}に、この選手がか？` : '合うかどうかは、使ってみてからだ', f > 0 ? 9 : f < 0 ? -7 : 0); }
     // 6. 人の話
     if (says(t, W.heart)) add('監督', c.like >= 60 ? '何度も足を運んだ者の言葉だな。人柄は大事だ' : c.like >= 30 ? '会ってきたのなら、信じよう' : '人柄を語れるほど、会っていないだろう', c.like >= 60 ? 11 : c.like >= 30 ? 5 : -4);
+    if (c.sea === 2 && says(t, W.sea)) add('監督', c.like >= 60 ? 'そこまで話ができている相手なら、賭けてみよう' : c.like >= 30 ? '脈はあるのか。断られたら、1位が1つ消えるんだぞ' : '会ってもいない相手を、どうやって口説くんだ', c.like >= 60 ? 17 : c.like >= 30 ? 9 : -5);
     // 7. 弱い所も正直に言う
     if (says(t, W.low) && known) { add('部長', c.low ? '弱い所まで分かって推しているなら、信用できる' : '弱い所も見てきたか。慎重だな', c.low ? 9 : 4); }
     // 8. 言いすぎ：通りやすくなるが、覚えられている
@@ -64,7 +66,7 @@
   function chips(S, c, slot) {
     const L = [], p = (t, s) => L.push([t, s]), k = c.lv ? c.top : null, L1 = D.LABEL[c.m], hs = c.cat === 'hs'; if (hs) { const w = c.m === 'p' ? 'エース' : k === 'pow' ? '4番' : '主力'; p(`5年後の${w}`, `5年後の${w}になる素材です。`); } else p('即戦力', '1年目から一軍で使えます。');
     if (k) p(k === 'vel' ? `最速${c.now.kmh}km/h` : `${L1[k]}が武器`, k === 'vel' ? `最速${c.now.kmh}km/hです。` : `いちばんの武器は${L1[k]}です。`); if (C.fits(S, c)) p('補強ポイントに合う', '今年の補強の穴が埋まります。'); if (c.fame >= 55 || (S.leak && Object.values(S.leak).includes(c.id))) p('他球団も狙っている', '他球団も狙っています。'); else if (c.fame < 45 && slot >= 2) p('ほかはノーマーク', 'ほかの球団はノーマークです。');
-    if (ERA().taste(S, c) > 0) p('監督の野球に合う', '監督の野球に合う選手です。'); if (c.like >= 30) p('何度も会ってきた', '何度も会って、人柄も見ました。'); if (c.lv >= 2 && (c.low ? c.lv >= 3 || c.lowOpen : true)) p(c.low ? `課題は${L1[c.low]}` : '課題も話す', c.low ? `課題は${L1[c.low]}ですが、直せます。` : '課題もありますが、直せます。'); p('進退を懸ける', '私の進退を懸けます。'); return [...L.slice(0, -1).slice(0, 6), L[L.length - 1]];
+    if (ERA().taste(S, c) > 0) p('監督の野球に合う', '監督の野球に合う選手です。'); if (c.like >= 30) p('何度も会ってきた', '何度も会って、人柄も見ました。'); if (c.lv >= 2 && (c.low ? c.lv >= 3 || c.lowOpen : true)) p(c.low ? `課題は${L1[c.low]}` : '課題も話す', c.low ? `課題は${L1[c.low]}ですが、直せます。` : '課題もありますが、直せます。'); if (c.sea === 2) L.splice(1, 0, ['口説き落とす', '断られる覚悟で、口説き落とします。']); p('進退を懸ける', '私の進退を懸けます。'); return [...L.slice(0, -1).slice(0, 6), L[L.length - 1]];
   }
 
   // 3つの選択肢（その候補の、見てきた材料から作る文）
@@ -72,12 +74,12 @@
     const L = D.LABEL[c.m], k = c.lv ? c.top : null, tool = k ? (k === 'vel' && c.m === 'p' ? `最速${c.now.kmh}km/hの速球` : `${L[k]}`) : '素質', out = [];
     out.push(c.proof ? `${tool}は、${D.PROOF[c.m][c.top]}を見てもらえれば分かります。${c.low && (c.lv >= 3 || c.lowOpen) ? '課題はありますが、直せます。' : ''}` : `${tool}がいちばんの武器です。この目で見てきました。`);
     out.push(c.cat === 'hs' ? '今は粗削りですが、5年後に主力になる素材です。じっくり育てたい選手です。' : c.cat === 'ind' ? '独立リーグで実戦を積んでいます。ほかの球団はまだ気づいていません。' : '即戦力です。1年目から一軍で計算できます。');
-    out.push(C.fits(S, c) ? '今年の補強の穴に、ぴったり合う選手です。' : c.fame >= 55 ? '他球団も来ています。次の順番まで残りません。' : c.like >= 30 ? '何度も会ってきました。人柄も練習態度も保証します。'.replace('保証します', '間違いありません').replace('間違いありません', '見てきました') : '完璧な選手です。弱点はありません。'); return out;
+    out.push(C.fits(S, c) ? '今年の補強の穴に、ぴったり合う選手です。' : c.fame >= 55 ? '他球団も来ています。次の順番まで残りません。' : c.like >= 30 ? '何度も会ってきました。人柄も練習態度も保証します。'.replace('保証します', '間違いありません').replace('間違いありません', '見てきました') : '完璧な選手です。弱点はありません。'); if (c.sea === 2) out[1] = c.like >= 30 ? 'アメリカへ行く気持ちは、知っています。それでも、私が口説き落とします。' : '断られるかもしれません。それでも、強行指名する値打ちのある選手です。'; return out;
   }
 
   // ---------- 納得度 ----------
   function base(S, c, slot) {
-    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); const hue = EYE().tint(S, c, slot); if (hue) L.push([`${S.team}の色に合う`, hue]); if (S.mood) L.push([S.mood > 0 ? '会議の空気が温まっている' : '会議の空気が冷えている', S.mood]); const no = S.spk || 0; if (no === 0 && S.phase === 'meeting') L.push(['最初の話は、よく聞いてもらえる', 4]); else if (no >= 2) L.push(['話が長くなってきた', -3]); if (c.wood === 2) L.push(['代表合宿で通用した', 6]); if (c.kin && !c.kin.bad) L.push(['教え子の' + (c.kin.k === 'son' ? '息子' : '弟'), 8]); return L;
+    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (c.sea === 2) L.push(['海を渡ると、会見で話している', slot ? -6 : -4]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); const hue = EYE().tint(S, c, slot); if (hue) L.push([`${S.team}の色に合う`, hue]); if (S.mood) L.push([S.mood > 0 ? '会議の空気が温まっている' : '会議の空気が冷えている', S.mood]); const no = S.spk || 0; if (no === 0 && S.phase === 'meeting') L.push(['最初の話は、よく聞いてもらえる', 4]); else if (no >= 2) L.push(['話が長くなってきた', -3]); if (c.wood === 2) L.push(['代表合宿で通用した', 6]); if (c.kin && !c.kin.bad) L.push(['教え子の' + (c.kin.k === 'son' ? '息子' : '弟'), 8]); return L;
   }
   const total = L => L.reduce((s, x) => s + x[1], 0);
   // 同僚の案で、指名の一覧の下書きを作る
