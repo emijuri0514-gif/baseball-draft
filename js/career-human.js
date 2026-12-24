@@ -106,7 +106,7 @@
       // 骨盤：座るときは、座面から尻の厚みだけ上
       g.hips.p.set(hip[0], lerp(this.own.hips[1] * k - (P.sink || .0015), (P.seat || SEAT) + (REST.hips[1] - REST.thighL[1] + .104 * (this.tor + this.gir) / 2) * k, sit), back); g.hips.q.copy(E(hip[2], yaw, 0));
       // 背すじ：3つに分けて曲げる
-      this.hang('spine', E(hip[2] + (bf - hip[2]) * .45, yaw + bt * .4, bs * .4)); this.hang('chest', E(bf, yaw + bt, bs)); this.hang('neck', E(lerp(bf, h[0], .55), lerp(yaw + bt, h[1] + yaw, .45), lerp(bs, h[2], .5))); this.hang('head', E(h[0], h[1] + yaw, h[2]));
+      this.hang('spine', E(hip[2] + (bf - hip[2]) * .45, yaw + bt * .4, bs * .4)); this.hang('chest', E(bf, yaw + bt, bs)); this.hang('neck', E(lerp(bf, h[0], .55) + .13, lerp(yaw + bt, h[1] + yaw, .45), lerp(bs, h[2], .5))); this.hang('head', E(h[0], h[1] + yaw, h[2]));
       (P.L.grip || (P0 && P0.L.grip) ? ['R', 'L'] : ['L', 'R']).forEach(K => { const i = K === 'L' ? 0 : 1, s = i ? -1 : 1;
         // 脚：足首は、床から足の厚みだけ上。ひざは前へ
         this.hang('thigh' + K, g.hips.q); const ft = (P.feet || (sit > .5 ? [[.105, .412, .12], [.105, .412, .12]] : POSE.stand.feet))[i], ank = V(ft[0] * s * k + hip[0], REST.footL[1] * k, ft[1] * k + REST.footL[2] * k + back); this.two('thigh' + K, 'shin' + K, 'foot' + K, ank, V(s * (.10 + (P.knee || 0)), 0, 1), 1); g['foot' + K].q.copy(E(0, s * ft[2], 0)); this.hang('toe' + K, g['foot' + K].q);

@@ -19,7 +19,7 @@
 
   // ---------- 読み込みと組み立て ----------
   let fj = null; const three = () => (root.THREE ? Promise.resolve() : js('js/vendor/three-r128.min.js')), faces = () => fj || (fj = (async () => { await three(); await Promise.all(['career-body', 'career-portrait'].map(f => js(`js/${f}.js?v=${VER}`))); await root.CareerPortrait.load(); return true; })().catch(e => { fj = null; throw e; }));
-  const load = () => job || (job = (async () => { await faces(); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), js(`js/career-seat.js?v=1`)]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
+  const load = () => job || (job = (async () => { await faces(); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), js('js/career-motion.js?v=1'), js(`js/career-seat.js?v=2`)]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
   // 球場は1つだけ作って、場面ごとに置き場所を移す
   function park() {
     if (pk && !pk.lost) return Promise.resolve(pk); if (state() !== 'ok') return Promise.resolve(null); if (pj) return pj; if (pk) drop();
@@ -38,7 +38,7 @@
   // ネット裏の席。o：{ color, vs, time, fill, sign, rate, reduce, show, mitt, bat, bind }。見せられなかったら false
   async function seat(box, H, c, o) {
     if (state() !== 'ok') return false; const P = await take(box, o, 3200); if (!P) return false; if (P === 'gone') return true;
-    try { P.dress(o); P.who = c.m; P.kits(c.m === 'p' ? 'def' : 'atk'); P.resize(); const t = performance.now(); for (let i = 0; i < 4 && P.viewS().n < 7 && performance.now() - t < 500; i++) P.bake(P.viewS(), 1); box.classList.add('gl'); if (o.reduce) P.skip = true; const g = guard(P, 1.8 / (o.rate || 1)); await P.seat(H, c, o); clearTimeout(g); const bad = P.lost && P === pk; after(P); if (bad) box.classList.remove('gl'); return !bad; } catch (e) { console.warn('3D:', e); lost++; box.classList.remove('gl'); drop(); return false; }
+    try { P.dress(o); P.who = c.m; P.kits(c.m === 'p' ? 'def' : 'atk'); P.resize(); const t = performance.now(); for (let i = 0; i < 4 && P.viewS().n < 7 && performance.now() - t < 500; i++) P.bake(P.viewS(), 1); box.classList.add('gl'); if (o.reduce) P.skip = true; const g = guard(P, 2.5 / (o.rate || 1)); await P.seat(H, c, o); clearTimeout(g); const bad = P.lost && P === pk; after(P); if (bad) box.classList.remove('gl'); return !bad; } catch (e) { console.warn('3D:', e); lost++; box.classList.remove('gl'); drop(); return false; }
   }
   async function toss(box, o) {
     if (state() !== 'ok') return false; const P = await take(box, o, 3200); if (!P) return false; if (P === 'gone') return true;

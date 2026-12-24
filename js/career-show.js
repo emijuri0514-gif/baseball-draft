@@ -46,7 +46,7 @@
     quicken() { const l = this.lot, play = l.play.bind(l), r = this.rate; l.play = q => play({ ...q, speed: (q.speed || 1) * r }) * r; }
   };
   function load(game) {
-    if (!loading) { loading = root.ShowLoad.load(make, game).then(x => (sh = x)); loading.catch(() => { loading = null; }); }
+    if (!loading) { loading = root.ShowLoad.load(make, game).then(x => { if (root.CareerCrew) root.CareerCrew.hook(); return (sh = x); }); loading.catch(() => { loading = null; }); }
     return loading;
   }
 
@@ -59,7 +59,7 @@
   // ---------- 1巡目の1回ぶん ----------
   // o：{ entries:[{team, player}], lots:[{player, teams, win（球団）, me（自分が入っているか）, note（追っていた選手か）}], again, fast, cuts:[カットイン], sound }
   async function lap(o) {
-    let met = false; const id = ++live, ok = () => id === live; if (!o.again) hurry = false; skip = false; sh.rate = o.fast ? FAST : RATE; await new Promise(n => sh.first({ entries: o.entries, round: 1, again: o.again }, n)); if (!ok()) return false;
+    let met = false; const id = ++live, ok = () => id === live; if (!o.again) hurry = false; skip = false; if (root.CareerCrew && !plainLot()) { const L = o.fast ? o.lots.filter(l => l.me || l.note) : o.lots, all = []; L.forEach(l => l.teams.forEach(t => { if (!all.some(x => x.name === t.name)) all.push(t); })); root.CareerCrew.plan(all, o.year || 1); } sh.rate = o.fast ? FAST : RATE; await new Promise(n => sh.first({ entries: o.entries, round: 1, again: o.again }, n)); if (!ok()) return false;
     const lots = o.fast ? o.lots.filter(l => l.me || l.note) : o.lots; await new Promise(n => sh.result({ conflicts: lots.map(l => ({ player: l.player, teams: l.teams })), skipped: 0 }, n)); if (!ok()) return false;
     for (const l of lots) { sh.mine(null); if (l.me) o.sound('crowd'); await lot(l, o.sound); if (!ok()) return false; if (l.me && !o.fast && !hurry && !(l.win.isUser && o.sea)) { met = await desk(l.win.isUser ? 'won' : 'lost', l.win.isUser ? `${l.player.name}を、引き当てた` : `${l.player.name}は、${l.win.name}へ`, { team: l.win, player: l.player }); if (!ok()) return false; } }
     if (o.own && !o.sea && !o.fast && !hurry && !o.lots.some(l => l.me)) { met = await desk('ok', o.own.tx, o.entries.find(e => e.team.isUser)); if (!ok()) return false; }

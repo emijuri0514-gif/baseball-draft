@@ -3,7 +3,7 @@
 // ・three.js は試合の立体表示と同じもの（js/vendor/three-r128.min.js）。ゲームを始めてから、手の空いたときに読む
 (function (root) {
   'use strict';
-  const KEY = 'dt9_scout_career_3d_v1', VER = '2', WEEK = 7 * 864e5, $ = s => document.querySelector(s);
+  const KEY = 'dt9_scout_career_3d_v1', VER = '3', WEEK = 7 * 864e5, $ = s => document.querySelector(s);
   const q3 = new URLSearchParams(location.search).get('3d'), reduce = !!(root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let mem = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })(), job = null, ready = false, key = '', seq = [], gone = false, box = null, after = null, mean = 0;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* 覚えられない端末では、閉じるまで */ } };
