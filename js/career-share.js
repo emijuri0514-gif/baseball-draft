@@ -30,19 +30,26 @@
       photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　10月`, name: c.nm, room: room('引き当てた'), kicker: `${n}球団競合`, main: '引き当てた', sub: `${S.team}が${P}の${kind}を獲得`, lead: 'くじ運も実力', body: `${n}球団が1位で競合した${P}の${bare(c.nm)}（${c.pos}）の交渉権を、${S.team}が引き当てた。担当スカウトは${c.lv}回の視察を重ね、編成会議で1位に推した。${S.vow && S.vow.id === c.id ? '公言どおりの指名が、最高の形で実った。' : ''}入団すれば、将来のチームを背負う選手になる。`,
       tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '—', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) }, 'tall');
   }
+  // 海を渡ると決めていた選手が、交渉で入団を決めたときの号外
+  function sea(cv, S, c, o, q) {
+    const D = root.CareerData, P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name, nm = bare(c.nm), vow = q.how === 'vow'; return root.ScoutPaper.draw(cv, {
+      photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　12月`, name: c.nm, room: room('逆転入団'), kicker: '米挑戦から一転', main: '逆転入団', sub: `${S.team}が${SLOT[q.r - 1]}で${q.r === 1 ? '強行' : ''}指名`, lead: '3度の交渉実る',
+      body: `アメリカへ渡ると表明していた${P}の${nm}（${c.pos}）が、${S.team}に入団すると発表した。${S.team}は10月のドラフトで、本人の意思を知ったうえで${SLOT[q.r - 1]}で指名。担当スカウトが3度の交渉を重ね、12月の会見で答えが出た。${vow ? '7年目が終わったら海を渡ることを認めると、契約書に書いた。' : 'いつか海を渡る夢は、捨てていないという。'}担当は${c.lv ? `${c.lv}回の視察を重ねた` : '最後まで通い続けた'}スカウトだ。`,
+      tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '全国区', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) }, 'tall');
+  }
   // 1位指名を公言したときの号外（1080×1350）
   function vow(cv, S, c, o) {
     const D = root.CareerData, T = D.TEAMS.find(t => t.name === S.team), P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name, nm = c.nm.replace(/\s/g, ''), pos = c.m === 'p' ? `${c.pos}の${c.hand}腕` : c.pos;
     return root.ScoutPaper.draw(cv, {
       photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: T.color, credit: 'スカウト20年記', top: `${S.year}年目　10月`, name: c.nm, room: room('1位指名'), kicker: `${S.team}が公言`, main: '1位指名', sub: `${P}の${kind}　${pos}`,
-      lead: c.fame >= 70 ? '競合避けられるか' : c.fame >= 45 ? '単独指名を狙う' : '他球団に衝撃走る', body: `${S.team}は、${P}の${c.place}の${nm}（${pos}）を、ドラフト1位で指名すると公言した。担当スカウトが${c.lv}回の視察を重ね、編成会議で推した。${o.top ? `球団は、将来の主力と見ている。` : ''}${c.fame >= 70 ? '全国の球団が追う注目の選手で、ほかの球団の出方が焦点になる。' : c.fame >= 45 ? 'ほかにも関心を持つ球団があり、手を引くかどうかが見ものだ。' : 'ほとんど名前を知られていなかった選手で、ほかの球団も確認に動き出した。'}`,
+      lead: c.sea === 2 ? '強行指名を予告' : c.fame >= 70 ? '競合避けられるか' : c.fame >= 45 ? '単独指名を狙う' : '他球団に衝撃走る', body: `${S.team}は、${P}の${c.place}の${nm}（${pos}）を、ドラフト1位で指名すると公言した。担当スカウトが${c.lv}回の視察を重ね、編成会議で推した。${o.top ? `球団は、将来の主力と見ている。` : ''}${c.sea === 2 ? '本人は、日本のプロには進まずアメリカへ渡ると表明している。指名した後の入団交渉が焦点になる。' : c.fame >= 70 ? '全国の球団が追う注目の選手で、ほかの球団の出方が焦点になる。' : c.fame >= 45 ? 'ほかにも関心を持つ球団があり、手を引くかどうかが見ものだ。' : 'ほとんど名前を知られていなかった選手で、ほかの球団も確認に動き出した。'}`,
       tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '—', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot }))
     }, 'tall');
   }
   const URL = 'https://dreamteam9.com/scout-career.html';
   // 途中の熱い場面のシェアの文
   function tell(S, k, a, q) {
-    const nm = a.nm, P = root.CareerData.PREFS[a.pref].name; return `${k === 'won' ? `${q.n}球団競合の${nm}を引き当てた！ ${S.team}のスカウト${S.year}年目` : k === 'fish' ? `逃した魚は大きかった……。見送った${nm}が、${a.team}で${q.main}に（${q.line}）` : `${P}で見つけた${nm}が、入団${q.t + 1}年目で${q.k === 'star' ? '一軍の主力に' : q.k === 'club' ? `${q.main}を達成` : `${q.main}に`}（${q.line}）`}\n#スカウト20年記\n${URL}`;
+    const nm = a.nm, P = root.CareerData.PREFS[a.pref].name; return `${k === 'sea' ? `アメリカへ渡ると決めていた${nm}を強行指名。3度の交渉で、逆転入団！ ${S.team}のスカウト${S.year}年目` : k === 'won' ? `${q.n}球団競合の${nm}を引き当てた！ ${S.team}のスカウト${S.year}年目` : k === 'fish' ? `逃した魚は大きかった……。見送った${nm}が、${a.team}で${q.main}に（${q.line}）` : `${P}で見つけた${nm}が、入団${q.t + 1}年目で${q.k === 'star' ? '一軍の主力に' : q.k === 'club' ? `${q.main}を達成` : `${q.main}に`}（${q.line}）`}\n#スカウト20年記\n${URL}`;
   }
   function text(S, E) { const b = E.al[0]; return `${S.over === 'clear' ? `スカウトを20年勤め上げて${E.grade}。` : `${(S.why || root.CareerEra.why(S)).x}、${E.years}年目で電撃解任……。`}呼び名は${/「/.test(E.name) ? E.name : `「${E.name}」`}\n発掘${E.al.length}人・主力${E.regulars}人・タイトル${E.titles}・評価点${E.score}${b ? `\nいちばんの教え子は${b.nm}（${root.CareerSeason.lifeLine(b)}）` : ''}\n#スカウト20年記\nhttps://dreamteam9.com/scout-career.html`; }
   // 歴代ベストナイン（1200×675）。グラウンドの線の上に9人、右に投手陣
@@ -64,5 +71,5 @@
     T(/「/.test(E.name) ? E.name : `「${E.name}」`, x0 + 4, 612, `800 23px ${MIN}`, '#1b1712', 'left', 440); T(`発掘${E.al.length}人　タイトル${E.titles}　評価点${E.score}`, x0 + 4, 638, `700 16px ${JP}`, '#3d3325', 'left', 440); T('スカウト20年記　dreamteam9.com', x0 + 444, 662, `800 15px ${JP}`, '#7a6c54', 'right', 440);
   }
   function nineText(S, N) { const f = p => { const q = N.field.find(x => x.p === p); return q && q.a ? `${p} ${q.a.nm}` : ''; }, L = [f('捕手'), f('遊撃'), f('中堅'), N.sp[0].a ? `エース ${N.sp[0].a.nm}` : ''].filter(Boolean); return `20年で発掘した教え子の、歴代ベストナイン\n${L.join('\n')}\n${S.team}のスカウト\n#スカウト20年記\n${URL}`; }
-  root.CareerShare = { nine, nineText, draw, vow, flash, won, tell, text };
+  root.CareerShare = { sea, nine, nineText, draw, vow, flash, won, tell, text };
 })(window);

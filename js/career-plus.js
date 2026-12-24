@@ -5,6 +5,7 @@
   'use strict';
   const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js');
   const ER = () => root.CareerEra || require('./career-era.js'), DR = () => root.CareerDraft || require('./career-draft.js'), GC = () => root.GachaCore || require('./gacha-core.js'), AN = () => root.AmateurNames || require('./amateur-names.js');
+  const SEA = () => root.CareerSea || require('./career-sea.js');
   const rnd = S => C.rnd(S), sei = n => n.split(' ')[0], mei = n => n.split(' ')[1] || '', hit = (S, p) => rnd(S) < p;
 
   // ---------- 前の版の保存に、足りないものを入れる ----------
@@ -21,19 +22,19 @@
   const WAY = { hs: ['univ', 4], univ: ['corp', 2] };
   // ドラフトの後：指名されなかった選手と、進学を選んだ選手のうち、追いかけていた人を覚えておく（年に4人まで）
   function keep(S) {
-    const got = S.draft ? S.draft.taken : {}, no = S.tk ? S.tk.no : [], L = S.C.filter(c => !c.f && (no.includes(c.id) || (!got[c.id] && (c.lv > 0 || c.like > 20 || (c.pre && c.mk)) && WAY[c.cat]))).map(c => { const refused = no.includes(c.id); let [to, n] = WAY[c.cat] || [c.cat, 1]; if (c.cat === 'hs' && !c.out && hit(S, 0.3)) [to, n] = ['corp', 3]; return { p: c, to, at: S.year + n, how: refused ? 'refuse' : c.out ? 'stay' : 'miss' }; }).filter(q => q.at <= C.YEARS);
+    const got = S.draft ? S.draft.taken : {}, no = S.tk ? S.tk.no : [], L = S.C.filter(c => !c.f && (no.includes(c.id) || (c.sea === 2 && SEA().gone(S) && (c.lv > 0 || c.like > 20 || c.mk)) || (!got[c.id] && c.sea !== 2 && (c.lv > 0 || c.like > 20 || (c.pre && c.mk)) && WAY[c.cat]))).map(c => { const refused = no.includes(c.id); if (c.sea === 2) return { p: c, to: 'ind', at: hit(S, 0.6) ? S.year + 3 : 99, how: 'sea' }; let [to, n] = WAY[c.cat] || [c.cat, 1]; if (c.cat === 'hs' && !c.out && hit(S, 0.3)) [to, n] = ['corp', 3]; return { p: c, to, at: S.year + n, how: refused ? 'refuse' : c.out ? 'stay' : 'miss' }; }).filter(q => q.at <= C.YEARS);
     L.sort((a, b) => (b.how === 'refuse') * 90 + (b.p.mk ? 30 : 0) + b.p.lv * 10 + b.p.like * 0.3 + C.topOf(b.p) - ((a.how === 'refuse') * 90 + (a.p.mk ? 30 : 0) + a.p.lv * 10 + a.p.like * 0.3 + C.topOf(a.p))); L.slice(0, 4).forEach(({ p: c, to, at, how }) => S.past.push({ nm: c.nm, cat: c.cat, m: c.m, pos: c.pos, hand: c.hand, pref: c.pref, dna: c.dna, from: c.from, top: c.top, low: c.low, reach: c.reach, gr: c.gr, age: c.age, heart: c.heart, lv: c.lv, like: c.like, mk: c.mk ? 1 : 0, how, to, y: S.year, at, ...(c.kin ? { kin: c.kin } : {}) }));
   }
   function back(S) {
     const L = S.past.filter(p => p.at === S.year); S.past = S.past.filter(p => p.at > S.year); L.slice(0, 4).forEach(p => {
       const c = C.candidate(S, p.to, 0), u = rnd(S), g = u < 0.36 ? 'up' : u < 0.8 ? 'std' : 'down'; ['nm', 'm', 'pos', 'hand', 'dna', 'from', 'top', 'low', 'heart'].forEach(k => { c[k] = p[k]; }); c.age = p.age + (p.at - p.y); c.gr = p.gr === 'early' ? 'early' : 'std'; c.reach = C.clamp(p.reach + { up: 0.035, std: 0, down: -0.07 }[g], 0.74, 1.03); C.renow(S, c, { up: 0.02, std: 0, down: -0.07 }[g]); if (p.kin) c.kin = p.kin;
-      c.lv = 1; c.like = Math.round(p.how === 'refuse' ? 14 : C.clamp(8 + p.like * 0.55, 8, 72)); c.open = c.like >= C.LIKE.open ? 1 : 0; c.seen = 1; c.mk = p.mk; c.wait = 0; c.fame = Math.round(C.clamp((C.nowOf(c) - { univ: 55, corp: 61, ind: 60, hs: 41 }[p.to]) * 4 + { up: 34, std: 18, down: -6 }[g], 0, 100)); c.old = { y: p.y, n: p.at - p.y, cat: p.cat, pref: p.pref, how: p.how, g, lv: p.lv }; delete c.hd; put(S, c); S.backs.push(c.id);
+      c.lv = 1; if (p.how === 'sea') c.heart = { k: 'none' }; c.like = Math.round(p.how === 'refuse' ? 14 : C.clamp(8 + p.like * 0.55, 8, 72)); c.open = c.like >= C.LIKE.open ? 1 : 0; c.seen = 1; c.mk = p.mk; c.wait = 0; c.fame = Math.round(C.clamp((C.nowOf(c) - { univ: 55, corp: 61, ind: 60, hs: 41 }[p.to]) * 4 + { up: 34, std: 18, down: -6 }[g], 0, 100)); c.old = { y: p.y, n: p.at - p.y, cat: p.cat, pref: p.pref, how: p.how, g, lv: p.lv }; delete c.hd; put(S, c); S.backs.push(c.id);
     });
   }
   const OLD = {
-    how: { stay: 'あのとき、進学を選んだ', miss: 'あのとき、どこからも指名がなかった', refuse: 'あのとき、うちの指名を断った' },
+    how: { stay: 'あのとき、進学を選んだ', miss: 'あのとき、どこからも指名がなかった', refuse: 'あのとき、うちの指名を断った', sea: 'あのとき、海を渡った' },
     g: { up: 'ひと回り大きくなって、戻ってきた', std: '試合に出続けて、ここまで来た', down: 'けがで、長く投げられなかった時期がある' },
-    talk: { stay: '「高校のとき、来てくれましたよね。覚えています」', miss: '「指名がなかった日のことは、忘れていません。また来てくれたんですね」', refuse: '「あのときは、すみませんでした。もう一度、話を聞かせてください」' }
+    talk: { stay: '「高校のとき、来てくれましたよね。覚えています」', miss: '「指名がなかった日のことは、忘れていません。また来てくれたんですね」', refuse: '「あのときは、すみませんでした。もう一度、話を聞かせてください」', sea: '「向こうで3年やって、日本で野球がしたくなりました。まだ、席はありますか」' }
   };
 
   // ---------- 試合を見に行ったら、相手校にもう1人いた ----------
@@ -79,7 +80,7 @@
   // ドラフトの始まり：ガセを信じたかどうかと、何位で獲るか
   function aim(S) { const v = S.rv; if (!v || !v.bl) return; const c = C.byId(S, v.bl.id); if (!c || c.out || S.board.some(b => b && b.id === c.id && b.by === 'me')) { v.bl = null; return; } v.bl.ok = hit(S, lieRate(S, c)) ? 1 : 0; v.bl.r = hit(S, 0.4) ? 1 : 2; }
   // その球団から見た値打ちに足す分
-  function pull(S, team, c) { let p = c.hid ? (c.fame < 25 ? -9 : -4) : 0; const v = S.rv; if (v && v.on && team === v.t) { if (v.bl && v.bl.id === c.id) p += v.bl.ok && S.draft && S.draft.r >= v.bl.r ? 60 : -6; else if (v.mk[c.id]) p += 4.5; } return p; }
+  function pull(S, team, c) { let p = (c.hid ? (c.fame < 25 ? -9 : -4) : 0) + SEA().pull(S, team, c); const v = S.rv; if (v && v.on && team === v.t) { if (v.bl && v.bl.id === c.id) p += v.bl.ok && S.draft && S.draft.r >= v.bl.r ? 60 : -6; else if (v.mk[c.id]) p += 4.5; } return p; }
   const first = (S, team, lap) => { const v = S.rv; return v && v.on && v.t === team && lap === 0 && v.bl && v.bl.ok && v.bl.r === 1 && !S.draft.taken[v.bl.id] ? v.bl.id : null; };
   // ドラフトの後の勝ち負け（1年に、勝ちと負けが1つずつまで）
   function score(S) {
@@ -104,7 +105,7 @@
   const kindOf = (S, c, r0) => (r0 > 0.05 ? { first: 'order', two: 'order', team: 'team', east: 'home', west: 'home', mlb: 'mlb' }[c.heart.k] : null) || { hs: c.id % 2 ? 'parent' : 'school', univ: 'firm', corp: 'corp', ind: 'last' }[c.cat];
   // ドラフトの直後：自分が推薦した選手のうち、こじれた交渉（年に2人まで）。気持ちが固まっている選手は、すぐに決まる
   function talks(S) {
-    const L = S.draft.mine.filter(p => p.by === 'me').map(p => { const c = C.byId(S, p.id), r0 = C.refuse(S, c, p.r), t = trouble(S, c, p.r); return { id: p.id, r: p.r, k: kindOf(S, c, r0), t, on: hit(S, t) }; }).filter(q => q.on).sort((a, b) => b.t - a.t).slice(0, 2).map(q => ({ id: q.id, r: q.r, k: q.k, n: 0, st: 'ask', used: [] })); S.tk = { L, i: 0, no: [], cost: 0 }; return S.tk;
+    const me = S.draft.mine.filter(p => p.by === 'me'), z = me.find(p => C.byId(S, p.id).sea === 2), L = me.filter(p => p !== z).map(p => { const c = C.byId(S, p.id), r0 = C.refuse(S, c, p.r), t = trouble(S, c, p.r); return { id: p.id, r: p.r, k: kindOf(S, c, r0), t, on: hit(S, t) }; }).filter(q => q.on).sort((a, b) => b.t - a.t).slice(0, z ? 1 : 2).map(q => ({ id: q.id, r: q.r, k: q.k, n: 0, st: 'ask', used: [] })); if (z) L.unshift(SEA().open(S, z)); S.tk = { L, i: 0, no: [], cost: 0 }; return S.tk;
   }
   const word = (c, k) => ({ ...TK[k], q: TK[k].q.replace('{team}', c.heart.team || '別の球団') });
   const odds = (S, q, i) => { const c = C.byId(S, q.id), [, b, w] = TK[q.k].op[i]; return C.clamp(b + (c.like - 30) / 220 + (w === 'visit' ? c.like / 260 : 0) + q.n * 0.08 + S.rank * 0.02, 0.12, 0.95); };
@@ -163,6 +164,6 @@
   const KIN = { son: ['息子', '父', '親子二代'], bro: ['弟', '兄', '兄弟二代'] };
   const kinSay = c => (c.kin.bad ? `「${KIN[c.kin.k][1]}が言っていました。あのとき、もう一度会いに来てほしかったと」` : `「${KIN[c.kin.k][1]}から聞いています。スカウトさんには、昔、本当にお世話になったって」`);
 
-  root.CareerPlus = { fix, year, keep, OLD, find, findText, wood, woodText, canCamp, camp, NM, prowl, near, scent, lieRate, canLie, baits, lie, aim, pull, first, score, trouble, talks, word, odds, reply, hire, aidSeason, AID, friend, rescue, move, KIN, kinSay };
+  root.CareerPlus = { fix, year, keep, OLD, find, findText, wood, woodText, canCamp, camp, NM, prowl, near, scent, lieRate, canLie, baits, lie, aim, pull, first, score, trouble, talks, word, odds, reply, SAY, hire, aidSeason, AID, friend, rescue, move, KIN, kinSay };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerPlus;
 })(typeof window !== 'undefined' ? window : globalThis);
