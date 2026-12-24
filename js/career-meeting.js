@@ -72,7 +72,7 @@
   // 3つの選択肢（その候補の、見てきた材料から作る文）
   function options(S, c, slot) {
     const L = D.LABEL[c.m], k = c.lv ? c.top : null, tool = k ? (k === 'vel' && c.m === 'p' ? `最速${c.now.kmh}km/hの速球` : `${L[k]}`) : '素質', out = [];
-    out.push(c.proof ? `${tool}は、${D.PROOF[c.m][c.top]}を見てもらえれば分かります。${c.low && (c.lv >= 3 || c.lowOpen) ? '課題はありますが、直せます。' : ''}` : `${tool}がいちばんの武器です。この目で見てきました。`);
+    out.push(c.proof ? `${tool}は、${D.PROOF[c.m][c.top]}を見てもらえれば分かります。${c.low && (c.lv >= 3 || c.lowOpen) ? '課題はありますが、直せます。' : ''}` : c.lv ? `${tool}がいちばんの武器です。この目で見てきました。` : `試合は、まだ見ていません。噂どおりの素質と見ています。`);
     out.push(c.cat === 'hs' ? '今は粗削りですが、5年後に主力になる素材です。じっくり育てたい選手です。' : c.cat === 'ind' ? '独立リーグで実戦を積んでいます。ほかの球団はまだ気づいていません。' : '即戦力です。1年目から一軍で計算できます。');
     out.push(C.fits(S, c) ? '今年の補強の穴に、ぴったり合う選手です。' : c.fame >= 55 ? '他球団も来ています。次の順番まで残りません。' : c.like >= 30 ? '何度も会ってきました。人柄も練習態度も保証します。'.replace('保証します', '間違いありません').replace('間違いありません', '見てきました') : '完璧な選手です。弱点はありません。'); if (c.sea === 2) out[1] = c.like >= 30 ? 'アメリカへ行く気持ちは、知っています。それでも、私が口説き落とします。' : '断られるかもしれません。それでも、強行指名する値打ちのある選手です。'; return out;
   }
@@ -124,6 +124,12 @@
     const q = replies(S, id, slot).find(x => x.k === k), to = q.slot || slot; if (k === 'bow') { drop(S, id, r.read, 1); return { k, ok: false, slot, q: '引き際を知っている。次の話を聞こう' }; } const luck = Math.round((C.rnd(S) - 0.5) * 10), sum = r.sum + q.v + luck, ok = sum >= PASS; if (ok) { settle(S, id, to, r.read); if (C.fits(S, C.byId(S, id)) === 0) C.count(S, 'force'); } else drop(S, id, r.read, -5); C.count(S, ok ? 'secok' : 'secng');
     return { k, ok, slot: to, sum, q: ok ? (k === 'down' ? `${SLOT[to]}なら、話は別だ。いいだろう` : 'そこまで言うなら、預けてみよう') : k === 'down' ? `${SLOT[to]}でも、うちの選手ではないな` : 'それは、さっきも聞いた' };
   }
-  root.CareerMeeting = { doubt, ask, log, replies, second, lower, chips, faces, PASS, MAX, SLOT, WALL, read, options, base, total, draft, terms, lent, story, extra, plea, helped, deal, propose, left };
+  // 見送りの理由：足りなかった分・大きい順に3つまで・次に試せること。sec は部長に聞き返した後の返事
+  const PLAIN = { '視察の回数': 'まだ、一度も試合を見ていない', '世間の評判': '名前が、ほとんど知られていない', '補強ポイントと違う': '今年の補強ポイントと違う選手', '監督の好みと違う': '監督が好まない型の選手', '海を渡ると、会見で話している': '海を渡ると話していて、断られるおそれがある', '数字が物足りない': '見てきた数字が、物足りない', '会議の空気が冷えている': '前の推薦が見送られ、空気が重い', '話が長くなってきた': '推薦が続き、聞く側が疲れている' };
+  function whyNot(S, c, slot, r, sec) {
+    if (sec && sec.k === 'bow') return { head: '自分から引いた。会議の空気は、悪くなっていない', L: [], tip: '' }; const sum = sec ? sec.sum : r.sum, at = sec ? sec.slot : slot, gap = Math.max(1, Math.ceil(PASS - sum)), L = (r.L || []).filter(x => x[1] < 0).map(([t, v]) => [/で推す$/.test(t) ? `${SLOT[slot]}で獲るには、もっと強い材料がいる` : PLAIN[t] || t, v]).concat(r.read.said.filter(x => x.v < 0).map(x => [`${x.who}「${x.t}」`, x.v])).sort((a, b) => (b[0] === PLAIN['視察の回数']) - (a[0] === PLAIN['視察の回数']) || a[1] - b[1]).slice(0, 3);
+    const s2 = [1, 2, 3, 4].find(i => i > at && sum + WALL[i] - WALL[at] >= PASS + 2), more = (3 - c.lv) * 5 + (c.lv ? 0 : 8), tip = s2 !== undefined ? `${SLOT[s2]}で推していれば、届いていた` : c.lv < 3 && more >= gap ? `あと${3 - c.lv}回見ていれば、届いていた` : C.fits(S, c) === 0 ? `補強ポイント①に合う選手なら、同じ話でも24有利になる` : c.lv < 3 ? `試合を見るほど通りやすい。1回で5ずつ有利になる` : '同僚の賛成枠がある順位なら、必ず通る'; return { head: `通るまで、あと${gap}足りなかった`, L, tip };
+  }
+  root.CareerMeeting = { whyNot, doubt, ask, log, replies, second, lower, chips, faces, PASS, MAX, SLOT, WALL, read, options, base, total, draft, terms, lent, story, extra, plea, helped, deal, propose, left };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerMeeting;
 })(typeof window !== 'undefined' ? window : globalThis);

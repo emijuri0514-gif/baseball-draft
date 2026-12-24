@@ -10,6 +10,25 @@
       tableTitle: 'スカウトの成績', parts: [['発掘', '入団した選手', E.al.length], ['主力', '一軍の主力に', E.regulars], ['受賞', 'タイトルの数', E.titles], ['記録', '大記録の達成者', E.club.length], ['評価', '評価点', E.score]].map(([label, name, v], i) => ({ label, name, value: String(v), hot: i === 4 }))
     }, 'wide');
   }
+  // 縦長の号外の下の段（調査の表と縦書きの記事）を、スマホ幅でも読める大きさで描き直す。長い記事は、紙面の下に横書きで出す（.xa）
+  const JF = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif', MF = '"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif', ROT = /[ー〜～\-－（）()「」『』…―]/, HANG = /[、。]/, TINY = /[ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/;
+  function lower(cv, d) {
+    const c = cv.getContext('2d'), y0 = 1000, L = 26, R = 1054, top = 1018, h = 306, put = (t, x, y, font, fill, al = 'left', max) => { c.font = font; c.fillStyle = fill; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y, max); };
+    const down = (ch, x, y, s, font, fill) => { c.save(); c.translate(x, y); c.font = font; c.fillStyle = fill; c.textAlign = 'center'; c.textBaseline = 'middle'; if (ROT.test(ch)) c.rotate(Math.PI / 2); else if (HANG.test(ch)) c.translate(s * .55, -s * .55); else if (TINY.test(ch)) c.translate(s * .08, -s * .08); c.fillText(ch, 0, 0, s * 1.05); c.restore(); };
+    c.save(); c.fillStyle = '#e6dfcc'; c.fillRect(0, 0, 1080, 49); put(d.top, L, 27, `800 34px ${JF}`, '#1c1917', 'left', 560); put(d.credit, R, 27, `800 32px ${JF}`, '#1c1917', 'right', 400);
+    c.fillStyle = '#e4dcc8'; c.fillRect(0, y0, 1080, 1350 - y0);
+    // 表：4行まで。いちばんの武器は赤い字
+    const P = d.parts.slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 4), rh = (h - 58) / Math.max(3, P.length), w = 372; c.fillStyle = '#1c1917'; c.fillRect(L, top, w, 58); put(d.tableTitle, L + 14, top + 30, `900 36px ${JF}`, '#fff', 'left', w - 28);
+    P.forEach((p, i) => { const y = top + 58 + rh * i; c.fillStyle = i % 2 ? '#d8cfb9' : '#efe8d8'; c.fillRect(L, y, w, rh); put(p.label, L + 14, y + rh / 2 + 2, `800 38px ${JF}`, '#1c1917', 'left', 190); put(p.value, L + w - 14, y + rh / 2 + 2, `900 ${p.value.length > 5 ? 38 : 46}px ${JF}`, p.hot ? '#c8102e' : '#1c1917', 'right', 168); }); c.strokeStyle = '#1c1917'; c.lineWidth = 2; c.strokeRect(L, top, w, h);
+    // 赤い見出しと記事
+    const lead = [...d.lead], ls = Math.min(48, h / lead.length); lead.forEach((ch, i) => down(ch, R - 26, top + ls * (i + .5), ls, `900 ${ls * .96}px ${JF}`, '#c8102e'));
+    const K = (d.brief.match(/[0-9]+|[^\s]/g) || []).flatMap(q => (/^[0-9]{3,}$/.test(q) ? [...q] : [q])), W = R - 66 - (L + w + 24); let s = 46, per = 0; for (; s >= 33; s--) { per = Math.floor(h / (s * 1.07)); let used = 0, n = 1; K.forEach(k => { if (used >= per && !HANG.test(k)) { n++; used = 0; } used++; }); if (n * s * 1.5 <= W && (used > 2 || s < 38)) break; }
+    let x = R - 66 - s * .75, u = 0; K.forEach(k => { if (u >= per && !HANG.test(k)) { x -= s * 1.5; u = 0; } down(k, x, top + s * 1.07 * (u + .5), s, `700 ${k.length > 1 ? s * .9 : s}px ${MF}`, '#1c1917'); u++; }); c.fillStyle = '#1c1917'; c.fillRect(L + w + 12, top, 2, h);
+    const g = c.createRadialGradient(540, 675, 486, 540, 675, 972); g.addColorStop(0, 'rgba(160,130,80,0)'); g.addColorStop(1, 'rgba(160,130,80,.3)'); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(0, y0, 1080, 350); c.restore(); return s;
+  }
+  // 紙面を描き、下の段を描き直し、記事の全文を紙面の下に出す
+  const full = (cv, d) => { const e = cv.parentNode && cv.parentNode.querySelector('.xa'); if (e) { e.textContent = ''; const b = document.createElement('b'); b.textContent = d.lead; e.append(b, d.body); } };
+  const sheet = (cv, d) => { full(cv, d); return root.ScoutPaper.draw(cv, d, 'tall').then(() => { cv.dataset.s = lower(cv, d); }); };
   // 縦長の号外：下の大見出しが大きいときは、その手前までで名前を終わらせる（最後の字が隠れないように）
   const room = main => Math.round(Math.min(512, 734 - 1.32 * Math.min(222, 1151 / [...main].length)));
   const SLOT = ['1位', '2位', '3位', '4位', '5位', '育成'], bare = s => s.replace(/\s/g, ''), colorOf = n => root.CareerData.TEAMS.find(t => t.name === n).color;
@@ -17,34 +36,35 @@
   function flash(cv, S, a, q, o) {
     const D = root.CareerData, P = D.PREFS[a.pref].name, kind = D.CATS[a.cat].name, nm = bare(a.nm), fish = q.k === 'fish', month = a.t0 !== undefined ? D.TURNS[a.t0].m.replace('前年', '') : '', found = `${a.y}年目の${month ? month + 'に' : ''}${P}で見つけた${kind}`;
     const why = { steal: '推したが、先に指名された。', reject: '会議で推したが、通らなかった。', pass: `${a.lv ? `${a.lv}回も足を運びながら、` : ''}会議では名前を出さなかった。` }[a.why] || '';
-    return root.ScoutPaper.draw(cv, {
+    return sheet(cv, {
       ...o, mode: a.m === 'p' ? 'pitcher' : 'batter', color: colorOf(fish ? a.team : a.tm || S.team), credit: 'スカウト20年記', top: `${S.year}年目　オフ`, badge: fish ? '痛恨' : '', name: a.nm, room: room(q.main), kicker: fish ? '逃した魚は大きい' : q.kick, main: q.main, sub: fish ? `${a.team}で大きく育った` : q.line,
+      brief: fish ? `${a.y}年目のドラフトで、${a.team}が${SLOT[a.r - 1]}で指名した選手。${why || '今年、花が開いた。'}` : `${found}。ドラフト${SLOT[a.r - 1]}で入団し、${q.t + 1}年目で${q.k === 'club' ? '大記録に届いた' : q.k === 'title' ? '頂点に立った' : 'チームの柱になった'}。`,
       lead: fish ? '担当は見ていた' : q.k === 'club' ? 'スカウトの勲章' : q.k === 'title' ? '見つけた人がいる' : '担当の目に狂いなし',
       body: fish ? `${a.team}の${nm}が、${q.main === '主力' ? '主力に育った' : `${q.main}に輝いた`}。${a.y}年目のドラフトで、${a.team}が${SLOT[a.r - 1]}で指名した選手だ。${S.team}の担当スカウトは、この選手を知っていた。${why}今季は${q.line.replace(/ /g, '、')}。逃した魚は、毎年大きくなっていく。` : `${a.tm || S.team}の${nm}が、入団${q.t + 1}年目で${q.k === 'club' ? `${q.main}を達成した` : q.k === 'title' ? `${q.main}に輝いた` : '一軍の主力になった'}。${found}で、ドラフト${SLOT[a.r - 1]}で入団した。今季は${q.line.replace(/ /g, '、')}。担当スカウトが足で見つけた選手が、チームを支えている。`,
       tableTitle: '今季の成績', parts: q.nums.map(([label, value], i) => ({ label, name: '', value, hot: i === 0 }))
-    }, 'tall');
+    });
   }
   // 1位の抽選に勝ったときの号外
   function won(cv, S, c, n, o) {
-    const D = root.CareerData, P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name; return root.ScoutPaper.draw(cv, {
-      photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　10月`, name: c.nm, room: room('引き当てた'), kicker: `${n}球団競合`, main: '引き当てた', sub: `${S.team}が${P}の${kind}を獲得`, lead: 'くじ運も実力', body: `${n}球団が1位で競合した${P}の${bare(c.nm)}（${c.pos}）の交渉権を、${S.team}が引き当てた。担当スカウトは${c.lv}回の視察を重ね、編成会議で1位に推した。${S.vow && S.vow.id === c.id ? '公言どおりの指名が、最高の形で実った。' : ''}入団すれば、将来のチームを背負う選手になる。`,
-      tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '—', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) }, 'tall');
+    const D = root.CareerData, P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name; return sheet(cv, {
+      photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　10月`, name: c.nm, room: room('引き当てた'), kicker: `${n}球団競合`, main: '引き当てた', sub: `${S.team}が${P}の${kind}を獲得`, lead: 'くじ運も実力', brief: `${n}球団の競合を、くじで制した。担当は${c.lv}回の視察を重ね、会議で1位に推していた。`, body: `${n}球団が1位で競合した${P}の${bare(c.nm)}（${c.pos}）の交渉権を、${S.team}が引き当てた。担当スカウトは${c.lv}回の視察を重ね、編成会議で1位に推した。${S.vow && S.vow.id === c.id ? '公言どおりの指名が、最高の形で実った。' : ''}入団すれば、将来のチームを背負う選手になる。`,
+      tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '—', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) });
   }
   // 海を渡ると決めていた選手が、交渉で入団を決めたときの号外
   function sea(cv, S, c, o, q) {
-    const D = root.CareerData, P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name, nm = bare(c.nm), vow = q.how === 'vow'; return root.ScoutPaper.draw(cv, {
-      photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　12月`, name: c.nm, room: room('逆転入団'), kicker: '米挑戦から一転', main: '逆転入団', sub: `${S.team}が${SLOT[q.r - 1]}で${q.r === 1 ? '強行' : ''}指名`, lead: '3度の交渉実る',
+    const D = root.CareerData, P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name, nm = bare(c.nm), vow = q.how === 'vow'; return sheet(cv, {
+      photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: colorOf(S.team), credit: 'スカウト20年記', top: `${S.year}年目　12月`, name: c.nm, room: room('逆転入団'), kicker: '米挑戦から一転', main: '逆転入団', sub: `${S.team}が${SLOT[q.r - 1]}で${q.r === 1 ? '強行' : ''}指名`, lead: '3度の交渉実る', brief: `渡米を表明していた${c.pos}を、10月に指名。担当が3度通い、12月の会見で入団を決めた。`,
       body: `アメリカへ渡ると表明していた${P}の${nm}（${c.pos}）が、${S.team}に入団すると発表した。${S.team}は10月のドラフトで、本人の意思を知ったうえで${SLOT[q.r - 1]}で指名。担当スカウトが3度の交渉を重ね、12月の会見で答えが出た。${vow ? '7年目が終わったら海を渡ることを認めると、契約書に書いた。' : 'いつか海を渡る夢は、捨てていないという。'}担当は${c.lv ? `${c.lv}回の視察を重ねた` : '最後まで通い続けた'}スカウトだ。`,
-      tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '全国区', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) }, 'tall');
+      tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '全国区', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot })) });
   }
   // 1位指名を公言したときの号外（1080×1350）
   function vow(cv, S, c, o) {
     const D = root.CareerData, T = D.TEAMS.find(t => t.name === S.team), P = D.PREFS[c.pref].name, kind = D.CATS[c.cat].name, nm = c.nm.replace(/\s/g, ''), pos = c.m === 'p' ? `${c.pos}の${c.hand}腕` : c.pos;
-    return root.ScoutPaper.draw(cv, {
+    return sheet(cv, {
       photo: o.photo, img: o.img, lefty: o.lefty, mode: c.m === 'p' ? 'pitcher' : 'batter', color: T.color, credit: 'スカウト20年記', top: `${S.year}年目　10月`, name: c.nm, room: room('1位指名'), kicker: `${S.team}が公言`, main: '1位指名', sub: `${P}の${kind}　${pos}`,
-      lead: c.sea === 2 ? '強行指名を予告' : c.fame >= 70 ? '競合避けられるか' : c.fame >= 45 ? '単独指名を狙う' : '他球団に衝撃走る', body: `${S.team}は、${P}の${c.place}の${nm}（${pos}）を、ドラフト1位で指名すると公言した。担当スカウトが${c.lv}回の視察を重ね、編成会議で推した。${o.top ? `球団は、将来の主力と見ている。` : ''}${c.sea === 2 ? '本人は、日本のプロには進まずアメリカへ渡ると表明している。指名した後の入団交渉が焦点になる。' : c.fame >= 70 ? '全国の球団が追う注目の選手で、ほかの球団の出方が焦点になる。' : c.fame >= 45 ? 'ほかにも関心を持つ球団があり、手を引くかどうかが見ものだ。' : 'ほとんど名前を知られていなかった選手で、ほかの球団も確認に動き出した。'}`,
+      lead: c.sea === 2 ? '強行指名を予告' : c.fame >= 70 ? '競合避けられるか' : c.fame >= 45 ? '単独指名を狙う' : '他球団に衝撃走る', brief: `担当スカウトが${c.lv}回の視察を重ね、会議で推した。${c.sea === 2 ? '本人は渡米を表明している。' : c.fame >= 45 ? 'ほかの球団の出方が焦点になる。' : 'ほかの球団も確認に動き出した。'}`, body: `${S.team}は、${P}の${c.place}の${nm}（${pos}）を、ドラフト1位で指名すると公言した。担当スカウトが${c.lv}回の視察を重ね、編成会議で推した。${o.top ? `球団は、将来の主力と見ている。` : ''}${c.sea === 2 ? '本人は、日本のプロには進まずアメリカへ渡ると表明している。指名した後の入団交渉が焦点になる。' : c.fame >= 70 ? '全国の球団が追う注目の選手で、ほかの球団の出方が焦点になる。' : c.fame >= 45 ? 'ほかにも関心を持つ球団があり、手を引くかどうかが見ものだ。' : 'ほとんど名前を知られていなかった選手で、ほかの球団も確認に動き出した。'}`,
       tableTitle: '担当スカウトの調査', parts: (o.parts.length ? o.parts : [['評判', '—', false]]).map(([label, v, hot]) => ({ label, name: hot ? 'いちばんの武器' : '', value: String(v), hot }))
-    }, 'tall');
+    });
   }
   const URL = 'https://dreamteam9.com/scout-career.html';
   // 途中の熱い場面のシェアの文
