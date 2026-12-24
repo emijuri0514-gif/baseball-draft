@@ -92,6 +92,7 @@
   const trouble = (S, c, round) => Math.max(C.refuse(S, c, round), c.like >= 75 ? 0 : c.like >= 60 ? 0.08 : c.like >= C.LIKE.open ? 0.16 : c.like >= 25 ? 0.3 : 0.42);
   const TK = {
     order: { t: '順位に、納得していない', q: '「もっと上で呼ばれると思っていました」。本人は、下を向いたまま話した。', op: [['順位の理由と、1年目の使い方を話す', 0.52, 'talk'], ['背番号と契約金を、上積みする', 0.74, 'cond'], ['日を改めて、もう一度会いに行く', 0.36, 'visit']] },
+    mlb: { t: 'いつかは、海を渡りたい', q: '「活躍したら、メジャーへ行かせてくれますか」。まっすぐ、こちらの目を見て聞いた。', op: [['7年目が終わったら送り出すと、約束する', 0.82, 'vow'], ['まず日本でいちばんになろうと話す', 0.5, 'talk'], ['日を改めて、もう一度会いに行く', 0.42, 'visit']] },
     team: { t: '別の球団に、行きたかった', q: '「小さいころから、{team}に入るのが夢でした」。言葉が続かない。', op: [['うちで活躍して、見返そうと話す', 0.5, 'talk'], ['背番号と契約金を、上積みする', 0.58, 'cond'], ['日を改めて、もう一度会いに行く', 0.4, 'visit']] },
     home: { t: '家族のそばを、離れたくない', q: '「祖母の具合が悪くて、遠くへは行きにくいんです」。家族も、黙っている。', op: [['家族が会いに来られる段取りを、紙に書く', 0.6, 'talk'], ['契約金を、上積みする', 0.55, 'cond'], ['日を改めて、もう一度会いに行く', 0.42, 'visit']] },
     parent: { t: '親御さんが、反対している', q: '「野球で食べていける人は、ほんのひと握りでしょう」。母親が、契約書を押し返した。', op: [['引退した後の道まで、紙に書いて渡す', 0.62, 'talk'], ['契約金を、上積みする', 0.46, 'cond'], ['日を改めて、もう一度会いに行く', 0.44, 'visit']] },
@@ -100,7 +101,7 @@
     corp: { t: '会社への義理が、立たない', q: '「けがをした年も、会社は待ってくれました。来年の都市対抗まで、残るべきかと」。', op: [['会社の監督に、一緒に頭を下げに行く', 0.66, 'talk'], ['契約金を、上積みする', 0.5, 'cond'], ['日を改めて、もう一度会いに行く', 0.42, 'visit']] },
     last: { t: '家族に、止められている', q: '「25歳を過ぎたら野球はやめると、約束していたんです」。', op: [['3年だけ預けてほしいと、家族に話す', 0.62, 'talk'], ['契約金を、上積みする', 0.6, 'cond'], ['日を改めて、もう一度会いに行く', 0.42, 'visit']] }
   };
-  const kindOf = (S, c, r0) => (r0 > 0.05 ? { first: 'order', two: 'order', team: 'team', east: 'home', west: 'home' }[c.heart.k] : null) || { hs: c.id % 2 ? 'parent' : 'school', univ: 'firm', corp: 'corp', ind: 'last' }[c.cat];
+  const kindOf = (S, c, r0) => (r0 > 0.05 ? { first: 'order', two: 'order', team: 'team', east: 'home', west: 'home', mlb: 'mlb' }[c.heart.k] : null) || { hs: c.id % 2 ? 'parent' : 'school', univ: 'firm', corp: 'corp', ind: 'last' }[c.cat];
   // ドラフトの直後：自分が推薦した選手のうち、こじれた交渉（年に2人まで）。気持ちが固まっている選手は、すぐに決まる
   function talks(S) {
     const L = S.draft.mine.filter(p => p.by === 'me').map(p => { const c = C.byId(S, p.id), r0 = C.refuse(S, c, p.r), t = trouble(S, c, p.r); return { id: p.id, r: p.r, k: kindOf(S, c, r0), t, on: hit(S, t) }; }).filter(q => q.on).sort((a, b) => b.t - a.t).slice(0, 2).map(q => ({ id: q.id, r: q.r, k: q.k, n: 0, st: 'ask', used: [] })); S.tk = { L, i: 0, no: [], cost: 0 }; return S.tk;
@@ -108,7 +109,7 @@
   const word = (c, k) => ({ ...TK[k], q: TK[k].q.replace('{team}', c.heart.team || '別の球団') });
   const odds = (S, q, i) => { const c = C.byId(S, q.id), [, b, w] = TK[q.k].op[i]; return C.clamp(b + (c.like - 30) / 220 + (w === 'visit' ? c.like / 260 : 0) + q.n * 0.08 + S.rank * 0.02, 0.12, 0.95); };
   // 自分の言葉：相手の心配に答えているかを、言葉で見る（この端末の中だけ）
-  const SAY = [/家族|両親|お母|お父|ご両|祖母/, /監督|先生|会社|恩/, /責任|約束|必ず|守る|誓/, /育て|計画|二軍|3年|三年|体(を|が)|けが|怪我/, /背番号|契約|条件|お金/, /一緒|何度|会い|見て(き|い)|最初/, /一軍|1年目|開幕|出番|起用|主力|エース|4番/, /引退|将来|その後|仕事|進学|大学/], FITS = { order: [4, 6, 5], team: [2, 5, 6], home: [0, 5, 2], parent: [0, 2, 7], school: [1, 3, 2], firm: [1, 5, 7], corp: [1, 5, 2], last: [0, 2, 6] };
+  const SAY = [/家族|両親|お母|お父|ご両|祖母/, /監督|先生|会社|恩/, /責任|約束|必ず|守る|誓/, /育て|計画|二軍|3年|三年|体(を|が)|けが|怪我/, /背番号|契約|条件|お金/, /一緒|何度|会い|見て(き|い)|最初/, /一軍|1年目|開幕|出番|起用|主力|エース|4番/, /引退|将来|その後|仕事|進学|大学/], FITS = { mlb: [2, 7, 6], order: [4, 6, 5], team: [2, 5, 6], home: [0, 5, 2], parent: [0, 2, 7], school: [1, 3, 2], firm: [1, 5, 7], corp: [1, 5, 2], last: [0, 2, 6] };
   function reply(S, i, text) {
     const T = S.tk, q = T.L[T.i], c = C.byId(S, q.id); let p, kind = 'talk'; if (text !== undefined) { const n = SAY.filter((re, k) => re.test(text) && !FITS[q.k].includes(k)).length, f = FITS[q.k].filter(k => SAY[k].test(text)).length; p = C.clamp(0.34 + f * 0.17 + Math.min(1, n) * 0.05 + (text.length >= 24 ? 0.05 : 0) + (c.like - 30) / 220 + q.n * 0.08, 0.12, 0.95); q.hit = f; } else { p = odds(S, q, i); kind = TK[q.k].op[i][2]; q.used.push(i); } if (kind === 'cond') T.cost += 2;
     const ok = hit(S, p); q.n++; q.how = kind; q.st = ok ? 'ok' : q.n >= 2 ? 'no' : 'more'; if (ok) C.warm(S, c, 8); if (q.st === 'no') T.no.push(q.id); C.count(S, ok ? 'tkok' : 'tkng'); return q;
