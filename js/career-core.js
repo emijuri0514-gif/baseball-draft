@@ -7,7 +7,7 @@
   const YEARS = 20, TURNS = D.TURNS.length, LV = 3, LIKE = { open: 45, sign: 60, love: 75 };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 
-  const ERA = () => root.CareerEra || require('./career-era.js');
+  const ERA = () => root.CareerEra || require('./career-era.js'), PLUS = () => root.CareerPlus || require('./career-plus.js');
   // ---------- 乱数 ----------
   const rnd = S => { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = Math.imul(S.rng ^ S.rng >>> 15, 1 | S.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pick = (S, a) => a[Math.floor(rnd(S) * a.length)], range = (S, a, b) => a + rnd(S) * (b - a), gauss = S => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(S); return (u - 3) / Math.sqrt(0.5); };
@@ -30,7 +30,7 @@
   // 天井を決める。1人をそのまま受け継ぐか、2人の長所と短所を合わせる
   // o.elite：OB・MLB組と、今の選手のいちばん上から、1人をそのまま受け継ぐ（黄金世代）
   function roll(S, cat, o = {}) {
-    const m = rnd(S) < 0.5 ? 'p' : 'b', L = (m === 'b' ? DB.batters : DB.pitchers).filter(p => !o.elite || p.ob || /MLB/.test(p.t) || (m === 'b' ? p.meet + p.pow >= 164 : p.pow * 0.6 + p.con * 0.4 >= 83)), one = p => (m === 'b' ? { meet: p.meet, pow: p.pow, run: p.run, def: p.def, eye: p.eye ?? 70, em: p.em ?? 1 } : { pow: p.pow, con: p.con, sta: p.sta, kmh: p.kmh ?? 152, vel: velOf(p.kmh ?? 152) }), star = p => { const v = one(p); return m === 'b' ? v.meet * 0.5 + v.pow * 0.5 : v.pow * 0.6 + v.con * 0.4; };
+    const m = o.m || (rnd(S) < 0.5 ? 'p' : 'b'), L = (m === 'b' ? DB.batters : DB.pitchers).filter(p => !o.elite || p.ob || /MLB/.test(p.t) || (m === 'b' ? p.meet + p.pow >= 164 : p.pow * 0.6 + p.con * 0.4 >= 83)), one = p => (m === 'b' ? { meet: p.meet, pow: p.pow, run: p.run, def: p.def, eye: p.eye ?? 70, em: p.em ?? 1 } : { pow: p.pow, con: p.con, sta: p.sta, kmh: p.kmh ?? 152, vel: velOf(p.kmh ?? 152) }), star = p => { const v = one(p); return m === 'b' ? v.meet * 0.5 + v.pow * 0.5 : v.pow * 0.6 + v.con * 0.4; };
     // 高校生は上のほうの選手も出やすく、大学・社会人は中くらいがまとまる
     const edge = { hs: 0.03, univ: 0.012, corp: 0, ind: 0 }[cat], draw = () => weigh(S, L, p => Math.exp((star(p) - 74) * edge)), a = draw(), chim = !o.elite && rnd(S) < { hs: 0.42, univ: 0.35, corp: 0.3, ind: 0.85 }[cat];
     let v = one(a), from = [a.n]; if (chim) { const b = draw(), w = one(b), ks = D.KEYS[m]; from = [a.n, b.n];
@@ -53,10 +53,18 @@
   }
 
   // ---------- 名前 ----------
-  // 同じ年に名字や名前がだぶると見分けにくいので、直前の50人とは名字も名前も変える（30回引いてだめなら、同じ氏名だけを避ける）
-  function nameOf(S, pref) { const near = S.names.slice(-50); for (let i = 0; i < 80; i++) { const n = AN.random(() => rnd(S), { pref }), k = n.replace(/\s/g, ''), [a, b] = n.split(' '); if (i < 30 && near.some(x => x.startsWith(a) || x.endsWith(b))) continue; if (!S.names.includes(k) && !isReal(k)) { S.names.push(k); if (S.names.length > 900) S.names.shift(); return n; } } return `候補 ${S.names.length}`; }
+  // 20年のあいだ、同じ氏名は二度と付けない（付けた氏名は、その他大勢も入れて S.names に全部残す）
+  // その年の人たち（直前の118人）と、教え子・逃した選手・追いかけている選手とは、名字も名前も別にする。どうしても引けないときだけ、少しずつゆるめる
+  const taken = (S, n) => { const k = n.replace(/\s/g, ''); return S.names.includes(k) || isReal(k); }, claim = (S, n) => { S.names.push(n.replace(/\s/g, '')); return n; };
+  function nameOf(S, pref) {
+    const near = S.names.slice(-118), dear = [...S.al, ...(S.other || []), ...(S.past || [])].map(x => (x.nm || '').split(' ')); for (let i = 0; i < 400; i++) { const n = AN.random(() => rnd(S), { pref }), [a, b] = n.split(' '); if (i < 60 && near.some(x => x.startsWith(a) || x.endsWith(b))) continue; if (i < 200 && dear.some(x => x[0] === a || x[1] === b)) continue; if (!taken(S, n)) return claim(S, n); } return `候補 ${S.names.length}`;
+  }
 
   // ---------- 候補 ----------
+  // いちばんの武器と、いちばんの弱点
+  const marks = c => { const rel = k => c.dna[k] - (c.m === 'b' ? { meet: 71, pow: 72, run: 72, def: 63, eye: 70 } : { pow: 78, con: 73, sta: 70, vel: 78 })[k], ks = keys(c).filter(k => !(c.pos !== '先発' && k === 'sta')).sort((x, y) => rel(y) - rel(x)); c.top = ks[0]; c.low = rel(ks[ks.length - 1]) <= -9 ? ks[ks.length - 1] : null; };
+  // 今の値を作り直す（大学・社会人で戻ってきた選手、二世と弟）。d：いつもの出来からのずれ
+  function renow(S, c, d) { const r0 = range(S, ...START[c.cat]) + d; c.now = {}; keys(c).forEach(k => { if (k !== 'vel') c.now[k] = clamp(Math.round(c.dna[k] * clamp(r0 + gauss(S) * 0.02 + (c.gr === 'early' ? 0.02 : 0), 0.55, 1.01)), 20, 99); }); if (c.m === 'b') c.now.em = Math.max(0.25, c.dna.em * r0 * r0); else { c.now.kmh = Math.round(c.dna.kmh - range(S, ...KMH0[c.cat]) + d * 30); c.now.vel = velOf(c.now.kmh); } return c; }
   const COUNT = { hs: 20, univ: 10, corp: 8, ind: 8 };
   // o：年ごとの変化で作り直すとき。elite：黄金世代、weak：その選手の天井を下げる、gem：その条件に合う掘り出し物
   const drawFor = (S, cat, o) => { if (o.weak) { const w = o.weak, k = range(S, 0.87, 0.92), dna = {}; Object.keys(w.dna).forEach(x => { dna[x] = x === 'kmh' ? w.dna.kmh - 5 : x === 'em' ? w.dna.em * 0.8 : Math.round(w.dna[x] * k); }); if (w.m === 'p') dna.vel = velOf(dna.kmh); return { m: w.m, pos: w.pos, dna, from: w.from }; } let q = roll(S, cat, o); if (o.elite) for (let i = 0; i < 30 && ovr(q.m, q.pos, q.dna) < 77; i++) q = roll(S, cat, o); if (o.gem) for (let i = 0; i < 400 && !(o.gem(q) && ovr(q.m, q.pos, q.dna) >= 75.5); i++) q = roll(S, cat, i < 200 ? {} : { elite: 1 }); return q; };
@@ -67,8 +75,7 @@
     // どこまで天井に届くか。高校生は幅が大きく、社会人は小さい
     c.reach = clamp({ hs: 0.91, univ: 0.94, corp: 0.97, ind: 0.93 }[cat] + gauss(S) * { hs: 0.055, univ: 0.034, corp: 0.018, ind: 0.045 }[cat] + (c.gr === 'late' ? 0.03 : c.gr === 'early' ? -0.012 : 0), 0.76, 1.03);
     c.now = {}; keys(c).forEach(k => { if (k !== 'vel') c.now[k] = clamp(Math.round(q.dna[k] * clamp(r0 + gauss(S) * 0.02 + (c.gr === 'early' ? 0.02 : c.gr === 'late' ? -0.02 : 0), 0.55, 1.01)), 20, 99); }); if (c.m === 'b') c.now.em = Math.max(0.25, q.dna.em * r0 * r0); else { c.now.kmh = Math.round(q.dna.kmh - range(S, ...KMH0[cat])); c.now.vel = velOf(c.now.kmh); }
-    // いちばんの武器と、いちばんの弱点
-    const rel = k => c.dna[k] - (c.m === 'b' ? { meet: 71, pow: 72, run: 72, def: 63, eye: 70 } : { pow: 78, con: 73, sta: 70, vel: 78 })[k], ks = keys(c).filter(k => !(c.pos !== '先発' && k === 'sta')).sort((x, y) => rel(y) - rel(x)); c.top = ks[0]; c.low = rel(ks[ks.length - 1]) <= -9 ? ks[ks.length - 1] : null;
+    marks(c);
     // 世間の注目：今の力と、強いチームにいるかどうか
     const strong = rnd(S) < { hs: 0.42, univ: 0.45, corp: 0.45, ind: 0 }[cat]; c.place = strong ? K.strong : pick(S, K.places.filter(x => (x !== K.strong || K.places.length === 1) && (x !== '島の分校' || D.ISLES.includes(home.name)))); c.fame = Math.round(clamp({ hs: (nowOf(c) - 41) * 4.2 + (topOf(c) - 68) * 1.6, univ: (nowOf(c) - 55) * 4, corp: (nowOf(c) - 61) * 3.6, ind: (nowOf(c) - 60) * 2.2 }[cat] + 14 + (strong ? 24 : -10) + gauss(S) * 11, 0, 100));
     // 本人の気持ち
@@ -78,10 +85,10 @@
   }
   // 注目されていない、その他大勢（ほかの球団の指名の行き先。名前と、指名の見込みだけ）
   const filler = (S, id) => { const cat = pick(S, ['hs', 'hs', 'univ', 'corp']); return person(S, { id, f: 1, cat, m: rnd(S) < 0.5 ? 'p' : 'b', val: 61.2 + gauss(S) * 3 }); };
-  // 名前・守備位置・出身。名前は、その年の候補と自分の教え子の中で重ならないようにする
+  // 名前・守備位置・出身
   function person(S, c) {
     c.pref = (c.cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[c.cat]), x => x[1])[0])]).i;
-    const L = [...S.C, ...(S.F || []), ...S.al].map(x => x.nm || ''), used = new Set(L.map(x => x.replace(/\s/g, ''))), near = S.C.concat(S.F || []).map(x => x.nm || ''); for (let i = 0; i < 200; i++) { c.nm = AN.random(() => rnd(S), { pref: (D.PREFS[c.pref] || {}).name }); const k = c.nm.replace(/\s/g, ''), [a, b] = c.nm.split(' '); if (i < 30 && near.some(x => x.startsWith(a + ' ') || x.endsWith(' ' + b))) continue; if (!used.has(k) && !isReal(k)) break; }
+    c.nm = nameOf(S, (D.PREFS[c.pref] || {}).name);
     c.pos = c.m === 'p' ? pick(S, ['先発', '先発', '先発', '中継ぎ', '中継ぎ', '抑え']) : pick(S, ['捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼']); c.hand = rnd(S) < 0.28 && !['捕手', '二塁', '三塁', '遊撃'].includes(c.pos) ? '左' : '右'; return c;
   }
   // 前の版の保存で、名前の代わりに「〜の大学生」と入っている選手にも名前を付ける
@@ -90,12 +97,12 @@
   // ---------- はじめる ----------
   const rankOf = S => D.RANKS[S.rank], teamOf = S => D.TEAMS.find(t => t.name === S.team), actsOf = (S, t) => rankOf(S).act + (D.TURNS[t].bonus || 0);
   function newGame({ team, seed, fast }) {
-    const S = { v: 1, rng: (seed === undefined ? Math.floor(Math.random() * 2147483647) : seed) | 0, team, year: 0, phase: 'start', trust: 55, rank: 0, pts: 0, pay: 700, names: [], al: [], other: [], mates: { old: 1, data: 1, roman: 1 }, pals: {}, cnt: {}, hist: [], fast: !!fast, nid: 1, over: null };
+    const S = { v: 1, rng: (seed === undefined ? Math.floor(Math.random() * 2147483647) : seed) | 0, team, year: 0, phase: 'start', trust: 55, rank: 0, pts: 0, pay: 700, names: [], al: [], other: [], past: [], mates: { old: 1, data: 1, roman: 1 }, pals: {}, cnt: {}, hist: [], fast: !!fast, nid: 1, over: null };
     S.eraAt = 3 + Math.floor(rnd(S) * 2); ERA().newMgr(Object.assign(S, { year: 1 }), Math.floor(rnd(S) * D.MGRS.length)); S.year = 0; nextYear(S); return S;
   }
   function nextYear(S) {
     S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; ERA().fix(S); ERA().change(S);
-    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
+    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); PLUS().year(S); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (like.length && rnd(S) < 0.55 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
     // 同僚の推し
@@ -104,7 +111,7 @@
   // ---------- 人の入れ替わり ----------
   const mateOf = (S, id) => ({ ...D.MATES.find(m => m.id === id), name: S.crew && S.crew[id] ? S.crew[id].n : D.CREW[id][0] });
   // 前の版の保存には、同僚の名前と貸し借りの記録がないので足す
-  function fix(S) { if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); if (!Array.isArray(S.push)) S.push = []; titles(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
+  function fix(S) { const old = new Set(S.names); [...S.al, ...(S.other || []), ...(S.C || []), ...(S.F || [])].forEach(x => { const k = (x.nm || '').replace(/\s/g, ''); if (k && !old.has(k)) { old.add(k); S.names.push(k); } }); PLUS().fix(S); if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); if (!Array.isArray(S.push)) S.push = []; titles(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
   // 同僚の異動・退職（3年目から、年に約2割）。付き合いが深かった相手は、置き土産を残す。後輩は4年で独り立ちする
   function staff(S) {
     fix(S); S.staff = []; if (S.year >= 3 && !(S.hist.slice(-2).some(h => h.bye)) && rnd(S) < 0.34) {
@@ -131,7 +138,7 @@
   function look(S, c, up) { const was = c.lv; c.lv = Math.min(LV, c.lv + up); c.seen = 1; if (!was && c.lv) c.t0 = S.turn; if (was < 2 && c.lv >= 2 && !c.proof) c.proof = c.top; return c.lv - was; }
   function warm(S, c, n) { c.like = clamp(Math.round(c.like + n), 0, 100); if (!c.open && c.like >= LIKE.open) { c.open = 1; return 1; } return 0; }
   // 試合を見る：能力が1段階分かる
-  function watch(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'see'); count(S, 'r' + D.PREFS[c.pref].region); count(S, 'k' + c.cat); c.vs = (c.vs || 0) + 1; const up = look(S, c, 1), op = warm(S, c, 11 + rnd(S) * 5); return { id, up, lv: c.lv, like: c.like, open: op, kind: 'watch' }; }
+  function watch(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'see'); count(S, 'r' + D.PREFS[c.pref].region); count(S, 'k' + c.cat); c.vs = (c.vs || 0) + 1; const up = look(S, c, 1), op = warm(S, c, 11 + rnd(S) * 5); const r = PLUS().near(S, c, { id, up, lv: c.lv, like: c.like, open: op, kind: 'watch' }), f = PLUS().find(S, c); if (f) r.find = f; return r; }
   // 後輩に任せる：残りの回数ぶん、代わりに見てきてもらう。得意な相手は確実に見抜き、苦手な相手は外すことがある（信頼は深まらない）
   // focus：'p' 投手・'b' 野手・null おまかせ。返す：[{ id, ok, sk（得意1・苦手-1・ふつう0）, lv, why（なぜその選手を見たか） }]
   const skill = (k, c) => { const is = t => (t === 'p' || t === 'b' ? c.m === t : t === 'hs' ? c.cat === 'hs' : c.cat !== 'hs'); return is(k.good) ? 1 : is(k.bad) ? -1 : 0; };
@@ -144,7 +151,7 @@
   const kidOf = S => D.KIDS[(S.kid || (S.kid = { i: Math.floor(rnd(S) * D.KIDS.length), exp: 0, y: S.year })).i];
   const topSeen = c => (c.lv >= LV ? topOf(c) : nowOf(c) / { hs: 0.7, univ: 0.9, corp: 1, ind: 0.88 }[c.cat]); // 見て分かっている数字からの見立て
   // 会って話す：気持ちが分かる
-  function talk(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'talk'); c.vt = (c.vt || 0) + 1; if (c.t0 === undefined) c.t0 = S.turn; count(S, 'r' + D.PREFS[c.pref].region); const op = warm(S, c, 22 + rnd(S) * 8 + (S.turn === TURNS - 1 ? 6 : 0)); return { id, up: 0, lv: c.lv, like: c.like, open: op, kind: 'talk' }; }
+  function talk(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'talk'); c.vt = (c.vt || 0) + 1; if (c.t0 === undefined) c.t0 = S.turn; count(S, 'r' + D.PREFS[c.pref].region); const op = warm(S, c, 22 + rnd(S) * 8 + (S.turn === TURNS - 1 ? 6 : 0)); return PLUS().near(S, c, { id, up: 0, lv: c.lv, like: c.like, open: op, kind: 'talk' }); }
   // 全国大会：その区分の、いちばん注目される候補を一度に4人（どれも2段階目まで）
   function meet(S, pref) { const t = D.TURNS[S.turn], i = t.at.indexOf(pref); if (S.act < 1 || i < 0 || S.done['meet' + pref]) return null; spend(S); S.done['meet' + pref] = 1; count(S, 'meet'); const cats = t.at.length > 1 ? [t.cats[i]] : t.cats, L = shuffle(S, S.C.filter(c => cats.includes(c.cat))).sort((a, b) => b.fame + (a.lv >= 2 ? 30 : 0) - a.fame - (b.lv >= 2 ? 30 : 0)).slice(0, 4), out = L.map(c => { const up = c.lv < 2 ? look(S, c, 1) : 0; warm(S, c, 4); c.fame = clamp(c.fame + 5, 0, 100); return { id: c.id, up, lv: c.lv }; }); return { kind: 'meet', pref, list: out }; }
   // 夜の会食：ほかの球団のスカウトと情報を交換する
@@ -157,7 +164,7 @@
   // 次の時期へ。最後の時期が終わったら、志望届の締め切り
   function endTurn(S) {
     ERA().dispatch(S);
-    S.C.forEach(c => { if (rnd(S) < 0.3) c.fame = clamp(c.fame + Math.round(range(S, 0, 7)), 0, 100); }); S.turn++; if (S.turn < TURNS) { S.act = actsOf(S, S.turn); paper(S); return { turn: S.turn }; }
+    S.C.forEach(c => { if (rnd(S) < 0.3) c.fame = clamp(c.fame + Math.round(range(S, 0, 7)), 0, 100); }); S.turn++; if (S.turn < TURNS) { S.act = actsOf(S, S.turn); PLUS().prowl(S); paper(S); return { turn: S.turn }; }
     const stay = [], came = []; S.C.forEach(c => { if (!c.wait) return; if (c.like >= LIKE.sign) { c.wait = 0; c.mine = 1; came.push(c.id); } else if (rnd(S) < 0.45) c.wait = 0; else { c.out = 1; if (c.lv > 0 || c.like > 20) stay.push(c.id); } }); S.phase = 'papers'; return { turn: S.turn, stay, came };
   }
   // 指名できる候補（進学を選んだ選手を外す）
@@ -166,6 +173,6 @@
   const love = (S, c) => c.open && c.like >= LIKE.love && (c.heart.k !== 'team' || c.heart.team === S.team || c.like >= 90);
   function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : 0), 0, 1); }
 
-  root.CareerCore = { YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
+  root.CareerCore = { candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerCore;
 })(typeof window !== 'undefined' ? window : globalThis);
