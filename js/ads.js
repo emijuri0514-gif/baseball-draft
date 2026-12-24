@@ -34,7 +34,8 @@
     gacha_setup: '8649808210',  // 最初の画面の下（プレイボールのボタンから間を空ける）
     gacha_result: '2912451712', // 結果の画面の成績とボタンの間（12/17 いちばん下から移した）
     gacha_board: '2912451712',  // 抽選の画面のスコアボードの下（12/18。抽選を見ている間に届くように）
-    gacha_about: '8649808210'   // ページ下の説明（能力と成績の出し方の後）
+    gacha_about: '8649808210',  // ページ下の説明（能力と成績の出し方の後）
+    candidate_about: '8649808210' // ドラフト候補ガチャの最初の画面の、説明の後（遊んでいる画面には出さない）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
   // アンカー広告（画面の下に張りつく、Google の自動広告の形）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。

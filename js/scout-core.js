@@ -436,16 +436,16 @@
     [0, [[7, 0.1], [8, 0.9]]]
   ];
   function roundTable(count) { for (const [min, t] of ROUND_BY_COUNT) if (count >= min) return t; return ROUND_BY_COUNT[ROUND_BY_COUNT.length - 1][1]; }
-  // 見込みの文は、AIドラフトの12球団AIで指名したときの通数ごとの出方（js/scout-draft-engine.js、1万回）に合わせた
+  // 見込みの文は、12球団AIのドラフトを、調査書の数ごとに合わせて約7,000回試して数えた割合（js/scout-draft-engine.js）。
+  // [調査書の数ごとの、指名される割合]。社会人は育成では指名されないので、同じ数でも低い
+  const CALLED = { other: [27, 53, 62, 67, 80, 86, 93, 98], indie: [13, 14, 22, 33, 37, 63, 79, 82, 93] };
   function forecastOf(inq) {
-    const c = inq.fore === undefined ? inq.count : inq.fore, corp = inq.stage === 'indie'; // 社会人は育成では指名されない
-    if (inq.hotCount >= 2) return { key: 'top', text: '1位〜3位（1位の可能性もある）' };
-    if (c >= 9) return { key: 'upper', text: '2位〜3位が中心' };
-    if (c >= 7) return { key: 'middle', text: 'ほぼ支配下（2位〜6位）' };
-    if (c >= 5) return { key: 'middle', text: '支配下が有力（4位〜6位が中心）' };
-    if (c >= 3) return { key: 'edge', text: corp ? '五分五分（呼ばれるか、指名漏れか）' : '五分五分（支配下・育成・指名漏れの境目）' };
-    if (c >= 1) return { key: 'low', text: `指名漏れが濃い（呼ばれても${corp ? '下位' : '下位か育成'}）` };
-    return { key: 'none', text: '指名漏れの危機（呼ばれれば、大逆転）' };
+    const c = inq.fore === undefined ? inq.count : inq.fore, corp = inq.stage === 'indie', tb = CALLED[corp ? 'indie' : 'other'];
+    if (inq.hotCount >= 2) return { key: 'top', text: '指名は濃厚（1位〜3位。1位の可能性も）' };
+    let p = !inq.count ? tb[0] : tb[Math.max(1, c)] || 99; if (inq.hotCount && c >= 4) p = Math.max(p, 92); // 1位で指名しそうな球団があると、上がる
+    const n = Math.max(1, Math.round(p / 10)), rank = c >= 8 ? '2位〜3位が中心' : c >= 6 || (inq.hotCount && c >= 4) ? '2位〜6位' : corp ? '4位〜6位が中心' : c >= 4 ? '4位〜6位か育成' : '育成か下位が多い';
+    if (p >= 92) return { key: 'upper', text: `${p >= 98 ? '指名は濃厚' : 'ほぼ指名される'}（${rank}）` };
+    return { key: p >= 80 ? 'middle' : p >= 50 ? 'edge' : inq.count ? 'low' : 'none', text: `約${n}割で指名（${inq.count ? rank : '呼ばれれば、大逆転'}）` };
   }
 
   // ドラフトの結果。bidders（1位入札の球団）が2つ以上なら抽選（画面で封筒を選ぶ）
@@ -536,7 +536,8 @@
       won.forEach(t => { const k = t.replace(/^\S+\s/, ''); titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; });
       Object.keys(tot).forEach(k => { tot[k] += x[k]; });
       totalManYen += pay; seasons.push(x);
-      const score = mode === 'batter' ? r.ops : (role === '先発' ? x.w : x.sv + x.hld) * 10 - r.era * 10;
+      // キャリアハイの基準。野手は生んだ点のめやす（出塁の割合×塁打）、投手は平均的な投手（防御率4.00）と比べて防いだ失点。救援はセーブ・ホールドも少し足す
+      const score = mode === 'batter' ? (x.h + x.bb) / Math.max(1, x.ab + x.bb) * (x.h * 1.2 + x.hr * 2.8) : x.ip * 4 / 9 - x.er + (role === '先発' ? 0 : (x.sv + x.hld) * 0.35);
       if (play >= 0.6 && (!best || score > best.score)) best = { score, age, summary: `${age}歳（${lineOf(mode, role, x)}）` };
       if (i === 0) first = { titles: won, metrics: metricsOf(mode, role, x), summary: play ? lineOf(mode, role, x) : '一軍出場なし', none: !play };
       // 次の年の年俸：その年の働き（出番を含む）に近づく。上がるのは一度に3倍あまりまで、下がるのは2割（1億円以上は3割5分）まで

@@ -197,14 +197,17 @@ function renderScoutDossierOnly1080x1350(ctx, data) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#b91c1c';
   ctx.font = `900 32px ${JP}`;
-  ctx.fillText(data.catchphrase || '', fx + 52, fy + 224, 660);
+  // 顔写真（あるとき）：名前の左に置く。3枚が横に並んだ画像から、いまの時期の1枚を切り出す
+  const px = data.face ? 196 : 0;
+  if (data.face) { const w = data.face.width / 3; ctx.save(); ctx.shadowColor = 'rgba(40,25,10,.4)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.fillStyle = '#fff'; ctx.fillRect(fx + 48, fy + 176, 172, 214); ctx.restore(); ctx.drawImage(data.face, w * data.faceAt, 0, w, data.face.height, fx + 55, fy + 183, 158, 200); ctx.fillStyle = '#b91c1c'; }
+  ctx.fillText(data.catchphrase || '', fx + 52 + px, fy + 224, 660 - px);
 
   ctx.fillStyle = '#1c1917';
-  drawFittedText(ctx, data.name, fx + 52, fy + 316, 660, 84, '900', JP, 42);
+  drawFittedText(ctx, data.name, fx + 52 + px, fy + 316, 660 - px, 84, '900', JP, 42);
 
   ctx.fillStyle = '#57534e';
   ctx.font = `800 28px ${JP}`;
-  ctx.fillText(`${data.roleLabel}／${data.handedness}　［経歴：${data.careerPath}］`, fx + 54, fy + 368, 680);
+  ctx.fillText(`${data.roleLabel}／${data.handedness}　［経歴：${data.careerPath}］`, fx + 54 + px, fy + 368, 680 - px);
 
   drawCanvasHanko(ctx, fx + fw - 146, fy + 278, 92, `総合 ${data.rarity}`, String(data.overallScore), '編成極秘印');
 
