@@ -11,7 +11,18 @@
   // 1拍。時間が来るか、画面が押されたら次へ
   const beat = ms => new Promise(ok => { const f = () => { clearTimeout(t); if (cur === f) cur = null; ok(); }, t = setTimeout(f, ms); cur = f; }), advance = () => { if (cur) cur(); };
 
+  // 抽選の立体の、重さの見張り。始めの10コマを除いた40コマの平均が 55ms より遅ければ、次の抽選から簡易表示（2D の封筒）にする。1週間覚える
+  const LK = 'dt9_scout_career_lot_v1', q3 = new URLSearchParams(location.search).get('3d'); let heavy = q3 === 'off' ? 1 : 0; if (!q3) try { heavy = Date.now() - (+localStorage.getItem(LK) || 0) < 7 * 864e5 ? 1 : 0; } catch (e) { /* 覚えられない端末 */ }
+  // 会場の絵の計算（js/draft-hall.js）も、立体の苦手な端末では省く。それ以外の端末でも、本編より粗くして半分の量にする。計算の間に 0.9 秒より長く止まったら、次から省く
+  const HK = 'dt9_scout_career_hall_v1'; let stall = 0; if (!q3) try { stall = Date.now() - (+localStorage.getItem(HK) || 0) < 7 * 864e5 ? 1 : 0; } catch (e) { /* 覚えられない端末 */ }
+  const weak = () => !!(root.Career3D && root.Career3D.weak), plainHall = () => q3 === 'off' || stall || weak();
+  function baked(f) { const H = root.DraftHall; if (!H) return f(); const B = H.bake; H.bake = plainHall() ? () => ({ done: new Promise(() => {}), cancel() {} }) : o => { const j = B.call(H, { ...o, scale: 1.25, samples: 14 }); let on = 1, last = 0; const w = t => { if (last && t - last > 900 && !document.hidden && !q3) { stall = 1; try { localStorage.setItem(HK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } on = 0; } last = t; if (on) requestAnimationFrame(w); }, end = () => { setTimeout(() => { on = 0; }, 400); }; requestAnimationFrame(w); j.done.then(end, end); return j; }; try { f(); } finally { H.bake = B; } }
+  const plainLot = () => !!(heavy || weak() || (root.Career3D && root.Career3D.off)), say = t => { if (!sh || sh.root.querySelector('.cs-note')) return; const e = document.createElement('p'); e.className = 'cs-note'; e.setAttribute('role', 'status'); e.textContent = t; sh.root.appendChild(e); setTimeout(() => e.remove(), 3600); };
+  function watch() { let last = 0, n = 0, sum = 0; const f = t => { if (heavy || !sh || !sh.lot) return; const g = last ? t - last : 0; last = t; if (g && g < 500 && ++n > 10) sum += g; if (n >= 50) { const m = sum / 40, D = root.DraftLot; if (m > 55 && (q3 !== 'on' || root.C3TEST) && (D.dpr <= 1 || m > 90)) { heavy = 1; try { localStorage.setItem(LK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } say('この端末では重いので、次の抽選から簡易表示にします'); return; } n = 0; sum = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
   const make = Base => class CareerShow extends Base {
+    canLot() { return !plainLot() && super.canLot(); }
+    bake() { baked(() => super.bake()); }
     constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
     at(ms, f) { super.at(ms / this.rate, f); }
     // 名前に空白があれば、そこで姓と名に分ける
@@ -52,18 +63,20 @@
   async function lap(o) {
     let met = false; const id = ++live, ok = () => id === live; if (!o.again) hurry = false; skip = false; sh.rate = o.fast ? FAST : RATE; await new Promise(n => sh.first({ entries: o.entries, round: 1, again: o.again }, n)); if (!ok()) return false;
     const lots = o.fast ? o.lots.filter(l => l.me || l.note) : o.lots; await new Promise(n => sh.result({ conflicts: lots.map(l => ({ player: l.player, teams: l.teams })), skipped: 0 }, n)); if (!ok()) return false;
-    for (const l of lots) { if (l.me) o.sound('crowd'); await lot(l, o.sound); if (!ok()) return false; if (l.me && !o.fast && !hurry && !(l.win.isUser && o.sea)) { met = await desk(l.win.isUser ? 'won' : 'lost', l.win.isUser ? `${l.player.name}を、引き当てた` : `${l.player.name}は、${l.win.name}へ`, { team: l.win, player: l.player }); if (!ok()) return false; } }
+    for (const l of lots) { sh.mine(null); if (l.me) o.sound('crowd'); await lot(l, o.sound); if (!ok()) return false; if (l.me && !o.fast && !hurry && !(l.win.isUser && o.sea)) { met = await desk(l.win.isUser ? 'won' : 'lost', l.win.isUser ? `${l.player.name}を、引き当てた` : `${l.player.name}は、${l.win.name}へ`, { team: l.win, player: l.player }); if (!ok()) return false; } }
     if (o.own && !o.sea && !o.fast && !hurry && !o.lots.some(l => l.me)) { met = await desk('ok', o.own.tx, o.entries.find(e => e.team.isUser)); if (!ok()) return false; }
     for (const c of o.cuts) { if (met && c.kind === 'mine') continue; await cut(c); if (!ok()) return false; } return true;
   }
+  // 簡易表示の抽選：封筒を1つ選ぶ（当たりは、選ぶ前に決まっている）
+  const draw2 = n => new Promise(ok => { const e = document.createElement('div'); e.className = 'cs-lot2'; e.innerHTML = `<p>封筒を1つ選んでください</p><div>${Array.from({ length: n }, (_, i) => `<button type="button" aria-label="${i + 1}つ目の封筒"><i></i>${i + 1}</button>`).join('')}</div>`; e.addEventListener('click', x => { x.stopPropagation(); const b = x.target.closest('button'); if (!b || e.dataset.d) return; e.dataset.d = 1; b.classList.add('on'); setTimeout(() => { e.remove(); ok(); }, 650); }); sh.root.appendChild(e); });
   function lot(l, sound) {
     return new Promise(next => {
       const n = l.teams.length, w = l.teams.indexOf(l.win), end = () => { sound(l.me && l.win.isUser ? 'good' : l.me ? 'bad' : 'page'); next(); };
-      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); beat(1100).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
+      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); sh.onTap = advance; /* 押すと、すぐ次へ進む */ if (plainLot() && !lot.told) { lot.told = 1; say('この端末では重いので、会場と抽選は簡易表示です'); } (l.me ? draw2(n) : beat(1100)).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
       let done = false; const go = q => { if (done) return; done = true; setTimeout(() => sound('stamp'), 900); sh.openEnv({ winner: l.win, player: l.player, ...q }, end); };
       // 封筒を選ぶ前に当たりは決まっている。選んだ封筒に合わせて、だれがどれを持つかを並べる
       const pick = i => { const others = l.teams.filter(t => !t.isUser && t !== l.win), seat = Array(n).fill(null); seat[i] = l.teams.find(t => t.isUser); let win = i; if (!l.win.isUser) { win = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; seat[win] = l.win; } for (let k = 0; k < n; k++) if (!seat[k]) seat[k] = others.pop(); go({ assigned: seat, selected: i, win }); };
-      sh.lottery({ teams: l.teams, player: l.player, round: 1, user: !!l.me, names: l.me ? null : l.teams, onPick: pick, onSkip: () => { if (done) return; done = true; sh.quick({ winner: l.win, player: l.player }, end); } }); sh.quicken(); if (!l.me) sh.at(1000, () => go({ assigned: l.teams, selected: w, win: w }));
+      sh.lottery({ teams: l.teams, player: l.player, round: 1, user: !!l.me, names: l.me ? null : l.teams, onPick: pick, onSkip: () => { if (done) return; done = true; sh.quick({ winner: l.win, player: l.player }, end); } }); sh.quicken(); watch(); if (!l.me) sh.at(1000, () => go({ assigned: l.teams, selected: w, win: w }));
     });
   }
 
@@ -84,11 +97,11 @@
 
   // ---------- カットイン ----------
   const over = (e, ms, sound) => new Promise(ok => { (sh && sh.open ? sh.root : document.body).appendChild(e); if (sound) sound(); let end = false; const f = () => { if (end) return; end = true; clearTimeout(t); e.classList.add('out'); setTimeout(() => { e.remove(); ok(); }, 160); }, t = setTimeout(f, ms); e.addEventListener('click', x => { x.stopPropagation(); f(); }); });
-  // 追っていた選手が指名された：画面を横切る帯。{ kind, color, photo, flip, kick, name, sub, ms, sound }
-  function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b style="font-size:${Math.min(46, 330 / Math.max(5, [...o.name].length))}px">${esc(o.name)}</b><span>${esc(o.sub)}</span></div>${o.no ? `<div class="nos" aria-label="背番号${o.no[0]}から${o.no[1]}へ"><s>${o.no[0]}</s><b>${o.no[1]}</b></div>` : ''}</div>`; if (o.no) e.classList.add('k-up'); return over(e, o.ms, o.sound); }
+  // 追っていた選手が指名された：写真と文字を分けた1枚の札。{ kind, color, photo, flip, kick, name, sub, ms, sound }
+  function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.style.setProperty('--n', Math.max(5, [...o.name].length)); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b>${esc(o.name)}</b><span>${esc(o.sub)}</span></div>${o.no ? `<div class="nos" aria-label="背番号${o.no[0]}から${o.no[1]}へ"><s>${o.no[0]}</s><b>${o.no[1]}</b></div>` : ''}</div>`; if (o.no) e.classList.add('k-up'); return over(e, o.ms, o.sound); }
   // その月に起こっていること：画面いっぱいの写真と大きな見出し。{ img, at, m, t, e, s, ms, sound }
   // 写真は、読み終わってから出す（1.2秒待っても来なければ、文字だけで出す）
-  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); if (o.live && !o.live()) return; const e = document.createElement('div'); e.className = 'mon'; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
+  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); if (o.live && !o.live()) return; const e = document.createElement('div'); e.className = `mon${pre.naturalWidth ? '' : ' np'}`; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
 
   root.CareerShow = { set desk(f) { desk0 = f; }, load, lap, picks, close, cut, month, get ready() { return !!sh; } };
 })(window);
