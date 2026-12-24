@@ -38,7 +38,7 @@
     const sc = String(team.finalScore), sh = champ ? 96 : 250, sy = champ ? 756 : 762;
     if (champ) { const t = o.honkaku ? '日本一' : '優勝', z = o.honkaku ? 158 : 212; g.save(); g.translate(M - 4, 600); g.transform(1, 0, -.1, 1, 0, 0); T(t, 0, 0, z, b.rank); g.restore(); }
     big(g, sc, M, sy, sh, b.fg, sl, champ ? 2 : 4); T('pt', M + width(sc, sh, 4) + (champ ? 14 : 22), sy, champ ? 40 : 52, b.fg, 'left', 90);
-    const badge = champ ? (o.seasonRank >= 2 ? `シーズン${o.seasonRank}位から下剋上` : o.seasonRank === 1 ? 'シーズン1位' : '') : n ? `${n}球団中 ${rk}位` : '', bs = champ ? 44 : 54;
+    const badge = champ ? (o.seasonRank >= 2 ? `シーズン${o.seasonRank}位から下剋上` : o.seasonRank === 1 ? 'シーズン1位' : n >= 2 ? `${n}球団の頂点` : '') : n ? `${n}球団中 ${rk}位` : '', bs = champ ? 44 : 54;
     if (badge) { g.font = F(bs); const w = Math.min(g.measureText(badge).width, 440) + 64; g.fillStyle = light ? YELLOW : INK; g.beginPath(); g.moveTo(M + 14, 800); g.lineTo(M + w + 14, 800); g.lineTo(M + w, 896); g.lineTo(M, 896); g.closePath(); g.fill(); T(badge, M + 7 + w / 2, 849 + bs * .34, bs, light ? INK : b.bg, 'center', 440); }
 
     // ひと言
