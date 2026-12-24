@@ -104,8 +104,8 @@
     const py = 66, ph = 930; photo(c, img, d, M, py, W - M * 2, ph, false);
     masthead(c, W - M - 138, py, 138, 496);
     c.fillStyle = YELLOW; c.fillRect(W - M - 138, py + 501, 138, 58); c.fillStyle = '#c8102e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${d.badge ? 38 : 44}px ${JP}`; c.fillText(d.badge || '号外', W - M - 69, py + 532);
-    // 名前は縦に大きく
-    const nm = [...d.name.replace(/[\s　]+/g, '')], step = Math.min(184, 512 / nm.length), size = Math.min(180, step * 0.99);
+    // 名前は縦に大きく。d.room：名前に使える高さ（渡さなければ 512）
+    const nm = [...d.name.replace(/[\s　]+/g, '')], step = Math.min(184, (d.room || 512) / nm.length), size = Math.min(180, step * 0.99);
     column(c, nm, M + 26 + size / 2, py + 124, step, ch => { c.font = `900 ${size}px ${JP}`; c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 20; c.lineWidth = size * 0.24; c.strokeStyle = '#fff'; c.strokeText(ch, 0, 0); c.shadowColor = 'transparent'; c.lineWidth = size * 0.13; c.strokeStyle = '#c8102e'; c.strokeText(ch, 0, 0); c.fillStyle = '#fff'; c.fillText(ch, 0, 0); });
     // 帯の見出し
     c.save(); c.translate(M - 6, py + 72); c.rotate(-0.045); const ks = fit(c, d.kicker, 50, 760); c.font = `900 ${ks}px ${JP}`; const kw = c.measureText(d.kicker).width + 60; c.fillStyle = '#111'; c.fillRect(0, -40, kw, 82); c.fillStyle = '#c8102e'; c.fillRect(0, -40, kw, 74); c.fillStyle = YELLOW; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 ${ks}px ${JP}`; c.fillText(d.kicker, 26, -2); c.restore();

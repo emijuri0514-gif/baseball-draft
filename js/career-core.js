@@ -92,7 +92,7 @@
   }
   function nextYear(S) {
     S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; ERA().fix(S); ERA().change(S);
-    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
+    for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (like.length && rnd(S) < 0.55 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
     // 同僚の推し
@@ -101,7 +101,7 @@
   // ---------- 人の入れ替わり ----------
   const mateOf = (S, id) => ({ ...D.MATES.find(m => m.id === id), name: S.crew && S.crew[id] ? S.crew[id].n : D.CREW[id][0] });
   // 前の版の保存には、同僚の名前と貸し借りの記録がないので足す
-  function fix(S) { if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
+  function fix(S) { if (!S.crew) { S.crew = {}; D.MATES.forEach(m => { S.crew[m.id] = { n: D.CREW[m.id][0], y: 1 }; }); } if (!S.owe) S.owe = {}; if (S.year >= 2) kidOf(S); if (!Array.isArray(S.push)) S.push = []; titles(S); ERA().fix(S); (S.other || []).forEach(a => { if (!a.why) a.why = 'steal'; }); return S; }
   // 同僚の異動・退職（3年目から、年に約2割）。付き合いが深かった相手は、置き土産を残す。後輩は4年で独り立ちする
   function staff(S) {
     fix(S); S.staff = []; if (S.year >= 3 && !(S.hist.slice(-2).some(h => h.bye)) && rnd(S) < 0.34) {
@@ -117,7 +117,9 @@
   // ---------- 新聞 ----------
   // 全国紙：時期が進むほど、注目度の低い候補まで載る
   function paper(S) { const line = 74 - S.turn * 5, L = S.C.filter(c => !c.seen && c.fame >= line); L.forEach(c => { c.seen = 1; }); S.news = L.map(c => c.id); }
-  const rumor = (S, c) => { const L = D.RUMOR[c.m][c.top]; return L[c.id % L.length].replace('{kmh}', c.now.kmh); };
+  // 見出し（と噂）の割り当て。同じ年に、同じ見出しの選手を作らない。武器が同じ選手が見出しの数より多いときだけ、世間の評判が低い選手から重なる
+  function titles(S) { const G = {}; S.C.forEach(c => { if (c.hd === undefined || c.hd >= D.HEAD[c.m][c.top].length) (G[c.m + c.top] = G[c.m + c.top] || []).push(c); }); Object.values(G).forEach(L => { const n = D.HEAD[L[0].m][L[0].top].length, used = new Set(S.C.filter(c => c.hd !== undefined && c.m === L[0].m && c.top === L[0].top).map(c => c.hd)), at = L[0].id % n; let k = 0; L.sort((a, b) => b.fame - a.fame || a.id - b.id).forEach(c => { let i = (at + k) % n; for (let j = 0; j < n && used.has(i); j++) i = (at + ++k) % n; used.add(i); c.hd = i; k++; }); }); }
+  const word = (c, L) => { const T = L[c.m][c.top]; return T[(c.hd || 0) % T.length].replace('{kmh}', c.now.kmh); }, rumor = (S, c) => word(c, D.RUMOR), headOf = c => word(c, D.HEAD).replace('右腕', `${c.hand}腕`);
   // 地方紙：調査費1で、その地方の、まだ世に出ていない候補が最大3人（独立リーグの選手がいれば、もう1人）分かる
   function localPaper(S, region) { if (S.fund < 1 || S.papered.includes(region)) return null; S.fund--; S.papered.push(region); S.cnt.paper = (S.cnt.paper || 0) + 1; const L = S.C.filter(c => !c.seen && D.PREFS[c.pref].region === region).sort((a, b) => topOf(b) - topOf(a)), O = L.slice(0, 3), i = L.slice(3).find(c => c.cat === 'ind'); if (i && !O.some(c => c.cat === 'ind')) O.push(i); O.forEach(c => { c.seen = 1; c.tip = 1; }); return O.map(c => c.id); }
 
@@ -161,6 +163,6 @@
   const love = (S, c) => c.open && c.like >= LIKE.love && (c.heart.k !== 'team' || c.heart.team === S.team || c.like >= 90);
   function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : 0), 0, 1); }
 
-  root.CareerCore = { YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
+  root.CareerCore = { YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerCore;
 })(typeof window !== 'undefined' ? window : globalThis);
