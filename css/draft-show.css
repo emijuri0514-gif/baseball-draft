@@ -180,3 +180,6 @@
   .dsb-cell.new::after, .dsb td.new::after { opacity: 0; }
   .ds-scene, .ds-l3 { transition: none; }
 }
+/* 簡易表示の知らせ */
+.ds-note { position: absolute; top: 47%; left: 50%; z-index: 9; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 14px; background: #15171c; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; text-align: center; }
+.wide .ds-note { top: auto; bottom: 96px; }

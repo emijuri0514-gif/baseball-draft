@@ -4233,7 +4233,7 @@ const n = mlbPlayersOn(mlbTodayJst()).length;
 mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。`;
 }
 });
-const DRAFT_SHOW_VER = '20261224d';
+const DRAFT_SHOW_VER = '20261224e';
 let draftShow = null, draftShowLoad = null, draftShowFresh = null;
 function loadDraftShow() {
 return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -4254,7 +4254,7 @@ toList: () => { if (waiverAnnounce) window.toggleAnnounce(); draftShow.close(tru
 advance: () => { if (!waiverPending || (mpRoomId && !waiverPending.said)) return; clearTimeout(waiverPending.timer); const fn = waiverPending.fn; waiverPending = null; fn(); }
 });
 renderDraftMatrix();
-if (!window.THREE && DraftLot.supported()) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
+if (!window.THREE && DraftLot.supported() && !DraftShow.lite('lot')) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
 }));
 }
 const DRAFT_DEAL_VER = '20261224a';

@@ -97,23 +97,32 @@ void main(){ vec3 sum=vec3(0.); vec2 fc=gl_FragCoord.xy;
   function stage(v) { const f = v.lens.ppm * 12, y0 = 2.35 + 8.2 * .118; return { f, k: 17.9 / f, eye: v.eye, lamp: [99, 99, 99, 14], cam: [v.lens.x, v.lens.y, f, v.eye], led: [-4.1, 4.1, y0, y0 + 8.2 * .89], at: (x, y, z) => [v.lens.x + x * f / z, v.lens.y + (v.eye - y) * f / z] }; }
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-  // 焼く。少しずつ進め、操作のじゃまをしない。opts: {w,h,mon,scale,samples,budget}
+  // 焼く。少しずつ進め、操作のじゃまをしない。opts: {w,h,mon,scale,samples,busy}（busy()：会場を映している間は true。1コマに使う時間を短くする）
+  // ・頼んだ分が描き終わったのを見てから、次を頼む（溜めると、最後にまとめて待たされて画面が止まる）。描き終わるまでの時間から、次の量を決める
+  // ・残りに15秒より長くかかりそうな端末では、やめて err.message を 'slow' にする
   function bake(opts) {
     const { w, h, mon, scale = 1.5, samples = 20 } = opts, W = Math.round(w * scale), H = Math.round(h * scale), L = opts.stage ? stage(opts.stage) : layout(w, h, mon); let stop = false;
     const done = new Promise((ok, ng) => {
-      const cv = mk(W, H), gl = cv.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'low-power' }); if (!gl) { ng(new Error('webgl')); return; }
+      const cv = mk(W, H), opt = { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'low-power' }, gl = cv.getContext('webgl2', opt) || cv.getContext('webgl', opt); if (!gl) { ng(new Error('webgl')); return; }
       const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || hp.precision < 20) { ng(new Error('precision')); return; }
-      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram(); const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG(samples, !!opts.stage)); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram(); const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG(samples, !!opts.stage)); gl.attachShader(pr, vs); gl.attachShader(pr, fs); const par = gl.getExtension('KHR_parallel_shader_compile'); gl.linkProgram(pr); const born = performance.now();
       const free = () => { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); };
+      const begin = () => {
+      if (stop) { free(); ng(new Error('stop')); return; } if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR) && performance.now() - born < 8000) { setTimeout(begin, 30); return; } // 下ごしらえが済むまで、待たずに抜ける
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { ng(new Error('shader ' + (gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(pr) || '').slice(0, 300))); free(); return; }
       gl.useProgram(pr); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
       const U = n => gl.getUniformLocation(pr, n); gl.viewport(0, 0, W, H); gl.uniform2f(U('uRes'), W, H); gl.uniform2f(U('uCss'), w, h); gl.uniform4f(U('uCam'), ...L.cam); gl.uniform4f(U('uLed'), ...L.led); gl.uniform4f(U('uLamp'), ...L.lamp); gl.enable(gl.SCISSOR_TEST);
-      const T = opts.tile || 40, tiles = []; for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) tiles.push([x, y]); const outA = mk(W, H), outL = mk(W, H); let mode = 0, i = 0, n = 1, last = 0; gl.uniform1f(U('uMode'), 0);
-      const step = now => { if (stop) { free(); ng(new Error('stop')); return; } const gap = last ? now - last : 16; last = now; if (gap < 22) n = Math.min(60, n + Math.max(1, n >> 2)); else if (gap > 30) n = Math.max(1, n >> 1);
-        for (let k = 0; k < (opts.budget || n) && i < tiles.length; k++, i++) { gl.scissor(tiles[i][0], tiles[i][1], T, T); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-        if (i >= tiles.length) { (mode ? outL : outA).getContext('2d').drawImage(cv, 0, 0); if (mode) { free(); ok({ a: outA, l: outL, w: W, h: H }); return; } mode = 1; i = 0; gl.uniform1f(U('uMode'), 1); } else gl.flush();
+      const T = opts.tile || 40, tiles = []; for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) tiles.push([x, y]); const outA = mk(W, H), outL = mk(W, H); let mode = 0, i = 0, n = 1, lap = 0; const dot = new Uint8Array(4); gl.uniform1f(U('uMode'), 0);
+      let mark = null, t0 = 0, i0 = 0; const fence = !!gl.fenceSync, done1 = () => { if (!fence) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return true; } if (gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(mark); return true; };
+      const step = () => { if (stop) { free(); ng(new Error('stop')); return; }
+        if (i > i0) { if (!done1()) { if (performance.now() - t0 > 20000) { free(); ng(new Error('slow')); return; } requestAnimationFrame(step); return; }
+          const ms = performance.now() - t0, one = ms / (i - i0), calm = !(opts.busy && opts.busy()); i0 = i; // 1コマ（約17ミリ秒）で戻ってきたら増やし、2コマより長ければ減らす。会場を映している間は、増やす量を抑える
+          if (lap++) { n = ms < 25 ? Math.min(calm ? 60 : 24, n + Math.max(1, n >> 2)) : ms > 42 ? Math.max(1, n >> 1) : n; if (lap > 12 && one * (tiles.length * (2 - mode) - i) > 25000) { free(); ng(new Error('slow')); return; } } }
+        if (i >= tiles.length) { (mode ? outL : outA).getContext('2d').drawImage(cv, 0, 0); if (mode) { free(); ok({ a: outA, l: outL, w: W, h: H }); return; } mode = 1; i = 0; i0 = 0; gl.uniform1f(U('uMode'), 1); }
+        t0 = performance.now(); for (let k = 0; k < n && i < tiles.length; k++, i++) { gl.scissor(tiles[i][0], tiles[i][1], T, T); gl.drawArrays(gl.TRIANGLES, 0, 3); } if (fence) mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
         requestAnimationFrame(step); };
-      requestAnimationFrame(step);
+      requestAnimationFrame(step); };
+      begin();
     });
     return { done, cancel: () => { stop = true; }, layout: L };
   }
