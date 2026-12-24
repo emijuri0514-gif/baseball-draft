@@ -841,21 +841,6 @@ return m ? '#' + m[1] : '#facc15';
 function readableAccentColor(hex) {
 return hex.toLowerCase() === '#0f172a' ? '#a47b01' : hex;
 }
-function wrapTextCJK(ctx, text, maxWidth) {
-const lines = [];
-let line = '';
-for (const ch of text) {
-const test = line + ch;
-if (line && ctx.measureText(test).width > maxWidth) {
-lines.push(line);
-line = ch;
-} else {
-line = test;
-}
-}
-if (line) lines.push(line);
-return lines;
-}
 const GRADE_TABLE = [
 { grade: 'S', min: 90, max: 100, color: '#eab308', textColor: '#422006', tagline: '伝説級のドラフト采配！' },
 { grade: 'A', min: 80, max: 89,  color: '#ec4899', textColor: '#ffffff', tagline: '素晴らしい編成！' },
@@ -1345,120 +1330,19 @@ ctx.fillText('AIドラフト', W - 46 - urlW - 14, 652);
 ctx.textAlign = 'left';
 return canvas;
 }
+let shareStoryLoad = null;
+function loadShareStory() {
+return window.ShareStory ? Promise.resolve() : shareStoryLoad || (shareStoryLoad = new Promise((ok, ng) => {
+const el = document.createElement('script'); el.src = 'js/share-story.js?v=1';
+el.onload = () => ok(); el.onerror = () => { shareStoryLoad = null; ng(new Error('share-story')); };
+document.head.appendChild(el);
+}));
+}
 function buildShareCardCanvas(team, opts) {
 opts = opts || {};
 if (opts.format !== 'story') return buildShareCardCanvasX(team, opts);
-const format = opts.format === 'story' ? 'story' : 'x';
-const W = format === 'story' ? 1080 : 1200;
-const H = format === 'story' ? 1920 : 675;
-const canvas = document.createElement('canvas');
-canvas.width = W; canvas.height = H;
-const ctx = canvas.getContext('2d');
-const styleHex = teamHexColor(team);
-const radarData = team.radarData || [50, 50, 50, 50, 50, 50];
-const statLabels = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
-const gradeInfo = getGradeInfo(team.finalScore, team.shareTeamCount);
-const lineupRows = team.shareLineup || [];
-const pitcherNames = team.sharePitchers || [];
-const L = format === 'story'
-? { badgeCx: W / 2, badgeCy: 470, badgeR: 210, headlineY: 70, nameY: 150, subtitleY: 190,
-barX0: 90, barTrackX0: 230, barTrackW: W - 230 - 90, barTrackH: 34, rowH: 92, firstRowY: 880,
-orderMaxWidth: W - 180, footerY: H - 40 }
-: { badgeCx: 250, badgeCy: 345, badgeR: 135, headlineY: 45, nameY: 90, subtitleY: 118,
-barX0: 540, barTrackX0: 660, barTrackW: 350, barTrackH: 26, rowH: 68, firstRowY: 108,
-orderMaxWidth: W - 540 - 60, footerY: H - 22 };
-const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-bgGrad.addColorStop(0, '#0f172a');
-bgGrad.addColorStop(1, '#1e293b');
-ctx.fillStyle = bgGrad;
-ctx.fillRect(0, 0, W, H);
-const glow = ctx.createRadialGradient(L.badgeCx, L.badgeCy, 20, L.badgeCx, L.badgeCy, L.badgeR * 1.8);
-glow.addColorStop(0, hexToRgba(styleHex, 0.55));
-glow.addColorStop(1, hexToRgba(styleHex, 0));
-ctx.fillStyle = glow;
-ctx.fillRect(0, 0, W, H);
-ctx.textAlign = 'center';
-const badgeColW = Math.min(L.badgeCx, W - L.badgeCx) * 2 - 40;
-ctx.fillStyle = '#93c5fd';
-ctx.font = 'bold 22px sans-serif';
-ctx.fillText(opts.headline || '⚾ ドラフト採点結果', L.badgeCx, L.headlineY, badgeColW);
-ctx.fillStyle = '#ffffff';
-ctx.font = 'bold 40px sans-serif';
-ctx.fillText(team.name.replace('(AI)', ''), L.badgeCx, L.nameY, badgeColW);
-if (opts.subtitle) {
-ctx.fillStyle = '#cbd5e1';
-ctx.font = 'bold 20px sans-serif';
-ctx.fillText(opts.subtitle, L.badgeCx, L.subtitleY, badgeColW);
-}
-ctx.beginPath();
-ctx.arc(L.badgeCx, L.badgeCy, L.badgeR, 0, Math.PI * 2);
-ctx.fillStyle = gradeInfo.color;
-ctx.fill();
-ctx.lineWidth = 6;
-ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-ctx.stroke();
-ctx.fillStyle = gradeInfo.textColor;
-ctx.font = `bold ${Math.round(L.badgeR * 1.26)}px sans-serif`;
-ctx.textBaseline = 'middle';
-ctx.fillText(gradeInfo.grade, L.badgeCx, L.badgeCy + 8);
-ctx.textBaseline = 'alphabetic';
-ctx.fillStyle = '#facc15';
-ctx.font = 'bold 42px sans-serif';
-ctx.fillText(`${team.finalScore} pt`, L.badgeCx, L.badgeCy + L.badgeR + 45);
-if (team.shareRank && team.shareTeamCount) {
-ctx.fillStyle = '#e2e8f0';
-ctx.font = 'bold 26px sans-serif';
-ctx.fillText(`${team.shareTeamCount}球団中 ${team.shareRank}位`, L.badgeCx, L.badgeCy + L.badgeR + 80);
-}
-ctx.fillStyle = gradeInfo.color;
-ctx.font = 'bold 18px sans-serif';
-ctx.fillText(`${gradeInfo.grade}ランク基準：${gradeInfo.min}〜${gradeInfo.max}pt`, L.badgeCx, L.badgeCy + L.badgeR + 95, badgeColW);
-ctx.fillStyle = '#f1f5f9';
-ctx.font = 'bold 26px sans-serif';
-ctx.fillText(gradeInfo.tagline, L.badgeCx, L.badgeCy + L.badgeR + 129, badgeColW);
-ctx.textAlign = 'left';
-statLabels.forEach((label, i) => {
-const y = L.firstRowY + i * L.rowH;
-const val = Math.max(0, Math.min(100, radarData[i]));
-ctx.fillStyle = '#e2e8f0';
-ctx.font = 'bold 26px sans-serif';
-ctx.textBaseline = 'middle';
-ctx.fillText(label, L.barX0, y);
-ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-ctx.beginPath();
-ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW, L.barTrackH, 13);
-ctx.fill();
-ctx.fillStyle = styleHex;
-ctx.beginPath();
-ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW * (val / 100), L.barTrackH, 13);
-ctx.fill();
-ctx.fillStyle = '#ffffff';
-ctx.font = 'bold 28px sans-serif';
-ctx.textAlign = 'right';
-ctx.fillText(`${radarData[i]}`, W - 60, y);
-ctx.textAlign = 'left';
-});
-ctx.textBaseline = 'alphabetic';
-if (lineupRows.length) {
-const orderText = lineupRows.map(r => `${r.order}[${r.pos}]${r.name}`).join(' ');
-ctx.font = 'bold 20px sans-serif';
-ctx.fillStyle = '#cbd5e1';
-const orderLines = wrapTextCJK(ctx, orderText, L.orderMaxWidth).slice(0, 2);
-let y = L.firstRowY + 6 * L.rowH + 6;
-orderLines.forEach(l => { ctx.fillText(l, L.barX0, y, L.orderMaxWidth); y += 26; });
-if (pitcherNames.length) {
-ctx.fillStyle = '#94a3b8';
-ctx.fillText(`(投) ${pitcherNames.map(x => x.name).join('、')}`, L.barX0, y, L.orderMaxWidth);
-}
-}
-if (team.mlbMode || team.obMode) {
-drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30, team);
-}
-ctx.textAlign = 'center';
-ctx.font = 'bold 18px sans-serif';
-ctx.fillStyle = '#64748b';
-ctx.fillText('⚾ AIドラフト｜dreamteam9.com', W / 2, L.footerY, W - 40);
-return canvas;
+return ShareStory.draw(team, { kind: opts.kind, seasonRank: opts.seasonRank, honkaku: isHonkaku(), mode: modeMarkText(team) },
+{ band: shareBandStyle, fit: fitText, mix: scaleHex, grade: getGradeInfo, tagline: pickShareTagline, hiLine: drawHighlightedLine, short: shortenForeignName });
 }
 function buildLineupCardCanvas(team) {
 const batters = team.shareLineup || [];
@@ -1631,6 +1515,10 @@ ctx.font = `900 ${Math.round(r * 0.46)}px sans-serif`;
 ctx.fillText('交渉権', 0, -r * 0.24, r * 1.6);
 ctx.fillText('確定', 0, r * 0.3, r * 1.6);
 ctx.restore();
+}
+function modeMarkText(team) {
+const ob = !!(team && team.obMode), mlb = !!(team && team.mlbMode);
+return mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : mlb ? 'MLB組モード' : '';
 }
 function drawMlbModeBadge(ctx, cx, cy, size, team) {
 const ob = !!(team && team.obMode), mlb = !team || team.mlbMode;
@@ -1820,6 +1708,7 @@ document.getElementById('share-format-toggle').classList.remove('hidden-screen')
 window.setShareCardFormat(hall && kind !== 'champion' ? 'draft' : 'x');
 document.getElementById('share-modal').classList.remove('hidden-screen');
 };
+loadShareStory().catch(() => {});
 loadDraftShow().then(() => open(true), () => open(false));
 };
 window.setShareCardFormat = function(format) {
@@ -1831,6 +1720,13 @@ if (format === 'draft') {
 const state = lastShareCardState; state.format = 'draft';
 renderDraftCard(t);
 if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+return;
+}
+if (format === 'story' && !window.ShareStory) {
+const state = lastShareCardState, btn = document.querySelector('.share-format-btn[data-format="story"]'), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+state.format = 'story'; btn.textContent = '画像を作っています…';
+loadShareStory().then(() => { btn.textContent = label; if (lastShareCardState === state && state.format === 'story') window.setShareCardFormat('story'); },
+() => { btn.textContent = '読み込めませんでした（もう一度）'; });
 return;
 }
 lastShareCardState.format = format;
