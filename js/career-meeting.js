@@ -77,7 +77,7 @@
 
   // ---------- 納得度 ----------
   function base(S, c, slot) {
-    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); return L;
+    const f = C.fits(S, c), L = [['はじめの印象', 30], [f === 2 ? '補強ポイント①に合う' : f ? '補強ポイント②に合う' : '補強ポイントと違う', f === 2 ? 14 : f ? 8 : -10], ['視察の回数', c.lv * 5 - (c.lv ? 0 : 8)], ['世間の評判', Math.round((c.fame - 40) * 0.12)], [`${SLOT[slot]}で推す`, WALL[slot]]], ts = ERA().taste(S, c); if (ts) L.push([ts > 0 ? '監督の好みに合う' : '監督の好みと違う', ts > 0 ? 8 : -7]); if (S.rank) L.push([D.RANKS[S.rank].name + 'の発言力', S.rank * 4]); if (helped(S, slot)) L.push([`${C.mateOf(S, S.deal.mate).name}の賛成`, 22]); const look = c.lv >= 2 ? C.clamp(Math.round((C.topOf(c) - 69) * 1.3), -10, 10) : 0; if (look) L.push([look > 0 ? '数字がいい' : '数字が物足りない', look]); if (c.wood === 2) L.push(['代表合宿で通用した', 6]); if (c.kin && !c.kin.bad) L.push(['教え子の' + (c.kin.k === 'son' ? '息子' : '弟'), 8]); return L;
   }
   const total = L => L.reduce((s, x) => s + x[1], 0);
   // 同僚の案で、指名の一覧の下書きを作る

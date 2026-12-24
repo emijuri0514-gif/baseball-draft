@@ -51,20 +51,20 @@
   const okYear = S => S.year >= 4 && S.year - (S.thanksY || -9) >= 5 && (S.cnt.thanks || 0) < 2;
   // 契約が危ない年：2〜7年目の、まだ花の開いていない教え子が、ひと足先に天井まで伸びることがある
   function burst(S) {
-    if (S.trust > 24 || !okYear(S)) return null; const L = S.al.filter(a => a.st === 'act' && !(a.ik && !a.up) && !a.bloom && S.year - a.y >= 2 && S.year - a.y <= 7 && C.topOf(a) >= 72).sort((a, b) => push(b) - push(a)); if (!L.length || C.rnd(S) >= 0.5) return null; const a = L[0]; a.jump = S.year; a.reach = Math.max(a.reach, 1); return a;
+    if (S.trust > 24 || !okYear(S)) return null; const L = S.al.filter(a => a.st === 'act' && !a.tm && !(a.ik && !a.up) && !a.bloom && S.year - a.y >= 2 && S.year - a.y <= 7 && C.topOf(a) >= 72).sort((a, b) => push(b) - push(a)); if (!L.length || C.rnd(S) >= 0.5) return null; const a = L[0]; a.jump = S.year; a.reach = Math.max(a.reach, 1); return a;
   }
   // 反対を押し切って推した選手ほど、先に選ぶ
   const push = a => C.topOf(a) + (a.all ? 6 : 0) + (a.fit === 0 ? 4 : 0);
   // 査定の合計が危ないとき、活躍した教え子の言葉で、信頼が戻る。low：恩返しがなかったときの信頼
   function thanks(S, L, low) {
-    if (low > 12 || !okYear(S)) return null; const q = L.filter(({ a, x }) => x.t >= 2 && (x.titles.length || x.war >= 2.8)).sort((p, r) => (r.a.jump === S.year) - (p.a.jump === S.year) || r.x.war - p.x.war)[0]; if (!q) return null;
+    if (low > 12 || !okYear(S)) return null; const q = L.filter(({ a, x }) => !a.tm && x.t >= 2 && (x.titles.length || x.war >= 2.8)).sort((p, r) => (r.a.jump === S.year) - (p.a.jump === S.year) || r.x.war - p.x.war)[0]; if (!q) return null;
     const { a, x } = q; S.thanksY = S.year; C.count(S, 'thanks'); return { id: a.id, low, add: Math.max(18, 42 - low), t: x.t, line: x.line, main: x.titles[0] || '', all: a.all ? 1 : 0, off: a.fit === 0 ? 1 : 0, r: a.r, i: Math.floor(C.rnd(S) * 3) };
   }
 
   // ---------- 引退した教え子が、編成部に入る ----------
   // 1〜6年目に見つけて長く働いた選手が、12〜18年目に引退したとき。33歳を過ぎていれば、早めに退くこともある
   function join(S, L) {
-    if (S.men || S.year < 12 || S.year > 18) return null; const ok = ({ a }) => a.y <= 6 && a.war >= 8, q = L.filter(o => ok(o) && o.x.ev.includes('retire')).sort((p, r) => r.a.war - p.a.war)[0] || (C.rnd(S) < 0.4 ? L.filter(o => ok(o) && o.a.st === 'act' && o.x.age >= 33 && o.x.war < 3).sort((p, r) => r.x.age - p.x.age || r.a.war - p.a.war)[0] : null); if (!q) return null;
+    if (S.men || S.year < 12 || S.year > 18) return null; const ok = ({ a }) => !a.tm && a.y <= 6 && a.war >= 8, q = L.filter(o => ok(o) && o.x.ev.includes('retire')).sort((p, r) => r.a.war - p.a.war)[0] || (C.rnd(S) < 0.4 ? L.filter(o => ok(o) && o.a.st === 'act' && o.x.age >= 33 && o.x.war < 3).sort((p, r) => r.x.age - p.x.age || r.a.war - p.a.war)[0] : null); if (!q) return null;
     const { a, x } = q; if (a.st === 'act') { a.st = 'ret'; a.end = S.year; x.ev.push('retire'); } a.men = 1; S.men = { id: a.id, nm: a.nm, m: a.m, y: S.year }; C.count(S, 'men'); return a;
   }
 

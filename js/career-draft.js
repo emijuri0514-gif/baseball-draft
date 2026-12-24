@@ -1,13 +1,13 @@
 // スカウト20年記：ドラフト当日。12球団の1位入札と抽選、2〜5位のウェーバー、育成の1枠。横取りされたときの緊急の推薦
 (function (root) {
   'use strict';
-  const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js');
+  const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js'), PLUS = () => root.CareerPlus || require('./career-plus.js');
   const ROUNDS = 5, CROWD = 1.25; // CROWD：1位で、ほかの球団とぶつかるのを避ける強さ（1球団あたり）
   // その球団から見た候補の値打ち（一軍の主力になる見込み）。球団ごとの見立ての違いは、年・球団・選手で決まる
   function hash(...a) { let h = 2166136261; for (const v of a) { h ^= v; h = Math.imul(h, 16777619); h ^= h >>> 13; } return ((h >>> 0) % 10007) / 10007; }
   function value(S, team, c) {
     if (c.f) return c.val + hash(S.year, team.length * 7 + team.charCodeAt(0), c.id) * 2; const top = C.topOf(c), now = C.nowOf(c), v = c.cat === 'hs' ? top * 0.9 + now * 0.1 - 1.6 : c.cat === 'univ' ? top * 0.7 + now * 0.3 - 0.8 : c.cat === 'corp' ? now * 0.8 + top * 0.2 : top * 0.75 + now * 0.25 - 4.5;
-    const h = c.heart, mine = C.love(S, c) ? -7 : 0; return v + c.fame * 0.045 + (hash(S.year * 31 + 7, team.charCodeAt(0) * 3 + team.length, c.id * 5) - 0.5) * 7 + (h.k === 'team' ? (h.team === team ? 1.5 : -2) : 0) + mine;
+    const h = c.heart, mine = C.love(S, c) ? -7 : 0; return v + c.fame * 0.045 + (hash(S.year * 31 + 7, team.charCodeAt(0) * 3 + team.length, c.id * 5) - 0.5) * 7 + (h.k === 'team' ? (h.team === team ? 1.5 : -2) : 0) + mine + PLUS().pull(S, team, c);
   }
   const free = S => [...S.C.filter(c => !c.out), ...S.F].filter(c => !(S.draft && S.draft.taken[c.id])), best = (S, team, L, w = 0.9, crowd = null) => { const V = L.map(c => [c, value(S, team, c) - (crowd && crowd[c.id] ? crowd[c.id] * CROWD + (crowd[c.id] > 6 ? 30 : 0) : 0) + (crowd && S.vow && S.vow.id === c.id ? S.vow.L[team] || 0 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, 6), m = V[0][1]; return C.weigh(S, V, x => Math.exp((x[1] - m) / w))[0]; };
   // 世間の順番：12球団の見立ての平均で、全候補の何番目か（0が先頭）。会議と、残っている見込みに使う
@@ -20,11 +20,11 @@
   // 会食で聞ける、その球団の1位候補
   function wish(S, team) { const L = S.C.filter(c => !c.out && c.seen); return L.length ? L.map(c => [c, value(S, team, c)]).sort((a, b) => b[1] - a[1])[0][0] : null; }
 
-  function start(S) { C.nameAll(S); S.phase = 'draft'; S.draft = { order: C.shuffle(S, D.TEAMS.map(t => t.name)), r: 1, taken: {}, log: [], left: null, lap: 0, lost: 0, lots: 0, mine: [], steal: [], at: 0 }; S.draft.left = S.draft.order.slice(); return S.draft; }
+  function start(S) { C.nameAll(S); S.phase = 'draft'; S.draft = { order: C.shuffle(S, D.TEAMS.map(t => t.name)), r: 1, taken: {}, log: [], left: null, lap: 0, lost: 0, lots: 0, mine: [], steal: [], at: 0 }; S.draft.left = S.draft.order.slice(); PLUS().aim(S); return S.draft; }
   function mark(S, team, c, r, by) { const d = S.draft; d.taken[c.id] = team; d.log.push({ r, team, id: c.id, by: by || null }); }
   // 1巡目の1回ぶん。myId：自分の球団が入札する選手（もう決まっていれば null）
   function bids(S, myId) {
-    const d = S.draft, L = free(S), out = [], lap = d.lap++, crowd = {}; d.left.forEach(t => { const c = t === S.team ? C.byId(S, myId) : (S.leak && S.leak[t] && lap === 0 && !d.taken[S.leak[t]] && !C.byId(S, S.leak[t]).out && !(S.vow && S.vow.id === S.leak[t] && S.vow.L[t] < 0) && C.rnd(S) < 0.85) ? C.byId(S, S.leak[t]) : best(S, t, L.filter(x => !x.f), lap ? 1.4 : 1.1, crowd); if (t !== S.team) crowd[c.id] = (crowd[c.id] || 0) + 1; out.push({ team: t, id: c.id }); });
+    const d = S.draft, L = free(S), out = [], lap = d.lap++, crowd = {}; d.left.forEach(t => { const lure = PLUS().first(S, t, lap), c = t === S.team ? C.byId(S, myId) : lure ? C.byId(S, lure) : (S.leak && S.leak[t] && lap === 0 && !d.taken[S.leak[t]] && !C.byId(S, S.leak[t]).out && !(S.vow && S.vow.id === S.leak[t] && S.vow.L[t] < 0) && C.rnd(S) < 0.85) ? C.byId(S, S.leak[t]) : best(S, t, L.filter(x => !x.f), lap ? 1.4 : 1.1, crowd); if (t !== S.team) crowd[c.id] = (crowd[c.id] || 0) + 1; out.push({ team: t, id: c.id }); });
     const by = {}; out.forEach(b => (by[b.id] = by[b.id] || []).push(b.team)); const lots = [], left = []; Object.entries(by).forEach(([id, ts]) => { const c = C.byId(S, +id), win = ts.length > 1 ? C.pick(S, ts) : ts[0]; if (ts.length > 1) lots.push({ id: +id, teams: ts, win }); mark(S, win, c, 1); ts.forEach(t => { if (t !== win) left.push(t); }); if (ts.includes(S.team)) { if (win !== S.team) d.lost++; else d.solo = ts.length === 1 && !lap ? 1 : 0; d.lots += ts.length > 1 ? 1 : 0; if (win === S.team && ts.length > 1) d.wonLot = ts.length; } });
     d.left = left; return { lap, bids: out, lots, lost: left.includes(S.team) };
   }
@@ -42,16 +42,17 @@
   // 育成：ほかの球団は、残った選手から1人ずつ
   function ikusei(S, id, by) { const d = S.draft; d.r = 6; const got = []; d.order.forEach(t => { if (t === S.team) { if (id && !d.taken[id]) take(S, id, by); return; } const L = free(S); if (L.length && C.rnd(S) < 0.6) { const c = best(S, t, L, 3); mark(S, t, c, 6); got.push({ team: t, id: c.id }); } }); return got; }
 
-  const slim = c => ({ id: c.id, nm: c.nm, cat: c.cat, m: c.m, pos: c.pos, hand: c.hand, pref: c.pref, dna: c.dna, now: c.now, from: c.from, reach: +c.reach.toFixed(3), gr: c.gr, age: c.age, top: c.top, low: c.low });
+  const slim = c => ({ id: c.id, nm: c.nm, cat: c.cat, m: c.m, pos: c.pos, hand: c.hand, pref: c.pref, dna: c.dna, now: c.now, from: c.from, reach: +c.reach.toFixed(3), gr: c.gr, age: c.age, top: c.top, low: c.low, ...(c.kin ? { kin: c.kin } : {}), ...(c.old ? { old: c.old } : {}), ...(c.hid ? { hid: 1 } : {}) });
   // 入団交渉。断る選手もいる。入った自分の担当は S.al（教え子）、却下・横取りで別の球団へ行った選手は S.other
   // ・教え子になるのは、自分が推薦した選手（how：push）と、同僚の推薦でも、自分が試合を見たか会って話した選手（how：seen）
   function sign(S) {
     const d = S.draft, out = { ok: [], no: [], mates: [] }; d.mine.forEach(p => {
-      const c = C.byId(S, p.id), own = p.by === 'me'; if (!own && !(c.lv > 0 || c.vt > 0)) { out.mates.push(p.id); return; } if (own && C.rnd(S) < C.refuse(S, c, p.r)) { out.no.push(p.id); return; }
-      const b = S.board.find(x => x && x.id === p.id) || {}, a = { ...slim(c), t0: c.t0, how: own ? 'push' : 'seen', y: S.year, r: p.r, ik: p.r === 6 ? 1 : 0, bluff: b.bluff || null, all: b.all || 0, love: C.love(S, c) ? 1 : 0, fit: C.fits(S, c), st: 'act', T: {}, tot: {}, war: 0, best: null, log: [] };
+      const c = C.byId(S, p.id), own = p.by === 'me'; if (!own && !(c.lv > 0 || c.vt > 0)) { out.mates.push(p.id); return; } if (own && (S.tk ? S.tk.no.includes(p.id) : C.rnd(S) < C.refuse(S, c, p.r))) { out.no.push(p.id); return; }
+      const b = S.board.find(x => x && x.id === p.id) || {}, a = { ...slim(c), t0: c.t0, how: own ? 'push' : 'seen', y: S.year, r: p.r, ik: p.r === 6 ? 1 : 0, bluff: b.bluff || null, all: b.all || 0, love: C.love(S, c) ? 1 : 0, ...(own && c.like >= C.LIKE.love ? { glad: 1 } : {}), fit: C.fits(S, c), st: 'act', T: {}, tot: {}, war: 0, best: null, log: [] };
       if (c.low && (c.cat === 'ind' || p.r === 6) && C.rnd(S) < (p.r === 6 ? 0.6 : 0.4)) a.fix = { [c.low]: Math.round(C.range(S, 8, 16)) }; if (a.ik) { const used = S.al.map(x => x.no); a.no = 101; while (used.includes(a.no) || a.no % 100 === 42) a.no = 101 + Math.floor(C.rnd(S) * 60); } S.al.push(a); out.ok.push(p.id); C.count(S, 's' + c.cat); if (p.r === 6) C.count(S, 'sik'); if (c.cat === 'hs' && c.m === 'b' && c.dna.pow >= 78) C.count(S, 'hspow'); if (c.m === 'p' && c.now.kmh >= 150) C.count(S, 'fast'); C.count(S, 'sr' + D.PREFS[c.pref].region);
     });
-    const seen = new Set(); [...S.push.map(id => [id, 'steal']), ...(S.rejected || []).map(id => [id, 'reject']), ...d.steal.map(id => [id, 'steal']), ...(S.vow && d.taken[S.vow.id] !== S.team ? [[S.vow.id, 'steal']] : []), ...S.board.filter(b => b && b.by === 'me' && d.taken[b.id] !== S.team).map(b => [b.id, 'steal']), ...S.C.filter(c => c.lv >= 2 || c.mk || c.like >= C.LIKE.open).map(c => [c.id, 'pass'])].forEach(([id, why]) => { const t = d.taken[id], c = C.byId(S, id); if (!t || t === S.team || c.f || seen.has(id)) return; seen.add(id); S.other.push({ ...slim(c), y: S.year, r: d.log.find(x => x.id === id).r, team: t, why, lv: c.lv, t0: c.t0, st: 'act', T: {}, tot: {}, war: 0, log: [] }); }); S.other = S.other.filter(a => a.st === 'act' || a.fish).sort((a, b) => C.topOf(a) - C.topOf(b)).slice(-26).sort((a, b) => a.y - b.y); S.rejected = []; S.phase = 'season'; return out;
+    const duel = PLUS().score(S), gase = duel && duel.win && duel.win.k === 'lie' ? [[duel.win.id, 'gase']] : []; PLUS().keep(S);
+    const seen = new Set(); [...gase, ...S.push.map(id => [id, 'steal']), ...(S.rejected || []).map(id => [id, 'reject']), ...d.steal.map(id => [id, 'steal']), ...(S.vow && d.taken[S.vow.id] !== S.team ? [[S.vow.id, 'steal']] : []), ...S.board.filter(b => b && b.by === 'me' && d.taken[b.id] !== S.team).map(b => [b.id, 'steal']), ...S.C.filter(c => c.lv >= 2 || c.mk || c.like >= C.LIKE.open).map(c => [c.id, 'pass'])].forEach(([id, why]) => { const t = d.taken[id], c = C.byId(S, id); if (!t || t === S.team || c.f || seen.has(id)) return; seen.add(id); S.other.push({ ...slim(c), y: S.year, r: d.log.find(x => x.id === id).r, team: t, why, lv: c.lv, t0: c.t0, st: 'act', T: {}, tot: {}, war: 0, log: [] }); }); S.other = S.other.filter(a => a.st === 'act' || a.fish).sort((a, b) => C.topOf(a) + (a.why === 'gase' && S.year - a.y < 5 ? 30 : 0) - C.topOf(b) - (b.why === 'gase' && S.year - b.y < 5 ? 30 : 0)).slice(-26).sort((a, b) => a.y - b.y); S.rejected = []; S.phase = 'season'; return out;
   }
   root.CareerDraft = { ROUNDS, vow, value, market, remain, wish, start, bids, run, next, take, gone, spare, pushRate, pushNow, ikusei, sign, orderOf, free };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerDraft;
