@@ -15,13 +15,14 @@
     #v { position: relative; height: min(112vw, 62vh, 620px); background: #8d949b; overflow: hidden; touch-action: pan-y; cursor: grab; } #v canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; } #v p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 20px; color: #fff; text-align: center; } #v p[hidden] { display: none; }
     .r { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; } .r button { flex: 1 0 auto; min-width: 58px; min-height: 46px; padding: 0 9px; font-size: 13px; font-weight: 700; border-right: 1px solid var(--line); white-space: nowrap; } .r button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
     .r b { flex: none; width: 52px; display: grid; place-items: center; font-size: 12px; color: var(--sub); border-right: 1px solid var(--line); } h2 { margin: 26px 16px 8px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); font: 700 20px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+    .q4 { position: absolute; inset: 0; z-index: 1; display: grid; grid-template: 1fr 1fr / 1fr 1fr; pointer-events: none; } .q4[hidden] { display: none; } .q4 span { padding: 5px 8px; color: #fff; font-size: 12px; font-weight: 700; border: solid rgba(22, 21, 15, .55); border-width: 0 1px 1px 0; }
     .go { display: grid; place-items: center; min-height: 52px; margin: 16px; background: var(--red); color: #fff; font-weight: 700; text-decoration: none; } .nt { margin: 8px 16px; font-size: 13px; color: var(--sub); }
   </style>
 </head>
 <body>
 <main>
   <header><h1>立体の人物</h1><p>スカウト20年記の会議・交渉・会場に出る人。指で左右になぞると回る。すべて架空の人物。</p></header>
-  <div id="v"><p id="w">人物を読み込んでいます</p></div>
+  <div id="v"><p id="w">人物を読み込んでいます</p><div class="q4" id="q4" hidden><span>正面</span><span>斜め</span><span>横</span><span>背面</span></div></div>
   <div id="ct"></div>
   <h2>場面で見る</h2>
   <div class="r" id="rm" role="group" aria-label="場面"></div>
@@ -31,15 +32,15 @@
   <p class="nt">重い端末や、立体を出せないブラウザでは、ゲームは似顔絵の簡易表示で同じように進みます。</p>
 </main>
 <script src="js/vendor/three-r128.min.js"></script>
-<script src="js/career-human.js?v=2"></script>
-<script src="js/career-person.js?v=2"></script>
-<script src="js/career-looks3d.js?v=2"></script>
-<script src="js/career-cast.js?v=2"></script>
+<script src="js/career-human.js?v=3"></script>
+<script src="js/career-person.js?v=3"></script>
+<script src="js/career-looks3d.js?v=3"></script>
+<script src="js/career-cast.js?v=3"></script>
 <script>
 (async function () {
   'use strict';
   const $ = s => document.querySelector(s), T = window.THREE, H = window.CareerHuman, A = window.CareerPerson, L = window.CareerLooks3D, C = window.CareerCast, V = $('#v'), W = $('#w');
-  const sup = C.supported(); if (!sup.ok || !await A.load('data/career-human.json?v=2')) { W.textContent = sup.ok ? '人物を読み込めませんでした。通信を確かめて、開き直してください' : 'このブラウザでは立体を出せないので、ゲームでは似顔絵の簡易表示になります'; return; } W.hidden = true;
+  const sup = C.supported(); if (!sup.ok || !await A.load('data/career-human.json?v=3')) { W.textContent = sup.ok ? '人物を読み込めませんでした。通信を確かめて、開き直してください' : 'このブラウザでは立体を出せないので、ゲームでは似顔絵の簡易表示になります'; return; } W.hidden = true;
   const WHO = [['部長', () => L.LOOKS.boss], ['監督', () => L.LOOKS.mgr], ['古株', () => L.LOOKS.old], ['データ派', () => L.LOOKS.data], ['一芸派', () => L.LOOKS.roman], ['父', n => L.kin(n, 'father')], ['母', n => L.kin(n, 'mother')], ['高校の監督', n => L.kin(n, 'coach')], ['高校生', n => L.youth('hs', n)], ['大学生', n => L.youth('univ', n)], ['社会人', n => L.youth('corp', n)], ['外国人選手', n => ({ ...L.youth('corp', n), ...L.traits(n, 'intl'), wear: 0 })]];
   const POSE = [['立つ', 'stand'], ['机に手', 'rest'], ['腕組み', 'fold'], ['身を乗り出す', 'lean'], ['ひざに手', 'lap'], ['考える', 'think'], ['話す', 'open']], FACE = [['ふつう', 0], ['ほほえみ', 1], ['笑う', 2], ['渋い', -1]], VIEW = [['全身', 0], ['上半身', 1], ['顔', 2], ['手', 3]];
   const st = { who: 0, n: 12, pose: 1, face: 0, view: 1, a: .45 }; let fig = null, raf = 0, room = '';
@@ -50,16 +51,16 @@
   function draw() {
     const p = POSE[st.pose][1], P = H.vary(p, st.who), t = performance.now() / 1000, bl = t % 4.2, br = Math.sin(t * 1.6) * .0035; const f = A.FACE[FACE[st.face][1]]; fig.pose({ ...P, bend: [P.bend[0] + br, P.bend[1], P.bend[2]], head: P.head || [Math.sin(t * .5) * .012, Math.max(-.9, Math.min(.9, Math.atan2(Math.sin(st.a), Math.cos(st.a)) * .35)), 0] }); fig.face({ ...f, eye: f.eye * (bl < .14 ? Math.abs(bl - .07) / .07 : 1), gx: Math.max(-.35, Math.min(.35, Math.atan2(Math.sin(st.a), Math.cos(st.a)) * .5)), gy: 0 });
     chair.visible = !!P.sit; desk.visible = !!(P.sit && (P.L.on || P.R.on)); const w = V.clientWidth, h = V.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (R.w0 !== w || R.h0 !== h) { R.w0 = w; R.h0 = h; R.setPixelRatio(d); R.setSize(w, h, false); }
-    const hd = fig.body.g.head.p, hn = fig.body.g[P.L.tuck ? 'handR' : 'handL'].p, c = [[0, P.sit ? .70 : .88, .05, P.sit ? 1.62 : 1.98], [0, hd.y - .22, .05, .86], [hd.x, hd.y + .045, hd.z + .02, .36], [hn.x * .6, hn.y, hn.z, .52]][st.view], D = st.view === 2 ? 1.9 : 4.4; cam.aspect = w / h; cam.fov = 2 * Math.atan(c[3] / 2 / D) * 180 / Math.PI; const up = st.view === 3 ? 1.5 : st.view === 2 ? 0 : .35; cam.position.set(c[0] + Math.sin(st.a) * D, c[1] + up, c[2] + Math.cos(st.a) * D); cam.lookAt(c[0], c[1], c[2]); cam.updateProjectionMatrix(); R.render(S, cam);
+    const hd = fig.body.g.head.p, hn = fig.body.g[P.L.tuck ? 'handR' : 'handL'].p, c = [[0, P.sit ? .70 : .88, .05, P.sit ? 1.62 : 1.98], [0, hd.y - .22, .05, .86], [hd.x, hd.y + .045, hd.z + .02, .36], [hn.x * .6, hn.y, hn.z, .52]][st.view], D = st.view === 2 ? 1.9 : 4.4; cam.aspect = w / h; cam.fov = 2 * Math.atan(c[3] / 2 / D) * 180 / Math.PI; const up = st.view === 3 ? 1.5 : st.view === 2 ? 0 : .35; cam.updateProjectionMatrix(); const go = a => { cam.position.set(c[0] + Math.sin(a) * D, c[1] + up, c[2] + Math.cos(a) * D); cam.lookAt(c[0], c[1], c[2]); R.render(S, cam); }; if (!st.quad) { R.setScissorTest(false); R.setViewport(0, 0, w, h); go(st.a); } else [0, .72, Math.PI / 2, Math.PI].forEach((a, i) => { const x = i % 2 * w / 2, y = i < 2 ? h / 2 : 0; R.setScissorTest(true); R.setViewport(x, y, w / 2, h / 2); R.setScissor(x, y, w / 2, h / 2); go(a); });
   }
   const loop = () => { raf = requestAnimationFrame(loop); if (!room && !document.hidden) draw(); };
   const row = (el, name, list, on, f) => { const r = el.id ? el : el.appendChild(document.createElement('div')); r.className = 'r'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', name); r.innerHTML = (el.id ? '' : `<b>${name}</b>`) + list.map((q, i) => `<button type="button" aria-pressed="${i === on}">${q}</button>`).join(''); r.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { r.querySelectorAll('button').forEach(z => z.setAttribute('aria-pressed', z === b)); f(i); }; }); return r; }, box = $('#ct').appendChild(document.createElement('div'));
-  const solo = () => { if (room) { C.close(); room = ''; R.domElement.style.display = ''; $('#rp').innerHTML = ''; document.querySelectorAll('#rm button').forEach(z => z.setAttribute('aria-pressed', false)); } };
+  const solo = () => { $('#q4').hidden = !st.quad; if (room) { C.close(); room = ''; R.domElement.style.display = ''; $('#rp').innerHTML = ''; document.querySelectorAll('#rm button').forEach(z => z.setAttribute('aria-pressed', false)); } };
   row(box, '人', WHO.map(q => q[0]), 0, i => { solo(); st.who = i; make(); }); const nx = box.appendChild(document.createElement('div')); nx.className = 'r'; nx.innerHTML = '<b>別の人</b><button type="button">前の顔</button><button type="button">次の顔</button><button type="button" disabled style="flex:3;border:0;cursor:default;font-weight:400">家族と選手は、番号ごとに違う顔になる</button>'; [...nx.querySelectorAll('button')].slice(0, 2).forEach((b, i) => { b.onclick = () => { solo(); st.n = Math.max(1, st.n + (i ? 1 : -1)); if (st.who < 5) { st.who = 8; box.firstChild.querySelectorAll('button').forEach((z, k) => z.setAttribute('aria-pressed', k === 8)); } make(); }; });
-  row(box, '姿勢', POSE.map(q => q[0]), 1, i => { solo(); st.pose = i; }); row(box, '表情', FACE.map(q => q[0]), 0, i => { solo(); st.face = i; }); row(box, '見る所', VIEW.map(q => q[0]), 1, i => { solo(); st.view = i; }); const turn = box.appendChild(document.createElement('div')); row(box, '向き', ['正面', '斜め', '右', '背面', '左'], 1, i => { solo(); st.a = [0, .6, Math.PI / 2, Math.PI, -Math.PI / 2][i]; }); turn.remove();
+  row(box, '姿勢', POSE.map(q => q[0]), 1, i => { solo(); st.pose = i; }); row(box, '表情', FACE.map(q => q[0]), 0, i => { solo(); st.face = i; }); row(box, '見る所', VIEW.map(q => q[0]), 1, i => { solo(); st.view = i; }); row(box, '並べ方', ['1つだけ', '4方向を同時に'], 0, i => { solo(); st.quad = i; $('#q4').hidden = !i; }); const turn = box.appendChild(document.createElement('div')); row(box, '向き', ['正面', '斜め', '右', '背面', '左'], 1, i => { solo(); st.a = [0, .6, Math.PI / 2, Math.PI, -Math.PI / 2][i]; }); turn.remove();
   let dr = null; V.addEventListener('pointerdown', e => { dr = [e.clientX, st.a]; V.setPointerCapture(e.pointerId); }); V.addEventListener('pointermove', e => { if (dr && !room) st.a = dr[1] - (e.clientX - dr[0]) * .011; }); ['pointerup', 'pointercancel'].forEach(k => V.addEventListener(k, () => { dr = null; }));
   const N = { boss: '部長', mgr: '監督', old: '古株', data: 'データ派', roman: '一芸派', father: '父', mother: '母', coach: '高校の監督', player: '選手' }, ROOM = [['編成会議', 'meet', { seed: 3, board: [{ r: '1位', n: '後藤', me: 1 }, { r: '2位', n: '井上' }, { r: '3位', n: '大澤' }], kit: { cap: '#1c2230' } }, { mgr: ['fold', -1], boss: ['rest', 0], data: ['think', 0], old: ['rest', 1], roman: ['open', 2] }], ['根回し', 'nego', { seed: 3, mood: .55 }, { old: ['fold', -1], data: ['rest', 0], roman: ['lean', 2] }], ['選手の自宅', 'home', { id: 12, cat: 'hs', with: ['father', 'mother'], mood: .8, sweets: 1 }, { player: ['rest', 1], father: ['lap', 1], mother: ['rest', 2] }], ['学校', 'school', { id: 33, cat: 'hs', with: ['coach'], mood: .2, far: .5 }, { player: ['lap', 0], coach: ['fold', -1] }], ['会場の席', 'desk', { seed: 3, name: 'スカウト', color: '#1c4c78' }, { mgr: ['pump', 2], boss: ['rest', 1], old: ['clap', 2] }]];
-  row($('#rm'), '場面', ROOM.map(q => q[0]), -1, i => { const [, k, o, p] = ROOM[i]; room = k; R.domElement.style.display = 'none'; C.open(k, o, V); const P = C.room.people, cm = C.room.cam.wide.p; Object.keys(P).forEach(q => P[q].act(...p[q]).look(cm).jump()); C.run(); row($('#rp'), '寄る人', ['全体', ...Object.keys(P).map(q => N[q])], 0, j => C.shot(j ? Object.keys(P)[j - 1] : 'wide', { ms: 600 })); V.scrollIntoView({ block: 'nearest' }); });
+  row($('#rm'), '場面', ROOM.map(q => q[0]), -1, i => { const [, k, o, p] = ROOM[i]; room = k; $('#q4').hidden = true; R.domElement.style.display = 'none'; C.open(k, o, V); const P = C.room.people, cm = C.room.cam.wide.p; Object.keys(P).forEach(q => P[q].act(...p[q]).look(cm).jump()); C.run(); row($('#rp'), '寄る人', ['全体', ...Object.keys(P).map(q => N[q])], 0, j => C.shot(j ? Object.keys(P)[j - 1] : 'wide', { ms: 600 })); V.scrollIntoView({ block: 'nearest' }); });
   window.PEOPLE = { st, make, draw, stop: () => cancelAnimationFrame(raf) }; make(); loop();
 })();
 </script>
