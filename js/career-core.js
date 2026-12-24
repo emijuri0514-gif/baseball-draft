@@ -101,7 +101,7 @@
     S.eraAt = 3 + Math.floor(rnd(S) * 2); ERA().newMgr(Object.assign(S, { year: 1 }), Math.floor(rnd(S) * D.MGRS.length)); S.year = 0; nextYear(S); return S;
   }
   function nextYear(S) {
-    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; ERA().fix(S); ERA().change(S);
+    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; S.tx = {}; ERA().fix(S); ERA().change(S);
     for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); PLUS().year(S); SEA().year(S); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), hue = L.filter(n => EYE().color(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (hue.length && rnd(S) < 0.36 ? hue[0] : like.length && rnd(S) < 0.5 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
