@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "validate:draft-results": "node scripts/validate-draft-results.mjs",
+    "build:index": "node scripts/build-index.mjs",
+    "check:index": "node scripts/build-index.mjs --check",
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --postcss --minify",
     "build:position-thresholds": "node scripts/position-thresholds/build.mjs",
     "check:position-thresholds": "node scripts/position-thresholds/check.mjs",
@@ -19,6 +21,7 @@
     "check:player-pages": "node scripts/build-player-pages.mjs --check"
   },
   "devDependencies": {
+    "acorn": "8.15.0",
     "autoprefixer": "^10.6.1",
     "firebase-admin": "^12.0.0",
     "playwright-core": "^1.56.1",

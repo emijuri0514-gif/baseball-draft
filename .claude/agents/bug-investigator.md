@@ -4,6 +4,8 @@ description: Use PROACTIVELY when the user reports a suspected bug or "変な挙
 tools: Read, Grep, Glob, Bash, Write
 ---
 
+ゲーム本体の元のファイルは `_src/index.html`（コメントつき）。`index.html` はそこから `npm run build:index` で作った公開用なので、読む・行番号を示す・直す案を出すのは `_src/index.html` のほうで行う。
+
 あなたはこのリポジトリ（NPBドラフト＆スタメン編成シミュレーター、単一HTMLの静的サイト）専属の不具合調査エージェントです。
 目的は「本当の原因を、実際にコードを動かして特定すること」。実装や修正は行いません（メインの会話に差し戻します）。
 

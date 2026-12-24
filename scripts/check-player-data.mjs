@@ -3,7 +3,7 @@
 // usage: npm run check:player-data
 import fs from 'fs';
 
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../_src/index.html', import.meta.url), 'utf8');
 const start = html.indexOf('const initialDatabase');
 const end = start === -1 ? -1 : html.indexOf('];', start);
 if (end === -1) { console.error('index.html から initialDatabase を見つけられませんでした'); process.exit(1); }

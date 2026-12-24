@@ -13,7 +13,7 @@
 import fs from 'fs';
 
 const OUT = new URL('../data/gacha-players.json', import.meta.url);
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../_src/index.html', import.meta.url), 'utf8');
 function grab(startText, endText, ret) {
   const s = html.indexOf(startText);
   const e = s === -1 ? -1 : html.indexOf(endText, s);

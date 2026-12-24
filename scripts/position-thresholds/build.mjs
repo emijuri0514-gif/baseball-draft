@@ -15,6 +15,7 @@
 //
 // 作り直しが必要な場面：選手データやAIの指名・採点の関数を変えたとき。
 import http from 'http';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -37,7 +38,7 @@ const STYLES = ['casual', 'honkaku'];
 
 // ---- 静的サーバー（リポジトリ直下を配信） ----
 const server = http.createServer((req, res) => {
-  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  const u = decodeURIComponent(req.url.split('?')[0]), p = path.join(ROOT, u === '/index.html' ? '_src/index.html' : u); // トップは、注釈つきの元のファイルを開く
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   const type = p.endsWith('.html') ? 'text/html; charset=utf-8' : p.endsWith('.css') ? 'text/css' : p.endsWith('.js') || p.endsWith('.mjs') ? 'application/javascript' : 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type }); res.end(fs.readFileSync(p));
@@ -189,7 +190,7 @@ results[style] = { table, validation };
 }
 await browser.close(); server.close();
 
-const indexPath = path.join(ROOT, 'index.html');
+const indexPath = path.join(ROOT, '_src', 'index.html');
 const html = fs.readFileSync(indexPath, 'utf8');
 const { hash, missing } = computeSourceHash(html);
 if (missing.length) console.warn('\n⚠️ ハッシュ対象が見つからない関数・定数があります：' + missing.join(', '));
@@ -211,4 +212,5 @@ const block = {
 const re = /const POSITION_BOARD_THRESHOLDS = \{.*\};/;
 if (!re.test(html)) { console.error('index.html に POSITION_BOARD_THRESHOLDS が見つかりません'); process.exit(1); }
 fs.writeFileSync(indexPath, html.replace(re, `const POSITION_BOARD_THRESHOLDS = ${JSON.stringify(block)};`));
+execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-index.mjs')], { stdio: 'inherit' }); // 公開する index.html も作り直す
 console.log(`\n✓ index.html の基準表を更新しました（sourceHash ${hash}）。changelog/devblog の更新は不要ですが、PRの説明に検証結果を貼ってください。`);

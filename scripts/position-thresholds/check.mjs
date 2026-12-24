@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import { computeSourceHash, readThresholdsBlock, HASHED_NAMES } from './source-hash.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, '_src', 'index.html'), 'utf8');
 const block = readThresholdsBlock(html);
 const { hash, missing } = computeSourceHash(html);
 const strict = process.argv.includes('--strict');
@@ -17,7 +17,7 @@ const summary = msg => { if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(
 if (!block) { console.log('::error::index.html に POSITION_BOARD_THRESHOLDS が見つかりません'); process.exit(1); }
 if (missing.length) {
   const m = `ハッシュ対象の関数・定数が見つかりません（名前が変わった？）：${missing.join(', ')}。scripts/position-thresholds/source-hash.mjs の HASHED_NAMES を直してください。`;
-  console.log(gh ? `::warning file=index.html::${m}` : '⚠️ ' + m);
+  console.log(gh ? `::warning file=_src/index.html::${m}` : '⚠️ ' + m);
 }
 if (block.sourceHash === hash) {
   console.log(`✓ 基準表は最新の前提（sourceHash ${hash}、${block.generatedAt} 作成）のままです。`);
@@ -25,6 +25,6 @@ if (block.sourceHash === hash) {
 }
 const msg = `選手データかAIの指名・採点ロジック（${HASHED_NAMES.length}項目）が、ポジション残数ボードの基準表を作ったとき（${block.generatedAt}）から変わっています。` +
   `表の作り直しが必要かもしれません：npm run build:position-thresholds（約3分。見逃しが0件のときだけ書き込まれる）。`;
-console.log(gh ? `::warning file=index.html,title=ポジション残数ボードの基準表::${msg}` : '⚠️ ' + msg);
+console.log(gh ? `::warning file=_src/index.html,title=ポジション残数ボードの基準表::${msg}` : '⚠️ ' + msg);
 summary(`### ⚠️ ポジション残数ボードの基準表\n${msg}\n\n- 表の作成時：\`${block.sourceHash}\`\n- 現在：\`${hash}\``);
 process.exit(strict ? 1 : 0);
