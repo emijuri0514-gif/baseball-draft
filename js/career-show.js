@@ -19,6 +19,8 @@
     // 6巡目は育成ドラフトとして見せる
     title(a, b) { return a === '第6巡' ? super.title('育成', '選手選択') : super.title(a, b); }
     card(t, round, inner) { const p = super.card(t, round, inner); if (round === 6) p.querySelector('.ds-club em').textContent = '育成'; return p; }
+    // 次の球団を映したら、読み上げ用の文を空にし、選手紹介の帯も消す（前の球団の選手が残らないように）
+    clock(o) { super.clock(o); this.speak(''); this.telopOff(true); }
     cap(o) { this.head(o.round === 6 ? '育成ドラフト' : `第${o.round}巡　${o.mode}`, o.order ? `${o.order}／${o.total}` : ''); }
     controls() { this.buttons([this.g.canSkip() && ['自分の番まで進む', () => this.g.skipAll()], !hurry && ['ずっと早送り', () => { hurry = true; this.g.skipAll(); }]]); this.onTap = () => this.g.advance(); }
     // 12球団の一覧：モニターには球団と選手の名前だけを出し、自分の球団の指名は、下の客席の所に大きく出す
@@ -70,7 +72,7 @@
     }
     return true;
   }
-  const close = () => { live++; if (cur) { const f = cur; cur = null; f(); } if (sh) sh.close(true); document.querySelectorAll('.cut').forEach(e => e.remove()); };
+  const close = () => { live++; if (cur) { const f = cur; cur = null; f(); } if (sh) { sh.close(true); sh.telopOff(true); sh.speak(''); sh.root.hidden = true; if (sh.meBox) sh.meBox.hidden = true; } /* 消える途中の絵が、次の画面に重ならないように、その場で消す */ document.querySelectorAll('.cut').forEach(e => e.remove()); };
 
   // ---------- カットイン ----------
   const over = (e, ms, sound) => new Promise(ok => { (sh && sh.open ? sh.root : document.body).appendChild(e); if (sound) sound(); let end = false; const f = () => { if (end) return; end = true; clearTimeout(t); e.classList.add('out'); setTimeout(() => { e.remove(); ok(); }, 160); }, t = setTimeout(f, ms); e.addEventListener('click', x => { x.stopPropagation(); f(); }); });

@@ -134,7 +134,7 @@
   function aidSeason(S) {
     const p = S.aid; if (!p) return null; const v = {}; Object.keys(p.dna).forEach(k => { v[k] = k === 'kmh' ? Math.round(p.dna.kmh - (1 - p.fit) * 18) : k === 'em' ? p.dna.em * p.fit : Math.round(p.dna[k] * p.fit); }); if (p.m === 'p') v.vel = C.velOf(v.kmh);
     const x = root.CareerSeason ? root.CareerSeason.play({ ...S, al: [], get rng() { return S.rng; }, set rng(n) { S.rng = n; } }, { id: 0, nm: p.nm, m: p.m, pos: p.pos, cat: 'corp', gr: 'std', y: S.year, age: p.age, dna: v, now: v, reach: 1, rk: 1, T: {}, tot: {}, war: 0, best: null, log: [], st: 'act' }) : { war: 0, line: '', titles: [] };
-    const t = x.war >= 5.2 || (x.war >= 4 && x.titles.length) ? 3 : x.war >= 2.2 ? 2 : x.war >= 0.7 ? 1 : 0; return (p.res = { t, war: x.war, line: x.line, title: x.titles[0] || '' });
+    const t = x.war >= 5.2 || (x.war >= 4 && x.titles.length) ? 3 : x.war >= 2.2 ? 2 : x.war >= 0.7 ? 1 : 0; return (p.res = { t, war: x.war, line: x.line, title: x.titles[0] || '', x });
   }
   const AID = [['6月に帰国した', -7], ['期待ほどではなかった', -2], ['主力になった', 5], ['大当たりだった', 11]];
 
