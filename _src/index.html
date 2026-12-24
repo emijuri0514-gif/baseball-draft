@@ -1054,22 +1054,6 @@
       return hex.toLowerCase() === '#0f172a' ? '#a47b01' : hex;
     }
 
-    // 日本語は単語区切りが無いため、実測幅を見ながら1文字ずつ折り返す
-    function wrapTextCJK(ctx, text, maxWidth) {
-      const lines = [];
-      let line = '';
-      for (const ch of text) {
-        const test = line + ch;
-        if (line && ctx.measureText(test).width > maxWidth) {
-          lines.push(line);
-          line = ch;
-        } else {
-          line = test;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    }
 
     // 総合ptは6項目の合計そのもの（平均だと「長打力88なのに総合90」のように基準が分からなくなるため、
     // シェア画像では素直に足し算した数字だけを見せる）。ランク文字は既存のfinalScore（平均）基準のまま。
@@ -1673,154 +1657,20 @@
       return canvas;
     }
 
+    // 結果の画像（ストーリー用・縦長）は js/share-story.js。シェアの画面を開いたときに読み込む（トップを軽くするため）
+    let shareStoryLoad = null;
+    function loadShareStory() {
+      return window.ShareStory ? Promise.resolve() : shareStoryLoad || (shareStoryLoad = new Promise((ok, ng) => {
+        const el = document.createElement('script'); el.src = 'js/share-story.js?v=1';
+        el.onload = () => ok(); el.onerror = () => { shareStoryLoad = null; ng(new Error('share-story')); };
+        document.head.appendChild(el);
+      }));
+    }
     function buildShareCardCanvas(team, opts) {
       opts = opts || {};
       if (opts.format !== 'story') return buildShareCardCanvasX(team, opts);
-      const format = opts.format === 'story' ? 'story' : 'x';
-      const W = format === 'story' ? 1080 : 1200;
-      const H = format === 'story' ? 1920 : 675;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      const styleHex = teamHexColor(team);
-
-      const radarData = team.radarData || [50, 50, 50, 50, 50, 50];
-      const statLabels = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
-      const gradeInfo = getGradeInfo(team.finalScore, team.shareTeamCount);
-
-      const lineupRows = team.shareLineup || [];
-      const pitcherNames = team.sharePitchers || [];
-
-      // レイアウト定数（𝕏用／ストーリー用で座標だけ差し替える）
-      const L = format === 'story'
-        ? { badgeCx: W / 2, badgeCy: 470, badgeR: 210, headlineY: 70, nameY: 150, subtitleY: 190,
-            barX0: 90, barTrackX0: 230, barTrackW: W - 230 - 90, barTrackH: 34, rowH: 92, firstRowY: 880,
-            orderMaxWidth: W - 180, footerY: H - 40 }
-        : { badgeCx: 250, badgeCy: 345, badgeR: 135, headlineY: 45, nameY: 90, subtitleY: 118,
-            barX0: 540, barTrackX0: 660, barTrackW: 350, barTrackH: 26, rowH: 68, firstRowY: 108,
-            orderMaxWidth: W - 540 - 60, footerY: H - 22 };
-
-      // 背景：紺のグラデーション＋バッジ裏のチームカラーのグロー
-      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      const glow = ctx.createRadialGradient(L.badgeCx, L.badgeCy, 20, L.badgeCx, L.badgeCy, L.badgeR * 1.8);
-      glow.addColorStop(0, hexToRgba(styleHex, 0.55));
-      glow.addColorStop(1, hexToRgba(styleHex, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.textAlign = 'center';
-      // ★ 端末ごとに sans-serif の実フォント(ヒラギノ/Noto/游ゴシック等)が変わり文字幅も変わるため、
-      // 長さが変わりうる文字列は fillText の第4引数(最大幅)で、はみ出す場合だけ横に詰めて描く
-      const badgeColW = Math.min(L.badgeCx, W - L.badgeCx) * 2 - 40;
-
-      // 見出し・チーム名
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(opts.headline || '⚾ ドラフト採点結果', L.badgeCx, L.headlineY, badgeColW);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 40px sans-serif';
-      ctx.fillText(team.name.replace('(AI)', ''), L.badgeCx, L.nameY, badgeColW);
-
-      if (opts.subtitle) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText(opts.subtitle, L.badgeCx, L.subtitleY, badgeColW);
-      }
-
-      // ランクバッジ（一番の見せ場：色はランクごとの配色に統一し、チームカラーは背景のグローと
-      // 内訳バーだけで表現する）
-      ctx.beginPath();
-      ctx.arc(L.badgeCx, L.badgeCy, L.badgeR, 0, Math.PI * 2);
-      ctx.fillStyle = gradeInfo.color;
-      ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.stroke();
-
-      ctx.fillStyle = gradeInfo.textColor;
-      ctx.font = `bold ${Math.round(L.badgeR * 1.26)}px sans-serif`;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(gradeInfo.grade, L.badgeCx, L.badgeCy + 8);
-      ctx.textBaseline = 'alphabetic';
-
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 42px sans-serif';
-      ctx.fillText(`${team.finalScore} pt`, L.badgeCx, L.badgeCy + L.badgeR + 45);
-      if (team.shareRank && team.shareTeamCount) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(`${team.shareTeamCount}球団中 ${team.shareRank}位`, L.badgeCx, L.badgeCy + L.badgeR + 80);
-      }
-
-      ctx.fillStyle = gradeInfo.color;
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`${gradeInfo.grade}ランク基準：${gradeInfo.min}〜${gradeInfo.max}pt`, L.badgeCx, L.badgeCy + L.badgeR + 95, badgeColW);
-
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(gradeInfo.tagline, L.badgeCx, L.badgeCy + L.badgeR + 129, badgeColW);
-
-      // 6項目の内訳バー（合計ptの根拠が一目で足し算できるよう、数字を主役にしたバー表示）
-      ctx.textAlign = 'left';
-      statLabels.forEach((label, i) => {
-        const y = L.firstRowY + i * L.rowH;
-        const val = Math.max(0, Math.min(100, radarData[i]));
-
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, L.barX0, y);
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.beginPath();
-        ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW, L.barTrackH, 13);
-        ctx.fill();
-
-        ctx.fillStyle = styleHex;
-        ctx.beginPath();
-        ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW * (val / 100), L.barTrackH, 13);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(`${radarData[i]}`, W - 60, y);
-        ctx.textAlign = 'left';
-      });
-      ctx.textBaseline = 'alphabetic';
-
-      // オーダーは9行のフル表示ではなく、1〜2行に収まる短い一覧にして情報過多を避ける
-      if (lineupRows.length) {
-        const orderText = lineupRows.map(r => `${r.order}[${r.pos}]${r.name}`).join(' ');
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        const orderLines = wrapTextCJK(ctx, orderText, L.orderMaxWidth).slice(0, 2);
-        let y = L.firstRowY + 6 * L.rowH + 6;
-        orderLines.forEach(l => { ctx.fillText(l, L.barX0, y, L.orderMaxWidth); y += 26; });
-        if (pitcherNames.length) {
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillText(`(投) ${pitcherNames.map(x => x.name).join('、')}`, L.barX0, y, L.orderMaxWidth);
-        }
-      }
-
-      // ★ メジャー組モード・OBモード：フッターの上に印（日本時代の年の注記は 2026-12 に外した）
-      if (team.mlbMode || team.obMode) {
-        drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30, team);
-      }
-
-      // サイトURLを必ず入れる（フッター）
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillStyle = '#64748b';
-      ctx.fillText('⚾ AIドラフト｜dreamteam9.com', W / 2, L.footerY, W - 40);
-
-      return canvas;
+      return ShareStory.draw(team, { kind: opts.kind, seasonRank: opts.seasonRank, honkaku: isHonkaku(), mode: modeMarkText(team) },
+        { band: shareBandStyle, fit: fitText, mix: scaleHex, grade: getGradeInfo, tagline: pickShareTagline, hiLine: drawHighlightedLine, short: shortenForeignName });
     }
 
     // ★ オーダーカード：採点結果ではなく「自分が組んだチームそのもの」を、スタメン9人＋投手陣の
@@ -2041,6 +1891,10 @@
 
     // ★ メジャー組モードの印（結果の画像に入れる。指示 11/16）。中央の座標と文字の大きさで描く
     // ★ 印の文字：MLB組モード・OBモード（両方なら「MLB組・OBモード」）。OB だけのときは灰色
+    function modeMarkText(team) {
+      const ob = !!(team && team.obMode), mlb = !!(team && team.mlbMode);
+      return mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : mlb ? 'MLB組モード' : '';
+    }
     function drawMlbModeBadge(ctx, cx, cy, size, team) {
       const ob = !!(team && team.obMode), mlb = !team || team.mlbMode;
       const text = mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : 'MLB組モード';
@@ -2213,7 +2067,7 @@
       const dataUrl = canvas.toDataURL('image/png');
       const suffix = format === 'story' ? 'story' : 'x';
       // ★ 人が組んだチームで、どの文言がどれだけ出て・シェアされたかを集計するためのGA4パラメータ。
-      // ひと言はX用（横長）の画像にだけ入っているので、縦長ではランクだけを送る
+      // ひと言は、𝕏用（横長）とストーリー用（縦長）の画像に入っている
       // team_owner：own＝遊んだ人のチーム、ai＝AIのチーム、opponent＝友達対戦の相手のチーム。
       // 文言・ランクの集計は人が組んだチームだけで見たいので、own以外では phrase_id と grade を送らない
       const teamOwner = team.isUser ? 'own' : (mpRoomId ? 'opponent' : 'ai');
@@ -2257,6 +2111,7 @@
         window.setShareCardFormat(hall && kind !== 'champion' ? 'draft' : 'x');
         document.getElementById('share-modal').classList.remove('hidden-screen');
       };
+      loadShareStory().catch(() => {});
       loadDraftShow().then(() => open(true), () => open(false));
     };
 
@@ -2271,6 +2126,14 @@
         renderDraftCard(t);
         // 会場の絵の計算が途中なら、終わったところで描き直す
         if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+        return;
+      }
+      // ストーリー用の描き方がまだなら、読んでから描く。読めないときは、今の画像のまま知らせる
+      if (format === 'story' && !window.ShareStory) {
+        const state = lastShareCardState, btn = document.querySelector('.share-format-btn[data-format="story"]'), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+        state.format = 'story'; btn.textContent = '画像を作っています…';
+        loadShareStory().then(() => { btn.textContent = label; if (lastShareCardState === state && state.format === 'story') window.setShareCardFormat('story'); },
+          () => { btn.textContent = '読み込めませんでした（もう一度）'; });
         return;
       }
       lastShareCardState.format = format;
