@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 確認用のページ：検索に出さない・GA4 に送らない・広告のコードは入れない・どこからもリンクしない -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>【確認用】スカウト20年記　顔の見本帳</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <style>
+    :root { --paper: #f6eedd; --ink: #1b1712; --sub: #6d6350; --line: #cdbf9d; --red: #b3281d; }
+    * { box-sizing: border-box; } body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; } h1 { margin: 0; font: 700 24px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; } .ld { margin: 4px 0 14px; color: var(--sub); font-size: 13px; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } button:focus-visible { outline: 3px solid #1f567f; outline-offset: 2px; }
+    .tb { display: flex; border: 1.5px solid var(--ink); } .tb button { flex: 1; min-height: 46px; font-size: 13px; font-weight: 700; line-height: 1.3; } .tb button + button { border-left: 1px solid var(--ink); } .tb [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+    .op { display: flex; gap: 8px; margin: 10px 0 14px; } .op button { flex: 1; min-height: 46px; border: 1.5px solid var(--ink); font-size: 13px; font-weight: 700; } .op [aria-pressed=true] { background: #e5dabc; }
+    .gd { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 8px; justify-items: center; } .gd.sm { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 10px 6px; }
+    .mug { display: block; width: 76px; height: 76px; border-radius: 50%; background: #d3c6a2; } .sm .mug { width: 46px; height: 46px; } .one .mug { width: 150px; height: 150px; margin: 0 auto 12px; }
+    .ink { text-align: center; font-size: 12px; font-weight: 700; } .ink svg { display: block; width: 76px; height: 84px; background: #e5dabc; border: 2px solid #a8946a; } .gd.pp { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); margin-top: 16px; }
+    .go { display: block; width: 100%; min-height: 52px; margin: 18px 0 0; background: var(--red); color: #fff; font-weight: 700; } h2 { margin: 28px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); font: 700 18px/1.5 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+    dl { margin: 0; } dl div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; } dt { font-weight: 700; } dd { margin: 0; } dd b { color: var(--red); margin-right: 8px; }
+    .bg { position: fixed; inset: 0; display: flex; background: rgba(20, 15, 10, .62); overflow-y: auto; } .bg[hidden] { display: none; } .one { width: min(92vw, 380px); margin: auto; padding: 20px 18px; background: var(--paper); } .one .cl { display: block; width: 100%; min-height: 48px; margin-top: 16px; border: 1.5px solid var(--ink); font-weight: 700; } #nt { margin: 0 0 10px; font-size: 13px; color: var(--red); font-weight: 700; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>顔の見本帳</h1>
+  <p class="ld">スカウト20年記の選手の顔を、まとめて見る確認用のページ。すべて架空の顔。押すと大きく見られる。</p>
+  <div class="tb" id="tb" role="group" aria-label="年代と属性"></div>
+  <div class="op"><button type="button" id="sz" aria-pressed="false">一覧と同じ大きさで見る</button><button type="button" id="tm" aria-pressed="false">同じ球団でそろえる</button></div>
+  <p id="nt" role="status" hidden></p>
+  <div class="gd" id="gd"></div>
+  <button type="button" class="go" id="go">別の60人を見る</button>
+  <h2>顔を決める軸</h2><dl id="ax"></dl>
+</main>
+<div class="bg" id="bg" role="dialog" aria-modal="true" aria-label="顔の詳しい中身" hidden><div class="one"><div id="on"></div><button type="button" class="cl" id="cl">閉じる</button></div></div>
+<script src="js/career-data.js?v=10"></script>
+<script src="js/career-looks.js?v=1"></script>
+<script src="js/career-gl.js?v=2"></script>
+<script src="js/career-faces.js?v=4"></script>
+<script src="js/career-mugs.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var L = CareerLooks, M = CareerMugs, D = CareerData, $ = function (s) { return document.querySelector(s); }, POS = [['p', '先発'], ['b', '捕手'], ['b', '遊撃'], ['p', '抑え'], ['b', '中堅'], ['b', '一塁'], ['p', '中継ぎ'], ['b', '左翼'], ['b', '二塁'], ['b', '三塁']], SC = ['#23305c', '#8a2430', '#2a5a46', '#3c3f46', '#1d5f8a', '#7a4a1f', '#4a2f63', '#a03a1e'];
+  var TAB = [['hs', '高校生'], ['am', '大学生<br>社会人'], ['pro', 'プロ'], ['en', '外国人<br>選手'], ['men', '監督<br>同僚']], g = 'hs', set = Math.floor(Math.random() * 9000), one = false, small = false;
+  function people() { var A = []; for (var i = 0; i < 60; i++) { var id = 100 + i, p = POS[Math.floor(L.part(set * 61 + i, 7) * 10)], c = g === 'hs' || g === 'am' ? (one ? SC[set % 8] : SC[Math.floor(L.part(set * 67 + i, 8) * 8)]) : D.TEAMS[one ? set % 12 : Math.floor(L.part(set * 71 + i, 9) * 12)].color; A.push({ id: i, f: set * 4096 + id, m: p[0], pos: p[1], color: c }); } var S = M.plan(A, function (p) { return { g: g, m: p.m, pos: p.pos, color: p.color }; }); A.forEach(function (p) { p.sd = S.get(p.id); }); return A; }
+  var P = [];
+  function draw() {
+    $('#tb').innerHTML = TAB.map(function (t) { return '<button type="button" data-g="' + t[0] + '" aria-pressed="' + (t[0] === g) + '">' + t[1] + '</button>'; }).join(''); var men = g === 'men'; $('.op').hidden = men; $('.op').style.display = men ? 'none' : ''; $('#go').hidden = men; $('#gd').className = 'gd' + (men ? ' pp' : small ? ' sm' : '');
+    if (men) { $('#gd').innerHTML = D.MGRS.map(function (m, i) { return ['mgr', i, m.n + '監督']; }).concat([].concat.apply([], ['old', 'data', 'roman'].map(function (k) { return D.CREW[k].map(function (n, i) { return [k, i, n]; }); })), [['boss', 0, '編成部長'], ['mentor', 0, '案内役'], ['rival', 0, '宿敵']]).map(function (q) { return '<div class="ink">' + CareerFaces.face(q[0], 0, q[1]) + q[2] + '</div>'; }).join(''); return; }
+    P = people(); $('#gd').innerHTML = P.map(function (p, i) { return '<button type="button" data-i="' + i + '" aria-label="' + (i + 1) + '人目">' + M.face(p.f, g, p, small ? '' : 'lg') + '</button>'; }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) { if (e.target.id === 'bg') $('#bg').hidden = true; return; } if (b.dataset.g) { g = b.dataset.g; draw(); } else if (b.id === 'go') { set = (set + 1) % 90000; draw(); scrollTo(0, 0); } else if (b.id === 'sz') { small = !small; b.setAttribute('aria-pressed', small); draw(); } else if (b.id === 'tm') { one = !one; b.setAttribute('aria-pressed', one); draw(); } else if (b.id === 'cl') $('#bg').hidden = true;
+    else if (b.dataset.i) { var p = P[+b.dataset.i], n = L.make(p.f, { g: g, m: p.m, pos: p.pos, color: p.color, sd: p.sd }).names; $('#on').innerHTML = M.face(p.f, g, p, 'lg') + '<dl>' + [['被り物', n.head], ['装備', n.gear], ['髪', n.hair], ['ひげ', n.beard], ['輪郭', n.form], ['目・まゆ', n.eye + '、' + n.brow], ['鼻・口', n.nose + '、' + n.lip], ['表情', n.mood], ['角度・視線', n.angle + '、' + n.gaze]].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; $('#bg').hidden = false; $('#cl').focus({ preventScroll: true }); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('#bg').hidden = true; });
+  var nm = function (A) { return A.map(function (x) { return x[0]; }).filter(Boolean); }, HD = Object.keys(L.HEAD).map(function (k) { return L.HEAD[k]; });
+  $('#ax').innerHTML = [['被り物', HD], ['装備', ['サングラスを掛ける', '帽子に掛ける', 'アイブラック', 'ネックレス']], ['髪', nm(L.HAIR)], ['まゆ', nm(L.BROW)], ['目', nm(L.EYE)], ['視線', nm(L.GAZE)], ['鼻', nm(L.NOSE)], ['口', nm(L.LIP)], ['輪郭', nm(L.FORM)], ['ひげ', nm(L.BEARD)], ['表情', nm(L.MOOD)], ['角度', nm(L.ANGLE)], ['背景', L.SCENE]].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd><b>' + r[1].length + '種</b>' + r[1].join('・') + '</dd></div>'; }).join('') + '<div><dt>肌</dt><dd>色白から濃い色まで連続。高校生は日焼け寄り、外国人選手は幅が広い</dd></div>';
+  setInterval(function () { var t = M.flat ? 'この端末では、軽い絵で表示しています' : ''; if ($('#nt').textContent !== t) { $('#nt').textContent = t; $('#nt').hidden = !t; } }, 700); draw();
+})();
+</script>
+</body>
+</html>

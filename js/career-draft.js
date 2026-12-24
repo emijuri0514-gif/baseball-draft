@@ -42,7 +42,7 @@
   // 育成：ほかの球団は、残った選手から1人ずつ
   function ikusei(S, id, by) { const d = S.draft; d.r = 6; const got = []; d.order.forEach(t => { if (t === S.team) { if (id && !d.taken[id]) take(S, id, by); return; } const L = free(S); if (L.length && C.rnd(S) < 0.6) { const c = best(S, t, L, 3); mark(S, t, c, 6); got.push({ team: t, id: c.id }); } }); return got; }
 
-  const slim = c => ({ id: c.id, nm: c.nm, cat: c.cat, m: c.m, pos: c.pos, hand: c.hand, pref: c.pref, dna: c.dna, now: c.now, from: c.from, reach: +c.reach.toFixed(3), gr: c.gr, age: c.age, top: c.top, low: c.low, ...(c.kin ? { kin: c.kin } : {}), ...(c.old ? { old: c.old } : {}), ...(c.hid ? { hid: 1 } : {}) });
+  const slim = c => ({ id: c.id, ...(c.id0 ? { id0: c.id0 } : {}), nm: c.nm, cat: c.cat, m: c.m, pos: c.pos, hand: c.hand, pref: c.pref, dna: c.dna, now: c.now, from: c.from, reach: +c.reach.toFixed(3), gr: c.gr, age: c.age, top: c.top, low: c.low, ...(c.kin ? { kin: c.kin } : {}), ...(c.old ? { old: c.old } : {}), ...(c.hid ? { hid: 1 } : {}) });
   // 入団交渉。断る選手もいる。入った自分の担当は S.al（教え子）、却下・横取りで別の球団へ行った選手は S.other
   // ・教え子になるのは、自分が推薦した選手（how：push）と、同僚の推薦でも、自分が試合を見たか会って話した選手（how：seen）
   function sign(S) {
