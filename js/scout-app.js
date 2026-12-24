@@ -176,7 +176,7 @@
     run.swapBest = run.swapMode; run.swapSet = false;
     run.rollDone = false; run.lettersDone = false; run.hasRoll = true;
     if (run.seedNext) { run.seed = run.seedNext; run.seedNext = null; }
-    run.boost = false; run.press = null; run.pressSel = null; run.bound = 'any'; run.boundSet = false; run.draft = null; run.result = null; run.entryAge = null; run.plan = null;
+    run.boost = false; run.press = null; run.pressSel = null; run.bound = 'any'; run.boundSet = false; run.draft = null; run.result = null; run.entryAge = null; run.plan = null; run.went = null;
   }
   const evalOf = ps => SC.proCompare(run.mode, data, ps, run.position).v;
   function bestSwap(a, b, max) {
@@ -210,7 +210,7 @@
   function whyMoved(q, prev) {
     const T = SC.TUNE, list = [
       { d: T.slope * (q.pro.z - prev.z), t: `スカウトの評価が ${prev.v.toFixed(1)} → ${q.pro.v.toFixed(1)}` },
-      { d: T.trendScale * ((q.trendFit.delta || 0) - prev.tr), t: SC.trendSay(q.trend, q.trendFit, run.mode, run.stage) },
+      { d: T.trendScale * ((q.trendFit.delta || 0) - prev.tr), t: q.trendFit.delta ? SC.trendSay(q.trend, q.trendFit, run.mode, run.stage) : prev.tr < 0 ? '前のときの、指名傾向の不利がなくなった' : '前のときの、指名傾向の追い風がなくなった' },
       { d: prev.pen - (run.penalty || 0), t: '入団を断ったことで、評価が下がった' },
       { d: prev.pn && !pressNow() ? -1.5 - prev.pn : 0, t: `前の記者会見で増えた${prev.pn || 0}球団ぶんは、もう数えない` }];
     const out = list.filter(x => Math.abs(x.d) >= 1.5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), move = q.count - prev.n;
@@ -277,7 +277,6 @@
     const el = $('toast'); el.textContent = msg; el.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
   }
-  function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 
   // ---------- 遊んでいるあいだの道具（画面のいちばん上） ----------
   function tools(s) {
@@ -303,12 +302,14 @@
   // 総合とレアリティ：区切りは野手と投手で違う
   function rarBar(avg) {
     const cut = SC.RARITY_CUTS[run.mode], lv = SC.rarityOf(run.mode, avg).level, nm = ['N', 'R', 'SR', 'SSR', 'UR'], next = cut[lv + 1];
-    return `<div class="sg-rar"><div>${nm.map((x, i) => `<span class="${i === lv ? 'on' : ''}"><b>${x}</b><small>${i ? cut[i] : `〜${(cut[1] - 0.1).toFixed(1)}`}</small></span>`).join('')}</div><p>${next ? `${nm[lv + 1]}まで、あと${(next - avg).toFixed(1)}点` : 'いちばん上のランク'}<small>${run.mode === 'pitcher' ? '投手' : '野手'}の区切り（総合の点）</small></p></div>`;
+    return `<div class="sg-rar"><div>${nm.map((x, i) => `<span class="${i === lv ? 'on' : ''}"><b>${x}</b><small>${i ? `${cut[i].toFixed(1)}〜` : `${cut[1].toFixed(1)}未満`}</small></span>`).join('')}</div><p>${next ? `いまの総合は${avg.toFixed(1)}。${nm[lv + 1]}まで、あと${Math.max(0.1, next - avg).toFixed(1)}点` : `いまの総合は${avg.toFixed(1)}。いちばん上のランク`}<small>上の数字は、${run.mode === 'pitcher' ? '投手' : '野手'}のランクが変わる総合の点</small></p></div>`;
   }
+  // 総合とスカウトの評価は、別の数字。2つが並ぶ所では、何の数字かを必ず書く
+  const twoScores = q => `<div class="sg-two2"><div><small>総合</small><b>${q.avg.toFixed(1)}</b><em>${q.rar.code}</em><span>${run.parts.length}つの能力の平均</span></div><div><small>スカウトの評価</small><b>${q.pro.v.toFixed(1)}</b><span>${q.pro.role}に大事な能力を重くした点</span></div></div>`;
   // スカウトの評価：総合とは別の物差し。支配下の目安と比べる
   function gauge(q) {
     const p = q.pro, at = z => Math.max(2, Math.min(98, (z + 4) / 6.5 * 100)).toFixed(1), gap = p.line - p.v;
-    return `<div class="sg-gauge"><p><span>スカウトの評価</span><b>${p.v.toFixed(1)}</b><em class="${gap > 0 ? 'down' : 'up'}">${gap > 0 ? `支配下の目安まで、あと${Math.max(0.1, gap).toFixed(1)}` : `支配下の目安を${(-gap).toFixed(1)}上回る`}</em></p>
+    return `${twoScores(q)}<div class="sg-gauge"><p><em class="${gap > 0 ? 'down' : 'up'}">評価は、${gap > 0 ? `支配下の目安まで、あと${Math.max(0.1, gap).toFixed(1)}` : `支配下の目安を${(-gap).toFixed(1)}上回る`}</em></p>
         <div class="bar"><i style="left:${at(0)}%"></i><b style="left:${at(p.z)}%"></b><small style="left:${at(0)}%">目安 ${p.line.toFixed(1)}</small></div>
         <p class="how">${p.role === '野手' ? 'パワーとミート' : p.role === '先発' ? '制球とスタミナ' : '球威と制球'}を伸ばすと、上がりやすい</p></div>`;
   }
@@ -318,7 +319,7 @@
     const f = key !== 'any' && SC.focusInfo(mode, stage, key, data), c = cats(mode).find(x => x.key === key), two = 'ほかの能力は、2回引いて良い方になる';
     if (stage !== 'hs') return !f ? `武器が1つ選ばれて、その能力は必ず上がる。${two}` : `<b>${c.label}</b>は${run.parts.find(x => x.key === key).val >= f.top ? '、もういちばん上の値' : '必ず上がる'}。${two}`;
     if (!f) return '武器が1つ選ばれて、その能力が高く出やすくなる';
-    return `<b>${c.label}</b>を選ぶと、ふつう${f.midKmh ? `${f.midKmh}km/h` : f.mid}くらいのところが <b>${f.upKmh ? `${f.upKmh}km/h` : f.up}くらい</b>になる。ほかの能力は変わらない`;
+    return `<b>${c.label}</b>を選ぶと、出る値の<b>平均</b>が ${f.midKmh ? `${f.midKmh}km/h` : f.mid} から <b>${f.upKmh ? `${f.upKmh}km/h` : f.up}</b> に上がる（1人ずつの値は、上下に散らばる）。ほかの能力は変わらない`;
   };
   // 12球団の熱心さ。高い順。sel：選ぶ画面のときの、いま選んでいる球団（null なら選べない）。mode：before・after は、会見の前と後
   function heatList(q, sel, mode) {
@@ -433,6 +434,8 @@
           <h2>${esc(t.headline.replace(/[『』]/g, ''))}</h2>
           <p>${esc(t.summary)}</p>
           <p class="sg-fit ${f.tone}">${esc(run.name)}には：${esc(f.badge)}</p>
+          <p class="more">${esc(t.detail || '')}</p>
+          <div class="hotrow"><b>いま熱心な球団</b>${q.sortedTeams.slice(0, 3).map(x => `<span><i>${x.name}</i><u><s style="width:${x.heat}%"></s></u><em>${x.heat}</em></span>`).join('')}<small>熱心さ64で調査書、88で1位候補</small></div>
         </article>
         ${btn('back', '読み終わった（進路を選ぶ）')}`;
     },
@@ -541,7 +544,7 @@
           <div class="sg-top"><span class="red">この候補生のまとめ</span><span>${esc(posLabel(run.position))}・${esc(run.hand)}</span></div>
           <div class="sg-name">${esc(run.name)}</div>
           ${pro ? `<p class="res" style="${teamCss(run.result.team)}"><b>${run.result.team}</b><span>${run.result.rankLabel}</span></p>` : '<p class="res none"><b>プロ入りならず</b></p>'}
-          <ol class="sg-trail">${rows.map(x => x).join('')}</ol>
+          <ol class="sg-trail">${rows.map(x => x).join('')}</ol><p class="sg-note">総合は能力の平均。評価は、スカウトが守備位置に合わせて見る点</p>
           ${pro ? `<dl class="sg-life"><div><dt>はじめ</dt><dd>${esc(debutText(run.career, run.season))}</dd></div><div><dt>通算</dt><dd>${esc(careerLine(run.career))}<small>${esc(careerHeadline(run.career))}</small></dd></div><div><dt>生涯年俸</dt><dd>${SC.yen(run.career.totalManYen)}</dd></div></dl>` : ''}
         </div>
         ${btn('save', run.savedSid ? '保存しました' : 'この選手を保存する', run.savedSid ? 'AIドラフトの最初の画面で選べます' : 'AIドラフトに連れていける', run.savedSid ? 'dark' : 'primary', run.savedSid ? 'disabled' : '')}
@@ -582,10 +585,12 @@
     const gain = b ? (b.kmh ? p.kmh - b.kmh : p.val - b.val) : 0, was = b ? `前は ${valText(b)}${gain > 0 ? `<b class="up">+${gain}</b>` : ''}` : '';
     return `<small>${p.kind === 'rush' ? `覚醒ラッシュ${gain > 0 ? `<b class="up">+${gain}</b>` : ''}` : was || esc(p.team)}</small>${nameHTML(p.name)}<small class="kyu">級</small>`;
   }
+  // 今回の値が、その平均より上か下か
+  const gapSay = (f, x) => { const d = f.kmh ? f.kmh - x.upKmh : f.val - x.up, u = f.kmh ? 'km/h' : ''; return Math.abs(d) < 1 ? '（平均どおり）' : `（平均より${Math.abs(d)}${u}${d > 0 ? '高い' : '低い'}）`; };
   // 抽選のあとの説明：伸ばす武器の効き目と、「級」の読み方
   function rollNote() {
     const ps = rollParts(), k = ps.findIndex(p => p.isFocus), f = ps[k], b = f && run.before && run.before[k], x = f && SC.focusInfo(run.mode, run.stage, f.key, data);
-    const eff = !f ? '' : b ? `<b>伸ばす武器</b>の${f.label}：${valText(b)} → ${valText(f)}` : `<b>伸ばす武器</b>の${f.label}：ふつう${x.midKmh ? `${x.midKmh}km/h` : x.mid}くらい → ${x.upKmh ? `${x.upKmh}km/h` : x.up}くらいに`;
+    const eff = !f ? '' : b ? `<b>伸ばす武器</b>の${f.label}：${valText(b)} → ${valText(f)}` : `<b>伸ばす武器</b>の${f.label}は、平均が ${x.midKmh ? `${x.midKmh}km/h` : x.mid} → <b>${x.upKmh ? `${x.upKmh}km/h` : x.up}</b> に上がる。今回は <b>${valText(f)}</b>${gapSay(f, x)}`;
     return `${run.rolled ? '' : rarBar(GC.scoreOf(run.parts))}<p class="sg-note">${eff ? eff + '<br>' : ''}「級」の数字は、その選手の本編の能力値と同じ</p>`;
   }
   const rollParts = () => run.rolled || run.parts; // 抽選の画面に出す能力（進学・再挑戦のときは新しく引いた方）
@@ -633,7 +638,7 @@
       else if (was) { $('rows').parentElement.classList.remove('rushing'); await rushBanner('ラッシュ終了', 700, true); if (tok !== token) break; }
       // 昇格：低い値を見せてから、上がって決まる。前触れ（空気が変わった・殺到）が出たあとは、低い値を見せない。早送り中も、80以上だけは短く見せる
       const up = omen ? null : plan[i]; if (up && (!(fastOn || allOut) || p.val >= 80)) { await rise(i, p, up, tok); if (tok !== token) break; }
-      setRow(i, p, true); if (inRush) sfx.fanfare(); else sfx.stamp(p.val >= 80); if (p.val >= 80) flash();
+      setRow(i, p, true); if (inRush) sfx.fanfare(); else sfx.stamp(p.val >= 80); 
       await wait(p.val >= 80 ? 700 : 380);
     }
     clearInterval(timer);
@@ -690,11 +695,11 @@
       if (!el.isConnected) return;
     } else $('app').appendChild(el);
     el.innerHTML = `<div class="come"><i style="background-image:url('${gold ? PHOTO.mobGold : PHOTO.mobFront}')"></i></div><p>${gold ? '<small>覚醒ラッシュ確定</small><b>報道陣に囲まれた！！</b>' : '<b>記者・スカウト殺到！！</b>'}</p>`;
-    flash(); sfx.shutter(); await wait(gold ? 1900 : 1500); el.remove();
+    sfx.shutter(); await wait(gold ? 1900 : 1500); el.remove();
   }
   async function rushBanner(text, ms, dull) {
     const el = document.createElement('div'); el.className = `sg-rush ${dull ? 'dull' : run.mode}`; el.innerHTML = `${dull ? '' : `<i style="background-image:url('${PHOTO.rush}')"></i>`}<b>${text}</b>`;
-    $('app').appendChild(el); if (!dull) { flash(); sfx.rush(); }
+    $('app').appendChild(el); if (!dull) sfx.rush();
     await wait(ms, true); el.remove();
   }
 
@@ -723,7 +728,7 @@
     const q = inquiry(), list = $('heatList'), row = n => list.querySelector(`[data-t="${n}"]`), l = q.teams.find(t => t.love);
     sfx.shutter(); await wait(900); if (tok !== token) return;
     $('meetQ').textContent = '記者「行きたい球団は、ありますか？」'; sfx.read(); await wait(1300); if (tok !== token) return;
-    $('meetA').innerHTML = pressSay(); $('meet').classList.add('said'); sfx.shutter(); flash(); await wait(1700); if (tok !== token) return;
+    $('meetA').innerHTML = pressSay(); $('meet').classList.add('said'); sfx.shutter(); await wait(1700); if (tok !== token) return;
     // 熱心さが動く。意中の球団 → ほか、または上から順に
     const order = l ? [l, ...q.sortedTeams.filter(t => t !== l)] : q.sortedTeams;
     for (const t of order) {
@@ -865,7 +870,7 @@
     const focus = t => S.focus(t ? TEAM[t][0] : null);
     const red = x => `<b class="red">${x}</b>`, gold = x => `<b class="gold">${x}</b>`;
     // いちばん下の操作：飛ばす・早送り・メニュー
-    drCtl = main => { if (main) { S.ctlHtml(`<button type="button" class="main" data-act="drNext">${main}</button>`); return; } const st = drCtl.st; S.ctlHtml(`${st && !(st.isMe && !['open', 'pick', 'leave'].includes(st.k)) && !['opening', 'between'].includes(st.k) ? `<button type="button" data-act="drSkip">${st.rk === 7 ? '最後まで' : '次の巡まで'}</button>` : ''}<button type="button" data-act="fast" aria-pressed="${fastOn}">早送り ${fastOn ? 'オン' : 'オフ'}</button><button type="button" data-act="menu">メニュー</button>`); };
+    drCtl = main => { if (main) { S.ctlHtml(`<button type="button" class="main" data-act="drNext">${main}</button>`); return; } const st = drCtl.st; S.ctlHtml(`${st && !(st.isMe && !['open', 'pick', 'leave'].includes(st.k)) && !['opening', 'between'].includes(st.k) ? `<button type="button" data-act="drSkip">${st.rk === 7 ? '最後まで' : '次の巡まで'}</button>` : ''}<button type="button" data-act="fast" aria-pressed="${fastOn}">早送り ${fastOn ? 'オン' : 'オフ'}</button>`); };
     const next = label => new Promise(res => { drCtl(label); drNext = res; });
     // 調査書をくれた球団の一覧：いまの番・この巡で終わった球団・予想した球団が分かる
     const track = () => { if (letters.size) S.lower(`<div class="sh-track"><p>調査書をくれた球団</p><div class="${letters.size > 8 ? 'c6' : ''}">${NPB12.filter(t => letters.has(t)).map(t => `<i class="${t === cur ? 'now' : turn.has(t) ? 'done' : ''} ${d.guess === t && letters.size > 1 ? 'aim' : ''}" style="${shCss(t)}">${hot.has(t) ? envIcon(true) : ''}${tagOf(t)}${heart(t)}${d.guess === t && letters.size > 1 ? '<b>◎</b>' : ''}</i>`).join('')}</div></div>`); else S.lower(''); };
@@ -885,13 +890,13 @@
     // 自分の名前が、モニターに出る
     const callMe = async (team, round, label, text) => {
       const p = S.cur && S.cur.querySelector('.ds-who') && S.callTeam === team ? S.cur : S.call(T12[team], round, '', label); p.querySelector('.ds-who').innerHTML = S.name(me); p.classList.add('mine'); S.callTeam = null;
-      S.speak(`${team} ${run.name}`); S.status(gold(text)); flash(); sfx.fanfare(); S.telop(T12[team], me, 2500); await wait(2500);
+      S.speak(`${team} ${run.name}`); S.status(gold(text)); sfx.fanfare(); S.telop(T12[team], me, 2500); await wait(2500);
     };
     // 調査書のない球団に指名された：名前が出てから、種明かしのカットイン
     const reversal = async t => { if (!upset || tok !== token) return; sfx.push(); await cutin('upset', PHOTO.time, '調査書なしから大逆転！', `${t}は、だれにも言わずに狙っていた`, 2900); };
     // 1球団の番：球団名 → ポジション → 名前
     const callOne = async (b, round, slow, i, label) => {
-      const t = b.team, letter = letters.has(t); S.telopOff(); const p = S.call(T12[t], round, '<div class="ds-wait">選択希望選手</div>', label), who = p.querySelector('.ds-who'); S.callTeam = t;
+      const t = b.team, letter = letters.has(t); S.telopOff(); S.speak(''); const p = S.call(T12[t], round, '<div class="ds-wait">選択希望選手</div>', label), who = p.querySelector('.ds-who'); S.callTeam = t;
       if (letter || t === love) p.insertAdjacentHTML('beforeend', `<span class="sh-tag">${letter ? envIcon(hot.has(t)) : ''}${t === love ? '<em class="sh-love">♥</em>意中の球団' : '調査書をくれた球団'}</span>`);
       if (slow && !fast) { focus(t); sfx.heart(); }
       return { p, who, read: async () => { if (fast || !letter) return; const k = kindOf(b.pos), hit = k === myKind; who.innerHTML = `<div class="sh-read ${hit ? 'same' : ''}">${k}…</div>`; sfx.read(); await pause(slow ? (hit ? 1150 : 800) : 480); },
@@ -968,8 +973,8 @@
           await new Promise(res => { drGuess = v => { drGuess = null; d.hope = v || '-'; save(); res(); }; }); if (tok !== token) return; S.lower(''); S.ctlHtml('');
         }
         S.status('');
-        if (S.canLot()) await new Promise(res => S.mine({ teams: ts, win: w, player: me, hope: st.ev.teams.indexOf(d.hope), sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(true); else { sfx.fanfare(); flash(); } } }, res));
-        else { sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); flash(); await wait(1900); S.telopOff(); }
+        if (S.canLot()) await new Promise(res => S.mine({ teams: ts, win: w, player: me, hope: st.ev.teams.indexOf(d.hope), sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(true); else { sfx.fanfare(); } } }, res));
+        else { sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); await wait(1900); S.telopOff(); }
         if (tok !== token) return;
       } else if (st.k === 'pick') {
         const e = st.ev, mine = letters.has(e.team), aim = (d.guess === e.team && letters.size > 1) || (mine && e.team === love), t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team;
@@ -1052,7 +1057,7 @@
 
   // ---------- 結果まで一気に ----------
   // 道のりの1行：進路・総合・調査書・結果
-  const trail = () => (run.log || []).filter(Boolean).map((x, i, a) => `<li class="${i === a.length - 1 && run.career ? 'pro' : ''}"><b>${x.when}</b><span>総合${Number(x.avg).toFixed(1)}<small>${x.rar}</small></span><span>調査書${x.n}${x.hot ? `<small>${envIcon(true)}${x.hot}</small>` : ''}</span><em>${esc(x.out || '')}</em></li>`);
+  const trail = () => (run.log || []).filter(Boolean).map((x, i, a) => `<li class="${i === a.length - 1 && run.career ? 'pro' : ''}"><b>${x.when}</b><span>総合 ${Number(x.avg).toFixed(1)}<small>${x.rar}</small></span><span>調査書 ${x.n}球団</span><i>評価 ${Number(x.v).toFixed(1)}</i><i>${x.hot ? `1位候補 ${x.hot}球団` : '1位候補なし'}</i><em>${esc(x.out || '')}</em></li>`);
   // 調査書が5球団以上（支配下が有力）ならドラフトへ、少なければ進学。社会人と独立リーグでは必ずドラフトへ。入れ替えはスカウトの評価がいちばん高くなる選び方
   const RUSH_LETTERS = 5, BOUND_FROM = 5; // 縛りを選べるのも、調査書が5球団以上のとき
   async function playRush(tok) {
@@ -1068,14 +1073,14 @@
         if (k === 'miss') { if (!await flushRows()) return; stepStage(run.focus0 === 'any' ? 'any' : run.focus); }
         run.rollDone = true; if (run.rolled && !run.swapSet) fixSwap();
         run.lettersDone = true; logStage();
-        if (!run.draft && STAGE[run.stage].next && run.stage !== 'indie' && inquiry().count < RUSH_LETTERS) { stepStage(run.focus); save(); if (!await flushRows()) return; continue; }
+        if (!run.draft && run.went !== 'draft' && STAGE[run.stage].next && run.stage !== 'indie' && inquiry().count < RUSH_LETTERS) { stepStage(run.focus); save(); if (!await flushRows()) return; continue; }
         if (!run.draft && !run.press) { run.press = { kind: 'all', team: null, done: true }; logStage(); } // 一気に進めるときの会見は「12球団OK」
         if (!run.draft) { if (!run.boundSet || run.stage === 'dokuritsu') run.bound = 'any'; await decide(); if (tok !== token) return; }
         settleDraft();
       }
       save(); if (!await flushRows()) return;
     }
-    $('rushNote').textContent = ''; if (run.career) { sfx.fanfare(); flash(); } else sfx.miss();
+    $('rushNote').textContent = ''; if (run.career) { sfx.fanfare(); } else sfx.miss();
     await wait(700); if (tok === token) go('finish');
   }
   // プロ入り：1年目の成績と引退までの通算を、ここで1回だけ決める（通算の1年目は、画面に出す1年目の成績そのもの）
@@ -1127,7 +1132,7 @@
     for (const x of yearRows()) { if (tok !== token) return; box.insertAdjacentHTML('beforeend', x.html); box.scrollTop = box.scrollHeight; if (x.big) sfx.stamp(true); else sfx.tick(); await wait(x.big ? 820 : 260); }
     if (tok !== token) return; await wait(300); if (tok !== token) return;
     run.careerDone = true; save(); $('careerSum').hidden = false; $('careerFoot').innerHTML = careerNext(); $('careerSum').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
-    if (run.career.isRecord) { sfx.fanfare(); flash(); } else sfx.stamp(true);
+    if (run.career.isRecord) { sfx.fanfare(); } else sfx.stamp(true);
   }
   const careerLine = c => { const t = c.tot; return run.mode === 'batter' ? `通算${t.h.toLocaleString()}安打・${t.hr}本塁打・${t.rbi.toLocaleString()}打点` : `通算${t.w}勝${t.l}敗・${run.position === '抑え' ? `${t.sv}セーブ・` : run.position === '中継ぎ' ? `${t.hld}ホールド・` : ''}${t.so.toLocaleString()}奪三振`; };
 
@@ -1221,7 +1226,7 @@
     [PHOTO.sign, run.season.none ? PHOTO.farm[run.mode] : PHOTO.star, PHOTO.retire, PHOTO.field].forEach(u => { new Image().src = u; }); // このあとの画面の写真
     const cv = document.createElement('canvas'); await window.ScoutPaper.draw(cv, newsOf(kind), 'tall'); if (tok !== token) return;
     const im = $('newsImg'); im.src = cv.toDataURL('image/jpeg', 0.9); await im.decode().catch(() => {}); if (tok !== token) return;
-    im.classList.add('in'); sfx.spin(); setTimeout(() => { if (tok === token) flash(); }, reduced() ? 0 : 860);
+    im.classList.add('in'); sfx.spin();
   }
   // シェアの部品。プロ入りしたあとは新聞と調査書、途中は今の調査書
   const shareBlock = () => `<div class="scout-paper sg-card">
@@ -1292,15 +1297,20 @@
   const ACT = {
     sound() { sfx.on = !sfx.on; store.set('dt9_scout_sound_v1', sfx.on); $('soundBtn').textContent = sfx.on ? '音 オン' : '音 オフ'; },
     sound2() { ACT.sound(); closeSheet(); },
-    back() { const t = backOf(screen); if (t) go(t); },
+    back() { const t = backOf(screen); if (t === 'course' && run) run.went = null; if (t) go(t); },
     random() { form.name = randomName(); $('nameInput').value = form.name; $('nameError').hidden = true; fillBack(); },
     fast() { fastOn = !fastOn; store.set('dt9_scout_fast_v2', fastOn); tools(screen); if (screen === 'draft') { if (drCtl) drCtl(); } if (fastOn && hurry) hurry(); toast(fastOn ? '早送りをオンにしました。途中の演出を省きます' : '早送りをオフにしました'); },
     // 続きが消える操作は、2回押したときだけ
     sure(el) { if (el.classList.contains('really')) { ACT[el.dataset.v](); return; } document.querySelectorAll('#sheet .really').forEach(b => b.classList.remove('really')); el.classList.add('really'); el.querySelector('span').textContent = `もう一度押すと、${run.name}の続きは消えます`; },
     allOut() { allOut = true; if (hurry) hurry(); },
-    menu() { openSheet(`<h2>${esc(run.name)}</h2>${btn('toShare', 'いまの候補生をシェアする', '', 'dark', rolling() ? 'disabled' : '')}${rolling() ? '<p class="sg-note">能力値が全部出ると、シェアできます</p>' : ''}${screen === 'draft' ? btn('askRush', '結果まで一気に進む', '', 'dark') + btn('sound2', sfx.on ? '音を消す' : '音を出す', '', 'dark') : ''}${btn('sure', '同じ設定で、別の選手を始める', '', 'ghost', 'data-v="againSame"')}${btn('sure', '名前と設定から、やり直す', '', 'ghost', 'data-v="again"')}`, 'メニュー'); },
-    askRush() { openSheet(`<h2>結果まで一気に進む</h2><p class="sg-note">進路と入れ替えを、おすすめで決めて進めます。調査書が${RUSH_LETTERS}球団以上ならドラフトへ、少なければ進学。入れ替えは、スカウトの評価がいちばん高くなる選び方、ドラフト前の会見は「12球団OK」です。</p>${btn('rush', '一気に進む')}`, '結果まで一気に進む'); },
-    sheetClose() { closeSheet(); }, drRetry() { go('draft'); }, drResult() { if (run.draft) finishDraft(); else decide().then(finishDraft); }, toShare() { go('share'); }, rush() { track('scout_rush'); if (screen === 'advance' && run.plan) stepStage(run.plan.focus); go('rush'); }, seePaper() { paperBack = true; go('paper'); },
+    menu() { openSheet(`<h2>${esc(run.name)}</h2>${btn('toShare', 'いまの候補生をシェアする', '', 'dark', rolling() ? 'disabled' : '')}${rolling() ? '<p class="sg-note">能力値が全部出ると、シェアできます</p>' : ''}${screen === 'draft' ? btn('sound2', sfx.on ? '音を消す' : '音を出す', '', 'dark') : ''}${btn('sure', '同じ設定で、別の選手を始める', '', 'ghost', 'data-v="againSame"')}${btn('sure', '名前と設定から、やり直す', '', 'ghost', 'data-v="again"')}`, 'メニュー'); },
+    // 押す前に、このあとどう進むかを必ず書く。もう選んだ進路は変えない
+    askRush() {
+      const st = STAGE[run.stage], known = run.lettersDone, n = known ? inquiry().count : null, free = ['hs', 'univ'].includes(run.stage) && !run.draft && run.went !== 'draft', to = screen === 'advance' ? st.next : null, k = run.result && run.result.kind;
+      const now = k === 'pro' ? 'このまま、引退までのまとめに進みます。' : k === 'miss' && !to ? `指名漏れのあとは、<b>${STAGE[st.next].school}</b>へ進んで、次のドラフトを目指します。` : k === 'refused' && !to ? `入団を断ったあとは、<b>${schoolNext() ? STAGE[schoolNext()].school : '独立リーグ'}</b>へ進みます。` : k && !to ? 'このまま、結果まで進みます。' : run.draft && !k ? 'ドラフト会議の結果まで進みます。' : to ? `選んだとおり、<b>${STAGE[to].school}</b>へ進みます。伸ばす武器も、選んだもの（${weaponCat(run.plan.focus) || 'おまかせ'}）のままです。` : run.went === 'draft' ? `選んだとおり、<b>ドラフトに挑みます</b>${known ? `（調査書は${n}球団）` : ''}。${run.press ? '会見と入団の条件も、選んだもののままです。' : 'ドラフト前の会見は「12球団OK」です。'}` : !free ? 'このままドラフトに挑みます。' : known ? `調査書は<b>${n}球団</b>。おすすめは、<b>${n >= RUSH_LETTERS ? 'ドラフトに挑む' : STAGE[st.next].school + 'へ進む'}</b>ことです。` : `調査書が届いてから決めます。<b>${RUSH_LETTERS}球団以上ならドラフト、少なければ${STAGE[st.next].school}</b>へ進みます。`;
+      openSheet(`<h2>結果まで一気に進む</h2><p class="sg-note now">${now}</p><p class="sg-note">その先でまた進路を選ぶことになったら、調査書${RUSH_LETTERS}球団を目安に決めます。能力の入れ替えは、スカウトの評価がいちばん高くなる選び方です。</p>${free && known && !to && !k ? (n >= RUSH_LETTERS ? btn('rush', 'ドラフトに挑んで、一気に進む', '', 'primary', 'data-v="draft"') : btn('rush', `${STAGE[st.next].school}へ進んで、一気に進む`, 'おすすめ') + btn('rush', 'ドラフトに挑んで、一気に進む', `調査書は${n}球団。指名漏れなら${STAGE[st.next].school}へ`, 'dark', 'data-v="draft"')) : btn('rush', 'この進路で、一気に進む')}`, '結果まで一気に進む');
+    },
+    sheetClose() { closeSheet(); }, drRetry() { go('draft'); }, drResult() { if (run.draft) finishDraft(); else decide().then(finishDraft); }, toShare() { go('share'); }, rush(el) { track('scout_rush'); if (el && el.dataset && el.dataset.v === 'draft') run.went = 'draft'; if (screen === 'advance' && run.plan) stepStage(run.plan.focus); go('rush'); }, seePaper() { paperBack = true; go('paper'); },
     mode(el) {
       form.mode = el.dataset.v; form.position = form.mode === 'batter' ? '遊撃' : '先発'; form.focus = form.mode === 'batter' ? 'pow' : 'vel';
       document.querySelectorAll('.sg-pick').forEach(b => b.classList.toggle('on', b === el));
@@ -1316,8 +1326,8 @@
     more() { run.moreOpen = !run.moreOpen; },
     resume() { run = migrate(store.get(RUN_KEY)); go(run ? run.screen : 'setup1'); },
     collection() { go('collection'); },
-    toLetters() { go('letters'); }, toCourse() { go('course'); }, toTrend() { go('trend'); }, toAdvance() { go('advance'); },
-    toDraft() { logStage(); go(run.press && run.press.done ? 'meet' : 'press'); },
+    toLetters() { go('letters'); }, toCourse() { run.went = null; go('course'); }, toTrend() { go('trend'); }, toAdvance() { go('advance'); },
+    toDraft() { run.went = 'draft'; logStage(); go(run.press && run.press.done ? 'meet' : 'press'); },
     pressKind(el) { run.pressSel = { kind: el.dataset.v, team: (run.pressSel || {}).team || null }; go('press'); }, pressTeam(el) { run.pressSel = { kind: 'love', team: el.dataset.v }; go('press'); },
     pressGo() { const s = run.pressSel; if (s.kind === 'love' && !s.team) return; run.press = s.kind === 'none' ? { kind: 'none', done: true } : { kind: s.kind, team: s.kind === 'love' ? s.team : null, done: false }; track(`scout_press_${s.kind}`); if (s.kind === 'none') ACT.pressNext(); else { sfx.stamp(true); go('meet'); } },
     pressNext() { if (!needBound(inquiry())) { run.bound = 'any'; go('draft'); } else go('bound'); },
