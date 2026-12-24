@@ -133,8 +133,8 @@
     const b = BackName.of(form.name); form.back = b.text; form.backMine = false; $('backInput').value = b.text;
     const n = $('backNote'); n.hidden = b.sure; n.textContent = b.text ? '読みは推測です。ちがうときは直せます' : '読めない漢字があります。ローマ字で入れてください';
   }
-  function randomName(mode) {
-    for (let i = 0; i < 20; i++) { const n = GachaNames.random(mode); if (!Safety.check(n, realNames) && Safety.countChars(n) <= 12) return n; }
+  function randomName() {
+    for (let i = 0; i < 20; i++) { const n = AmateurNames.random(); if (!Safety.check(n, realNames) && Safety.countChars(n) <= 12) return n; }
     return '神宮 太郎';
   }
 
@@ -152,7 +152,7 @@
   // 候補生を1人作る（最初の抽選の結果まで決める）
   function makeRun() {
     const hs = pick(SC.TRENDS).key, univ = otherTrend(hs), indie = otherTrend(univ), dokuritsu = otherTrend(indie);
-    const name = form.name || randomName(form.mode);
+    const name = form.name || randomName();
     run = { v: 3, mode: form.mode, name, back: form.name || form.backMine ? form.back.trim() : BackName.of(name).text, position: form.position, hand: form.hand, focus: realFocus(form.focus), focus0: form.focus,
       stage: 'hs', path: ['hs'], seed: newSeed(), shot: Math.random() < 0.5 ? 0 : 1, trends: { hs, univ, indie, dokuritsu }, penalty: 0, entryAge: null, bound: 'any', revenge: false, boost: false, log: [] };
     run.parts = SC.rollStageParts(run.mode, data, 'hs', run.focus, false);
@@ -1289,7 +1289,7 @@
     sound() { sfx.on = !sfx.on; store.set('dt9_scout_sound_v1', sfx.on); $('soundBtn').textContent = sfx.on ? '音 オン' : '音 オフ'; },
     sound2() { ACT.sound(); closeSheet(); },
     back() { const t = backOf(screen); if (t) go(t); },
-    random() { form.name = randomName(form.mode); $('nameInput').value = form.name; $('nameError').hidden = true; fillBack(); },
+    random() { form.name = randomName(); $('nameInput').value = form.name; $('nameError').hidden = true; fillBack(); },
     fast() { fastOn = !fastOn; store.set('dt9_scout_fast_v2', fastOn); tools(screen); if (screen === 'draft') { if (drCtl) drCtl(); } if (fastOn && hurry) hurry(); toast(fastOn ? '早送りをオンにしました。途中の演出を省きます' : '早送りをオフにしました'); },
     // 続きが消える操作は、2回押したときだけ
     sure(el) { if (el.classList.contains('really')) { ACT[el.dataset.v](); return; } document.querySelectorAll('#sheet .really').forEach(b => b.classList.remove('really')); el.classList.add('really'); el.querySelector('span').textContent = `もう一度押すと、${run.name}の続きは消えます`; },

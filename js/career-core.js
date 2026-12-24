@@ -3,7 +3,7 @@
 // ・候補は、天井（dna。data/gacha-players.json の選手1人、または2人の組み合わせ）と、今の値（now）の2つを持つ。画面に出してよいのは、視察して分かったところ（lv）だけ
 (function (root) {
   'use strict';
-  const D = root.CareerData || require('./career-data.js'), GC = root.GachaCore || require('./gacha-core.js'), GN = root.GachaNames || require('./gacha-names.js');
+  const D = root.CareerData || require('./career-data.js'), GC = root.GachaCore || require('./gacha-core.js'), AN = root.AmateurNames || require('./amateur-names.js');
   const YEARS = 20, TURNS = D.TURNS.length, LV = 3, LIKE = { open: 45, sign: 60, love: 75 };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 
@@ -18,6 +18,7 @@
   let DB = null, real = new Set();
   const velOf = k => clamp(Math.round(71 + (k - 147) * 1.11), 40, 99); // 最速の点（data/gacha-players.json と同じ目盛り）
   function setData(d) { DB = GC.released(d); real = new Set((d.realNames || []).map(n => n.replace(/\s/g, ''))); }
+  const isReal = k => real.has(k) || [...real].some(n => n.length >= 3 && k.includes(n)); // 本編へ送るときの確かめ方（PickCardSafety）と同じ：実在の選手名を含むものも避ける
   const keys = c => D.KEYS[c.m], groupOf = pos => (['左翼', '中堅', '右翼'].includes(pos) ? 'of' : pos);
   // 総合の目安（一軍の主力がおよそ70）
   function ovr(m, pos, v) {
@@ -52,14 +53,15 @@
   }
 
   // ---------- 名前 ----------
-  function nameOf(S, m) { for (let i = 0; i < 60; i++) { const n = GN.random(m === 'p' ? 'pitcher' : 'batter', () => rnd(S)), k = n.replace(/\s/g, ''); if (!S.names.includes(k) && !real.has(k)) { S.names.push(k); if (S.names.length > 900) S.names.shift(); return n; } } return `候補 ${S.names.length}`; }
+  // 同じ年に名字や名前がだぶると見分けにくいので、直前の50人とは名字も名前も変える（30回引いてだめなら、同じ氏名だけを避ける）
+  function nameOf(S, pref) { const near = S.names.slice(-50); for (let i = 0; i < 80; i++) { const n = AN.random(() => rnd(S), { pref }), k = n.replace(/\s/g, ''), [a, b] = n.split(' '); if (i < 30 && near.some(x => x.startsWith(a) || x.endsWith(b))) continue; if (!S.names.includes(k) && !isReal(k)) { S.names.push(k); if (S.names.length > 900) S.names.shift(); return n; } } return `候補 ${S.names.length}`; }
 
   // ---------- 候補 ----------
   const COUNT = { hs: 20, univ: 10, corp: 8, ind: 8 };
   // o：年ごとの変化で作り直すとき。elite：黄金世代、weak：その選手の天井を下げる、gem：その条件に合う掘り出し物
   const drawFor = (S, cat, o) => { if (o.weak) { const w = o.weak, k = range(S, 0.87, 0.92), dna = {}; Object.keys(w.dna).forEach(x => { dna[x] = x === 'kmh' ? w.dna.kmh - 5 : x === 'em' ? w.dna.em * 0.8 : Math.round(w.dna[x] * k); }); if (w.m === 'p') dna.vel = velOf(dna.kmh); return { m: w.m, pos: w.pos, dna, from: w.from }; } let q = roll(S, cat, o); if (o.elite) for (let i = 0; i < 30 && ovr(q.m, q.pos, q.dna) < 77; i++) q = roll(S, cat, o); if (o.gem) for (let i = 0; i < 400 && !(o.gem(q) && ovr(q.m, q.pos, q.dna) >= 75.5); i++) q = roll(S, cat, i < 200 ? {} : { elite: 1 }); return q; };
   function candidate(S, cat, id, o = {}) {
-    const K = D.CATS[cat], q = drawFor(S, cat, o), home = cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[cat]), x => x[1])[0])], c = { id, nm: nameOf(S, q.m), cat, m: q.m, pos: q.pos, hand: rnd(S) < 0.28 ? '左' : '右', pref: home.i, dna: q.dna, from: q.from, age: cat === 'ind' ? 19 + Math.floor(rnd(S) * 8) : K.age, lv: 0, like: 5, proof: null, open: 0, seen: 0, tip: 0 };
+    const K = D.CATS[cat], q = drawFor(S, cat, o), home = cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[cat]), x => x[1])[0])], c = { id, nm: nameOf(S, home.name), cat, m: q.m, pos: q.pos, hand: rnd(S) < 0.28 ? '左' : '右', pref: home.i, dna: q.dna, from: q.from, age: cat === 'ind' ? 19 + Math.floor(rnd(S) * 8) : K.age, lv: 0, like: 5, proof: null, open: 0, seen: 0, tip: 0 };
     if (c.pos === '捕手' || c.pos === '二塁' || c.pos === '三塁' || c.pos === '遊撃') c.hand = '右';
     const [a, b] = START[cat], r0 = range(S, a, b), u = rnd(S); c.gr = cat === 'hs' ? (u < 0.24 ? 'early' : u < 0.8 ? 'std' : 'late') : cat === 'univ' ? (u < 0.3 ? 'early' : u < 0.8 ? 'std' : 'late') : cat === 'ind' ? (u < 0.7 ? 'std' : 'late') : 'std';
     // どこまで天井に届くか。高校生は幅が大きく、社会人は小さい
@@ -78,8 +80,9 @@
   const filler = (S, id) => { const cat = pick(S, ['hs', 'hs', 'univ', 'corp']); return person(S, { id, f: 1, cat, m: rnd(S) < 0.5 ? 'p' : 'b', val: 61.2 + gauss(S) * 3 }); };
   // 名前・守備位置・出身。名前は、その年の候補と自分の教え子の中で重ならないようにする
   function person(S, c) {
-    const used = new Set([...S.C, ...(S.F || []), ...S.al].map(x => (x.nm || '').replace(/\s/g, ''))); for (let i = 0; i < 200; i++) { c.nm = GN.random(c.m === 'p' ? 'pitcher' : 'batter', () => rnd(S)); const k = c.nm.replace(/\s/g, ''); if (!used.has(k) && !real.has(k)) break; }
-    c.pos = c.m === 'p' ? pick(S, ['先発', '先発', '先発', '中継ぎ', '中継ぎ', '抑え']) : pick(S, ['捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼']); c.hand = rnd(S) < 0.28 && !['捕手', '二塁', '三塁', '遊撃'].includes(c.pos) ? '左' : '右'; c.pref = (c.cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[c.cat]), x => x[1])[0])]).i; return c;
+    c.pref = (c.cat === 'hs' ? weigh(S, D.PREFS, p => p.pop) : D.PREFS[D.prefIndex(weigh(S, Object.entries(D.HOMES[c.cat]), x => x[1])[0])]).i;
+    const L = [...S.C, ...(S.F || []), ...S.al].map(x => x.nm || ''), used = new Set(L.map(x => x.replace(/\s/g, ''))), near = S.C.concat(S.F || []).map(x => x.nm || ''); for (let i = 0; i < 200; i++) { c.nm = AN.random(() => rnd(S), { pref: (D.PREFS[c.pref] || {}).name }); const k = c.nm.replace(/\s/g, ''), [a, b] = c.nm.split(' '); if (i < 30 && near.some(x => x.startsWith(a + ' ') || x.endsWith(' ' + b))) continue; if (!used.has(k) && !isReal(k)) break; }
+    c.pos = c.m === 'p' ? pick(S, ['先発', '先発', '先発', '中継ぎ', '中継ぎ', '抑え']) : pick(S, ['捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼']); c.hand = rnd(S) < 0.28 && !['捕手', '二塁', '三塁', '遊撃'].includes(c.pos) ? '左' : '右'; return c;
   }
   // 前の版の保存で、名前の代わりに「〜の大学生」と入っている選手にも名前を付ける
   const nameAll = S => { (S.F || []).forEach(c => { if (!c.pos) person(S, c); }); };
