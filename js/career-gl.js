@@ -3,7 +3,7 @@
 // ・ゲームを始めてから、手の空いたときに読む。読み込めないとき・重いとき・立体を出せないブラウザでは、軽い絵（Canvas）で同じように進む
 (function (root) {
   'use strict';
-  const KEY = 'dt9_scout_career_3d_v1', VER = '1', PV = '20261224a', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d');
+  const KEY = 'dt9_scout_career_3d_v1', VER = '2', PV = '20261224a', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d');
   let mem = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })(), job = null, pj = null, pk = null, lost = 0, late = 0, ms = 0;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* 覚えられない端末では、閉じるまで */ } };
   const js = f => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); ng(new Error(f)); }; document.head.appendChild(s); });
@@ -14,8 +14,12 @@
   const state = () => (q3 === 'off' ? 'off' : lost > 1 ? 'lost' : q3 !== 'on' && mem.slow && Date.now() - mem.slow < WEEK ? 'slow' : able() ? 'ok' : 'none');
   const NOTE = { slow: '端末に重いので、軽い絵で表示しています', none: '立体を出せないので、軽い絵で表示しています', lost: '立体が止まったので、軽い絵で表示しています', off: '', ok: '' }, note = () => NOTE[state()] || (late ? '準備ができるまで、軽い絵で表示しています' : '');
 
+  // 選手の顔だけを描けるか。球場は重くても、顔は描ける端末がある
+  const face = () => (q3 === 'off' ? 'off' : q3 !== 'on' && mem.face && Date.now() - mem.face < WEEK ? 'slow' : able() ? 'ok' : 'none'), slowFace = () => { if (q3 === 'on') return false; mem.face = Date.now(); keep(); return true; };
+
   // ---------- 読み込みと組み立て ----------
-  const load = () => job || (job = (async () => { if (!root.THREE) await js('js/vendor/three-r128.min.js'); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), ...['career-seat', 'career-body', 'career-portrait'].map(f => js(`js/${f}.js?v=${VER}`))]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
+  let fj = null; const three = () => (root.THREE ? Promise.resolve() : js('js/vendor/three-r128.min.js')), faces = () => fj || (fj = (async () => { await three(); await Promise.all(['career-body', 'career-portrait'].map(f => js(`js/${f}.js?v=${VER}`))); await root.CareerPortrait.load(); return true; })().catch(e => { fj = null; throw e; }));
+  const load = () => job || (job = (async () => { await faces(); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), js(`js/career-seat.js?v=1`)]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
   // 球場は1つだけ作って、場面ごとに置き場所を移す
   function park() {
     if (pk && !pk.lost) return Promise.resolve(pk); if (state() !== 'ok') return Promise.resolve(null); if (pj) return pj; if (pk) drop();
@@ -26,7 +30,7 @@
   function after(P) { if (P !== pk) return; if (P.lost) { lost++; drop(); } else if (P.tooSlow && q3 !== 'on') { mem.slow = Date.now(); keep(); drop(); } }
   // 決めた時間を大きく過ぎたら、その場で切り上げて、次から軽い絵にする
   const guard = (P, sec) => (q3 === 'on' ? 0 : setTimeout(() => { P.skip = true; P.tooSlow = true; }, sec * 1700 + 900));
-  const want = () => { if (state() === 'ok' && !pk) idle(4000).then(park); };
+  const want = () => { if (face() === 'ok') idle(1500).then(faces).catch(() => {}).then(() => { if (state() === 'ok' && !pk) idle(4000).then(park); }); };
 
   // ---------- 場面 ----------
   // 前の場面を止めて、置き場所を移す
@@ -41,6 +45,6 @@
     try { P.dress(o); box.classList.add('gl'); if (o.reduce) { setTimeout(() => { P.skip = true; }, 120); } const g = guard(P, o.sec); await P.toss({ sec: o.sec }); clearTimeout(g); const bad = P.lost && P === pk; after(P); if (bad) box.classList.remove('gl'); return !bad; } catch (e) { console.warn('3D:', e); lost++; box.classList.remove('gl'); drop(); return false; }
   }
   // カードの選手1人の姿と顔。場面を見せている間は待つ
-  async function man(o, f) { if (state() !== 'ok') return null; const P = await park(); if (!P) return null; while (P.act && P.el.offsetParent) await nap(200); await root.CareerPortrait.load(); await idle(600); if (P.lost) { after(P); return null; } const a = P.figure(o); await idle(600); const b = root.CareerPortrait.bust(f); return { body: a, face: b }; }
-  root.CareerGL = { state, note, want, load, park, seat, toss, man, drop, get ms() { return ms; }, get pk() { return pk; } };
+  async function man(o, f) { if (state() !== 'ok') return null; const P = await park(); if (!P) return null; while (P.act && P.el.offsetParent) await nap(200); await faces(); await idle(600); if (P.lost) { after(P); return null; } const a = P.figure(o); await idle(600); const b = root.CareerPortrait.bust(f.q, { side: f.side }); return { body: a, face: b }; }
+  root.CareerGL = { face, slowFace, faces, state, note, want, load, park, seat, toss, man, drop, get ms() { return ms; }, get pk() { return pk; }, get busy() { return !!(pk && pk.act && pk.el.offsetParent); } };
 })(window);
