@@ -5280,11 +5280,11 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261224c';
+    const DRAFT_SHOW_VER = '20261224d';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
-        const files = ['draft-hall', 'draft-show', 'draft-crew-next', 'draft-lot']; let left = files.length + 1;
+        const files = ['draft-hall', 'draft-show', 'draft-crew', 'draft-lot']; let left = files.length + 1;
         const add = el => { el.onload = () => { if (!--left) ok(); }; el.onerror = () => { draftShowLoad = null; ng(new Error('draft-show')); }; document.head.appendChild(el); };
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `css/draft-show.css?v=${DRAFT_SHOW_VER}`; add(css);
         files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${DRAFT_SHOW_VER}`; add(s); });

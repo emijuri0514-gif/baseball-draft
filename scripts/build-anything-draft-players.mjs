@@ -8,7 +8,7 @@ import fs from 'fs';
 
 const OUT = new URL('../data/anything-draft-players.json', import.meta.url);
 const TEAMS = ['巨人', '阪神', 'DeNA', 'ヤクルト', '中日', '広島', 'オリックス', 'ロッテ', 'ソフトバンク', '楽天', '日本ハム', '西武'];
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../_src/index.html', import.meta.url), 'utf8');
 const start = html.indexOf('const initialDatabase');
 const end = start === -1 ? -1 : html.indexOf('];', start);
 if (end === -1) { console.error('index.html から initialDatabase を見つけられませんでした（本体の選手データの書き方が変わった？）'); process.exit(1); }
