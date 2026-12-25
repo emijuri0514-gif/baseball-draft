@@ -1,5 +1,5 @@
 // スカウト20年記：視察の「ネット裏の席」。投球と打球の行き先を、捕手の後ろの席から見せる（1.5秒ほど）
-// ・ふだんは、試合・能力値ガチャと同じ球場と選手（js/career-seat.js）で見せる。立体を出せない端末では、Canvas だけの軽い絵（js/career-figure.js）
+// ・ふだんは、試合・能力値ガチャと同じ球場と選手（js/career-seat.js）で見せる。立体を出せない端末では、同じ球場を前もって撮った写真のコマ（js/career-shot-still.js）。写真が届かないときだけ、軽い絵（js/career-figure.js）
 // ・球の動きの大きさは、その選手の素質（天井）からの手がかり。7回に1回くらいは見まちがえる。数字は、いまの力だけを出す
 (function (root) {
   'use strict';
@@ -80,9 +80,12 @@
   }
   // box：置く場所。c：候補。o：{ n 何回目, fast, reduce, wood 木製, hint 手がかりの代わり, at { color, vs, time, fill } 球場の代わり, sound:{mitt, bat}, stop(止める手を渡す), sign 看板 }。返す：終わりを待つ約束（手がかり）
   // 立体の球場（js/career-gl.js）で見せる。使えない端末では、軽い絵で見せる
+  let told = ''; // 簡易表示の理由は、最初の1回だけ出す
   async function play(box, c, o = {}) {
     const GL = root.CareerGL; if (!GL || o.step || o.flat) return flat(box, c, o); const H = o.hint || hint(c, o.n || 1), at = o.at || {}, metal = c.cat === 'hs' && !o.wood && !o.at, snd = o.sound || {}, TM = { hs: 'day', univ: 'day', corp: 'night', ind: 'sunset' }, FL = { hs: .10, univ: .26, corp: .22, ind: .07 }; let show = null, cut = null, want = 0; const stop = () => { want = 1; if (cut) cut(); }; box.addEventListener('click', stop); if (o.stop) o.stop(stop);
-    const ok = await GL.seat(box, H, c, { color: at.color || colorOf(c), vs: at.vs || '#5b616b', time: at.time || TM[c.cat] || 'day', fill: at.fill !== undefined ? at.fill : o.wood ? .05 : FL[c.cat] || .1, sign: { CF: o.sign || ['PLAY BALL', ''], LF: ['', ''], RF: ['', ''] }, rate: o.fast ? 3.2 : 1, reduce: o.reduce, show: () => { show = show || reader(box, c, H, 1); show(); }, mitt: snd.mitt, bat: lv => snd.bat && snd.bat(metal, lv), bind: f => { cut = f; if (want) f(); } }); box.removeEventListener('click', stop); if (!ok) { if (!want) return flat(box, c, o); reader(box, c, H)(); return H; } if (o.reduce) await new Promise(r => setTimeout(r, 500)); return H;
+    const ph = at.photo && root.CareerShotStill && root.CareerShotStill.has(c, at.time); /* 海外の球場は、立体の端末でも写真のコマで見せる（国ごとの球場を作ってあるため） */ const ok = !ph && await GL.seat(box, H, c, { color: at.color || colorOf(c), vs: at.vs || '#5b616b', time: at.time || TM[c.cat] || 'day', fill: at.fill !== undefined ? at.fill : o.wood ? .05 : FL[c.cat] || .1, sign: { CF: o.sign || ['PLAY BALL', ''], LF: ['', ''], RF: ['', ''] }, rate: o.fast ? 3.2 : 1, reduce: o.reduce, show: () => { show = show || reader(box, c, H, 1); show(); }, mitt: snd.mitt, bat: lv => snd.bat && snd.bat(metal, lv), bind: f => { cut = f; if (want) f(); } }); if (!ok) { // 立体を出せないとき：前もって撮った写真のコマで見せる。写真が届かなければ、軽い絵
+      const st = root.CareerShotStill, tm = at.time || TM[c.cat] || 'day'; let on = false; if (st && !want && st.has(c, tm)) { const why = ph ? '' : GL.note(); if (why && told !== why) { told = why; const e = document.createElement('p'); e.className = 'svn'; e.textContent = why; box.appendChild(e); } on = await st.play(box, c, H, { color: at.color || colorOf(c), time: tm, full: at.fill === 1, lead: at.lead, skin: at.skin, rate: o.fast ? 3.2 : 1, reduce: o.reduce, show: () => { show = show || reader(box, c, H, 1); show(); }, mitt: snd.mitt, bat: lv => snd.bat && snd.bat(metal, lv), bind: f => { cut = f; if (want) f(); } }); } box.removeEventListener('click', stop); if (on) { if (!show) reader(box, c, H, 1)(); } else if (!want) return flat(box, c, o); else reader(box, c, H)(); if (on && o.reduce) await new Promise(r => setTimeout(r, 500)); return H;
+    } box.removeEventListener('click', stop); if (o.reduce) await new Promise(r => setTimeout(r, 500)); return H;
   }
   // 軽い絵（Canvas）
   function flat(box, c, o = {}) {
@@ -113,5 +116,7 @@
       const f = now => { if (over) return; if (!box.isConnected) { over = true; res(H); return; } const d = last ? Math.min(.09, (now - last) / 1000) : .016; last = now; t += d * rate; const a = performance.now(); frame(Math.min(t, T.end)); const q = performance.now() - a; if (o.cost) o.cost.push(q); if (++nf <= 6) { sum += q; if (nf === 6 && sum / 6 > 17) P.size(Math.round(P.w * .6), Math.round(P.h * .6)); } /* 重い端末では、細かさを下げて続ける */ if (t >= T.end) return end(); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); setTimeout(() => { if (!over && document.hidden) end(); }, 4000);
     });
   }
-  root.CareerShot = { play, hint, SAY, path, fly, dice, KIT, colorOf, REL, MITT };
+  // 調査書を開いたときに、その選手の1球の写真を先に読む（立体で見せる端末では読まない）
+  const ahead = c => { const GL = root.CareerGL, st = root.CareerShotStill; if (st && !(GL && GL.state() === 'ok')) st.ahead(c, { hs: 'day', univ: 'day', corp: 'night', ind: 'sunset' }[c.cat] || 'day'); };
+  root.CareerShot = { play, ahead, hint, SAY, path, fly, dice, KIT, colorOf, REL, MITT };
 })(window);

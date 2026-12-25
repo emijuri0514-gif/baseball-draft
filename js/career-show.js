@@ -18,7 +18,14 @@
   const plainLot = () => !!(heavy || weak() || (root.Career3D && root.Career3D.off)), say = t => { if (!sh || sh.root.querySelector('.cs-note')) return; const e = document.createElement('p'); e.className = 'cs-note'; e.setAttribute('role', 'status'); e.textContent = t; sh.root.appendChild(e); setTimeout(() => e.remove(), 3600); };
   function watch() { let last = 0, n = 0, sum = 0; const f = t => { if (heavy || !sh || !sh.lot) return; const g = last ? t - last : 0; last = t; if (g && g < 500 && ++n > 10) sum += g; if (n >= 50) { const m = sum / 40, D = root.DraftLot; if (m > 55 && (q3 !== 'on' || root.C3TEST) && (D.dpr <= 1 || m > 90)) { heavy = 1; try { localStorage.setItem(LK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } say('この端末では重いので、次の抽選から簡易表示にします'); return; } n = 0; sum = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
+  // 会場の絵：本編と同じ計算（js/draft-hall.js）を、縦長と横長の画面で前もって済ませたもの。モニターの位置を合わせて置く。どの端末でも同じ会場が出て、その場の計算も要らない
+  const HALL = { p: { w: 640, h: 980, x: 148.5, y: 104.76, m: 343 }, w: { w: 1700, h: 980, x: 566, y: 122, m: 568 } }, hp = {}, hallPic = k => hp[k] || (hp[k] = Promise.all(['a', 'l'].map(n => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = `images/career/hall/${k}-${n}.webp`; }))).catch(e => { delete hp[k]; throw e; }));
+  function hallAt(I, q, o) { const s = o.mon.w / q.m, d = Math.min(root.devicePixelRatio || 1, 1.5), x = o.mon.x - q.x * s, y = o.mon.y - q.y * s, w = q.w * s, h = q.h * s, lay = i => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(o.w * d); c.height = Math.round(o.h * d); g.scale(d, d); g.imageSmoothingQuality = 'high'; const flip = X => { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(i, 0, y, w, h); g.restore(); }; if (x > 0) flip(x + .5); if (x + w < o.w) flip(x + w * 2 - .5); g.drawImage(i, x, y, w, h); if (y + h < o.h) g.drawImage(i, 0, i.naturalHeight - 2, i.naturalWidth, 1, x - w, y + h - 1, w * 3, o.h - y - h + 1); return c; }; const a = lay(I[0]); return { a, l: lay(I[1]), w: a.width, h: a.height }; }
   const make = Base => class CareerShow extends Base {
+    bake() {
+      const px = .04, W = this.W, H = this.H, o = { w: W * (1 + px * 2), h: H * (1 + px * 2), mon: { x: this.m.x + W * px, y: this.m.y + H * px, w: this.m.w, h: this.m.h } }, k = this.wide ? 'w' : 'p', key = W + 'x' + H; if (this.job) { this.job.cancel(); this.job = null; } this.hallReady = false; this.key = key; if (!this.hall) { this.hall = root.DraftHall.plain(o); this.paint(); }
+      hallPic(k).then(I => { if (this.key !== key) return; this.swap(hallAt(I, HALL[k], o)); this.hallReady = true; if (this.canLot()) this.bakeStage(); }, () => { if (this.key === key) super.bake(); });
+    }
     canLot() { return !plainLot() && super.canLot(); }
     note() { /* 知らせは、抽選のときに出す */ }
     constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
@@ -70,7 +77,7 @@
   function lot(l, sound) {
     return new Promise(next => {
       const n = l.teams.length, w = l.teams.indexOf(l.win), end = () => { sound(l.me && l.win.isUser ? 'good' : l.me ? 'bad' : 'page'); next(); };
-      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); sh.onTap = advance; /* 押すと、すぐ次へ進む */ if (plainLot() && !lot.told) { lot.told = 1; say('この端末では重いので、会場と抽選は簡易表示です'); } (l.me ? draw2(n) : beat(1100)).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
+      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); sh.onTap = advance; /* 押すと、すぐ次へ進む */ if (plainLot() && !lot.told) { lot.told = 1; say('抽選は、封筒を選ぶ簡易表示にしています'); } (l.me ? draw2(n) : beat(1100)).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
       let done = false; const go = q => { if (done) return; done = true; setTimeout(() => sound('stamp'), 900); sh.openEnv({ winner: l.win, player: l.player, ...q }, end); };
       // 封筒を選ぶ前に当たりは決まっている。選んだ封筒に合わせて、だれがどれを持つかを並べる
       const pick = i => { const others = l.teams.filter(t => !t.isUser && t !== l.win), seat = Array(n).fill(null); seat[i] = l.teams.find(t => t.isUser); let win = i; if (!l.win.isUser) { win = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; seat[win] = l.win; } for (let k = 0; k < n; k++) if (!seat[k]) seat[k] = others.pop(); go({ assigned: seat, selected: i, win }); };
@@ -81,13 +88,13 @@
   // ---------- 2巡目から ----------
   // o：{ round, list:[{team, player, mine, no, cut}], fast, sound }
   async function picks(o) {
-    const id = ++live; skip = !!o.fast || hurry;
+    const id = ++live, brief = o.round > 2; skip = !!o.fast || hurry || brief; if (brief && !picks.told) { picks.told = 1; say('3巡目からは、自分の球団と、追っていた選手だけを映します'); }
     for (const g of o.list) {
       const r = sh.rate = o.fast || hurry ? FAST : RATE; if (skip && !g.mine && !g.cut) continue; const hot = g.own && !o.fast && !hurry, q = { team: g.team, round: o.round, mode: '選択希望選手', order: g.no, total: 12 };
       if (hot) eye(1); sh.clock(q); await beat((hot ? CLOCK * 1.7 : CLOCK) / r); if (id !== live) return false;
       sh.pick({ ...q, player: g.player, mine: g.mine }); o.sound(g.mine ? 'stamp' : 'page'); await beat((hot ? 1250 : g.mine ? MINE : NAME) / r); if (id !== live) return false;
-      if (hot) { const on = await desk('ok', g.own); eye(0); if (id !== live) return false; if (on) { skip = false; continue; } }
-      if (g.cut) { await cut(g.cut); if (id !== live) return false; } if (g.mine && !o.fast && !hurry) skip = false;
+      if (hot) { const on = await desk('ok', g.own); eye(0); if (id !== live) return false; if (on) { skip = brief; continue; } }
+      if (g.cut) { await cut(g.cut); if (id !== live) return false; } if (g.mine && !o.fast && !hurry) skip = brief;
     }
     return true;
   }
@@ -96,10 +103,10 @@
   // ---------- カットイン ----------
   const over = (e, ms, sound) => new Promise(ok => { (sh && sh.open ? sh.root : document.body).appendChild(e); if (sound) sound(); let end = false; const f = () => { if (end) return; end = true; clearTimeout(t); e.classList.add('out'); setTimeout(() => { e.remove(); ok(); }, 160); }, t = setTimeout(f, ms); e.addEventListener('click', x => { x.stopPropagation(); f(); }); });
   // 追っていた選手が指名された：写真と文字を分けた1枚の札。{ kind, color, photo, flip, kick, name, sub, ms, sound }
-  function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.style.setProperty('--n', Math.max(5, [...o.name].length)); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b>${esc(o.name)}</b><span>${esc(o.sub)}</span></div>${o.no ? `<div class="nos" aria-label="背番号${o.no[0]}から${o.no[1]}へ"><s>${o.no[0]}</s><b>${o.no[1]}</b></div>` : ''}</div>`; if (o.no) e.classList.add('k-up'); return over(e, o.ms, o.sound); }
+  function cut(o) { const e = document.createElement('div'); e.className = `cut k-${o.kind} s-${o.shot}`; e.style.setProperty('--c', o.color); e.style.setProperty('--n', Math.max(5, [...o.name].length)); e.setAttribute('role', 'status'); e.innerHTML = `<div class="band"><i class="${o.flip ? 'flip' : ''}" style="background-image:url('${o.photo}')"></i><div class="tx"><small>${esc(o.kick)}</small><b>${esc(o.name)}</b><span>${esc(o.sub)}</span></div>${o.no ? `<div class="nos" aria-label="背番号${o.no[0]}から${o.no[1]}へ"><s>${o.no[0]}</s><b>${o.no[1]}</b></div>` : ''}${o.face ? `<em>${o.face}</em>` : ''}</div>`; if (o.no) e.classList.add('k-up'); return over(e, o.ms, o.sound); }
   // その月に起こっていること：画面いっぱいの写真と大きな見出し。{ img, at, m, t, e, s, ms, sound }
   // 写真は、読み終わってから出す（1.2秒待っても来なければ、文字だけで出す）
-  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); if (o.live && !o.live()) return; const e = document.createElement('div'); e.className = `mon${pre.naturalWidth ? '' : ' np'}`; e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
+  async function month(o) { const pre = new Image(); pre.src = o.img; await Promise.race([pre.decode().catch(() => {}), new Promise(r => setTimeout(r, 1200))]); if (o.live && !o.live()) return; const e = document.createElement('div'); e.className = `mon${pre.naturalWidth ? '' : ' np'}`; if (pre.naturalWidth) e.style.setProperty('--im', `url('${pre.src}')`); e.setAttribute('role', 'status'); e.innerHTML = `<i style="background-image:url('${o.img}');background-position:${o.at || '50% 50%'}"></i><div class="tx"><small>${esc(o.m)}</small><b style="font-size:min(60px,${Math.min(12, 90 / [...o.t].length).toFixed(1)}vw)">${esc(o.t)}</b>${o.e ? `<em>${esc(o.e)}</em>` : ''}<span>${esc(o.s)}</span>${o.n ? `<u>${esc(o.n)}</u>` : ''}</div>`; return over(e, o.ms, o.sound); }
 
   root.CareerShow = { set desk(f) { desk0 = f; }, load, lap, picks, close, cut, month, get ready() { return !!sh; } };
 })(window);

@@ -153,7 +153,9 @@
   // 会って話す：気持ちが分かる
   function talk(S, id) { const c = byId(S, id); if (S.act < 1 || !c) return null; spend(S); count(S, 'talk'); c.vt = (c.vt || 0) + 1; if (c.t0 === undefined) c.t0 = S.turn; count(S, 'r' + D.PREFS[c.pref].region); const op = warm(S, c, 22 + rnd(S) * 8 + (S.turn === TURNS - 1 ? 6 : 0)); return PLUS().near(S, c, { id, up: 0, lv: c.lv, like: c.like, open: op, kind: 'talk' }); }
   // 全国大会：その区分の、いちばん注目される候補を一度に4人（どれも2段階目まで）
-  function meet(S, pref) { const t = D.TURNS[S.turn], i = t.at.indexOf(pref); if (S.act < 1 || i < 0 || S.done['meet' + pref]) return null; spend(S); S.done['meet' + pref] = 1; count(S, 'meet'); const cats = t.at.length > 1 ? [t.cats[i]] : t.cats, L = shuffle(S, S.C.filter(c => cats.includes(c.cat))).sort((a, b) => b.fame + (a.lv >= 2 ? 30 : 0) - a.fame - (b.lv >= 2 ? 30 : 0)).slice(0, 4), out = L.map(c => { const up = c.lv < 2 ? look(S, c, 1) : 0; warm(S, c, 4); c.fame = clamp(c.fame + 5, 0, 100); return { id: c.id, up, lv: c.lv }; }); return { kind: 'meet', pref, list: out }; }
+  // 同じ県でも、時期が違えば別の大会（兵庫の3月と8月など）
+  const cup = (S, pref) => !!S.done[`meet${S.turn}${pref}`];
+  function meet(S, pref) { const t = D.TURNS[S.turn], i = t.at.indexOf(pref); if (S.act < 1 || i < 0 || cup(S, pref)) return null; spend(S); S.done[`meet${S.turn}${pref}`] = 1; count(S, 'meet'); const cats = t.at.length > 1 ? [t.cats[i]] : t.cats, L = shuffle(S, S.C.filter(c => cats.includes(c.cat))).sort((a, b) => b.fame + (a.lv >= 2 ? 30 : 0) - a.fame - (b.lv >= 2 ? 30 : 0)).slice(0, 4), out = L.map(c => { const up = c.lv < 2 ? look(S, c, 1) : 0; warm(S, c, 4); c.fame = clamp(c.fame + 5, 0, 100); return { id: c.id, up, lv: c.lv }; }); return { kind: 'meet', pref, list: out }; }
   // 夜の会食：ほかの球団のスカウトと情報を交換する
   function dine(S) {
     if (S.act < 1 || S.done['dine' + S.turn]) return null; spend(S); S.done['dine' + S.turn] = 1; count(S, 'dine'); const T = weigh(S, D.TEAMS.filter(t => t.name !== S.team), t => 1 + (S.pals[t.name] || 0) * 1.5).name; S.pals[T] = Math.min(5, (S.pals[T] || 0) + 1); const lv = S.pals[T], out = { kind: 'dine', team: T, lv, tips: [] };
@@ -173,6 +175,6 @@
   const love = (S, c) => c.open && c.like >= LIKE.love && (c.heart.k !== 'team' || c.heart.team === S.team || c.like >= 90);
   function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : h.k === 'mlb' ? 0.5 : h.k === 'sea' ? 0.9 : 0), 0, 1); }
 
-  root.CareerCore = { candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
+  root.CareerCore = { cup, candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerCore;
 })(typeof window !== 'undefined' ? window : globalThis);
