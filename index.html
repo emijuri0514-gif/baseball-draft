@@ -583,7 +583,7 @@ let had = false; try { had = !!(localStorage.getItem('dt9_my_teams_v1') || local
 const hash = location.hash; if (had || /^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {});
 });
 window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
-const SEASON_VER = '20261224d';
+const SEASON_VER = '20261225a';
 let seasonLoading = null;
 function loadSeason() {
 return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -2102,6 +2102,7 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 };
 </script>
 <div id="season-box" class="hidden"></div>
+<p id="season-note" class="mt-3 px-3 py-2 bg-[#f3f1ea] text-[#15171c] border-l-4 border-[#b3281d] text-left text-[13px] leading-relaxed"><b class="font-black">ドラフトのあとに、143試合のシーズンを戦えます</b><br>結果の画面で「シーズンを始める」を押すと、補強やトレードをしながら日本一を目指せます</p>
 <div id="my-team-box" class="hidden"></div>
 <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
 <button onclick="window.showAchievementsModal()" class="w-full mt-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow">🏅 実績を見る <span id="achievements-badge-count" class="font-black"></span></button>
@@ -2590,6 +2591,10 @@ OBも入れる
 </div>
 <div id="screen-ranking" class="hidden-screen fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center p-4 text-white overflow-y-auto fade-in">
 <h2 class="text-2xl md:text-4xl font-black text-yellow-400 mb-6 tracking-widest border-b-2 border-yellow-400 pb-2">🏆 ドラフト結果</h2>
+<section id="season-entry" class="hidden w-full max-w-4xl mb-6 p-4 bg-[#f3f1ea] text-[#15171c] border-l-8 border-[#b3281d] text-left md:flex md:items-center md:gap-6">
+<div class="flex-1"><p class="text-[13px] font-bold text-[#45433c]">ドラフトの続き</p><h3 class="text-lg md:text-xl font-black leading-snug"><span id="season-entry-team"></span>で、143試合のシーズンを戦う</h3><p class="mt-1 mb-3 md:mb-0 text-sm leading-relaxed">指名した選手に、残っている選手を足して21人のチームを作ります。補強とトレードで立て直しながら、日本一まで戦えます。</p></div>
+<button onclick="window.startSeason()" class="w-full md:w-56 bg-[#b3281d] hover:bg-[#96211a] text-white font-black py-3.5 px-6 rounded">シーズンを始める</button>
+</section>
 <div id="ranking-first" class="w-full max-w-4xl space-y-4"></div>
 <div class="ad-break" data-ad-place="ranking" hidden style="margin-top:56px !important;margin-bottom:32px !important"></div>
 <div id="ranking-container" class="w-full max-w-4xl space-y-4 pb-20"></div>
@@ -3564,19 +3569,13 @@ function rescaleStat(raw, key) {
 const { low, high } = SCORE_RANGE[key];
 return Math.max(0, Math.min(100, (raw - low) / (high - low) * 100));
 }
-let chartJsPromise = null;
-function loadChartJs() {
-if (window.Chart) return Promise.resolve();
-if (!chartJsPromise) {
-chartJsPromise = new Promise((resolve, reject) => {
-const s = document.createElement('script');
-s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js';
-s.onload = resolve;
-s.onerror = () => { chartJsPromise = null; reject(); };
-document.head.appendChild(s);
-});
-}
-return chartJsPromise;
+function drawRadar(cv, vals) {
+const names = ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'], S = cv.parentElement.clientWidth || 200, d = Math.min(window.devicePixelRatio || 1, 2), g = cv.getContext('2d'), c = S / 2, R = S / 2 - 31, at = (i, r) => [c + Math.sin(i * Math.PI / 3) * r, c - Math.cos(i * Math.PI / 3) * r];
+cv.width = cv.height = S * d; cv.style.width = cv.style.height = S + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', names.map((n, i) => n + vals[i]).join('、')); g.scale(d, d);
+const ring = f => { g.beginPath(); for (let i = 0; i < 6; i++) { const [x, y] = at(i, f(i)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; for (let k = 1; k <= 5; k++) { ring(() => R * k / 5); g.stroke(); } for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(c, c); g.lineTo(...at(i, R)); g.stroke(); }
+const v = i => R * Math.max(0, Math.min(100, vals[i] || 0)) / 100; ring(v); g.fillStyle = 'rgba(250,204,21,.4)'; g.fill(); g.strokeStyle = g.fillStyle = 'rgb(250,204,21)'; g.lineWidth = 2; g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(...at(i, v(i)), 3, 0, 7); g.fill(); }
+g.fillStyle = '#cbd5e1'; g.font = `bold 11px ${getComputedStyle(document.body).fontFamily}`; g.textBaseline = 'middle'; names.forEach((n, i) => { const [x, y] = at(i, R + 13); g.textAlign = i % 3 ? (i < 3 ? 'left' : 'right') : 'center'; g.fillText(n, i % 3 ? x - (i < 3 ? 8 : -8) : x, y, 44); });
 }
 let dragDropTouchLoading = false;
 function loadDragDropTouch() {
@@ -3594,7 +3593,6 @@ try { await window.loadMP(); return !!window.MP; } catch (e) { return false; }
 }
 window.startGame = function() {
 loadDragDropTouch();
-loadChartJs().catch(() => {});
 const userTeamSelect = document.getElementById('user-team').value;
 const aiCount = parseInt(document.getElementById('ai-count').value);
 const draftModeSelect = document.getElementById('draft-mode').value;
@@ -6673,7 +6671,7 @@ t.obMode = obModeOn;
 (index ? restBox : container).innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
             <div class="flex justify-between items-center mb-2 border-b border-gray-600 pb-2">
-              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}</h3>
+              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}${t.isUser ? '<span class="ml-2 align-middle inline-block px-2 py-0.5 bg-[#f3f1ea] text-[#15171c] text-xs font-black rounded-sm">あなた</span>' : ''}</h3>
               <div class="flex items-center gap-2">
                 <span class="w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center font-black text-sm md:text-base" style="background:${g.color};color:${g.textColor}" title="${g.grade}ランク基準：${g.min}〜${g.max}pt">${g.grade}</span>
                 <div class="text-xl md:text-3xl font-black text-yellow-400">${t.finalScore} <span class="text-sm">pt</span></div>
@@ -6711,7 +6709,8 @@ t.obMode = obModeOn;
         `;
 });
 const userTeam = teams.find(t => t.isUser);
-document.getElementById('season-start-btn').classList.toggle('hidden', !!mpRoomId);
+['season-start-btn', 'season-entry'].forEach(id => document.getElementById(id).classList.toggle('hidden', !!mpRoomId || !userTeam));
+if (userTeam) document.getElementById('season-entry-team').textContent = userTeam.baseName;
 if (!mpRoomId && window.MyTeam && userTeam) { const vs = MyTeam.versus(userTeam); if (vs) container.insertAdjacentHTML('afterbegin', vs); }
 showStartingLineupAnnouncement(userTeam, () => {
 showScreen('screen-ranking');
@@ -6729,39 +6728,7 @@ params.phrase_id = pickShareTagline(userTeam.radarData, userTeam.finalScore, isL
 gtag('event', 'result_view', params);
 }
 renderResultCTA(userTeam.name);
-loadChartJs().then(() => requestAnimationFrame(() => {
-ranked.forEach(t => {
-const ctx = document.getElementById(`radar-${t.id}`);
-if(ctx) {
-new Chart(ctx, {
-type: 'radar',
-data: {
-labels: ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'],
-datasets: [{
-label: 'チーム戦力',
-data: t.radarData,
-backgroundColor: 'rgba(250, 204, 21, 0.4)',
-borderColor: 'rgba(250, 204, 21, 1)',
-pointBackgroundColor: 'rgba(250, 204, 21, 1)',
-borderWidth: 2,
-}]
-},
-options: {
-scales: {
-r: {
-angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
-grid: { color: 'rgba(255, 255, 255, 0.2)' },
-pointLabels: { color: '#cbd5e1', font: { size: 10, weight: 'bold' } },
-min: 0, max: 100,
-ticks: { display: false }
-}
-},
-plugins: { legend: { display: false } }
-}
-});
-}
-});
-})).catch(() => {});
+requestAnimationFrame(() => ranked.forEach(t => { const c = document.getElementById(`radar-${t.id}`); if (c) drawRadar(c, t.radarData); }));
 });
 };
 const MATCH_PACE = { slow: 2000, normal: 1000, fast: 200 };
@@ -7365,9 +7332,10 @@ showScorebook();
 function generateBattingTable(lineup) {
 let html = `<table class="w-full scorebook-table mb-2 bg-gray-900 text-gray-200">
                     <thead><tr><th class="text-left w-1/3">打者</th><th>打数</th><th>安打</th><th>本塁打</th><th>打点</th><th>四球</th></tr></thead><tbody>`;
-lineup.batters.forEach((b, i) => {
+const rows = lineup.batters.flatMap((b, i) => [...(lineup.gone || []).filter(x => x.slot === i).map(x => [`${i + 1}. ${x.name}`, x]), [b.sub ? `　代 ${b.name}` : `${i + 1}. ${b.name}`, b]]);
+rows.forEach(([name, b]) => {
 html += `<tr>
-                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${i+1}. ${b.name}</td>
+                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${name}</td>
                    <td>${b.stats.ab}</td>
                    <td class="${b.stats.hit > 0 ? 'text-yellow-400 font-bold' : ''}">${b.stats.hit}</td>
                    <td class="${b.stats.hr > 0 ? 'text-red-400 font-bold' : ''}">${b.stats.hr}</td>
