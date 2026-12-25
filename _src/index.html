@@ -8180,6 +8180,19 @@
       };
     }
 
+    // プレーオフの試合で、点の高い球団を少し勝ちやすくする。前は、点が10点上でも1試合の勝率は5割3分ほどで、点と勝ち負けがほとんど結びついていなかった。
+    // combo：コンボと「○○愛」の効き目（1がもとの大きさ）、point：全球団の平均より1点高いごとに、全員の能力に足す分（低ければ引く）、max：足し引きの上限。
+    // シーズンの試合は js/season-core.js の TUNE が別に決めている。採点の点数は変わらない
+    const MATCH_TUNE = { combo: .5, point: .2, max: 6 };
+    function tiltByScore(ts) {
+      const mid = ts.reduce((a, t) => a + t.finalScoreExact, 0) / ts.length;
+      ts.forEach(t => {
+        const base = matchBuffs([], t.posBuff, t.orderBuff), up = Math.max(-MATCH_TUNE.max, Math.min(MATCH_TUNE.max, (t.finalScoreExact - mid) * MATCH_TUNE.point));
+        for (const k of ['battingBuff', 'pitchingBuff']) for (const x in t[k]) t[k][x] = base[k][x] + (t[k][x] - base[k][x]) * MATCH_TUNE.combo + up;
+        for (const x in t.teamLoveBonus) t.teamLoveBonus[x] *= MATCH_TUNE.combo;
+      });
+    }
+
     function localFinishLineup() {
       const commentOf = [];
       teams.forEach(t => {
@@ -8224,7 +8237,7 @@
         // --- 5. 守備位置の適性 ---
         const { posBuff, orderBuff } = rated;
 
-        t.posBuff = posBuff;
+        t.posBuff = posBuff; t.orderBuff = orderBuff;
         t.teamLoveBonus = teamLoveBonus;
 
         // コンボは試合エンジン側にのみ反映する（採点は素の実力＋守備位置の適性のみ。matchBuffs）
@@ -8302,6 +8315,7 @@
       });
 
       teams.forEach((t, i) => { t.comment = commentOf[i](i); });
+      tiltByScore(teams);
 
       // ★ teams本体は並べ替えず、表示用のコピーだけソートする
       const ranked = [...teams].sort(byFinalScore);

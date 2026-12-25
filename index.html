@@ -6541,6 +6541,15 @@ battingBuff: { pow: clampBuff(powDelta + uniformBat), meet: clampBuff(meetDelta 
 pitchingBuff: { sp: clampBuff(spDelta + uniformPitch), rp: clampBuff(rpDelta + uniformPitch) }
 };
 }
+const MATCH_TUNE = { combo: .5, point: .2, max: 6 };
+function tiltByScore(ts) {
+const mid = ts.reduce((a, t) => a + t.finalScoreExact, 0) / ts.length;
+ts.forEach(t => {
+const base = matchBuffs([], t.posBuff, t.orderBuff), up = Math.max(-MATCH_TUNE.max, Math.min(MATCH_TUNE.max, (t.finalScoreExact - mid) * MATCH_TUNE.point));
+for (const k of ['battingBuff', 'pitchingBuff']) for (const x in t[k]) t[k][x] = base[k][x] + (t[k][x] - base[k][x]) * MATCH_TUNE.combo + up;
+for (const x in t.teamLoveBonus) t.teamLoveBonus[x] *= MATCH_TUNE.combo;
+});
+}
 function localFinishLineup() {
 const commentOf = [];
 teams.forEach(t => {
@@ -6572,7 +6581,7 @@ pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x 
 }
 const rated = rateLineup(batters, pitchers);
 const { posBuff, orderBuff } = rated;
-t.posBuff = posBuff;
+t.posBuff = posBuff; t.orderBuff = orderBuff;
 t.teamLoveBonus = teamLoveBonus;
 Object.assign(t, matchBuffs(comboNames, posBuff, orderBuff));
 t.radarData = rated.radar;
@@ -6627,6 +6636,7 @@ unlockAchievement('weeds_spirit');
 }
 });
 teams.forEach((t, i) => { t.comment = commentOf[i](i); });
+tiltByScore(teams);
 const ranked = [...teams].sort(byFinalScore);
 const container = document.getElementById('ranking-first'), restBox = document.getElementById('ranking-container');
 restBox.innerHTML = '';
