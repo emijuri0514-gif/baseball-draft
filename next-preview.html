@@ -33,7 +33,6 @@
   <link rel="preload" as="image" href="images/hero-draft-stage.webp" type="image/webp" fetchpriority="high" media="(min-width: 768px)">
   <!-- スマホタッチ対応ライブラリ（スタメン編成のドラッグ用）は、初回表示と通信を取り合わないよう
        loadDragDropTouch()でゲーム開始時に読み込む -->
-  <!-- レーダーチャート用ライブラリは結果画面でのみ使うため、loadChartJs()で必要時に読み込む -->
   <!-- ★ 人対人対戦（Firestore）用のブートストラップ。Firebase v9+のSDKはESモジュール
        前提だが、本体のゲームロジックはHTML側の onclick="..." から直接呼べるよう
        グローバル関数（classicな<script>）で書かれている。モジュール化すると全onclickを
@@ -645,12 +644,12 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261224d';
+    const SEASON_VER = '20261225a';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
-        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/season.css?v=' + SEASON_VER; document.head.appendChild(c);
-        const files = ['season-core', 'season']; let left = files.length;
+        const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/season-next.css?v=' + SEASON_VER; document.head.appendChild(c);
+        const files = ['season-core-next', 'season-next']; let left = files.length;
         files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${SEASON_VER}`; s.onload = () => { if (!--left) ok(); }; s.onerror = () => { seasonLoading = null; ng(new Error('season')); }; document.head.appendChild(s); });
       }));
     }
@@ -2205,7 +2204,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/25）</p>
+    <p style="font-weight:800">確認用のページ（12/25 夜）</p>
     <p>ドラフトを飛ばして、途中から試せます。1位の公言は、ふつうに「ドラフト会議を開始する」から。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
@@ -2521,6 +2520,7 @@
       </script>
       <!-- シーズンの途中（js/season.js。なければ出さない） -->
       <div id="season-box" class="hidden"></div>
+      <p id="season-note" class="mt-3 px-3 py-2 bg-[#f3f1ea] text-[#15171c] border-l-4 border-[#b3281d] text-left text-[13px] leading-relaxed"><b class="font-black">ドラフトのあとに、143試合のシーズンを戦えます</b><br>結果の画面で「シーズンを始める」を押すと、補強やトレードをしながら日本一を目指せます</p>
       <!-- 保存したチーム・友達のリンクで来たときの比べる相手（js/my-team.js。どちらもなければ出さない） -->
       <div id="my-team-box" class="hidden"></div>
       <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
@@ -3087,6 +3087,11 @@
   <!-- 画面5: ランキング＆戦力評価 -->
   <div id="screen-ranking" class="hidden-screen fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center p-4 text-white overflow-y-auto fade-in">
     <h2 class="text-2xl md:text-4xl font-black text-yellow-400 mb-6 tracking-widest border-b-2 border-yellow-400 pb-2">🏆 ドラフト結果</h2>
+    <!-- シーズンモードの入口（ひとりで遊ぶときだけ）。広告の枠は1位の球団のカードの後なので、離れている -->
+    <section id="season-entry" class="hidden w-full max-w-4xl mb-6 p-4 bg-[#f3f1ea] text-[#15171c] border-l-8 border-[#b3281d] text-left md:flex md:items-center md:gap-6">
+      <div class="flex-1"><p class="text-[13px] font-bold text-[#45433c]">ドラフトの続き</p><h3 class="text-lg md:text-xl font-black leading-snug"><span id="season-entry-team"></span>で、143試合のシーズンを戦う</h3><p class="mt-1 mb-3 md:mb-0 text-sm leading-relaxed">指名した選手に、残っている選手を足して21人のチームを作ります。補強とトレードで立て直しながら、日本一まで戦えます。</p></div>
+      <button onclick="window.startSeason()" class="w-full md:w-56 bg-[#b3281d] hover:bg-[#96211a] text-white font-black py-3.5 px-6 rounded">シーズンを始める</button>
+    </section>
     <div id="ranking-first" class="w-full max-w-4xl space-y-4"></div>
     <!-- ドラフトの結果の広告（1位の球団のカードの後。カードの中のボタンからは間を空ける）。一覧の下にもう1か所 -->
     <div class="ad-break" data-ad-place="ranking" hidden style="margin-top:56px !important;margin-bottom:32px !important"></div>
@@ -4322,21 +4327,14 @@
       return Math.max(0, Math.min(100, (raw - low) / (high - low) * 100));
     }
 
-    // ★ Chart.js(約70KB)は結果画面のレーダーチャートでしか使わないため、<head>で同期読み込みすると
-    // トップページの初回表示を遅らせるだけになる。ゲーム開始時に裏で読み込み始め、結果画面では完了を待ってから描く。
-    let chartJsPromise = null;
-    function loadChartJs() {
-      if (window.Chart) return Promise.resolve();
-      if (!chartJsPromise) {
-        chartJsPromise = new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js';
-          s.onload = resolve;
-          s.onerror = () => { chartJsPromise = null; reject(); };
-          document.head.appendChild(s);
-        });
-      }
-      return chartJsPromise;
+    // 結果の画面の、6つの力の図（パワー・ミート・機動力・守備力・先発陣・救援陣。0〜100）。中心を0にそろえ、球団どうしを大きさで比べられるようにする
+    function drawRadar(cv, vals) {
+      const names = ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'], S = cv.parentElement.clientWidth || 200, d = Math.min(window.devicePixelRatio || 1, 2), g = cv.getContext('2d'), c = S / 2, R = S / 2 - 31, at = (i, r) => [c + Math.sin(i * Math.PI / 3) * r, c - Math.cos(i * Math.PI / 3) * r];
+      cv.width = cv.height = S * d; cv.style.width = cv.style.height = S + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', names.map((n, i) => n + vals[i]).join('、')); g.scale(d, d);
+      const ring = f => { g.beginPath(); for (let i = 0; i < 6; i++) { const [x, y] = at(i, f(i)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+      g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; for (let k = 1; k <= 5; k++) { ring(() => R * k / 5); g.stroke(); } for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(c, c); g.lineTo(...at(i, R)); g.stroke(); }
+      const v = i => R * Math.max(0, Math.min(100, vals[i] || 0)) / 100; ring(v); g.fillStyle = 'rgba(250,204,21,.4)'; g.fill(); g.strokeStyle = g.fillStyle = 'rgb(250,204,21)'; g.lineWidth = 2; g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(...at(i, v(i)), 3, 0, 7); g.fill(); }
+      g.fillStyle = '#cbd5e1'; g.font = `bold 11px ${getComputedStyle(document.body).fontFamily}`; g.textBaseline = 'middle'; names.forEach((n, i) => { const [x, y] = at(i, R + 13); g.textAlign = i % 3 ? (i < 3 ? 'left' : 'right') : 'center'; g.fillText(n, i % 3 ? x - (i < 3 ? 8 : -8) : x, y, 44); });
     }
 
     // スマホでスタメン編成のドラッグを使えるようにするライブラリ。初回表示と通信を取り合わないよう、
@@ -4360,7 +4358,6 @@
 
     window.startGame = function() {
       loadDragDropTouch();
-      loadChartJs().catch(() => {});
       const userTeamSelect = document.getElementById('user-team').value;
       const aiCount = parseInt(document.getElementById('ai-count').value);
       const draftModeSelect = document.getElementById('draft-mode').value;
@@ -8294,7 +8291,7 @@
         (index ? restBox : container).innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
             <div class="flex justify-between items-center mb-2 border-b border-gray-600 pb-2">
-              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}</h3>
+              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}${t.isUser ? '<span class="ml-2 align-middle inline-block px-2 py-0.5 bg-[#f3f1ea] text-[#15171c] text-xs font-black rounded-sm">あなた</span>' : ''}</h3>
               <div class="flex items-center gap-2">
                 <span class="w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center font-black text-sm md:text-base" style="background:${g.color};color:${g.textColor}" title="${g.grade}ランク基準：${g.min}〜${g.max}pt">${g.grade}</span>
                 <div class="text-xl md:text-3xl font-black text-yellow-400">${t.finalScore} <span class="text-sm">pt</span></div>
@@ -8334,7 +8331,8 @@
 
       // ★ ランキング発表の前に、自分のスタメンをカードで1枚ずつ発表する演出を挟む。
       const userTeam = teams.find(t => t.isUser);
-      document.getElementById('season-start-btn').classList.toggle('hidden', !!mpRoomId); // 友達対戦では出さない
+      ['season-start-btn', 'season-entry'].forEach(id => document.getElementById(id).classList.toggle('hidden', !!mpRoomId || !userTeam)); // 友達対戦では出さない
+      if (userTeam) document.getElementById('season-entry-team').textContent = userTeam.baseName;
       if (!mpRoomId && window.MyTeam && userTeam) { const vs = MyTeam.versus(userTeam); if (vs) container.insertAdjacentHTML('afterbegin', vs); }
       showStartingLineupAnnouncement(userTeam, () => {
         showScreen('screen-ranking');
@@ -8360,47 +8358,8 @@
         }
         renderResultCTA(userTeam.name);
 
-        // ★ showScreen直後だとカードがまだ display:none から切り替わった直後でレイアウト未確定のため、
-        // Chart.jsがCanvasのサイズを0扱いで初期化してしまい、歪んだ形のまま固まることがある。
-        // レイアウト確定後の次フレームまで生成を遅らせる。
-        loadChartJs().then(() => requestAnimationFrame(() => {
-        ranked.forEach(t => {
-          const ctx = document.getElementById(`radar-${t.id}`);
-          if(ctx) {
-            new Chart(ctx, {
-              type: 'radar',
-              data: {
-                labels: ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'],
-                datasets: [{
-                  label: 'チーム戦力',
-                  data: t.radarData,
-                  backgroundColor: 'rgba(250, 204, 21, 0.4)',
-                  borderColor: 'rgba(250, 204, 21, 1)',
-                  pointBackgroundColor: 'rgba(250, 204, 21, 1)',
-                  borderWidth: 2,
-                }]
-              },
-              options: {
-                scales: {
-                  r: {
-                    angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
-                    grid: { color: 'rgba(255, 255, 255, 0.2)' },
-                    pointLabels: { color: '#cbd5e1', font: { size: 10, weight: 'bold' } },
-                    // ★ min/maxはticksの中ではなくスケール本体(r)に置かないとChart.jsに無視され、
-                    // データの実際のmin〜maxにオートスケールされてしまう（例：96〜99点しかない
-                    // チームは96が中心=0点であるかのように潰れ、チーム同士の見た目も比較不能になる）。
-                    // min:0を使う（40などに引き上げると、40〜100だけを目一杯引き伸ばすため、
-                    // 相対的に弱い項目がほぼ中心に潰れて見え、総合ptと見た目の大きさが食い違う）
-                    min: 0, max: 100,
-                    ticks: { display: false }
-                  }
-                },
-                plugins: { legend: { display: false } }
-              }
-            });
-          }
-        });
-        })).catch(() => {});
+        // 6つの力の図。外のファイルを使わずに描くので、読み込めずに空白になることがない
+        requestAnimationFrame(() => ranked.forEach(t => { const c = document.getElementById(`radar-${t.id}`); if (c) drawRadar(c, t.radarData); }));
       });
     };
 
@@ -9218,9 +9177,11 @@
     function generateBattingTable(lineup) {
       let html = `<table class="w-full scorebook-table mb-2 bg-gray-900 text-gray-200">
                     <thead><tr><th class="text-left w-1/3">打者</th><th>打数</th><th>安打</th><th>本塁打</th><th>打点</th><th>四球</th></tr></thead><tbody>`;
-      lineup.batters.forEach((b, i) => {
+      // 代打や守備固めで退いた打者（シーズンモードだけ。lineup.gone）は、代わった選手の上に並べる
+      const rows = lineup.batters.flatMap((b, i) => [...(lineup.gone || []).filter(x => x.slot === i).map(x => [`${i + 1}. ${x.name}`, x]), [b.sub ? `　代 ${b.name}` : `${i + 1}. ${b.name}`, b]]);
+      rows.forEach(([name, b]) => {
         html += `<tr>
-                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${i+1}. ${b.name}</td>
+                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${name}</td>
                    <td>${b.stats.ab}</td>
                    <td class="${b.stats.hit > 0 ? 'text-yellow-400 font-bold' : ''}">${b.stats.hit}</td>
                    <td class="${b.stats.hr > 0 ? 'text-red-400 font-bold' : ''}">${b.stats.hr}</td>
@@ -9805,7 +9766,7 @@
       for (let r = 1; r <= TOTAL_ROUNDS; r++) (r % 2 ? order : [...order].reverse()).forEach(id => { const t = teams[id], p = getAIPick(t); if (p) { t.roster.push(p); availablePlayers = availablePlayers.filter(x => x.id !== p.id); } });
     };
     document.getElementById('pv-go').addEventListener('click', () => {
-      pvRun(); startLineupPhase(); window.autoLineup(); localFinishLineup(); showScreen('screen-ranking'); document.getElementById('screen-ranking').scrollTop = 0;
+      pvRun(); startLineupPhase(); window.autoLineup(); localFinishLineup(); showScreen('screen-ranking'); document.getElementById('screen-ranking').scrollTop = 0; teams.forEach(t => { const c = document.getElementById('radar-' + t.id); if (c) drawRadar(c, t.radarData); });
     });
     document.getElementById('pv-end').addEventListener('click', async () => { await Promise.allSettled([loadDraftShow(), loadDraftDeal()]); document.getElementById('screen-setup').classList.add('hidden-screen'); pvRun(); if (window.DraftDeal) DraftDeal.reset(); currentRound = TOTAL_ROUNDS + 1; finishDraft(); });
   </script>
