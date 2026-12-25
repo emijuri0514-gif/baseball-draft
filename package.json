@@ -18,7 +18,9 @@
     "build:gacha-players": "node scripts/build-gacha-players.mjs",
     "check:anything-players": "node scripts/build-anything-draft-players.mjs --check",
     "build:player-pages": "node scripts/build-player-pages.mjs",
-    "check:player-pages": "node scripts/build-player-pages.mjs --check"
+    "check:player-pages": "node scripts/build-player-pages.mjs --check",
+    "verify": "node scripts/verify/run.mjs",
+    "verify:full": "node scripts/verify/run.mjs --full"
   },
   "devDependencies": {
     "acorn": "8.15.0",

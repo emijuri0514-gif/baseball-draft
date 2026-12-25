@@ -1,0 +1,33 @@
+# 変更したら回す検証（npm run verify の軽い回）。画面の崩れ・止まる場所・数字の食い違い・偏りを、PR のたびに探す。
+# 落ちたときは、下の「verify-out」（写真の一覧と summary.json）を見る。手元では npm run verify で同じものが動く
+name: Verify the site
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "回数を増やした回（verify:full）にする"
+        type: boolean
+        default: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: 日本語の文字を入れる
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: node scripts/verify/run.mjs ${{ inputs.full && '--full' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-out
+          path: verify-out/*.*
+          retention-days: 7
