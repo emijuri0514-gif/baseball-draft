@@ -28,7 +28,20 @@
   const FIST = (s, k) => ({ own: 1, at: [s * lerp(.200, .335, k), lerp(1.230, 1.745, k), lerp(.250, .125, k)], n: [-s * .55, .05, -.84], f: [-s * .06, 1, .10], e: [s * 1, -.55, -.05], c: 1.0, t: 1.25 });
 
   let mine = null; const make = Base => class CareerCrew extends Base {
-    constructor(r, o) { super(r, o); const F = o.teams.map(t => can() && figs[t.name] && figs[t.name].f); if (F.some(f => !f)) return; this.body(F); this.update(0); }
+    constructor(r, o) { super(r, o); this.dress(); const F = o.teams.map(t => can() && figs[t.name] && figs[t.name].f); if (F.some(f => !f)) return; this.body(F); this.update(0); }
+    // 抽選箱を金属に、台を布に見せる（形と置き場所は、もとの部品のまま）
+    dress() {
+      const A = root.CareerArt, T = root.THREE; if (!A || !T) return; const L = this.own = [], tex = c => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; L.push(t); return t; };
+      try {
+        const lab = g => { const F = getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = .90; g.fillStyle = '#9c2119'; g.font = `900 74px ${F}`; g.fillText('AIドラフト', 256, 208, 430); g.fillStyle = '#262c38'; g.font = `800 46px ${F}`; g.fillText('2026', 256, 286); g.globalAlpha = 1; }, m = t => { const q = new T.MeshStandardMaterial({ map: t, roughness: .46, metalness: .12 }); L.push(q); return q; };
+        // 光は2色：壇の上のスポットの白と、客席のほうから回り込む暗い青
+        this.s.traverse(e => { if (e.isHemisphereLight) { e.color.set('#a9b9d8'); e.groundColor.set('#4a2622'); e.intensity = .36; } else if (e.isSpotLight) { e.color.set('#fff6ea'); e.intensity = 1.72; } else if (e.isDirectionalLight && e.position.z > 0) { e.color.set('#8ea6d2'); e.intensity = .42; } });
+        this.s.traverse(e => {
+          const G = e.geometry && e.geometry.parameters; if (!G) return;
+          if (Array.isArray(e.material) && e.material.length === 6) { const a = m(tex(A.metal(256, 230, 5))), b = m(tex(A.metal(256, 230, 11))), f = m(tex(A.metal(512, 460, 7, lab))); e.material.forEach(q => q.dispose()); e.material = [a, b, b, a, f, a]; } else if (G.radialSegments === 8 && G.height > .5) { const q = new T.MeshStandardMaterial({ color: '#cfccc5', map: tex(A.cloth(768, 192, 17, 3)), roughness: .97 }); L.push(q); e.material = q; }
+        });
+      } catch (e) { /* 材質が作れなくても、もとの箱のまま進む */ }
+    }
     body(F) { this.F = F; this.reps.forEach((q, i) => { q.root.children.forEach(m => { if (m !== q.slip) m.visible = false; }); q.root.scale.setScalar(1); q.root.add(F[i].group); F[i].group.traverse(m => { m.visible = true; }); q.now = null; q.clasp = q.R(23) > .34; }); this.s.updateMatrixWorld(true); }
     // 姿勢は、名前が変わったときに前の姿勢から移す。1つの姿勢の中の細かい動きは、毎コマ足す
     to(q, name, P, now, sec) { if (q.now !== name) { q.from = q.now ? q.last : null; q.now = name; q.t0 = now; q.sec = sec; } q.last = P; const k = q.from ? io(clamp((now - q.t0) / q.sec, 0, 1)) : 1; return [P, k < 1 ? q.from : undefined, k]; }
@@ -45,7 +58,7 @@
         if (r.slip.visible) { const G = f.body.g, mid = K => G['hand' + K].p.clone().lerp(G['middle1' + K].p, .95), a = mid('L'), b = mid('R'), hand = win && rs >= 130 ? (s > 0 ? b : a) : null; if (hand) r.slip.position.set(hand.x + s * .010, hand.y + .030, hand.z + .022); else r.slip.position.set((a.x + b.x) / 2, Math.min(a.y, b.y) + .012, Math.max(a.z, b.z) + .006); if (!(win && rs >= 0)) r.slip.rotation.set(-.80, 0, 0); }
       });
     }
-    destroy() { if (this.F) this.F.forEach(f => { if (f.group.parent) f.group.parent.remove(f.group); }); super.destroy(); }
+    destroy() { if (this.F) this.F.forEach(f => { if (f.group.parent) f.group.parent.remove(f.group); }); super.destroy(); if (this.own) this.own.forEach(t => t.dispose()); }
   };
   // 左右を入れ替える（向きも、鏡に映した形にする）
   const m3 = v => v && [-v[0], v[1], v[2]], one = q => ({ ...q, at: m3(q.at), n: m3(q.n), f: m3(q.f), e: m3(q.e) }), flip2 = p => ({ L: one(p.R), R: one(p.L) });

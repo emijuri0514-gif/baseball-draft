@@ -26,6 +26,11 @@
       const px = .04, W = this.W, H = this.H, o = { w: W * (1 + px * 2), h: H * (1 + px * 2), mon: { x: this.m.x + W * px, y: this.m.y + H * px, w: this.m.w, h: this.m.h } }, k = this.wide ? 'w' : 'p', key = W + 'x' + H; if (this.job) { this.job.cancel(); this.job = null; } this.hallReady = false; this.key = key; if (!this.hall) { this.hall = root.DraftHall.plain(o); this.paint(); }
       hallPic(k).then(I => { if (this.key !== key) return; this.swap(hallAt(I, HALL[k], o)); this.hallReady = true; if (this.canLot()) this.bakeStage(); }, () => { if (this.key === key) super.bake(); });
     }
+    // 抽選の後ろの絵も、前もって済ませたものを使う（読めなかったら、本編と同じ計算をする）
+    bakeStage() {
+      if (this.stageJob || !root.DraftCrew) return;
+      this.stageJob = hallPic('stage').then(([a, l]) => { this.stageBack().cv = this.mixed({ a, l }); this.stageReady = true; if (this.lot && !this.lot.dead) this.lot.crew.swap(this.back); root.DraftCrew.prepare(() => this.warm()); }, () => { this.stageJob = null; super.bakeStage(); });
+    }
     canLot() { return !plainLot() && super.canLot(); }
     note() { /* 知らせは、抽選のときに出す */ }
     constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
