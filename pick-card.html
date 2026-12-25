@@ -304,7 +304,7 @@
       const cand = fetch('data/draft-2026-candidates.json').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); })
         .then(d => (d.players || []).map(p => p.name));
       // ★ タイムスリップモードの選手（引退した選手を含む）も実在の選手なので止める
-      const slip = fetch('js/timeslip-2018.js?v=1').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.text(); })
+      const slip = fetch('js/timeslip-2018.js?v=2').then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.text(); })
         .then(js => { const w = {}; new Function('window', js)(w); return w.TIMESLIP_DATA[2018].players.map(p => p.name); });
       Promise.all([db, cand, slip]).then(([a, b, c]) => {
         realNameSet = PickCardSafety.buildRealNameSet(a.concat(b, c));
