@@ -122,12 +122,16 @@
     b: [['外へ逃げる球に、3打席続けて手を出した', '新しい土地に移るたび、最初の3か月は打てていない', '直球しか待っていない。変化球の話をすると黙った'], ['落ちる球は、見送れたり、振ったり', '環境が変わった年も、数字はそれほど落ちていない'], ['落ちる球を、最後まで見送った', '初めての球場でも、1打席目から芯で捉えた', '毎晩、日本の投手の動画を見ている']],
     p: [['ボールが替わると、指先の感覚がなくなると話した', '走者が出ると、別人のように球が乱れる', '投げる間隔が長い。日本の審判に急かされそうだ'], ['日本のボールでも、投げた球は悪くない', '走者を背負うと、少しだけ球が浮く'], ['日本のボールを渡すと、10分で変化球を投げ分けた', '走者がいても、投げる間隔が変わらない', '日本の打者の映像を、自分から見たがった']]
   };
-  const BOAST = { b: { pow: '昨年、いちばん遠くまで飛ばした男だ', meet: '三振をしない。バットに当てる天才だ', run: '一塁に出たら、もう二塁にいる', def: 'どこでも守る。守備だけで金が取れる', eye: '四球で歩く。塁にいる時間がいちばん長い' }, p: { vel: '{kmh}km/hを、毎日投げられる', pow: '直球が来ると分かっていても、打てない', con: '四球を出さない。1試合100球で終わる', sta: '1年に200回投げた。壊れない' } };
-  function aidYear(S) { if (S.year < S.aidAt || S.year < 6 || S.rank < 1 || S.year > C.YEARS) return; S.aidAt = S.year + 2 + Math.floor(rnd(S) * 2); const real = new Set(C.db.realNames || []), names = new Set(); S.aidL = C.shuffle(S, [2, 1, 0]).map((g, i) => { let nm; do nm = `${C.pick(S, F1)}・${C.pick(S, F2)}`; while (nm.split('・').some(x => names.has(x)) || real.has(nm)); /* 同じ年の3人は、姓も名も重ねない */ nm.split('・').forEach(x => names.add(x)); return import1(S, g, i, nm); }); }
+  // 代理人の売り文句。同じ年の3人が、同じことを言わない
+  const BOAST = {
+    b: { pow: ['昨年、いちばん遠くまで飛ばした男だ', '看板を3回壊した。修理代はうちが払った', '詰まった当たりが、スタンドに入る'], meet: ['三振をしない。バットに当てる天才だ', 'どの方向にも打てる。守る側が困っていた', '調子の悪い月が、1年で1度もなかった'], run: ['一塁に出たら、もう二塁にいる', '内野ゴロが、半分は安打になる', '三塁打の数は、リーグでいちばんだ'], def: ['どこでも守る。守備だけで金が取れる', '抜けたと思った打球が、全部アウトになる', 'この男の所へ打つと、客が帰り支度を始める'], eye: ['四球で歩く。塁にいる時間がいちばん長い', '審判より、ストライクゾーンを知っている', 'ボール球を振った記憶が、本人にない'] },
+    p: { vel: ['{kmh}km/hを、毎日投げられる', '{kmh}km/hだ。球場の計測器を疑われた', 'ミットの音で、隣の球場の客が振り向く'], pow: ['直球が来ると分かっていても、打てない', '去年、折ったバットは40本を超えた', '捕手のミットが、1年で3つ壊れた'], con: ['四球を出さない。1試合100球で終わる', '構えた所から、ミットが動かない', '目をつぶっても、外角の低めに投げられる'], sta: ['1年に200回投げた。壊れない', '8回になると、球が速くなる', '登板の翌日も、走っている'] }
+  };
+  function aidYear(S) { if (S.year < S.aidAt || S.year < 6 || S.rank < 1 || S.year > C.YEARS) return; S.aidAt = S.year + 2 + Math.floor(rnd(S) * 2); const real = new Set(C.db.realNames || []), names = new Set(), said = new Set(); S.aidL = C.shuffle(S, [2, 1, 0]).map((g, i) => { let nm; do nm = `${C.pick(S, F1)}・${C.pick(S, F2)}`; while (nm.split('・').some(x => names.has(x)) || real.has(nm)); /* 同じ年の3人は、姓も名も重ねない */ nm.split('・').forEach(x => names.add(x)); const p = import1(S, g, i, nm, said); said.add(BOAST[p.m][p.top].find(t => t.replace('{kmh}', p.dna.kmh || '') === p.boast)); return p; }); }
   // g：日本に合うか（2 合う・1 ふつう・0 合わない）。素質は、OB・MLB組・今の上のほうの選手から。合わない人ほど、代理人の話は景気がいい
-  function import1(S, g, i, nm) {
+  function import1(S, g, i, nm, said = new Set()) {
     const q = C.roll(S, 'ind', { elite: 1 }), a = q.dna, o = { m: q.m, pos: q.pos, dna: a }, fit = g === 2 ? C.range(S, 0.95, 1.01) : g ? C.range(S, 0.86, 0.93) : C.range(S, 0.72, 0.82), avg = o.m === 'b' ? { meet: 71, pow: 72, run: 72, def: 63, eye: 70 } : { pow: 78, con: 73, sta: 70, vel: 78 }, top = D.KEYS[o.m].filter(k => !(o.pos !== '先発' && k === 'sta')).sort((x, y) => a[y] - avg[y] - a[x] + avg[x])[0], big = C.ovr(o.m, o.pos, a);
-    return { i, nm, ...o, from: q.from, g, fit: +fit.toFixed(3), top, age: 25 + Math.floor(rnd(S) * 9), lg: C.pick(S, LG), pay: Math.round((0.8 + Math.max(0, big - 70) * 0.16 + (g === 0 ? 1.3 : g === 1 ? 0.5 : 0) + rnd(S) * 0.8) * 10) / 10, boast: BOAST[o.m][top].replace('{kmh}', a.kmh || ''), eye: C.pick(S, EYE[o.m][g]) };
+    return { i, nm, ...o, from: q.from, g, fit: +fit.toFixed(3), top, age: 25 + Math.floor(rnd(S) * 9), lg: C.pick(S, LG), pay: Math.round((0.8 + Math.max(0, big - 70) * 0.16 + (g === 0 ? 1.3 : g === 1 ? 0.5 : 0) + rnd(S) * 0.8) * 10) / 10, boast: C.pick(S, BOAST[o.m][top].filter(t => !said.has(t))).replace('{kmh}', a.kmh || ''), eye: C.pick(S, EYE[o.m][g]) };
   }
   function hire(S, i) { const p = (S.aidL || [])[i]; if (!p) return null; S.aid = { ...p, y: S.year }; S.aidL = null; C.count(S, 'aid'); return S.aid; }
   // 1年の結果。t：3 大当たり・2 主力・1 期待ほどではない・0 途中で帰国
