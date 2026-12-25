@@ -6,7 +6,7 @@ name: Position board thresholds
 on:
   pull_request:
     paths:
-      - index.html
+      - _src/index.html
       - scripts/position-thresholds/**
 
 jobs:

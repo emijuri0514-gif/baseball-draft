@@ -7,6 +7,11 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- ホーム画面に追加できるようにする（全画面で開く） -->
+  <link rel="manifest" href="/next-preview.webmanifest">
+  <meta name="theme-color" content="#0a1122">
+  <meta name="apple-mobile-web-app-title" content="AIドラフト確認">
+  <script defer src="js/add-home.js?v=1"></script>
   <!-- 確認用のページ：検索に出さない・GA4 に送らない（gtag は手元に貯めるだけ）・広告のコードは入れない。本番に公開したら消す -->
   <meta name="robots" content="noindex, nofollow">
   <script>
@@ -2723,7 +2728,7 @@
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
         <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
-        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が重なると封筒を選ぶ抽選になります。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
+        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が競合すると封筒を選ぶ抽選になります。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
         <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
         <p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
       </section>
@@ -2731,7 +2736,7 @@
         <h2 class="text-lg md:text-xl font-black text-yellow-400">このゲームの特徴</h2>
         <ul class="list-disc pl-5 space-y-2">
           <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
-          <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が重なると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
+          <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が競合すると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
           <li><span class="font-bold text-yellow-300">守備位置まで考える編成</span>：強い選手を集めるだけでは高い評価になりません。守れる位置に置けているかどうかで、同じメンバーでも採点が変わります。打順は採点に響かないので、好きな並びで組めます。条件を満たすと発動する「コンボ」もあります。</li>
           <li><span class="font-bold text-yellow-300">結果をシェアできる</span>：採点結果やスタメン、1位指名の画像を保存して、Xなどでシェアできます。採点結果の画像は、X用（横長）とストーリー用（縦長）の2種類から選べます。遊んだ記録として集められる実績（28種類）もあります。</li>
           <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手19人を指名できます。</li>
@@ -2810,6 +2815,8 @@
           <li><a href="changelog.html" class="text-yellow-300 hover:underline font-bold">更新履歴</a>：ゲームの変更を新しい順に並べています</li>
         </ul>
       </section>
+      <!-- 中身は js/add-home.js が、端末に合わせて出す -->
+      <div data-add-home hidden style="margin-top:24px"></div>
     </main>
     <footer class="w-full max-w-md text-center mt-8 mb-2 text-[11px] text-gray-400 space-y-1">
       <p>遊ぶ：<a href="gacha.html" target="_blank" rel="noopener noreferrer" class="hover:underline">能力値ガチャ</a> ｜ <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">なんでもドラフト</a> ｜ <a href="pick-card.html" target="_blank" rel="noopener noreferrer" class="hover:underline">指名カード</a></p>
@@ -5280,7 +5287,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261224c';
+    const DRAFT_SHOW_VER = '20261224e';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {

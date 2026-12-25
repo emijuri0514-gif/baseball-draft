@@ -10,7 +10,7 @@ import fs from 'fs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = f => fs.readFileSync(new URL(f, ROOT), 'utf8');
-const html = read('index.html');
+const html = read('_src/index.html');
 
 // ---- 本体から選手データと関数を取り出す ----
 const start = html.indexOf('const initialDatabase');

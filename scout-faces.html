@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 確認用（スカウト20年記の顔写真の一覧）。検索に出さない・広告・GA4・canonical・サイトマップ・ほかのページからのリンクなし -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="only light">
+<title>スカウト20年記の顔写真（確認用）</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<style>
+body { margin: 0; padding: 20px 14px 60px; background: #e9e6da; color: #16150f; font: 500 15px/1.75 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; } h1 { margin: 0 0 6px; font: 700 26px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; } h2 { margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #16150f; font: 700 19px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; } p { margin: 6px 0; }
+.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; } .g.t { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } figure { margin: 0; } figure > div { display: flex; gap: 3px; } figcaption { margin-top: 3px; font-size: 13px; }
+canvas.mug { display: block; border: 2px solid #f7f4ea; box-shadow: 0 0 0 1px rgba(40, 34, 22, .3); background: #c6c0af; } .t canvas.mug { width: 50px; height: 61px; } .s canvas.mug { width: 88px; height: 107px; }
+</style>
+</head>
+<body>
+<main>
+<h1>スカウト20年記の顔写真</h1>
+<p>どれも、ゲームの立体の人物を撮ったものです。実在の人の写真ではありません。帽子と襟の色は、球団や学校に合わせて変わります。</p>
+<h2>選手　96人</h2>
+<p>左から、高校生・大学生と社会人・プロ。同じ人なので、骨格とほくろは同じです。</p>
+<div class="g t" id="a"></div>
+<h2>海外の助っ人　24人</h2>
+<div class="g s" id="b"></div>
+<h2>球団の人たち</h2>
+<div class="g s" id="c"></div>
+</main>
+<script src="js/career-data.js?v=11"></script>
+<script src="js/career-mugs.js?v=3"></script>
+<script>
+(function () {
+  var C = ['#1b2a4a', '#7a1f22', '#1c4a36', '#2b3f8c', '#a8481f', '#0f4c5c', '#16171b', '#5b2140'], T = CareerData.TEAMS, tag = function (f, g, c, lg) { return '<canvas class="mug' + (lg ? ' lg' : '') + '" data-mg="' + f + '|' + g + '|' + c + '"></canvas>'; }, put = function (id, h) { document.getElementById(id).innerHTML = h; }, h = '', i;
+  for (i = 0; i < 96; i++) h += '<figure><div>' + tag(i, 'hs', C[i % 8]) + tag(i, 'am', C[(i + 3) % 8]) + tag(i, 'pro', T[i % 12].color) + '</div><figcaption>' + (i + 1) + '番</figcaption></figure>'; put('a', h);
+  for (h = '', i = 0; i < 24; i++) h += '<figure>' + tag(i, 'en', T[i % 12].color, 1) + '<figcaption>' + (i + 1) + '番</figcaption></figure>'; put('b', h);
+  h = ''; [['mgr', '監督', 6], ['boss', '編成部長', 1], ['old', '古株', 4], ['data', 'データ派', 4], ['roman', '一芸派', 4], ['rival', '宿敵', 1], ['mentor', '案内役', 1]].forEach(function (q) { for (var k = 0; k < q[2]; k++) h += '<figure>' + tag(k, q[0], '', 1) + '<figcaption>' + q[1] + (q[2] > 1 ? '　' + (k + 1) : '') + '</figcaption></figure>'; }); put('c', h);
+})();
+</script>
+</body>
+</html>

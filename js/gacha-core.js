@@ -45,14 +45,15 @@
 
   // レア度（点＝能力の平均）。区切りは、ふつうにタップしたとき（PERFECT 15%・GREAT 30%・GOOD 35%・MISS 20% と仮定）の10万回の抽選で
   // 上から 1%（UR）・15%（SSR）・35%（SR）・65%（R）になる値。tier は 3D の演出の強さ
+  // その後、リクエストが通る確率（TAP）を上げたので、いまの出方は UR 1.5〜1.8%・SSR 18〜21%・SR 22%・R 28〜29%・N 27〜30%（同じ仮定の100万回）
   const RARITY = [['N', 'N', 1], ['R', 'R', 1], ['SR', 'SR', 2], ['SSR', 'SSR', 3], ['UR', 'UR LEGEND', 4]];
   const RARITY_CUTS = { batter: [0, 68.4, 71.4, 74.8, 80.8], pitcher: [0, 73.5, 76, 78.8, 83.5] };
 
   const TAP = {
-    PERFECT: { code: 'PERFECT', upgradeRate: 0.45 },
-    GREAT: { code: 'GREAT', upgradeRate: 0.25 },
-    GOOD: { code: 'GOOD', upgradeRate: 0.12 },
-    MISS: { code: 'MISS', upgradeRate: 0.05 }
+    PERFECT: { code: 'PERFECT', upgradeRate: 0.55 },
+    GREAT: { code: 'GREAT', upgradeRate: 0.35 },
+    GOOD: { code: 'GOOD', upgradeRate: 0.2 },
+    MISS: { code: 'MISS', upgradeRate: 0.1 }
   };
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

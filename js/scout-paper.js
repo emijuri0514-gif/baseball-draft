@@ -9,7 +9,8 @@
   const SRC = { batter: { src: 'images/candidate/paper-batter.webp', top: 0.05 }, batter2: { src: 'images/candidate/paper-batter2.webp', top: 0, left: true }, pitcher: { src: 'images/candidate/paper-pitcher.webp', top: 0.015 }, pitcher2: { src: 'images/candidate/paper-pitcher2.webp', top: 0.03 }, retire: { src: 'images/candidate/paper-retire.webp', top: 0, still: true } };
   const keyOf = d => (SRC[d.photo] ? d.photo : d.mode === 'pitcher' ? 'pitcher' : 'batter');
   const cache = {};
-  const load = k => cache[k] || (cache[k] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = SRC[k].src; }));
+  const fetchImg = src => cache[src] || (cache[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; })), load = k => fetchImg(SRC[k].src);
+  const shotOf = d => d.img || SRC[keyOf(d)]; // d.img：呼び出し側が写真を決めるとき { src, top, still, left }
   const preload = k => load(SRC[k] ? k : 'batter');
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   // 毎回同じ紙の汚れになるように、決まった乱数を使う
@@ -59,8 +60,8 @@
   function photo(c, img, d, x, y, w, h, wide) {
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = '#0b1220'; c.fillRect(x, y, w, h);
     if (img) {
-      const s = Math.max(w / img.width, h / img.height) * (wide ? 1.04 : 1.02), iw = img.width * s, ih = img.height * s, top = Math.min(ih - h, ih * SRC[keyOf(d)].top);
-      c.save(); c.translate(x + w / 2, y - top); if (!SRC[keyOf(d)].still && !!d.lefty !== !!SRC[keyOf(d)].left) c.scale(-1, 1); c.drawImage(img, -iw / 2, 0, iw, ih); c.restore();
+      const s = Math.max(w / img.width, h / img.height) * (wide ? 1.04 : 1.02), iw = img.width * s, ih = img.height * s, top = Math.min(ih - h, ih * shotOf(d).top);
+      c.save(); c.translate(x + w / 2, y - top); if (!shotOf(d).still && !!d.lefty !== !!shotOf(d).left) c.scale(-1, 1); c.drawImage(img, -iw / 2, 0, iw, ih); c.restore();
     }
     // 照明の光に、球団の色をうっすらと
     c.globalCompositeOperation = 'screen'; let g;
@@ -99,12 +100,12 @@
   const YELLOW = '#ffe800';
   function tall(c, d, img) {
     const W = 1080, H = 1350, M = 26; c.fillStyle = '#efe8d8'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#1c1917'; c.textBaseline = 'middle'; c.font = `800 21px ${JP}`; c.textAlign = 'left'; c.fillText(d.top, M, 32, 620); c.textAlign = 'right'; c.fillText('AIドラフト｜ドラフト候補ガチャ', W - M, 32, 400); c.fillRect(M, 50, W - M * 2, 4); c.fillRect(M, 57, W - M * 2, 1.5);
+    c.fillStyle = '#1c1917'; c.textBaseline = 'middle'; c.font = `800 21px ${JP}`; c.textAlign = 'left'; c.fillText(d.top, M, 32, 620); c.textAlign = 'right'; c.fillText(d.credit || 'AIドラフト｜ドラフト候補ガチャ', W - M, 32, 400); c.fillRect(M, 50, W - M * 2, 4); c.fillRect(M, 57, W - M * 2, 1.5);
     const py = 66, ph = 930; photo(c, img, d, M, py, W - M * 2, ph, false);
     masthead(c, W - M - 138, py, 138, 496);
     c.fillStyle = YELLOW; c.fillRect(W - M - 138, py + 501, 138, 58); c.fillStyle = '#c8102e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${d.badge ? 38 : 44}px ${JP}`; c.fillText(d.badge || '号外', W - M - 69, py + 532);
-    // 名前は縦に大きく
-    const nm = [...d.name.replace(/[\s　]+/g, '')], step = Math.min(184, 512 / nm.length), size = Math.min(180, step * 0.99);
+    // 名前は縦に大きく。d.room：名前に使える高さ（渡さなければ 512）
+    const nm = [...d.name.replace(/[\s　]+/g, '')], step = Math.min(184, (d.room || 512) / nm.length), size = Math.min(180, step * 0.99);
     column(c, nm, M + 26 + size / 2, py + 124, step, ch => { c.font = `900 ${size}px ${JP}`; c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 20; c.lineWidth = size * 0.24; c.strokeStyle = '#fff'; c.strokeText(ch, 0, 0); c.shadowColor = 'transparent'; c.lineWidth = size * 0.13; c.strokeStyle = '#c8102e'; c.strokeText(ch, 0, 0); c.fillStyle = '#fff'; c.fillText(ch, 0, 0); });
     // 帯の見出し
     c.save(); c.translate(M - 6, py + 72); c.rotate(-0.045); const ks = fit(c, d.kicker, 50, 760); c.font = `900 ${ks}px ${JP}`; const kw = c.measureText(d.kicker).width + 60; c.fillStyle = '#111'; c.fillRect(0, -40, kw, 82); c.fillStyle = '#c8102e'; c.fillRect(0, -40, kw, 74); c.fillStyle = YELLOW; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `900 ${ks}px ${JP}`; c.fillText(d.kicker, 26, -2); c.restore();
@@ -129,11 +130,11 @@
     c.fillStyle = YELLOW; c.fillRect(W - M - 84, py + 360, 84, 38); c.fillStyle = '#c8102e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${d.badge ? 23 : 28}px ${JP}`; c.fillText(d.badge || '号外', W - M - 42, py + 380);
     const lead = [...d.lead], ls = Math.min(34, 390 / lead.length); column(c, lead, W - M - 110, py + 4, ls, ch => { c.font = `900 ${ls * 0.96}px ${JP}`; c.fillStyle = '#c8102e'; c.fillText(ch, 0, 0); });
     article(c, d.body, W - M - 132, py + 2, 394, rw - 134, 13, 24);
-    table(c, d, rx, py + 410, rw, 196); c.fillStyle = '#1c1917'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `800 15px ${JP}`; c.fillText('AIドラフト｜ドラフト候補ガチャ　dreamteam9.com', W - M, H - M - 12, rw);
+    table(c, d, rx, py + 410, rw, 196); c.fillStyle = '#1c1917'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.font = `800 15px ${JP}`; c.fillText(d.credit || 'AIドラフト｜ドラフト候補ガチャ　dreamteam9.com', W - M, H - M - 12, rw);
     paper(c, W, H, true);
   }
   async function draw(canvas, data, format) {
-    const img = await preload(keyOf(data)), w = format === 'wide';
+    const img = await (data.img ? fetchImg(data.img.src) : preload(keyOf(data))), w = format === 'wide';
     canvas.width = w ? 1200 : 1080; canvas.height = w ? 675 : 1350; (w ? wide : tall)(canvas.getContext('2d'), data, img);
   }
   root.ScoutPaper = { draw, preload };

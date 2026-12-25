@@ -1,9 +1,9 @@
 # このリポジトリについて
 
-AI対戦型のNPBドラフト＆スタメン編成シミュレーター（単一HTMLの静的サイト、ビルド不要）。
-GitHub Pagesでそのまま公開している。主なファイル:
+AI対戦型のNPBドラフト＆スタメン編成シミュレーター（静的サイト）。GitHub Pagesで公開している。主なファイル:
 
-- `index.html` — ゲーム本体
+- `_src/index.html` — ゲーム本体の元のファイル。**直すのはこちら**
+- `index.html` — 公開するゲーム本体。`npm run build:index` が `_src/index.html` から作る。**直接直さない**（次に作ったときに消える）
 - `howto.html` — 遊び方・ルール説明
 - `players.html` — 選手名鑑、`rankings.html` — ポジション別ランキング（どちらも一覧は `npm run build:player-pages` が `index.html` の`initialDatabase`と`getPosScore()`から作って HTML に書き込む。手で書き写さない。名鑑には `MLB_DATABASE`・`OB_DATABASE` も載せ、追加の日〔`mlb.from`・`ob.from`〕より前の選手はページの側で出さない。MLB組・OBを足したときも作り直す）
 - `changelog.html` — 更新履歴
@@ -35,6 +35,17 @@ GitHub Pagesでそのまま公開している。主なファイル:
 
 軽微な文言修正やタイポ直しなど、ユーザーに変更として認識されないレベルのものまで律儀に書く必要はない。
 「何かが変わった・直った・追加された」と言えるレベルの変更が対象。
+
+## トップ（index.html）は `_src/index.html` から作る
+
+公開する `index.html` は、元のファイルからコメントと行頭の空白を外したもの（読み込む量を約3分の2に減らすため。2026-12-24〜）。
+- **ゲーム本体を直すときは `_src/index.html` を直し、`npm run build:index` を実行して、2つとも一緒にコミットする**。
+  忘れると、PRの「Top page is built from _src」が失敗して知らせる。クラスも変えたときは、`build:index` の後に `build:css`。
+- 作るときに、外す前と後のプログラムを構文の木で比べ、違えば書き込まずに止まる（`scripts/build-index.mjs`）。
+- 下の注意点や `scripts/` の説明で「`index.html` の〇〇」とあるのは、`_src/index.html` のこと。選手データを読むスクリプトは `_src/index.html` を読み、
+  `build:position-thresholds` は `_src/index.html` に書き込んでから `index.html` も作り直す。
+- `pick-card.html` と `js/scout-draft-engine.js` は、公開する `index.html` を実行中に読んで `const initialDatabase` などを探す。書き方を変えるときは、この2つも確かめる。
+- `_src/` はサイトに出さない（`_config.yml`）。
 
 ## Tailwind CSSはビルド済みのファイルを使う
 

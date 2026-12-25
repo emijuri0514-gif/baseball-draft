@@ -1,0 +1,20 @@
+# トップ（index.html）が、元のファイル _src/index.html から作った最新の形かを確かめる。
+# index.html のほうを直接直したり、npm run build:index を忘れたりすると、次に作ったときに直しが消えるため。
+name: Top page is built from _src
+
+on:
+  pull_request:
+  push:
+    branches: [claude/draft-simulator-refactor-2tl4kh]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check:index

@@ -3,27 +3,23 @@
 // ・「だれが、だれを」と見せる順番は js/scout-app.js の playDraft が決める。ここは絵を出すだけ
 (function (root) {
   'use strict';
-  const VER = '20261224b'; // index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編とこのページで使い回すため）
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (cls, html) => { const e = document.createElement('div'); e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-  const add = (tag, o) => new Promise((ok, ng) => { const e = document.createElement(tag); Object.assign(e, o); e.onload = ok; e.onerror = () => { e.remove(); ng(new Error('draft-show')); }; document.head.appendChild(e); });
 
   let loading = null;
   // game：draft-show.js に渡す、選手の表示のしかた（pos・belong・kind・stats）
   function load(game) {
-    if (!loading) {
-      loading = Promise.all([add('link', { rel: 'stylesheet', href: `css/draft-show.css?v=${VER}` }), ...['draft-hall', 'draft-show', 'draft-crew', 'draft-lot'].map(f => add('script', { async: false, src: `js/${f}.js?v=${VER}` }))])
-        .then(() => { if (!window.THREE && root.DraftLot.supported()) add('script', { src: 'js/vendor/three-r128.min.js' }).catch(() => {}); return new (make())(game); });
-      loading.catch(() => { loading = null; });
-    }
+    if (!loading) { loading = root.ShowLoad.load(make, game); loading.catch(() => { loading = null; }); }
     return loading;
   }
 
-  const make = () => class ScoutShow extends root.DraftShow {
+  const make = Base => class ScoutShow extends Base {
     constructor(game) {
       super({ short: n => n, mark: () => '', canSkip: () => false, ...game });
       this.stat = el('sh-stat', ''); this.stat.setAttribute('aria-live', 'polite'); this.panel = el('sh-panel', ''); this.root.classList.add('sh'); this.root.append(this.stat, this.panel);
     }
+    // rate：速さが2倍のときは2。会場の中の時間を、まとめて短くする
+    at(ms, f) { super.at(ms / (this.rate || 1), f); }
     size() { super.size(); this.root.style.setProperty('--mb', this.m.y + this.m.h + 'px'); }
     close(now) { super.close(now); if (now) { this.status(''); this.lower(''); this.focus(null); this.rain(null); this.roomOff(true); } }
     // 名前に空白があれば、そこで姓と名に分ける
@@ -59,7 +55,7 @@
       if (n > 3 && !this.wide) { this.lot.o.bottom = 100; this.lot.resize(); this.lot.rects().forEach((q, i) => { this.labs[i].style.left = q.x + q.w / 2 + 'px'; this.labs[i].style.top = q.y + q.h + 4 + 'px'; }); } // 封筒の札が、下のボタンに隠れないように
       if (o.hope >= 0) { this.tags[o.hope].classList.add('hope'); this.tags[o.hope].insertAdjacentHTML('beforeend', '<u>希望</u>'); this.tagW = []; }
       const result = () => { if (over) return; over = true; this.stop(); fade(); this.lot.finish(); this.telopWin(w, o.player); if (o.hope >= 0) this.l3.querySelector('.win').insertAdjacentHTML('beforeend', `<i>${o.hope === o.win ? '希望どおり' : '希望とは別の球団'}</i>`); this.speak(`交渉権確定 ${w.name} ${o.player.name}`); o.sound('win'); this.ctl.classList.remove('slim'); this.buttons([['次へ進む', done, true]]); if (o.auto) { this.onTap = done; this.at(o.auto, done); } };
-      const start = () => { this.at(260, fade); const T = this.lot.play({ first: o.win, win: o.win, lost: false, speed: o.speed, crew: o.win }); this.at(this.lot.press / o.speed, () => o.sound('stamp')); this.at(T - 160, result); };
+      const start = () => { const r = this.rate || 1, sp = r > 1 ? Math.max(1.7, o.speed) : o.speed; this.at(260, fade); const T = this.lot.play({ first: o.win, win: o.win, lost: false, speed: sp, crew: o.win }); this.at(this.lot.press / sp * r, () => o.sound('stamp')); this.at((T - 160) * r, result); };
       this.buttons([['結果だけ見る', result], ...(o.rest ? [['残りはまとめて見る', () => { all = true; over = true; done(); }]] : [])]); o.sound('drum'); this.at(o.lead, start);
     }
   };
