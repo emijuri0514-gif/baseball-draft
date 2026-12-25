@@ -7,11 +7,6 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!-- ホーム画面に追加できるようにする（全画面で開く） -->
-  <link rel="manifest" href="/next-preview.webmanifest">
-  <meta name="theme-color" content="#0a1122">
-  <meta name="apple-mobile-web-app-title" content="AIドラフト確認">
-  <script defer src="js/add-home.js?v=1"></script>
   <!-- 確認用のページ：検索に出さない・GA4 に送らない（gtag は手元に貯めるだけ）・広告のコードは入れない。本番に公開したら消す -->
   <meta name="robots" content="noindex, nofollow">
   <script>
@@ -991,22 +986,6 @@
       return hex.toLowerCase() === '#0f172a' ? '#a47b01' : hex;
     }
 
-    // 日本語は単語区切りが無いため、実測幅を見ながら1文字ずつ折り返す
-    function wrapTextCJK(ctx, text, maxWidth) {
-      const lines = [];
-      let line = '';
-      for (const ch of text) {
-        const test = line + ch;
-        if (line && ctx.measureText(test).width > maxWidth) {
-          lines.push(line);
-          line = ch;
-        } else {
-          line = test;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    }
 
     // 総合ptは6項目の合計そのもの（平均だと「長打力88なのに総合90」のように基準が分からなくなるため、
     // シェア画像では素直に足し算した数字だけを見せる）。ランク文字は既存のfinalScore（平均）基準のまま。
@@ -1575,154 +1554,20 @@
       return canvas;
     }
 
+    // 結果の画像（ストーリー用・縦長）は js/share-story.js。シェアの画面を開いたときに読み込む（トップを軽くするため）
+    let shareStoryLoad = null;
+    function loadShareStory() {
+      return window.ShareStory ? Promise.resolve() : shareStoryLoad || (shareStoryLoad = new Promise((ok, ng) => {
+        const el = document.createElement('script'); el.src = 'js/share-story.js?v=1';
+        el.onload = () => ok(); el.onerror = () => { shareStoryLoad = null; ng(new Error('share-story')); };
+        document.head.appendChild(el);
+      }));
+    }
     function buildShareCardCanvas(team, opts) {
       opts = opts || {};
       if (opts.format !== 'story') return buildShareCardCanvasX(team, opts);
-      const format = opts.format === 'story' ? 'story' : 'x';
-      const W = format === 'story' ? 1080 : 1200;
-      const H = format === 'story' ? 1920 : 675;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      const styleHex = teamHexColor(team);
-
-      const radarData = team.radarData || [50, 50, 50, 50, 50, 50];
-      const statLabels = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
-      const gradeInfo = getGradeInfo(team.finalScore, team.shareTeamCount);
-
-      const lineupRows = team.shareLineup || [];
-      const pitcherNames = team.sharePitchers || [];
-
-      // レイアウト定数（𝕏用／ストーリー用で座標だけ差し替える）
-      const L = format === 'story'
-        ? { badgeCx: W / 2, badgeCy: 470, badgeR: 210, headlineY: 70, nameY: 150, subtitleY: 190,
-            barX0: 90, barTrackX0: 230, barTrackW: W - 230 - 90, barTrackH: 34, rowH: 92, firstRowY: 880,
-            orderMaxWidth: W - 180, footerY: H - 40 }
-        : { badgeCx: 250, badgeCy: 345, badgeR: 135, headlineY: 45, nameY: 90, subtitleY: 118,
-            barX0: 540, barTrackX0: 660, barTrackW: 350, barTrackH: 26, rowH: 68, firstRowY: 108,
-            orderMaxWidth: W - 540 - 60, footerY: H - 22 };
-
-      // 背景：紺のグラデーション＋バッジ裏のチームカラーのグロー
-      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, '#0f172a');
-      bgGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      const glow = ctx.createRadialGradient(L.badgeCx, L.badgeCy, 20, L.badgeCx, L.badgeCy, L.badgeR * 1.8);
-      glow.addColorStop(0, hexToRgba(styleHex, 0.55));
-      glow.addColorStop(1, hexToRgba(styleHex, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.textAlign = 'center';
-      // ★ 端末ごとに sans-serif の実フォント(ヒラギノ/Noto/游ゴシック等)が変わり文字幅も変わるため、
-      // 長さが変わりうる文字列は fillText の第4引数(最大幅)で、はみ出す場合だけ横に詰めて描く
-      const badgeColW = Math.min(L.badgeCx, W - L.badgeCx) * 2 - 40;
-
-      // 見出し・チーム名
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(opts.headline || '⚾ ドラフト採点結果', L.badgeCx, L.headlineY, badgeColW);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 40px sans-serif';
-      ctx.fillText(team.name.replace('(AI)', ''), L.badgeCx, L.nameY, badgeColW);
-
-      if (opts.subtitle) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillText(opts.subtitle, L.badgeCx, L.subtitleY, badgeColW);
-      }
-
-      // ランクバッジ（一番の見せ場：色はランクごとの配色に統一し、チームカラーは背景のグローと
-      // 内訳バーだけで表現する）
-      ctx.beginPath();
-      ctx.arc(L.badgeCx, L.badgeCy, L.badgeR, 0, Math.PI * 2);
-      ctx.fillStyle = gradeInfo.color;
-      ctx.fill();
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.stroke();
-
-      ctx.fillStyle = gradeInfo.textColor;
-      ctx.font = `bold ${Math.round(L.badgeR * 1.26)}px sans-serif`;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(gradeInfo.grade, L.badgeCx, L.badgeCy + 8);
-      ctx.textBaseline = 'alphabetic';
-
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 42px sans-serif';
-      ctx.fillText(`${team.finalScore} pt`, L.badgeCx, L.badgeCy + L.badgeR + 45);
-      if (team.shareRank && team.shareTeamCount) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(`${team.shareTeamCount}球団中 ${team.shareRank}位`, L.badgeCx, L.badgeCy + L.badgeR + 80);
-      }
-
-      ctx.fillStyle = gradeInfo.color;
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`${gradeInfo.grade}ランク基準：${gradeInfo.min}〜${gradeInfo.max}pt`, L.badgeCx, L.badgeCy + L.badgeR + 95, badgeColW);
-
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(gradeInfo.tagline, L.badgeCx, L.badgeCy + L.badgeR + 129, badgeColW);
-
-      // 6項目の内訳バー（合計ptの根拠が一目で足し算できるよう、数字を主役にしたバー表示）
-      ctx.textAlign = 'left';
-      statLabels.forEach((label, i) => {
-        const y = L.firstRowY + i * L.rowH;
-        const val = Math.max(0, Math.min(100, radarData[i]));
-
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, L.barX0, y);
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.beginPath();
-        ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW, L.barTrackH, 13);
-        ctx.fill();
-
-        ctx.fillStyle = styleHex;
-        ctx.beginPath();
-        ctx.roundRect(L.barTrackX0, y - L.barTrackH / 2, L.barTrackW * (val / 100), L.barTrackH, 13);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(`${radarData[i]}`, W - 60, y);
-        ctx.textAlign = 'left';
-      });
-      ctx.textBaseline = 'alphabetic';
-
-      // オーダーは9行のフル表示ではなく、1〜2行に収まる短い一覧にして情報過多を避ける
-      if (lineupRows.length) {
-        const orderText = lineupRows.map(r => `${r.order}[${r.pos}]${r.name}`).join(' ');
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        const orderLines = wrapTextCJK(ctx, orderText, L.orderMaxWidth).slice(0, 2);
-        let y = L.firstRowY + 6 * L.rowH + 6;
-        orderLines.forEach(l => { ctx.fillText(l, L.barX0, y, L.orderMaxWidth); y += 26; });
-        if (pitcherNames.length) {
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillText(`(投) ${pitcherNames.map(x => x.name).join('、')}`, L.barX0, y, L.orderMaxWidth);
-        }
-      }
-
-      // ★ メジャー組モード・OBモード：フッターの上に印（日本時代の年の注記は 2026-12 に外した）
-      if (team.mlbMode || team.obMode) {
-        drawMlbModeBadge(ctx, W / 2, L.footerY - 110, 30, team);
-      }
-
-      // サイトURLを必ず入れる（フッター）
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillStyle = '#64748b';
-      ctx.fillText('⚾ AIドラフト｜dreamteam9.com', W / 2, L.footerY, W - 40);
-
-      return canvas;
+      return ShareStory.draw(team, { kind: opts.kind, seasonRank: opts.seasonRank, honkaku: isHonkaku(), mode: modeMarkText(team) },
+        { band: shareBandStyle, fit: fitText, mix: scaleHex, grade: getGradeInfo, tagline: pickShareTagline, hiLine: drawHighlightedLine, short: shortenForeignName });
     }
 
     // ★ オーダーカード：採点結果ではなく「自分が組んだチームそのもの」を、スタメン9人＋投手陣の
@@ -1943,6 +1788,10 @@
 
     // ★ メジャー組モードの印（結果の画像に入れる。指示 11/16）。中央の座標と文字の大きさで描く
     // ★ 印の文字：MLB組モード・OBモード（両方なら「MLB組・OBモード」）。OB だけのときは灰色
+    function modeMarkText(team) {
+      const ob = !!(team && team.obMode), mlb = !!(team && team.mlbMode);
+      return mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : mlb ? 'MLB組モード' : '';
+    }
     function drawMlbModeBadge(ctx, cx, cy, size, team) {
       const ob = !!(team && team.obMode), mlb = !team || team.mlbMode;
       const text = mlb && ob ? 'MLB組・OBモード' : ob ? 'OBモード' : 'MLB組モード';
@@ -2115,7 +1964,7 @@
       const dataUrl = canvas.toDataURL('image/png');
       const suffix = format === 'story' ? 'story' : 'x';
       // ★ 人が組んだチームで、どの文言がどれだけ出て・シェアされたかを集計するためのGA4パラメータ。
-      // ひと言はX用（横長）の画像にだけ入っているので、縦長ではランクだけを送る
+      // ひと言は、𝕏用（横長）とストーリー用（縦長）の画像に入っている
       // team_owner：own＝遊んだ人のチーム、ai＝AIのチーム、opponent＝友達対戦の相手のチーム。
       // 文言・ランクの集計は人が組んだチームだけで見たいので、own以外では phrase_id と grade を送らない
       const teamOwner = team.isUser ? 'own' : (mpRoomId ? 'opponent' : 'ai');
@@ -2159,6 +2008,7 @@
         window.setShareCardFormat(hall && kind !== 'champion' ? 'draft' : 'x');
         document.getElementById('share-modal').classList.remove('hidden-screen');
       };
+      loadShareStory().catch(() => {});
       loadDraftShow().then(() => open(true), () => open(false));
     };
 
@@ -2173,6 +2023,14 @@
         renderDraftCard(t);
         // 会場の絵の計算が途中なら、終わったところで描き直す
         if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+        return;
+      }
+      // ストーリー用の描き方がまだなら、読んでから描く。読めないときは、今の画像のまま知らせる
+      if (format === 'story' && !window.ShareStory) {
+        const state = lastShareCardState, btn = document.querySelector('.share-format-btn[data-format="story"]'), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+        state.format = 'story'; btn.textContent = '画像を作っています…';
+        loadShareStory().then(() => { btn.textContent = label; if (lastShareCardState === state && state.format === 'story') window.setShareCardFormat('story'); },
+          () => { btn.textContent = '読み込めませんでした（もう一度）'; });
         return;
       }
       lastShareCardState.format = format;
@@ -2347,7 +2205,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/23 の12回目）</p>
+    <p style="font-weight:800">確認用のページ（12/25）</p>
     <p>ドラフトを飛ばして、途中から試せます。1位の公言は、ふつうに「ドラフト会議を開始する」から。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
@@ -2367,14 +2225,14 @@
          この見出しブロックだけを囲む、通常のフロー内のブロックに付け直し、コンテンツと
          一緒にスクロールするようにしている。 -->
     <div class="w-full flex flex-col items-center my-auto relative">
-    <!-- ★ 指名カードメーカーへの入口（2026-10-18）。開始ボタンより目立たないよう、塗りのない細い枠だけにする。
+    <!-- ★ ほかの遊びへの入口（2026-10-18）。開始ボタンより目立たないよう、塗りのない細い枠だけにする。
          初めての人の開始ボタンがスクロールなしで見える位置から大きく下がらないよう、この行の分だけ
          上のお知らせ帯と下のヒーローのスマホ時の余白を詰めている（md以上は従来どおり） -->
-    <!-- ★ 2026-11-06 なんでもドラフトへの入口を、指名カードメーカーの帯と同じ形で横に並べた（決定）。2026-12-16 能力値ガチャも同じ行に足した（3つで3分の1ずつ）。
+    <!-- ★ 2026-11-06 なんでもドラフトへの入口を、指名カードメーカーの帯と同じ形で横に並べた（決定）。2026-12-16 能力値ガチャも同じ行に足した（3つで3分の1ずつ）。2026-12-24 指名カードメーカーをドラフト候補ガチャに替えた（指名カードメーカーへは「その他のページ」とページの下から行ける）。
  縦に1行足すと、スマホで開始ボタンが22px下がる（360×640で画面からはみ出す）ので、同じ行に半分ずつ置く。
  この帯はゲームの中身にもトップのデザインにも関係しないので、能力値の切り替えから14日あける決まりの対象外 -->
     <div class="flex gap-1 w-full max-w-md mb-1 md:mb-3">
-    <a id="top-pickcard" href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🃏 指名カード ›</a>
+    <a id="top-candidate" href="draft-candidate.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'candidate_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🎓 候補ガチャ ›</a>
     <a id="top-anything" href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">🎲 なんでもドラフト ›</a>
     <a id="top-gacha" href="gacha.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'gacha_top'})" class="block flex-auto min-w-0 truncate border border-yellow-400/50 hover:bg-yellow-400/10 text-yellow-300 rounded-md px-1 min-[375px]:px-1.5 md:px-2 py-px md:py-0.5 text-[10px] min-[375px]:text-[11px] md:text-xs font-bold text-center leading-tight md:leading-snug whitespace-nowrap">✨ 能力値ガチャ ›</a>
     </div>
@@ -2676,6 +2534,7 @@
           <a href="pick-card.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'pickcard_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🃏 指名カードメーカー </a>
           <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'anything_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎲 なんでもドラフト </a>
           <a href="gacha.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'gacha_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">✨ 能力値ガチャ </a>
+          <a href="draft-candidate.html" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'candidate_menu'})" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎓 ドラフト候補ガチャ </a>
           <a href="howto.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">📖 遊び方</a>
           <a href="strategy.html" target="_blank" rel="noopener noreferrer" class="block text-sm text-blue-700 hover:underline font-bold py-1">🎯 攻略ガイド</a>
         </div>
@@ -2728,8 +2587,8 @@
       <section class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
         <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
-        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が競合すると封筒を選ぶ抽選になります。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
-        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
+        <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が競合すると封筒を選ぶ抽選になります。1巡目の前には「1位指名の公言」があり、自分も1位を先に発表するかを選べます。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
+        <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：指名が全部終わったら、スタメンを組む前に1回だけトレードもできます。獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
         <p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
       </section>
       <section class="space-y-3">
@@ -2815,11 +2674,9 @@
           <li><a href="changelog.html" class="text-yellow-300 hover:underline font-bold">更新履歴</a>：ゲームの変更を新しい順に並べています</li>
         </ul>
       </section>
-      <!-- 中身は js/add-home.js が、端末に合わせて出す -->
-      <div data-add-home hidden style="margin-top:24px"></div>
     </main>
     <footer class="w-full max-w-md text-center mt-8 mb-2 text-[11px] text-gray-400 space-y-1">
-      <p>遊ぶ：<a href="gacha.html" target="_blank" rel="noopener noreferrer" class="hover:underline">能力値ガチャ</a> ｜ <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">なんでもドラフト</a> ｜ <a href="pick-card.html" target="_blank" rel="noopener noreferrer" class="hover:underline">指名カード</a></p>
+      <p>遊ぶ：<a href="gacha.html" target="_blank" rel="noopener noreferrer" class="hover:underline">能力値ガチャ</a> ｜ <a href="draft-candidate.html" target="_blank" rel="noopener noreferrer" class="hover:underline">ドラフト候補ガチャ</a> ｜ <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">なんでもドラフト</a> ｜ <a href="pick-card.html" target="_blank" rel="noopener noreferrer" class="hover:underline">指名カード</a></p>
       <p>読み物：<a href="guide-play.html" target="_blank" rel="noopener noreferrer" class="hover:underline">遊び方・攻略</a> ｜ <a href="guide-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">ドラフトを知る</a> ｜ <a href="guide-enjoy.html" target="_blank" rel="noopener noreferrer" class="hover:underline">プロ野球を楽しむ</a></p>
       <p><a href="about.html" target="_blank" rel="noopener noreferrer" class="hover:underline">運営者情報</a> ｜ <a href="contact.html" target="_blank" rel="noopener noreferrer" class="hover:underline">お問い合わせ</a> ｜ <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="hover:underline">プライバシーポリシー</a> ｜ <a href="terms.html" target="_blank" rel="noopener noreferrer" class="hover:underline">利用規約</a></p>
       <p class="text-[10px]">本サイトはアフィリエイト広告を利用しています</p>
@@ -5310,7 +5167,7 @@
         });
         renderDraftMatrix();
         // 抽選の寄りの画面と試合の立体表示で使う three.js を、続けて読んでおく
-        if (!window.THREE && DraftLot.supported()) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
+        if (!window.THREE && DraftLot.supported() && !DraftShow.lite('lot')) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
       }));
     }
     // ★ 1位指名の公言と、指名終了後のトレード（js/draft-deal.js）。ひとり用だけ。読み込めないときは、なしで進む
