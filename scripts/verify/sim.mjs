@@ -5,6 +5,8 @@ export const title = 'シミュレーション検証（AIだけのドラフト�
 // 見張る幅。200回のドラフト・約16万試合を回した値（相関0.24・平均順位5.4・得点7.4・引き分け2%・投手54%）を真ん中に、軽い回のばらつきで外れない広さにした。
 // 外れたら、採点・AIの指名・試合の計算のどれかが動いている。わざと変えたときは、--full で測り直してここを合わせる
 export const BAND = { 点と勝ち数の相関: [.05, .5], 点が1位の球団の平均順位: [3.2, 7.6], '1試合の得点（両チーム）': [6.4, 8.4], 引き分けの割合: [.004, .06], 投手の1位指名の割合: [.35, .75] };
+// --full は200回ぶんの平均なので、狭い幅で見る。軽い回では見えない小さな動き（相関が 0.24 → 0.10 など）は、こちらで見つける
+export const BAND_FULL = { 点と勝ち数の相関: [.16, .34], 点が1位の球団の平均順位: [4.5, 6.2], '1試合の得点（両チーム）': [7, 7.8], 引き分けの割合: [.012, .03], 投手の1位指名の割合: [.46, .62] };
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 
 export async function run({ full }) {
@@ -29,7 +31,7 @@ export async function run({ full }) {
   const rank = a => a.map(x => 1 + a.filter(y => y > x).length + (a.filter(y => y === x).length - 1) / 2), corr = (x, y) => { const a = avg(x), c = avg(y); let n = 0, p = 0, q = 0; x.forEach((v, i) => { n += (v - a) * (y[i] - c); p += (v - a) ** 2; q += (y[i] - c) ** 2; }); return n / Math.sqrt(p * q || 1); };
   R.num('点と勝ち数の相関（ばらつき10〜90%）', (a => `${a[Math.floor(a.length * .1)].toFixed(2)}〜${a[Math.floor(a.length * .9)].toFixed(2)}`)(res.map(r => corr(r.pt, r.W.map(w => w[0] + w[2] / 2))).sort((x, y) => x - y)));
   const wins = r => r.W.map(w => w[0] + w[2] / 2), V = { 点と勝ち数の相関: avg(res.map(r => corr(r.pt, wins(r)))), 点が1位の球団の平均順位: avg(res.map(r => rank(wins(r))[r.pt.indexOf(Math.max(...r.pt))])), '1試合の得点（両チーム）': avg(res.map(r => r.runs)), 引き分けの割合: avg(res.map(r => r.tie)), 投手の1位指名の割合: avg(res.map(r => r.pit)) };
-  for (const [k, [lo, hi]] of Object.entries(BAND)) { if (V[k] >= lo && V[k] <= hi) R.pass(); else R.ng(`${k} ${V[k].toFixed(2)} が、いつもの幅 ${lo}〜${hi} の外`); R.num(k, V[k].toFixed(2)); }
+  for (const [k, [lo, hi]] of Object.entries(full ? BAND_FULL : BAND)) { if (V[k] >= lo && V[k] <= hi) R.pass(); else R.ng(`${k} ${V[k].toFixed(2)} が、いつもの幅 ${lo}〜${hi} の外`); R.num(k, V[k].toFixed(2)); }
   for (const r of res) { R.eq('12球団の指名の数がそろわない球団', r.short, 0); R.eq('点が数字でない球団', r.nan, 0); R.eq('採点コメントがおかしい球団', r.cm, 0); if (r.bad.length) r.bad.forEach(x => R.ng(`試合の記録：${x}`)); else R.pass(r.g * 10); }
   const G = {}; res.flatMap(r => r.gr).forEach(x => { G[x] = (G[x] || 0) + 1; }); const n = res.length * 12; R.num('ドラフト', res.length); R.num('試合', res.reduce((a, r) => a + r.g, 0)); R.num('ランクの出方', Object.keys(G).sort().map(k => `${k} ${(G[k] / n * 100).toFixed(1)}%`).join(' ')); if (!full) R.note('軽い回は回数が少ないので、ランクの出方は目安。細かく見るときは --full'); await b.close(); sv.close(); return R.r;
 }
