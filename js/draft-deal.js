@@ -1,5 +1,5 @@
 // 1位指名の公言と、指名が終わった後の1対1のトレード（ひとり用。友達対戦では使わない）
-// ・公言：1巡目の前に、何球団かが1位を先に公表する。公言された選手は、ほかの球団が避けやすい。目立っていない選手を公言すると、気づかれて競合が増えることもある
+// ・公言：1巡目の指名の画面に、1位を先に公表した球団が出る。自分も、入札する前なら公言できる（しなくてもよい）。公言された選手は、ほかの球団が避けやすい。目立っていない選手を公言すると、気づかれて競合が増えることもある
 // ・トレード：指名した選手を、1人ずつ交換する。成立は1回、申し込みは3球団まで。成功率は、相手のチームの点の動き・選手の格・こちらの得から決める
 // ・選手の採点は、ゲーム本体（index.html の buildAILineup・rateLineup・getPosScore）と同じものを使う
 (function (root) {
@@ -61,15 +61,11 @@
   const row = (p, act, right, o = {}) => `<button type="button" data-a="${act}" data-v="${p.id}" ${o.on !== undefined ? `aria-pressed="${o.on}"` : ''} ${o.off ? 'disabled' : ''} class="sn-p${o.on ? ' on' : ''}"><em>${posS(p)}</em><b>${nm(p)}</b><span class="ab">${abil(p)}</span><span class="st">${right}</span></button>`, pc = v => `${Math.round(v * 100)}<small>%</small>`, num = v => (v < 0.05 ? '0' : v.toFixed(1));
 
   const VIEW = {
-    // 公言した球団の一覧と、自分の選び方
-    vow() {
-      const L = [...vows].map(([id, p]) => [teams.find(t => t.id === id), p]).filter(([t]) => !t.isUser);
-      put('1位指名の公言', `${L.length ? `<p class="sn-lead">入札の前に、1位を公言した球団があります。</p><ul class="dd-vw">${L.map(([t, p]) => `<li style="--c:${COLOR[base(t)] || '#64748b'}"><span>${esc(base(t))}</span><b>${nm(p)}</b><small>${esc(pickPosLabel(p))}　${esc(teamLabelOf(p))}</small></li>`).join('')}</ul>` : '<p class="sn-lead">1位を公言した球団はありませんでした。</p>'}<h3 class="sn-h">あなたの球団は</h3><p>公言すると、その選手をほかの球団が避けやすくなります。人気の選手ほど効きます。まだ目立っていない選手だと、かえって気づかれて競合が増えることもあります。</p><p class="sn-nt">公言した後で、違う選手に入札してもかまいません。</p>`, '<button type="button" data-a="silent">公言しない</button><button type="button" class="main" data-a="pickVow">公言する</button>');
-    },
+    // 自分が公言する選手を選ぶ
     pick() {
       if (!crowd) look(); const me = teams.find(t => t.isUser), q = (arg.q || '').trim(), L = availablePlayers.filter(p => canBid(me, p) && (!q || p.name.includes(q) || teamLabelOf(p).includes(q))).sort((a, b) => rivals(b)[0] - rivals(a)[0] || topRank(a) - topRank(b)).slice(0, 60);
       const list = `${L.map(p => { const r = rivals(p)[0]; return row(p, 'vowOne', r >= 0.3 ? `見込み ${num(r)}球団` : '目立っていない'); }).join('') || '<p class="sn-no">見つかりません</p>'}`; if (arg.live) { el.querySelector('.sn-list').innerHTML = list; arg.live = 0; return; }
-      put('公言する選手', `<p class="sn-lead">右の数字は、公言しなかったときに、ほかの球団が入札してきそうな数です。</p><input type="search" class="dd-q" placeholder="選手名・球団で探す" aria-label="選手名・球団で探す" value="${esc(q)}"><div class="sn-list">${list}</div>`, '<button type="button" data-a="vowBack">もどる</button>');
+      put('公言する選手', `<p class="sn-lead">公言すると、その選手をほかの球団が避けやすくなります。人気の選手ほど効きます。</p><p class="sn-nt">右の数字は、公言しなかったときに、ほかの球団が入札してきそうな数です。</p><input type="search" class="dd-q" placeholder="選手名・球団で探す" aria-label="選手名・球団で探す" value="${esc(q)}"><div class="sn-list">${list}</div>`, '<button type="button" data-a="close">公言しないで戻る</button>');
     },
     ask() {
       const p = arg.p, [a, b] = rivals(p), up = b > a + 0.05; put('公言する選手', `<div class="dd-one"><small>${esc(pickPosLabel(p))}　${esc(teamLabelOf(p))}</small><b>${nm(p)}</b><span class="ab">${abil(p)}</span></div><h3 class="sn-h">ほかの球団の入札の見込み</h3><div class="dd-cmp"><div><small>公言しない</small><b>${num(a)}<small>球団</small></b></div><i aria-hidden="true"></i><div class="${up ? 'bad' : 'good'}"><small>公言する</small><b>${num(b)}<small>球団</small></b></div></div><p>${up ? 'まだ目立っていない選手です。公言すると、ほかの球団にも気づかれそうです。' : a < 0.05 ? '競合の心配は、ほとんどない選手です。' : '公言すると、避ける球団が出そうです。'}</p>`, '<button type="button" data-a="pickVow">選び直す</button><button type="button" class="main" data-a="vowYes">この選手を公言する</button>');
@@ -89,7 +85,7 @@
     }
   };
   const ACT = {
-    silent() { ga('vow_no'); finish(); }, pickVow() { go('pick'); }, vowBack() { go('vow'); }, vowOne(v) { go('ask', { p: availablePlayers.find(p => p.id === +v) }); }, vowYes() { ga('vow_yes'); vows.set(teams.find(t => t.isUser).id, arg.p); finish(); },
+    pickVow() { go('pick'); }, vowOne(v) { go('ask', { p: availablePlayers.find(p => p.id === +v) }); }, vowYes() { ga('vow_yes'); vows.set(teams.find(t => t.isUser).id, arg.p); finish(); },
     kind(v) { if (arg.k !== v) { arg.k = v; arg.g = arg.r = null; again(); } }, club(v) { arg.t = +v; arg.r = null; again(); }, give(v) { arg.g = arg.g === +v ? null : +v; again(); }, get(v) { arg.r = arg.r === +v ? null : +v; again(); }, retry() { go('trade', { g: arg.g.id, k: kind(arg.g) }); }, close() { finish(); }, lineup() { onDone = null; unmount(); root.proceedToLineup(); },
     offer() { const me = teams.find(t => t.isUser), t = teams.find(x => x.id === arg.t), g = me.roster.find(p => p.id === arg.g), r = t.roster.find(p => p.id === arg.r), d = deal(me, t, g, r); if (d.no || T.left < 1 || T.done) return; T.left--; const ok = Math.random() < d.p; ga(ok ? 'trade_ok' : 'trade_ng'); if (ok) exchange(me, t, g, r); else T.closed.push(t.id); go('talk', { t, g, r, d }); setTimeout(() => { if (el && view === 'talk') go('result', { ok, t, g, r, d }); }, reduce() ? 300 : 1300); }
   };
@@ -101,8 +97,10 @@
 
   root.DraftDeal = {
     ODDS, VOW, deal, worth, power, rivals, bid, declare, look, get vows() { return vows; }, get state() { return T; }, vowsOn,
-    // 1巡目の前に開く。閉じたら next へ
-    openVow(next) { declare(); T = null; onDone = next; mount(false); go('vow'); },
+    // 1巡目の前：AIの球団の公言を決めて、画面を挟まずに指名へ進む
+    openVow(next) { declare(); T = null; next(); },
+    // 指名の画面のボタンから：自分の公言。閉じたら next へ
+    openMyVow(next) { if (!vows) return; ga('vow_open'); onDone = next; mount(true); go('pick'); },
     endVow() { vows = null; crowd = null; ranks = null; },
     reset() { this.endVow(); T = null; memos.clear(); },
     canTrade: () => !T || (!T.done && T.left > 0 && T.closed.length < teams.length - 1),

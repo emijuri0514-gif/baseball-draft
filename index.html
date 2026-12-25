@@ -2045,7 +2045,7 @@ AI同士の抽選を飛ばす
 <input type="checkbox" id="no-vow" class="w-5 h-5 flex-shrink-0">
 1位指名の公言をなしにする
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">1巡目の前の「1位指名の公言」を出さずに始めます（友達対戦と、1巡目から順番に指名する方式では、もともと出ません）。</p>
+<p class="text-[11px] text-gray-600 mt-1 leading-snug">1巡目の指名の画面に出る「1位公言」をなしにします（友達対戦と、1巡目から順番に指名する方式では、もともと出ません）。</p>
 </div>
 <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
 <p class="font-bold text-sm text-blue-900 mb-2">友達対戦の途中です（合言葉 <span id="mp-resume-code"></span>）</p>
@@ -4262,7 +4262,7 @@ renderDraftMatrix();
 if (!window.THREE && DraftLot.supported() && !DraftShow.lite('lot')) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
 }));
 }
-const DRAFT_DEAL_VER = '20261224a';
+const DRAFT_DEAL_VER = '20261226a';
 let draftDealLoad = null;
 function loadDraftDeal() {
 return draftDealLoad || (draftDealLoad = new Promise((ok, ng) => {
@@ -4274,9 +4274,11 @@ const s = document.createElement('script'); s.src = `js/draft-deal.js?v=${DRAFT_
 const vowWanted = () => !mpRoomId && currentRound === 1 && !isWaiverRound(1) && teams.length > 1 && !(document.getElementById('no-vow') || {}).checked;
 const aiFirstBid = t => (!mpRoomId && window.DraftDeal && DraftDeal.vows ? DraftDeal.bid(t) : getAIPick(t));
 function renderVowBar() {
-const box = document.getElementById('vow-bar'), V = window.DraftDeal && !mpRoomId && !isHazurePhase && currentRound === 1 ? DraftDeal.vows : null; if (!box) return; const L = V ? [...V].map(([id, p]) => [teams.find(t => t.id === id), p]) : [], me = L.find(([t]) => t.isUser); box.classList.toggle('hidden', !L.length); if (!L.length) { box.innerHTML = ''; return; }
-box.innerHTML = `<b>1位公言</b>　${L.filter(([t]) => !t.isUser).map(([t, p]) => `<span>${t.baseName || t.name.replace('(AI)', '')}：<b>${shortenForeignName(p.name)}</b></span>`).join('')}${me ? `<button type="button" onclick="window.handleDraftSubmit(${me[1].id})">公言どおり ${shortenForeignName(me[1].name)} に入札する</button>` : ''}`;
+const box = document.getElementById('vow-bar'), V = window.DraftDeal && !mpRoomId && !isHazurePhase && currentRound === 1 ? DraftDeal.vows : null; if (!box) return; const L = V ? [...V].map(([id, p]) => [teams.find(t => t.id === id), p]) : [], me = L.find(([t]) => t.isUser); box.classList.toggle('hidden', !V); if (!V) { box.innerHTML = ''; return; }
+const ai = L.filter(([t]) => !t.isUser);
+box.innerHTML = `<div><p><b>1位公言</b>　${ai.map(([t, p]) => `<span>${t.baseName || t.name.replace('(AI)', '')}：<b>${shortenForeignName(p.name)}</b></span>`).join('') || 'ほかの球団はなし'}</p>${me ? '' : '<button type="button" class="vow-open" onclick="window.openMyVow()">自分も公言</button>'}</div>${me ? `<button type="button" onclick="window.handleDraftSubmit(${me[1].id})">公言どおり ${shortenForeignName(me[1].name)} に入札する</button>` : ''}`;
 }
+window.openMyVow = function() { if (window.DraftDeal && DraftDeal.vows) DraftDeal.openMyVow(renderVowBar); };
 window.openTrade = function() {
 loadDraftDeal().then(() => { if (!DraftDeal.canTrade()) return; document.getElementById('draft-end-bar').classList.add('hidden'); DraftDeal.openTrade(() => { document.getElementById('draft-end-bar').classList.remove('hidden'); renderTradeButton(); renderDraftMatrix(); renderPosStatus(); if (draftShow && draftShow.open && draftShow.redraw) draftShow.redraw(); }); }).catch(() => showAppAlert('トレードの画面を読み込めませんでした。通信の状態を確かめて、もう一度押してください。'));
 };
