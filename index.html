@@ -226,6 +226,10 @@ background: radial-gradient(ellipse 65% 60% at 50% 50%, rgba(10,17,34,0.55), rgb
 content: ''; position: absolute; inset: 0; pointer-events: none;
 box-shadow: inset 0 0 90px 20px rgba(0,0,0,0.4);
 }
+#setup-more > summary, .intro-more > summary { list-style: none; }
+#setup-more > summary::-webkit-details-marker, .intro-more > summary::-webkit-details-marker { display: none; }
+#setup-more > summary > [aria-hidden], .intro-more > summary > [aria-hidden] { transition: transform .15s; }
+#setup-more[open] > summary > [aria-hidden], .intro-more[open] > summary > [aria-hidden] { transform: rotate(180deg); }
 .demo-loop { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .demo-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; background: #0a1122; }
 .demo-slide.on { opacity: 1; }
@@ -789,11 +793,9 @@ draftDate = getDraftDate(year);
 const diffDays = Math.round((draftDate - todayMid) / 86400000);
 const el = document.getElementById('home-draft-countdown');
 if (diffDays > 60) {
-const label = document.getElementById('home-draft-label');
-if (label) { label.textContent = '📋 2026ドラフトの結果と振り返り'; label.closest('a').setAttribute('href', 'draft-2026.html#results'); }
-if (el) el.textContent = '';
 return;
 }
+{ const a = document.getElementById('home-draft-link'); if (a) { a.classList.remove('hidden'); a.classList.add('block'); } }
 if (el) el.textContent = diffDays === 0 ? '(本日開催！)' : `(あと${diffDays}日)`;
 }
 document.addEventListener('DOMContentLoaded', updateHomeDraftCountdown);
@@ -1857,8 +1859,7 @@ return score;
 <div style="position: relative; z-index: 1;">
 <p class="font-sport text-red-400 text-[10px] md:text-xs tracking-[0.35em] text-center font-bold mb-1">NPB DRAFT GAME</p>
 <h1 class="font-sport text-3xl md:text-5xl font-bold tracking-wide text-center" style="text-shadow: 0 4px 10px rgba(0,0,0,0.6);">⚾ <span class="text-yellow-400">AI</span>ドラフト</h1>
-<p class="font-sport text-blue-300 text-[10px] md:text-xs tracking-[0.25em] text-center mt-2 mb-1">BUILD YOUR BEST NINE</p>
-<p class="text-blue-200 text-xs md:text-sm text-center">現役NPB選手をAI球団と取り合う、無料のドラフト会議シミュレーション</p>
+<p class="text-blue-200 text-xs md:text-sm text-center mt-1.5 mb-4 md:mb-0">現役NPB選手をAI球団と取り合うドラフト</p>
 </div>
 <div id="demo-loop" class="demo-loop hidden" role="region" aria-label="遊び方デモ（4ステップ）">
 <div class="demo-slide"><canvas data-src="images/demo-1-draft.webp" role="img" aria-label="ドラフト画面で選手を指名するところ" width="1200" height="400"></canvas><p class="demo-cap"><span>STEP 1</span>現役NPB選手をAI球団と取り合う</p></div>
@@ -1931,7 +1932,7 @@ setTimeout(function () { start(true, 'auto'); }, DEMO_DELAY_MS);
 <div class="stitch-card bg-[#faf6ec] text-gray-800 rounded-lg shadow-2xl w-full max-w-md text-center overflow-hidden">
 <div class="h-1.5 bg-gradient-to-r from-red-700 via-red-500 to-red-700"></div>
 <div class="p-5 md:p-6">
-<h2 class="text-lg font-bold mb-3 md:mb-4 border-b pb-2">ドラフト設定</h2>
+<h2 class="sr-only">ドラフト設定</h2>
 <div id="quick-start" class="hidden mb-4 text-left">
 <p class="text-[11px] font-bold text-blue-800 mb-1">前回の設定</p>
 <div class="flex items-center gap-2 bg-white border-2 border-gray-300 rounded p-3">
@@ -1939,103 +1940,103 @@ setTimeout(function () { start(true, 'auto'); }, DEMO_DELAY_MS);
 <button type="button" onclick="window.openSetupFields()" class="shrink-0 text-xs font-bold text-blue-700 underline px-1 py-2" aria-controls="setup-fields" aria-expanded="false" id="quick-start-change">設定を変える</button>
 </div>
 </div>
-<div id="setup-fields">
-<label for="user-team" class="block font-bold mb-2 text-sm text-left text-blue-800">① あなたの担当球団</label>
-<select id="user-team" class="w-full border-2 border-gray-300 p-3 rounded mb-4 font-bold text-base focus:outline-none focus:border-blue-500">
-<option value="巨人">読売ジャイアンツ</option>
-<option value="阪神">阪神タイガース</option>
-<option value="DeNA">横浜DeNAベイスターズ</option>
-<option value="ヤクルト">東京ヤクルトスワローズ</option>
-<option value="中日">中日ドラゴンズ</option>
-<option value="広島">広島東洋カープ</option>
-<option value="オリックス">オリックス・バファローズ</option>
-<option value="ロッテ">千葉ロッテマリーンズ</option>
-<option value="ソフトバンク">福岡ソフトバンクホークス</option>
-<option value="楽天">東北楽天ゴールデンイーグルス</option>
-<option value="日本ハム">北海道日本ハムファイターズ</option>
-<option value="西武">埼玉西武ライオンズ</option>
+<div id="setup-fields" class="text-left">
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div>
+<label for="user-team" class="block font-bold mb-1 text-xs text-blue-800">あなたの球団</label>
+<select id="user-team" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="巨人">巨人</option>
+<option value="阪神">阪神</option>
+<option value="DeNA">DeNA</option>
+<option value="ヤクルト">ヤクルト</option>
+<option value="中日">中日</option>
+<option value="広島">広島</option>
+<option value="オリックス">オリックス</option>
+<option value="ロッテ">ロッテ</option>
+<option value="ソフトバンク">ソフトバンク</option>
+<option value="楽天">楽天</option>
+<option value="日本ハム">日本ハム</option>
+<option value="西武">西武</option>
 </select>
-<label for="ai-count" class="block font-bold mb-2 text-sm text-left text-blue-800">② 対戦するAI球団数 (ライバル)</label>
-<select id="ai-count" class="w-full border-2 border-gray-300 p-3 rounded mb-4 font-bold text-base focus:outline-none focus:border-blue-500">
-<option value="1">1球団（計2球団で対戦）</option>
-<option value="2">2球団（計3球団で対戦）</option>
-<option value="3" selected>3球団（計4球団で対戦）</option>
-<option value="4">4球団（計5球団で対戦）</option>
-<option value="5">5球団（計6球団で対戦）</option>
-<option value="6">6球団（計7球団で対戦）</option>
-<option value="7">7球団（計8球団で対戦）</option>
-<option value="8">8球団（計9球団で対戦）</option>
-<option value="9">9球団（計10球団で対戦）</option>
-<option value="10">10球団（計11球団で対戦）</option>
-<option value="11">11球団（計12球団で対戦・NPB全球団）</option>
-</select>
-<label for="draft-mode" class="block font-bold mb-2 text-sm text-left text-blue-800">③ ドラフト方式</label>
-<select id="draft-mode" class="w-full border-2 border-gray-300 p-3 rounded mb-2 font-bold text-sm md:text-base focus:outline-none focus:border-blue-500">
-<option value="npb" selected>NPB方式：1巡目のみ抽選 → 2巡目以降ウェーバー</option>
-<option value="lottery">全巡 同時指名（毎回くじ引き）</option>
-<option value="waiver">完全ウェーバー（抽選なし・順番指名）</option>
-</select>
-<p id="draft-mode-desc" class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug"></p>
-<label for="game-style" class="block font-bold mb-2 text-sm text-left text-blue-800">④ ルール</label>
-<select id="game-style" class="w-full border-2 border-gray-300 p-3 rounded mb-2 font-bold text-sm md:text-base focus:outline-none focus:border-blue-500">
-<option value="casual" selected>手軽：投手3人・12巡</option>
-<option value="honkaku">本格：投手6人（先発3・中継ぎ2・抑え1）・15巡</option>
-</select>
-<p class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug">本格は、プレーオフが3勝・4勝先取のシリーズになります。</p>
 </div>
-<div id="mlb-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="mlb-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="mlb-mode" class="w-5 h-5 flex-shrink-0" checked>
-MLB組も入れる
-</label>
-<p id="mlb-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
+<div>
+<label for="ai-count" class="block font-bold mb-1 text-xs text-blue-800">相手のAI球団</label>
+<select id="ai-count" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="1">1球団（計2）</option>
+<option value="2">2球団（計3）</option>
+<option value="3" selected>3球団（計4）</option>
+<option value="4">4球団（計5）</option>
+<option value="5">5球団（計6）</option>
+<option value="6">6球団（計7）</option>
+<option value="7">7球団（計8）</option>
+<option value="8">8球団（計9）</option>
+<option value="9">9球団（計10）</option>
+<option value="10">10球団（計11）</option>
+<option value="11">11球団（計12）</option>
+</select>
 </div>
-<div id="ob-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="ob-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="ob-mode" class="w-5 h-5 flex-shrink-0">
-OBも入れる
-</label>
-<p id="ob-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">引退した名選手も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。</p>
 </div>
-<div id="gacha-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="gacha-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="gacha-mode" class="w-5 h-5 flex-shrink-0">
-ガチャの選手も入れる
-</label>
-<p id="gacha-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug"><a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで指名できる選手に加えます。AIの球団も指名します。このモードでは、ランクの実績は数えません。</p>
+<p class="block font-bold mb-1 text-xs text-blue-800">加える選手・縛り</p>
+<div class="grid grid-cols-2 gap-2">
+<label id="mlb-mode-row" for="mlb-mode" class="hidden flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="mlb-mode" class="w-5 h-5 flex-shrink-0" checked>MLB組</label>
+<label id="ob-mode-row" for="ob-mode" class="hidden flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="ob-mode" class="w-5 h-5 flex-shrink-0">OB</label>
+<label id="gacha-mode-row" for="gacha-mode" class="flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="gacha-mode" class="w-5 h-5 flex-shrink-0"><span>ガチャの選手<small id="gacha-mode-none" class="hidden block text-[11px] font-normal text-gray-500 leading-none">まだいません</small></span></label>
+<label id="shibari-mode-row" for="shibari-mode" class="flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="shibari-mode" class="w-5 h-5 flex-shrink-0">縛りドラフト</label>
+</div>
 <ul id="gacha-mode-list" class="hidden mt-2 space-y-1"></ul>
-</div>
-<div id="shibari-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="shibari-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="shibari-mode" class="w-5 h-5 flex-shrink-0">
-縛りドラフト
-</label>
 <div id="shibari-how" class="hidden mt-2 flex flex-wrap items-center gap-2">
-<select id="shibari-kind" aria-label="縛りの決め方" class="border-2 border-gray-300 rounded p-2 font-bold text-base">
+<select id="shibari-kind" aria-label="縛りの決め方" class="border-2 border-gray-300 rounded p-2 font-bold text-base bg-white">
 <option value="auto">巡ごとにくじで決める</option>
 <option value="own">自分で決める</option>
 </select>
 <button type="button" id="shibari-edit" onclick="window.openShibariEditor(false)" class="hidden border-2 border-blue-800 text-blue-800 font-bold rounded px-3 py-2 text-sm">縛りを選ぶ</button>
 </div>
-<p id="shibari-own-text" class="hidden text-[11px] text-gray-800 mt-1 leading-snug font-bold"></p>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">2巡目から最後の1つ前の巡まで、巡ごとに「縛り」がつきます（セ・リーグだけ・ドラフト1位・高卒・左投げ・関東出身・ドーム球団・球団バトン・名前に「田」が入る選手だけ など30種類）。くじに任せることも、自分で決めることもできます。縛りに合う選手が残っていない球団は、その巡だけ縛りなしです。友達対戦では、ルームを作るときに選べます。このモードでは、ランクの実績は数えません。</p>
+<p id="shibari-own-text" class="hidden text-[12px] text-gray-800 mt-1 leading-snug font-bold"></p>
+<details id="setup-more" class="mt-3 mb-4 border-2 border-gray-300 rounded bg-white">
+<summary class="flex items-center gap-2 min-h-[44px] px-3 text-sm font-bold text-blue-800 cursor-pointer">くわしい設定<span id="setup-more-now" class="flex-1 min-w-0 text-right text-[12px] font-normal text-gray-600"></span><span aria-hidden="true" class="setup-more-arrow text-gray-500">▾</span></summary>
+<div class="px-3 pb-3 space-y-4">
+<div>
+<label for="draft-mode" class="block font-bold mb-1 text-xs text-blue-800">ドラフト方式</label>
+<select id="draft-mode" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="npb" selected>NPB方式（1巡目だけ抽選）</option>
+<option value="lottery">全巡 同時指名（毎回くじ引き）</option>
+<option value="waiver">完全ウェーバー（抽選なし）</option>
+</select>
+<p id="draft-mode-desc" class="mt-1 text-[12px] text-gray-600 leading-snug"></p>
 </div>
-<div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="skip-ai" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+<div>
+<label for="game-style" class="block font-bold mb-1 text-xs text-blue-800">ルール</label>
+<select id="game-style" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="casual" selected>手軽：投手3人・12巡</option>
+<option value="honkaku">本格：投手6人・15巡</option>
+</select>
+<p class="mt-1 text-[12px] text-gray-600 leading-snug">本格は、先発3・中継ぎ2・抑え1。プレーオフが3勝・4勝先取のシリーズになります。</p>
+</div>
+<div class="space-y-3">
+<p class="block font-bold mb-1 text-xs text-blue-800">早く進める</p>
+<label for="skip-ai" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="skip-ai" class="w-5 h-5 flex-shrink-0">
-AIの指名をいつも飛ばす
+<span><b class="font-bold">AIの指名をいつも飛ばす</b><span class="block text-[12px] text-gray-600 leading-snug">ウェーバーの巡で、自分の番まで飛ばします</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">ウェーバーの巡で、自分の番まで飛ばします。</p>
-<label for="skip-ai-lottery" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+<label for="skip-ai-lottery" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="skip-ai-lottery" class="w-5 h-5 flex-shrink-0">
-AI同士の抽選を飛ばす
+<span><b class="font-bold">AI同士の抽選を飛ばす</b><span class="block text-[12px] text-gray-600 leading-snug">結果だけを一覧に出します。当たる確率は同じです</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
-<label for="no-vow" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+<label for="no-vow" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="no-vow" class="w-5 h-5 flex-shrink-0">
-1位指名の公言をなしにする
+<span><b class="font-bold">1位指名の公言をなしにする</b><span class="block text-[12px] text-gray-600 leading-snug">1巡目の前の公言を出さずに始めます</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">1巡目の前の「1位指名の公言」を出さずに始めます（友達対戦と、1巡目から順番に指名する方式では、もともと出ません）。</p>
+</div>
+<div class="space-y-2 text-[12px] text-gray-600 leading-snug">
+<p class="block font-bold mb-1 text-xs text-blue-800">加える選手・縛りの説明</p>
+<p><b class="font-bold text-gray-800">MLB組</b>：<span id="mlb-mode-desc">MLBの日本人選手も指名できます。能力値は日本時代の成績からです。</span></p>
+<p><b class="font-bold text-gray-800">OB</b>：<span id="ob-mode-desc">引退した名選手も指名できます。能力値は全盛期の3年の成績からです。</span></p>
+<p id="gacha-mode-desc"><b class="font-bold text-gray-800">ガチャの選手</b>：<a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで加えます。AIの球団も指名します。</p>
+<p><b class="font-bold text-gray-800">縛りドラフト</b>：2巡目から最後の1つ前の巡まで、巡ごとに「セ・リーグだけ」「高卒」「左投げ」などの縛りがつきます。合う選手が残っていない球団は、その巡だけ縛りなしです。</p>
+<p>どれかを入れた回は、ランクの実績に数えません。</p>
+</div>
+</div>
+</details>
 </div>
 <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
 <p class="font-bold text-sm text-blue-900 mb-2">友達対戦の途中です（合言葉 <span id="mp-resume-code"></span>）</p>
@@ -2083,6 +2084,13 @@ document.getElementById('setup-fields').classList.add('hidden');
 document.getElementById('start-game-btn').textContent = 'すぐに始める';
 window.__quickStartShown = true;
 })();
+(function () {
+var g = function (id) { return document.getElementById(id); }, sync = function () {
+var n = ['skip-ai', 'skip-ai-lottery', 'no-vow'].filter(function (id) { return g(id).checked; }).length;
+g('setup-more-now').textContent = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[g('draft-mode').value] + '・' + (g('game-style').value === 'honkaku' ? '本格' : '手軽') + (n ? '・早送り' + n + 'つ' : '');
+};
+['draft-mode', 'game-style', 'skip-ai', 'skip-ai-lottery', 'no-vow'].forEach(function (id) { g(id).addEventListener('change', sync); }); sync();
+})();
 document.addEventListener('DOMContentLoaded', function () {
 if (typeof gtag === 'function') gtag('event', 'setup_view', { has_last_setup: window.__hasLastSetup ? 1 : 0 });
 });
@@ -2102,12 +2110,14 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 };
 </script>
 <div id="season-box" class="hidden"></div>
-<p id="season-note" class="mt-3 px-3 py-2 bg-[#f3f1ea] text-[#15171c] border-l-4 border-[#b3281d] text-left text-[13px] leading-relaxed"><b class="font-black">ドラフトのあとに、143試合のシーズンを戦えます</b><br>結果の画面で「シーズンを始める」を押すと、補強やトレードをしながら日本一を目指せます</p>
+<p id="season-note" class="mt-2 text-[12px] text-gray-600">結果の画面から、143試合のシーズンも戦えます</p>
 <div id="my-team-box" class="hidden"></div>
 <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
-<button onclick="window.showAchievementsModal()" class="w-full mt-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow">🏅 実績を見る <span id="achievements-badge-count" class="font-black"></span></button>
-<a href="draft-2026.html#watch" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'watch_top'})" class="block w-full mt-2 bg-orange-500 hover:bg-orange-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow text-center"><span id="home-draft-label">👀 2026ドラフト注目選手</span> <span id="home-draft-countdown"></span></a>
-<button onclick="document.getElementById('home-nav-menu').classList.toggle('hidden')" class="w-full mt-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg text-sm border border-gray-300">☰ その他のページ</button>
+<div class="grid grid-cols-2 gap-2 mt-2">
+<button onclick="window.showAchievementsModal()" class="bg-white hover:bg-gray-100 text-gray-800 font-bold min-h-[44px] px-2 rounded-lg text-sm border-2 border-gray-300">実績 <span id="achievements-badge-count"></span></button>
+<button onclick="document.getElementById('home-nav-menu').classList.toggle('hidden')" class="bg-white hover:bg-gray-100 text-gray-800 font-bold min-h-[44px] px-2 rounded-lg text-sm border-2 border-gray-300">その他のページ</button>
+</div>
+<a href="draft-2026.html#watch" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'watch_top'})" id="home-draft-link" class="hidden w-full mt-2 bg-orange-500 hover:bg-orange-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow text-center"><span id="home-draft-label">👀 2026ドラフト注目選手</span> <span id="home-draft-countdown"></span></a>
 <div id="home-nav-menu" class="hidden mt-2 text-left bg-gray-50 border border-gray-200 rounded-lg p-3">
 <div class="mb-3 last:mb-0">
 <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
@@ -2155,20 +2165,22 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 <main id="site-intro" class="w-full max-w-md md:max-w-2xl mt-8 text-left text-blue-50 text-sm md:text-base leading-relaxed space-y-6 px-1">
 <article class="space-y-3">
 <h2 class="text-lg md:text-xl font-black text-yellow-400">「AIドラフト」とは</h2>
-<p>「AIドラフト」は、現役のNPB選手をAI球団と取り合うドラフト会議を疑似体験できる、登録不要・無料のブラウザゲームです。スマホでもパソコンでも、ページを開いてすぐに遊べます。12球団の選手287人の中から、自分だけのチームを作るのが目的です。</p>
+<p>現役のNPB選手をAI球団と取り合う、無料のドラフトゲームです。12球団の選手287人から指名してスタメンを組むと、AIが採点し、プレーオフの試合まで進みます。会員登録は要りません。</p>
+<ol class="space-y-1">
+<li class="flex gap-3"><span class="font-black text-yellow-300">1</span><span>球団と、相手の数を選ぶ</span></li>
+<li class="flex gap-3"><span class="font-black text-yellow-300">2</span><span>12巡、選手を指名する。1巡目で競合したら、くじ引き</span></li>
+<li class="flex gap-3"><span class="font-black text-yellow-300">3</span><span>スタメンを組むと、AIが採点。上位の球団でプレーオフ</span></li>
+</ol>
+<details class="intro-more">
+<summary class="flex items-center min-h-[44px] font-bold text-yellow-300 cursor-pointer">もっとくわしく<span aria-hidden="true" class="ml-1">▾</span></summary>
+<div class="space-y-3 pb-2">
 <p>本物のドラフト会議で指名されるのはアマチュア選手ですが、このゲームでは「もし今の現役選手でドラフトをやり直したら？」という“if”を楽しめます。抽選やウェーバーなど、実際のドラフト会議に近いルールで指名を進め、最後は組み上がったチームの強さをAIが採点し、試合のシミュレーションで優勝を争います。</p>
 <p>2026年9月1日から11月25日までに、このゲームでは<span class="font-black text-yellow-300">7万回以上</span>ドラフトが行われました（Googleアナリティクスで数えた「ドラフトを始めた回数」。計測を止めている環境の分は入っていないので、実際はもう少し多くなります）。同じ選手でも、相手のAI球団や抽選の結果しだいで毎回ちがうチームになるので、何度か遊んで「自分の最強チーム」を探してもらえたらうれしいです。</p>
-</article>
-<div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
+<h3 class="font-black text-blue-100">遊び方</h3>
 <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
 <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が競合すると封筒を選ぶ抽選になります。1巡目の前には「1位指名の公言」があり、自分も1位を先に発表するかを選べます。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
 <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：指名が全部終わったら、スタメンを組む前に1回だけトレードもできます。獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
-<p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
-</section>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">このゲームの特徴</h2>
+<h3 class="font-black text-blue-100">このゲームの特徴</h3>
 <ul class="list-disc pl-5 space-y-2">
 <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
 <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が競合すると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
@@ -2177,75 +2189,75 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手19人を指名できます。</li>
 <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
 </ul>
-</section>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">こんな人におすすめ</h2>
-<ul class="list-disc pl-5 space-y-2">
-<li>毎年のドラフト会議を見ていて、「自分が編成担当ならこう指名する」と考えてしまう人</li>
-<li>推し球団の選手を中心に、自分なりの最強オーダーを組んでみたいプロ野球ファン</li>
-<li>友達と「誰のチームが一番強いか」で盛り上がりたい人</li>
-<li>ドラフト会議の仕組みや、2026年の会議の結果をあらためて振り返りたい人（<a href="draft-system.html" class="text-yellow-300 hover:underline font-bold">ドラフト会議とは</a>や<a href="draft-2026.html" class="text-yellow-300 hover:underline font-bold">2026年ドラフト会議の結果と振り返り</a>もあわせてどうぞ）</li>
-</ul>
-<p class="text-blue-200 text-xs md:text-sm">※選手の能力値は、プロ野球の成績をもとに当サイトが独自に計算したゲーム用の数値です。実際の実力や評価を正確に表すものではありません。詳しくは<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>をご覧ください。</p>
-</section>
-<div class="ad-break" data-ad-place="top_third" data-ad-auto hidden></div>
-<section class="space-y-3">
+</div>
+</details>
+<p><a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>　<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a></p>
+</article>
+<div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
+<section>
 <h2 class="text-lg md:text-xl font-black text-yellow-400">よくある質問</h2>
-<div>
-<h3 class="font-bold text-yellow-300">お金や登録は要りますか？</h3>
-<p>どちらも要りません。会員登録もアプリのインストールもなしで、このページを開けばすぐに始められます。名前やメールアドレスを入れる場面もありません。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">スマホでも遊べますか？</h3>
-<p>遊べます。スマホやタブレットのブラウザでも動くように作っていて、スタメンを組む画面では、選手をドラッグするか、選手を選んでから置きたい枠をタップして並べます。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">選手の能力値は何をもとにしていますか？</h3>
-<p>Wikipedia日本語版の各選手の記事にある、一軍の成績の最新3年分です。そこからこのサイトで計算したゲーム用の数字で、ほかの野球ゲームの能力値は使っていません。計算のしかたは<a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>に書いています。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">友達と一緒に遊べますか？</h3>
-<p>「友達と対戦」で合言葉を伝えれば、2人で同じドラフトに参加できます。3人以上なら、1台を回して遊ぶ<a href="anything-draft.html" class="text-yellow-300 hover:underline font-bold">なんでもドラフト</a>のほうが向いています。</p>
-</div>
-<p class="text-blue-200">ほかの質問は<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>にまとめています。</p>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">お金や登録は要りますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">どちらも要りません。会員登録もアプリのインストールもなしで、このページを開けばすぐに始められます。名前やメールアドレスを入れる場面もありません。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">スマホでも遊べますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">遊べます。スマホやタブレットのブラウザでも動くように作っていて、スタメンを組む画面では、選手をドラッグするか、選手を選んでから置きたい枠をタップして並べます。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">選手の能力値は何をもとにしていますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">Wikipedia日本語版の各選手の記事にある、一軍の成績の最新3年分です。そこからこのサイトで計算したゲーム用の数字で、ほかの野球ゲームの能力値は使っていません。計算のしかたは「<a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>」に書いています。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">友達と一緒に遊べますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">「友達と対戦」で合言葉を伝えれば、2人で同じドラフトに参加できます。3人以上なら、1台を回して遊ぶ「<a href="anything-draft.html" class="text-yellow-300 hover:underline font-bold">なんでもドラフト</a>」のほうが向いています。</p>
+</details>
+<p class="mt-3 text-blue-200 text-xs md:text-sm">※能力値は、プロ野球の成績をもとに当サイトが計算したゲーム用の数値です。実際の実力や評価を表すものではありません。<a href="faq.html" class="text-yellow-300 hover:underline font-bold">ほかの質問を見る</a></p>
 </section>
-<section class="space-y-3">
+<section class="space-y-4">
 <h2 class="text-lg md:text-xl font-black text-yellow-400">読み物</h2>
-<p>ゲームのルールや能力値の決め方のほか、ドラフト会議やプロ野球中継についての読み物を3つの棚に分けて置いています。このサイトをどう作ってきたかは「開発の記録」にまとめています。</p>
-<p class="font-black text-yellow-300"><a href="guide-play.html" class="hover:underline">遊び方・攻略</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール解説</a>：ドラフト方式の違い、スタメンの組み方、ランクの基準、コンボの条件など、ゲームのルールを順番に説明しています</li>
-<li><a href="strategy.html" class="text-yellow-300 hover:underline font-bold">ドラフト攻略ガイド</a>：序盤に誰を取るか、ポジションの偏りをどう防ぐかなど、高いランクを狙うための考え方をまとめています</li>
-<li><a href="scoring.html" class="text-yellow-300 hover:underline font-bold">採点の仕組み</a>：6つの項目の点数の出し方と、守備位置の適性がランクにどう効くかを解説しています</li>
-<li><a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>：ミートや球威などの能力値を、一軍の成績のどの数字からどう計算しているかを書いています</li>
-<li><a href="simulation-2026.html" class="text-yellow-300 hover:underline font-bold">AIだけのドラフトを1万回回して分かったこと</a>：AI同士で1万回ドラフトをさせた結果から、1巡目に入札が集まる選手やランクの出方を紹介しています</li>
-<li><a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>：料金や対応している環境、選手データの出典などの質問に答えています</li>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-play.html" class="hover:underline">遊び方・攻略</a></h3>
+<ul>
+<li><a href="howto.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">遊び方・ルール解説</a></li>
+<li><a href="strategy.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフト攻略ガイド</a></li>
+<li><a href="scoring.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">採点の仕組み</a></li>
+<li><a href="ability-method.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">能力値の決め方</a></li>
+<li><a href="simulation-2026.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">AIだけで1万回ドラフトした結果</a></li>
+<li><a href="faq.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">よくある質問</a></li>
 </ul>
-<p class="font-black text-yellow-300"><a href="guide-draft.html" class="hover:underline">ドラフトを知る</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="draft-system.html" class="text-yellow-300 hover:underline font-bold">ドラフト会議とは</a>：1巡目の抽選と2巡目以降のウェーバーなど、実際のドラフト会議の仕組みを説明しています</li>
-<li><a href="draft-2026.html" class="text-yellow-300 hover:underline font-bold">2026年ドラフト会議の結果と振り返り</a>：2026年10月22日の会議で、12球団が誰を1位で指名したか、抽選がどうなったかをまとめています</li>
-<li><a href="draft-legends.html" class="text-yellow-300 hover:underline font-bold">歴代ドラフト伝説</a>：競合や指名拒否など、ドラフト会議の歴史に残る出来事を振り返っています</li>
-<li><a href="glossary.html" class="text-yellow-300 hover:underline font-bold">野球・ドラフト用語集</a>：ウェーバーやクリーンアップなど、ゲームと野球中継に出てくる言葉の意味をまとめています</li>
-<li><a href="mock-draft.html" class="text-yellow-300 hover:underline font-bold">模擬ドラフトのやり方</a>：友達とドラフトごっこをするときに、順番やくじ、枠をどう決めておくと揉めないかをまとめています</li>
-<li><a href="draft-books.html" class="text-yellow-300 hover:underline font-bold">ドラフトをもっと楽しむ本5冊</a>：2026年の振り返り、27年分の答え合わせ、スカウトの目線など、やりたいことで分けて紹介しています</li>
+</div>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-draft.html" class="hover:underline">ドラフトを知る</a></h3>
+<ul>
+<li><a href="draft-system.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフト会議とは</a></li>
+<li><a href="draft-2026.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">2026年ドラフトの結果と振り返り</a></li>
+<li><a href="draft-legends.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">歴代ドラフト伝説</a></li>
+<li><a href="glossary.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">野球・ドラフト用語集</a></li>
+<li><a href="mock-draft.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">模擬ドラフトのやり方</a></li>
+<li><a href="draft-books.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフトをもっと楽しむ本5冊</a></li>
 </ul>
+</div>
 <div class="ad-break" data-ad-place="top_reading" data-ad-auto hidden></div>
-<p class="font-black text-yellow-300"><a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>：12球団のAIがどんな選手を好んで指名するか（スカウト傾向）を紹介しています</li>
-<li><a href="npb-broadcast-guide.html" class="text-yellow-300 hover:underline font-bold">12球団対応の中継サブスク比較</a>：一軍の試合と二軍の試合をどのサービスで見られるかを比べています</li>
-<li><a href="hiroshima-broadcast.html" class="text-yellow-300 hover:underline font-bold">広島カープがDAZNで見られない理由</a>：カープの主催試合の配信事情と、全試合を見る方法をまとめています</li>
-<li><a href="stats-calculator.html" class="text-yellow-300 hover:underline font-bold">野球の指標の計算ツール</a>：成績を入れると、OPSやWHIPなどの指標をその場で計算できます</li>
-<li><a href="batting-order.html" class="text-yellow-300 hover:underline font-bold">打順の組み方の基本</a>：1番から9番の役割と、2番に強打者を置く今の考え方を、実際に組むときの手順と一緒に説明しています</li>
-<li><a href="camp-2027.html" class="text-yellow-300 hover:underline font-bold">春季キャンプ2027の日程</a>：12球団の場所・期間・休みの日を1つの表に並べて、行く日の決め方を考えています</li>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></h3>
+<ul>
+<li><a href="teams.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">球団紹介</a></li>
+<li><a href="npb-broadcast-guide.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">中継サブスク比較</a></li>
+<li><a href="hiroshima-broadcast.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">カープがDAZNで見られない理由</a></li>
+<li><a href="stats-calculator.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">野球の指標の計算ツール</a></li>
+<li><a href="batting-order.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">打順の組み方の基本</a></li>
+<li><a href="camp-2027.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">春季キャンプ2027の日程</a></li>
 </ul>
-<p class="font-black text-yellow-300">開発の記録</p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="making.html" class="text-yellow-300 hover:underline font-bold">プログラミング未経験の自分が、AIで野球ゲームを作って公開するまで</a>：コードはAI、何を作るかは自分。公開までの1か月と、遊んだ人の声で直してきたこと</li>
-<li><a href="devblog.html" class="text-yellow-300 hover:underline font-bold">開発ブログ</a>：作りながら起きたことと、どう直したかを1回ずつ書いている連載です</li>
-<li><a href="changelog.html" class="text-yellow-300 hover:underline font-bold">更新履歴</a>：ゲームの変更を新しい順に並べています</li>
+</div>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1">開発の記録</h3>
+<ul>
+<li><a href="making.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">未経験の自分が、AIで野球ゲームを作るまで</a></li>
+<li><a href="devblog.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">開発ブログ</a></li>
+<li><a href="changelog.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">更新履歴</a></li>
 </ul>
+</div>
 </section>
 <div data-add-home hidden style="margin-top:24px"></div>
 </main>
@@ -3319,8 +3331,7 @@ try { picked = JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]'); } 
 picked = (Array.isArray(picked) ? picked : []).filter(sid => saved.some(e => e.sid === sid)).slice(0, GACHA_DRAFT_MAX);
 if (!saved.length) {
 box.checked = false; box.disabled = true;
-ul.innerHTML = '<li class="text-[11px] text-gray-500">まだ保存した選手がいません。能力値ガチャの結果の画面で「この選手を保存する」を押すと、ここに出ます。</li>';
-ul.classList.remove('hidden');
+document.getElementById('gacha-mode-none').classList.remove('hidden'); ul.classList.add('hidden'); ul.innerHTML = '';
 return;
 }
 box.disabled = false;
@@ -4223,12 +4234,12 @@ document.getElementById('gacha-mode-list').addEventListener('change', syncGachaP
 if (obModeAvailable()) {
 document.getElementById('ob-mode-row').classList.remove('hidden');
 const obDesc = document.getElementById('ob-mode-desc');
-if (obDesc) obDesc.textContent = `引退した名選手${obPlayersOn(mlbTodayJst()).length}人も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。`;
+if (obDesc) obDesc.textContent = `引退した名選手${obPlayersOn(mlbTodayJst()).length}人も指名できます。能力値は、全盛期の3年の成績をその時代の選手と比べて出しています。`;
 }
 const mlbDesc = document.getElementById('mlb-mode-desc');
 if (mlbDesc && mlbModeAvailable()) {
 const n = mlbPlayersOn(mlbTodayJst()).length;
-mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。`;
+mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。`;
 }
 });
 const DRAFT_SHOW_VER = '20261224e';
