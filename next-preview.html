@@ -644,7 +644,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261225a';
+    const SEASON_VER = '20261225b';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -2204,7 +2204,7 @@
   <div id="screen-setup" class="first-view fixed inset-0 bg-[#0a1122] z-[100] flex flex-col items-center text-white fade-in px-4 overflow-y-auto pt-3 pb-8 md:py-8">
   <!-- 確認用の帯 -->
   <div id="pv-bar" style="position:relative;z-index:1;margin:0 auto 14px;max-width:32rem;width:100%;padding:12px 14px;background:#15171c;color:#fff;font-size:14px;line-height:1.6;text-align:left">
-    <p style="font-weight:800">確認用のページ（12/25 夜）</p>
+    <p style="font-weight:800">確認用のページ（12/25 深夜）</p>
     <p>ドラフトを飛ばして、途中から試せます。1位の公言は、ふつうに「ドラフト会議を開始する」から。</p>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
       <label style="font-size:13px">球団の数 <select id="pv-n" style="color:#15171c;background:#fff;padding:8px;font-size:16px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option selected>12</option></select></label>
@@ -2578,7 +2578,7 @@
     <main id="site-intro" class="w-full max-w-md md:max-w-2xl mt-8 text-left text-blue-50 text-sm md:text-base leading-relaxed space-y-6 px-1">
       <article class="space-y-3">
         <h2 class="text-lg md:text-xl font-black text-yellow-400">「AIドラフト」とは</h2>
-        <p>「AIドラフト」は、現役のNPB選手をAI球団と取り合うドラフト会議を疑似体験できる、登録不要・無料のブラウザゲームです。スマホでもパソコンでも、ページを開いてすぐに遊べます。12球団の選手248人の中から、自分だけのチームを作るのが目的です。</p>
+        <p>「AIドラフト」は、現役のNPB選手をAI球団と取り合うドラフト会議を疑似体験できる、登録不要・無料のブラウザゲームです。スマホでもパソコンでも、ページを開いてすぐに遊べます。12球団の選手287人の中から、自分だけのチームを作るのが目的です。</p>
         <p>本物のドラフト会議で指名されるのはアマチュア選手ですが、このゲームでは「もし今の現役選手でドラフトをやり直したら？」という“if”を楽しめます。抽選やウェーバーなど、実際のドラフト会議に近いルールで指名を進め、最後は組み上がったチームの強さをAIが採点し、試合のシミュレーションで優勝を争います。</p>
         <p>2026年9月1日から11月25日までに、このゲームでは<span class="font-black text-yellow-300">7万回以上</span>ドラフトが行われました（Googleアナリティクスで数えた「ドラフトを始めた回数」。計測を止めている環境の分は入っていないので、実際はもう少し多くなります）。同じ選手でも、相手のAI球団や抽選の結果しだいで毎回ちがうチームになるので、何度か遊んで「自分の最強チーム」を探してもらえたらうれしいです。</p>
       </article>
@@ -8107,6 +8107,19 @@
       };
     }
 
+    // プレーオフの試合で、点の高い球団を少し勝ちやすくする。前は、点が10点上でも1試合の勝率は5割3分ほどで、点と勝ち負けがほとんど結びついていなかった。
+    // combo：コンボと「○○愛」の効き目（1がもとの大きさ）、point：全球団の平均より1点高いごとに、全員の能力に足す分（低ければ引く）、max：足し引きの上限。
+    // シーズンの試合は js/season-core.js の TUNE が別に決めている。採点の点数は変わらない
+    const MATCH_TUNE = { combo: .5, point: .2, max: 6 };
+    function tiltByScore(ts) {
+      const mid = ts.reduce((a, t) => a + t.finalScoreExact, 0) / ts.length;
+      ts.forEach(t => {
+        const base = matchBuffs([], t.posBuff, t.orderBuff), up = Math.max(-MATCH_TUNE.max, Math.min(MATCH_TUNE.max, (t.finalScoreExact - mid) * MATCH_TUNE.point));
+        for (const k of ['battingBuff', 'pitchingBuff']) for (const x in t[k]) t[k][x] = base[k][x] + (t[k][x] - base[k][x]) * MATCH_TUNE.combo + up;
+        for (const x in t.teamLoveBonus) t.teamLoveBonus[x] *= MATCH_TUNE.combo;
+      });
+    }
+
     function localFinishLineup() {
       const commentOf = [];
       teams.forEach(t => {
@@ -8151,7 +8164,7 @@
         // --- 5. 守備位置の適性 ---
         const { posBuff, orderBuff } = rated;
 
-        t.posBuff = posBuff;
+        t.posBuff = posBuff; t.orderBuff = orderBuff;
         t.teamLoveBonus = teamLoveBonus;
 
         // コンボは試合エンジン側にのみ反映する（採点は素の実力＋守備位置の適性のみ。matchBuffs）
@@ -8229,6 +8242,7 @@
       });
 
       teams.forEach((t, i) => { t.comment = commentOf[i](i); });
+      tiltByScore(teams);
 
       // ★ teams本体は並べ替えず、表示用のコピーだけソートする
       const ranked = [...teams].sort(byFinalScore);
