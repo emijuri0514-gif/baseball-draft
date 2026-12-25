@@ -5,7 +5,7 @@
   'use strict';
   const NB = 11, NSP = 5, NRP = 5, NP = NSP + NRP, SIZE = NB + NP, GAMES = 143, FORM = 3; // FORM：調子1段で動く能力値
   const MONTHS = [['3・4月', 24], ['5月', 24], ['6月', 23], ['7月', 22], ['8月', 25], ['9・10月', 25]], DEADLINE = 4; // DEADLINE 番目の月の前まで、補強とトレードができる（7月末が期限）
-  const CENTRAL = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島'], MAX_TRADES = 3, MAX_SIGN = 3, MAX_ASK = 3, ARRIVE = [0, 2, 1, 1, 1]; // MAX_SIGN：契約の枠（途中加入の MLB組・OB は2枠）。ARRIVE：その月の前に、途中加入する人数
+  const CENTRAL = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島'], MAX_TRADES = 3, MAX_SIGN = 3, MAX_ASK = 3, ARRIVE = [0, 2, 1, 1, 1], LATE = [0, 0, 0, 3, 2]; // MAX_SIGN：契約の枠（途中加入の MLB組・OB は2枠）。ARRIVE：その月の前に、途中加入する人数（LATE：OBが来るとき。5月から入れると、1人で10勝以上変わったため遅らせる）
   // combo：コンボの効き目の割合、lift：総合が平均より1点高いときに足す能力、draft：ドラフトの点が平均より1点高いときに足す能力
   const TUNE = { combo: .15, lift: .15, draft: .12, ...(root.SN_TUNE || {}) };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], sum = (a, f) => a.reduce((s, x) => s + f(x), 0), shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -168,7 +168,7 @@
     // 途中加入：ドラフトに出ていない選手（MLB組。いなければOB）が、5月から8月の前に加わる。だれがいつ来るかは、開幕のときに決めて先に知らせる
     // 契約の枠は、途中加入の選手が2つ、ほかの選手が1つ。翌月からは、ほかの球団も同じ枠の中で取りに来る
     schedule() {
-      const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), inn = new Set([...this.fa, ...this.t.flatMap(t => t.ro)]), free = D => shuffle(D.filter(p => !inn.has(p.id)).map(p => p.id)), need = sum(ARRIVE, x => x); let L = free(mlbPlayersOn(day)); if (L.length < need) L = L.concat(free(obPlayersOn(day))); L = L.slice(0, need); this.plan = ARRIVE.map(n => L.splice(0, n)); this.stars = this.plan.flat();
+      const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), inn = new Set([...this.fa, ...this.t.flatMap(t => t.ro)]), free = D => shuffle(D.filter(p => !inn.has(p.id)).map(p => p.id)), need = sum(ARRIVE, x => x); let L = free(mlbPlayersOn(day)); if (L.length < need) L = L.concat(free(obPlayersOn(day))); L = L.slice(0, need); const ob = L.some(id => this.p(id) && this.p(id).ob); this.plan = (ob ? LATE : ARRIVE).map(n => L.splice(0, n)); this.stars = this.plan.flat();
     }
     cost(id) { const p = this.p(id); return p && (p.mlb || p.ob || (this.stars || []).includes(id)) ? 2 : 1; }
     room(t = this.mine) { return MAX_SIGN - (t.me ? this.signs : t.sg || 0); }
