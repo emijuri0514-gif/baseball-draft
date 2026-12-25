@@ -12,21 +12,16 @@
   }
   // 白板の下線：ペンで引いた、少し曲がった線
   function line(g, x, y, w, t, color) { g.save(); g.strokeStyle = color; g.lineCap = 'round'; g.lineWidth = t; g.beginPath(); g.moveTo(x, y + t * .4); g.bezierCurveTo(x + w * .3, y - t * .7, x + w * .7, y + t * .9, x + w, y - t * .3); g.stroke(); g.restore(); }
-  // 抽選箱の金属：縦の細い磨き跡、天井の光の映り込み、角のすれ、人が触る上の縁の指の跡。label を渡すと、面に刷った字も入れる
-  function metal(w, h, seed, label) {
+  // 抽選箱の半透明のアクリル板：すりガラスのように白くにごり、向こうの暗がりがぼけて透ける。縁は板の厚みで明るく光る。label を渡すと、面に刷った字も入れる
+  function acrylic(w, h, seed, label) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), R = rnd(seed); c.width = w; c.height = h;
-    const a = g.createLinearGradient(0, 0, w * .22, h); [[0, '#8d9298'], [.16, '#c3c7ca'], [.30, '#a2a7ac'], [.62, '#787d84'], [1, '#5f646b']].forEach(q => a.addColorStop(...q)); g.fillStyle = a; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < w * 2.2; i++) { const x = R() * w, y = R() * h * .7, l = h * (.2 + R() * .8); g.fillStyle = R() < .5 ? `rgba(255,255,255,${R() * .055})` : `rgba(20,24,30,${R() * .070})`; g.fillRect(x, y - h * .1, .6 + R() * .9, l); }
+    const a = g.createLinearGradient(0, 0, w * .12, h); [[0, 'rgba(204,222,231,.70)'], [.30, 'rgba(146,172,188,.50)'], [.62, 'rgba(166,194,210,.56)'], [1, 'rgba(226,240,246,.88)']].forEach(q => a.addColorStop(...q)); g.fillStyle = a; g.fillRect(0, 0, w, h);
+    const blob = (x, y, rx, ry, rgb, al) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${rgb},${al})`); q.addColorStop(.55, `rgba(${rgb},${al * .5})`); q.addColorStop(1, `rgba(${rgb},0)`); g.save(); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    blob(w * .52, h * .13, w * .30, h * .085, '46,58,70', .46); // 上の丸い穴が、板ごしに暗く見える
+    blob(w * .62, h * .55, w * .34, h * .30, '74,92,106', .26); blob(w * .20, h * .70, w * .26, h * .34, '244,250,252', .34); blob(w * .86, h * .26, w * .16, h * .30, '244,250,252', .26);
+    for (let i = 0; i < 1500; i++) { g.fillStyle = R() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(60,78,92,.035)'; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
     if (label) label(g);
-    const n = 9; for (let i = 0; i < n; i++) { const x = w * (.10 + R() * .80), y = h * (.03 + R() * R() * .30), r = 9 + R() * 8, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(36,38,42,${.10 + R() * .10})`); q.addColorStop(1, 'rgba(36,38,42,0)'); g.save(); g.translate(x, y); g.rotate(R() * 2); g.scale(.62, 1); g.translate(-x, -y); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
-    for (let i = 0; i < 7; i++) { const x = R() * w, y = h * (.45 + R() * .5), l = 14 + R() * 52, t = -.5 + R(); g.strokeStyle = `rgba(232,236,238,${.16 + R() * .20})`; g.lineWidth = .8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); }
-    [[0, 0, w, 5], [0, h - 5, w, 5], [0, 0, 5, h], [w - 5, 0, 5, h]].forEach(([x, y, e, f], k) => { g.fillStyle = k === 1 ? 'rgba(18,20,24,.45)' : 'rgba(236,240,242,.42)'; g.fillRect(x, y, e, f); }); return c;
-  }
-  // 台に掛けた白い布：上から下へ落ちるひだと、裾にたまった影・踏まれた跡
-  function cloth(w, h, n, seed) {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), R = rnd(seed); c.width = w; c.height = h; const J = g.createImageData(w, h), e = J.data, p = [...Array(n)].map(() => [R() * .6, .6 + R() * .8]);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = y / h, u = x / w * n, k = Math.floor(u) % n, f = u - Math.floor(u), s = .5 + .5 * Math.cos((f + p[k][0] * .25 * v) * 6.2832), dep = (.03 + .25 * v * v) * p[k][1], b = (1 - dep * Math.pow(1 - s, 1.7)) * (1 - .20 * v * v) * (v > .965 ? .62 : 1) - (R() - .5) * .035, i = (y * w + x) * 4; e[i] = 255 * b; e[i + 1] = 251 * b; e[i + 2] = 242 * b; e[i + 3] = 255; }
-    g.putImageData(J, 0, 0); return c;
+    const e = Math.max(5, w * .016); [[0, 0, w, e, .98], [0, h - e, w, e, .80], [0, 0, e, h, .94], [w - e, 0, e, h, .82]].forEach(([x, y, k, f, al]) => { g.fillStyle = `rgba(246,252,254,${al})`; g.fillRect(x, y, k, f); }); g.strokeStyle = 'rgba(120,146,162,.38)'; g.lineWidth = 1.5; g.strokeRect(e + 1, e + 1, w - e * 2 - 2, h - e * 2 - 2); return c;
   }
   const pad = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
   const spot = (g, x, y, rx, ry, a, rgb, mid = .5) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(mid, `rgba(${rgb},${a * .55})`); q.addColorStop(1, `rgba(${rgb},0)`); g.save(); g.translate(x, y); g.scale(rx, ry); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
@@ -61,5 +56,5 @@
   }
   // ブラインドのすき間から机に落ちる夕方の光（机の上に重ねる）
   const glare = () => pad(512, 256, (g, w, h) => { const R = rnd(5); g.save(); g.transform(1, 0, -.55, 1, 90, 0); for (let i = 0; i < 9; i++) { const y = 18 + i * 25; for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(255,166,92,${.055 - Math.abs(k - 2.5) * .008})`; g.fillRect(30 + R() * 8, y + k * .8, 370 - k * 9, 12 - k * 1.6); } } g.restore(); g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(.55, 'rgba(0,0,0,.7)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
-  root.CareerArt = { hand, line, metal, cloth, roomWall, veneer, board, glare, rnd, FONT };
+  root.CareerArt = { hand, line, acrylic, roomWall, veneer, board, glare, rnd, FONT };
 })(window);
