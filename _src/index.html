@@ -7,6 +7,10 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- ホーム画面に追加（全画面で開く）。案内は js/add-home.js がトップのいちばん下に出す -->
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="AIドラフト">
+  <script defer src="js/add-home.js?v=1"></script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-N7NP62TTYB"></script>
   <script>
@@ -2763,6 +2767,8 @@
           <li><a href="changelog.html" class="text-yellow-300 hover:underline font-bold">更新履歴</a>：ゲームの変更を新しい順に並べています</li>
         </ul>
       </section>
+      <!-- 中身は js/add-home.js が、端末に合わせて出す -->
+      <div data-add-home hidden style="margin-top:24px"></div>
     </main>
     <footer class="w-full max-w-md text-center mt-8 mb-2 text-[11px] text-gray-400 space-y-1">
       <p>遊ぶ：<a href="gacha.html" target="_blank" rel="noopener noreferrer" class="hover:underline">能力値ガチャ</a> ｜ <a href="draft-candidate.html" target="_blank" rel="noopener noreferrer" class="hover:underline">ドラフト候補ガチャ</a> ｜ <a href="anything-draft.html" target="_blank" rel="noopener noreferrer" class="hover:underline">なんでもドラフト</a> ｜ <a href="pick-card.html" target="_blank" rel="noopener noreferrer" class="hover:underline">指名カード</a></p>
