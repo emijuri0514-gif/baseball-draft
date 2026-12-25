@@ -1,6 +1,6 @@
 // スカウト20年記の立体の場面の進行役：視察の「ネット裏の席」、優勝の胴上げ、教え子カードの選手の姿
 // ・球場と選手は、試合の立体表示・能力値ガチャと同じ部品（js/career-seat.js から使う）。カードの顔は js/career-portrait.js
-// ・ゲームを始めてから、手の空いたときに読む。読み込めないとき・重いとき・立体を出せないブラウザでは、軽い絵（Canvas）で同じように進む
+// ・ゲームを始めてから、手の空いたときに読む。読み込めないとき・重いとき・立体を出せないブラウザでは、前もって撮った写真で同じように進む
 (function (root) {
   'use strict';
   const KEY = 'dt9_scout_career_3d_v1', VER = '2', PV = '20261224a', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d');
@@ -12,7 +12,7 @@
   // いまの状態。ok 使える・off 使わない指定・slow 重かった（1週間）・none 立体を出せないブラウザ・lost 途中で止まった
   const able = () => { if (able.v === undefined) { able.v = false; try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (g) { const d = g.getExtension('WEBGL_debug_renderer_info'), soft = /swiftshader|llvmpipe|software|basic render/i.test(d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''); able.v = !soft || q3 === 'on'; const e = g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } } catch (e) { /* 使えない */ } } return able.v; };
   const state = () => (q3 === 'off' ? 'off' : lost > 1 ? 'lost' : q3 !== 'on' && mem.slow && Date.now() - mem.slow < WEEK ? 'slow' : able() ? 'ok' : 'none');
-  const NOTE = { slow: '端末に重いので、軽い絵で表示しています', none: '立体を出せないので、軽い絵で表示しています', lost: '立体が止まったので、軽い絵で表示しています', off: '', ok: '' }, note = () => NOTE[state()] || (late ? '準備ができるまで、軽い絵で表示しています' : '');
+  const NOTE = { slow: '端末に重いので、写真で表示しています', none: '立体を出せないので、写真で表示しています', lost: '立体が止まったので、写真で表示しています', off: '', ok: '' }, note = () => NOTE[state()] || (late ? '準備ができるまで、写真で表示しています' : '');
 
   // 選手の顔だけを描けるか。球場は重くても、顔は描ける端末がある
   const face = () => (q3 === 'off' ? 'off' : q3 !== 'on' && mem.face && Date.now() - mem.face < WEEK ? 'slow' : able() ? 'ok' : 'none'), slowFace = () => { if (q3 === 'on') return false; mem.face = Date.now(); keep(); return true; };
@@ -45,6 +45,6 @@
     try { P.dress(o); box.classList.add('gl'); if (o.reduce) { setTimeout(() => { P.skip = true; }, 120); } const g = guard(P, o.sec); await P.toss({ sec: o.sec }); clearTimeout(g); const bad = P.lost && P === pk; after(P); if (bad) box.classList.remove('gl'); return !bad; } catch (e) { console.warn('3D:', e); lost++; box.classList.remove('gl'); drop(); return false; }
   }
   // カードの選手1人の姿と顔。場面を見せている間は待つ
-  async function man(o, f) { if (state() !== 'ok') return null; const P = await park(); if (!P) return null; while (P.act && P.el.offsetParent) await nap(200); await faces(); await idle(600); if (P.lost) { after(P); return null; } const a = P.figure(o); await idle(600); const b = root.CareerPortrait.bust(f.q, { side: f.side }); return { body: a, face: b }; }
+  async function man(o, f) { if (state() !== 'ok') return null; const P = await park(); if (!P) return null; while (P.act && P.el.offsetParent) await nap(200); if (f) await faces(); await idle(600); if (P.lost) { after(P); return null; } const a = P.figure(o); if (!f) return { body: a }; await idle(600); const b = root.CareerPortrait.bust(f.q, { side: f.side }); return { body: a, face: b }; }
   root.CareerGL = { face, slowFace, faces, state, note, want, load, park, seat, toss, man, drop, get ms() { return ms; }, get pk() { return pk; }, get busy() { return !!(pk && pk.act && pk.el.offsetParent); } };
 })(window);

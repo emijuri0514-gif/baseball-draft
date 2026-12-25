@@ -1,5 +1,5 @@
 // スカウト20年記：投球・スイング・守備の構えの動き
-// ・投球とスイングは、複数の投手・打者の動きを2方向以上から1コマずつ見て、腰・肩・手・足の位置を決めた姿勢の並び。特定の選手の形にはしていない
+// ・投球とスイングは、投手と打者の動きを2方向以上から1コマずつ見て、腰・肩・手・足の位置を決めた姿勢の並び
 // ・下じきにした公開データ：CMU Graphics Lab Motion Capture Database（124番の Baseball Pitch・Baseball Swing）。記録そのものは入れていない
 //   The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 // ・[時点, [腰・向き・背・頭・手・足・バットの向き・ひじ…]]。並びは js/match-figure.js の姿勢と同じ。値は 1000 倍の整数

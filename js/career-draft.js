@@ -37,7 +37,7 @@
   // 予定の選手がいなくなったときの、同僚の代わりの案
   function spare(S) { const L = free(S).filter(c => !c.f && c.sea !== 2), m = C.pick(S, D.MATES), ids = S.board.filter(Boolean).map(b => b.id); const c = L.filter(x => !ids.includes(x.id) && !(x.lv > 1)).sort((a, b) => C.mateScore(S, m, b) - C.mateScore(S, m, a))[0] || L[0] || free(S)[0]; return { id: c.id, by: m.id }; }
   // 緊急の推薦が通る割合
-  function pushRate(S, id) { const c = C.byId(S, id); return C.clamp(0.34 + c.lv * 0.12 + S.rank * 0.06 + C.fits(S, c) * 0.09 + (C.love(S, c) ? 0.08 : 0) + (S.board.some(b => b && b.id === id) ? 0.2 : 0) - (c.sea === 2 ? 0.28 : 0), 0.1, 0.96); }
+  function pushRate(S, id) { const c = C.byId(S, id); return C.clamp(0.34 + c.lv * 0.12 + S.rank * 0.06 + C.fits(S, c) * 0.09 + (C.love(S, c) ? 0.08 : 0) + (S.board.some(b => b && b.id === id) ? 0.2 : 0) - (c.sea === 2 ? 0.28 : 0), 0.1, 0.96) * ((S.rejected || []).includes(id) ? 0.6 : 1); } // 会議で見送られた選手は、当日も通りにくい
   function pushNow(S, id) { const ok = C.rnd(S) < pushRate(S, id); C.count(S, ok ? 'pushok' : 'pushng'); if (ok) S.push.push(id); return ok; } // S.push：当日の緊急の推薦で通した選手
   // 育成：ほかの球団は、残った選手から1人ずつ
   function ikusei(S, id, by) { const d = S.draft; d.r = 6; const got = []; d.order.forEach(t => { if (t === S.team) { if (id && !d.taken[id]) take(S, id, by); return; } const L = free(S); if (L.length && C.rnd(S) < 0.6) { const c = best(S, t, L, 3); mark(S, t, c, 6); got.push({ team: t, id: c.id }); } }); return got; }
