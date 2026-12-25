@@ -40,7 +40,7 @@
   // ---------- 海を渡ると決めた選手 ----------
   // 10月の会見。強行指名ができることも、ここで伝える
   V.sea = () => {
-    const s = S(), c = C.byId(s, s.usa.id), hs = c.cat === 'hs', near = c.open ? '担当のあなたには、前から打ち明けていた。' : c.lv || c.vt ? '何度か足を運んだあなたにも、話していなかった。' : ''; put('10月の会見', `${K.front({ l: `${s.year}年目　10月`, r: '号外', tag: '米挑戦を表明', h: `${pn(c.pref)}の${esc(c.nm.split(' ')[0])}、アメリカへ`, p: `${hs ? '高校' : '大学'}を出たら、日本のプロには進まず海を渡ると話した。ほかの球団は、指名を見送る構えだ。${near}`, more: `<button type="button" class="go" data-a="open" data-v="${c.id}">この選手の調査書</button>` }, c)}<p class="nt c">それでも、会議で推せば指名できる。<br>入団交渉は3回。断られることもある。</p>`, { bar: btn('seaGo', '次へ', { main: 1 }) });
+    const s = S(), c = C.byId(s, s.usa.id), hs = c.cat === 'hs', near = c.open ? '担当のあなたには、前から打ち明けていた。' : c.lv || c.vt ? '何度か足を運んだあなたにも、話していなかった。' : ''; put('10月の会見', `${K.front({ l: `${s.year}年目　10月`, r: '号外', photo: 'airport', tag: '米挑戦を表明', h: `${pn(c.pref)}の${esc(c.nm.split(' ')[0])}、アメリカへ`, p: `${hs ? '高校' : '大学'}を出たら、日本のプロには進まず海を渡ると話した。ほかの球団は、指名を見送る構えだ。${near}`, more: `<button type="button" class="go" data-a="open" data-v="${c.id}">この選手の調査書</button>` }, c)}<p class="nt c">それでも、会議で推せば指名できる。<br>入団交渉は3回。断られることもある。</p>`, { bar: btn('seaGo', '次へ', { main: 1 }) });
   };
   act.seaGo = () => { const a = K.arg; snd.page(); if (a.came.length || a.stay.length) go('papers', a); else act.meeting(); };
   // 気持ちの針。左がアメリカ、右が自分の球団
