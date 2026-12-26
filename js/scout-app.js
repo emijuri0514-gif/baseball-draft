@@ -282,8 +282,16 @@
     const bar = $('steps'); bar.innerHTML = PHASE[s] < 0 ? '' : [0, 1, 2, 3, 4, 5].map(i => `<span class="${i <= PHASE[s] ? 'on' : ''}"></span>`).join('');
     tools(s); closeSheet();
     const app = $('app'); app.innerHTML = `<section class="sg-screen" data-screen="${s}">${VIEW[s]()}</section>`;
+    finishAd(app, s);
     window.scrollTo(0, same ? y : 0);
     if (AFTER[s]) AFTER[s](token);
+  }
+  // まとめの画面だけ、最初のカードの後ろに広告の枠を挟む。画面を描き直しても広告が消えないよう、枠は #app の外に置いてあり、カードより後ろを #app2 に移す
+  function finishAd(app, s) {
+    const rest = $('app2'), ads = window.dtAds; if (!rest) return;
+    rest.innerHTML = '';
+    if (s === 'finish') { const sec = document.createElement('section'), from = app.firstElementChild; sec.className = 'sg-screen'; while (from.children[1]) sec.appendChild(from.children[1]); rest.appendChild(sec); }
+    if (ads) { if (s === 'finish') ads.show('candidate_finish'); else { ads.hide('candidate_finish'); if (s === 'career' || s === 'rush') ads.prepare(); } }
   }
   // スマホの「戻る」：ページの外に出さず、1つ前の画面に戻す。戻れない画面（抽選・ドラフトの後など）では、その画面のまま
   let guarded = false;
