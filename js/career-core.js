@@ -121,6 +121,8 @@
     }
     if (S.year >= 2) { const k = kidOf(S); if (S.year - S.kid.y >= 4) { const i = (S.kid.i + 1 + Math.floor(rnd(S) * (D.KIDS.length - 1))) % D.KIDS.length; S.staff.push({ kid: 1, was: k.n, next: D.KIDS[i].n, i }); S.kid = { i, exp: 0, y: S.year }; } }
   }
+  // 自分の担当（教え子）になる指名か。会議で通した推薦と、当日の緊急の推薦のうち、3回見て天井まで分かっている選手。それ以外は同僚の担当
+  const FULL = 3, known = (S, id) => byId(S, id).lv >= FULL || S.board.some(b => b && b.id === id && b.by === 'me'), duty = (S, p) => p.by === 'me' && (known(S, p.id) || !(S.push || []).includes(p.id)); // known：当日に推しても、教え子になる選手
   function mateScore(S, m, c) { if (c.sea === 2) return -400; return m.love === 'fame' ? c.fame + (/名門|強豪|1部/.test(c.place) ? 20 : 0) : m.love === 'now' ? nowOf(c) * 3 + (c.cat === 'hs' ? -60 : 0) : Math.max(...keys(c).map(k => c.dna[k])) * 2 - (c.low ? -12 : 0) + (c.cat === 'ind' ? 14 : c.cat === 'hs' ? 8 : 0); }
   const need = (S, k) => D.NEEDS.find(n => n.id === S.need[k]), fits = (S, c) => (need(S, 'main').f(c) ? 2 : need(S, 'sub').f(c) ? 1 : 0), byId = (S, id) => S.C.find(c => c.id === id) || S.F.find(c => c.id === id);
 
@@ -175,6 +177,6 @@
   const love = (S, c) => c.open && c.like >= LIKE.love && (c.heart.k !== 'team' || c.heart.team === S.team || c.like >= 90);
   function refuse(S, c, round) { const h = c.heart, w = c.like >= 100 ? 0 : c.like >= LIKE.love ? 0.15 : c.like >= LIKE.open ? 0.5 : 1; return clamp(w * (h.k === 'team' && h.team !== S.team ? 0.4 : h.k === 'east' && !D.EAST.includes(S.team) ? 0.3 : h.k === 'west' && !D.WEST.includes(S.team) ? 0.3 : h.k === 'first' && round > 1 ? 0.85 : h.k === 'two' && round > 2 ? 0.7 : h.k === 'mlb' ? 0.5 : h.k === 'sea' ? 0.9 : 0), 0, 1); }
 
-  root.CareerCore = { cup, candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
+  root.CareerCore = { duty, known, cup, candidate, renow, marks, roll, taken, claim, YEARS, TURNS, LV, LIKE, setData, get db() { return DB; }, rnd, pick, range, gauss, shuffle, weigh, clamp, velOf, keys, groupOf, ovr, nowOf, topOf, at, curve, newGame, nextYear, rankOf, teamOf, actsOf, need, fits, byId, mateScore, rumor, headOf, titles, localPaper, watch, talk, send, meet, dine, endTurn, open, love, refuse, count, look, warm, nameAll, mateOf, fix, kidOf, skill };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerCore;
 })(typeof window !== 'undefined' ? window : globalThis);
