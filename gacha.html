@@ -1136,7 +1136,7 @@
 
   <script src="js/vendor/three-r128.min.js"></script>
   <script src="js/pick-card-safety.js"></script>
-  <script src="js/gacha-core.js?v=20261224b"></script>
+  <script src="js/gacha-core.js?v=20261226"></script>
   <script src="js/gacha-request-fx.js?v=20261224"></script>
   <script src="js/gacha-shine.js?v=20261223c"></script>
   <script src="js/gacha-cutin.js?v=20261223c"></script>
@@ -3410,7 +3410,7 @@
     function simulateSeason(player) {
       return player.mode === 'batter'
         ? G.simulateBatter(player.finalParts)
-        : G.simulatePitcher(player.finalParts, player.position);
+        : G.simulatePitcher(player.finalParts, player.position, undefined, true);
     }
 
     async function renderSeasonYear(player, yr) {
