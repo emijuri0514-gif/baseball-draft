@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>あの神プレーを体験しよう（確認用のページ）</title>
+  <meta name="theme-color" content="#F4F1E8">
+  <link rel="stylesheet" href="css/paper.css">
+  <link rel="stylesheet" href="css/great-play.css?v=1">
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body class="paper">
+  <main id="gp-home" class="gp-wrap">
+    <p class="gp-when" style="padding-top:1rem">確認用のページ</p>
+    <h1 class="gp-h1 p-mincho">あの神プレーを体験しよう</h1>
+    <p class="gp-intro">実際にあった名場面を、選手の目線でたどります。操作はタップとスワイプだけです。</p>
+    <ol id="gp-list"></ol>
+    <noscript><p class="gp-p">このゲームは、JavaScriptを使います。ブラウザの設定で有効にしてください。</p></noscript>
+    <p class="gp-intro" style="margin-top:1.25rem;font-size:.8rem">球場や選手の姿は、場面の動きを伝えるための簡単な形です。実際の映像や球場、ユニフォームを写したものではありません。</p>
+  </main>
+  <div id="gp-play" hidden>
+    <div class="gp-stage">
+      <div id="gp-view"><div id="gp-gl"></div><canvas id="gp-fx" aria-hidden="true"></canvas></div>
+      <div class="gp-top"><span id="gp-title" class="p-mincho"></span><button type="button" id="gp-snd" class="gp-tb" aria-pressed="false">音 切</button><button type="button" id="gp-quit" class="gp-tb">やめる</button></div>
+      <div id="gp-cue" role="status" hidden></div>
+      <div id="gp-sheet" class="gp-sheet" hidden></div>
+    </div>
+  </div>
+  <script src="js/match-figure.js"></script>
+  <script src="js/great-play-models.js?v=1"></script>
+  <script src="js/great-play-data.js?v=1"></script>
+  <script src="js/great-play-stage.js?v=1"></script>
+  <script src="js/great-play-game.js?v=1"></script>
+  <script src="js/great-play-app.js?v=1"></script>
+</body>
+</html>
