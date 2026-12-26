@@ -628,14 +628,14 @@
     const x0 = careerBase(player, data, rnd), o = career.offer; if (!o) return career;
     if (!deal) return { ...career, offer: o.kind === 'posting' ? offerOf(x0, career.seasons, o.i) : null };
     const seasons = career.seasons.slice(0, o.i + 1), st = career.st, conv = convOf(x0.mode, x0.role, seasons, rnd), fit = conv.fit, relief = x0.mode === 'pitcher' && x0.role !== '先発', m = { age: o.age + 1, kind: o.kind, n: o.n, deal, team: deal.team, teams: [deal.team], ws: 0, back: 0 };
-    let left = deal.years, pay = deal.pay, team = deal.team, bench = 0, age = m.age, home = false;
+    let left = deal.years, pay = deal.pay, sign = { years: deal.years, pay: deal.pay }, team = deal.team, bench = 0, age = m.age, home = false;
     for (let n = 1; age <= st.maxAge; age++, n++) {
-      const y = playYear(x0, st, age, pay, { conv, fit, n, floor: deal.key === 'play' && n <= 2 ? 0.8 : 0 }), x = y.x; Object.assign(x, { us: n, team, ws: x.play >= 0.3 && rnd() < MAJOR.ws }); if (x.ws) m.ws++;
-      seasons.push(x); left--; bench = y.share < 0.3 ? bench + 1 : 0;
+      const y = playYear(x0, st, age, pay, { conv, fit, n, floor: deal.key === 'play' && n <= 2 ? 0.8 : 0 }), x = y.x; Object.assign(x, { us: n, team, sign, ws: x.play >= 0.3 && rnd() < MAJOR.ws }); if (x.ws) m.ws++;
+      sign = null; seasons.push(x); left--; bench = y.share < 0.3 ? bench + 1 : 0;
       if (left > 0) continue;
       // 契約が切れたとき：出番があれば新しい契約（3回に1回は別の球団）。なければ日本に戻る
       if (y.share < 0.5 || age >= 39) { home = true; age++; break; }
-      left = age >= 34 ? 1 : 2 + Math.floor(rnd() * 3); pay = round1000(usWorth(y.pro.z + fit * 0.6, relief) * (0.9 + rnd() * 0.2));
+      left = age >= 34 ? 1 : 2 + Math.floor(rnd() * 3); pay = round1000(usWorth(y.pro.z + fit * 0.6, relief) * (0.9 + rnd() * 0.2)); sign = { years: left, pay }; // sign：新しい契約を結んだ年だけ入る
       if (rnd() < 0.33) { team = pick(MLB30.filter(q => q !== team), rnd); m.teams.push(team); }
     }
     // 日本に戻る：古巣で、一軍の力がなくなるまで

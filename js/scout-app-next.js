@@ -607,12 +607,12 @@
     },
     // 10-3. 届いた条件から、1つ選ぶ
     deals() {
-      const o = run.career.offer, SAY = { long: '長い契約。不振でも、年俸は最後まで出る', high: '短くて、高い年俸。活躍すれば次も上がる', play: '最初の2年は、出番を約束' };
+      const o = run.career.offer, SAY = { long: '不振でも、年俸は保証', high: '短く高い。活躍で次も上がる', play: '最初の2年は、出番を約束' };
       if (run.deal === undefined || !o.deals[run.deal]) run.deal = 0;
       return `<div class="scout-paper sg-card sg-major"><div class="sg-label">どの球団と契約する？<small>${o.deals.length}球団からのオファー</small></div>
-          ${o.deals.map((d, i) => `<button type="button" class="sg-option ${run.deal === i ? 'on' : ''}" data-act="deal" data-v="${i}"><b>${d.team}<i>${d.years}年・年${(d.pay / 10000).toFixed(1)}億円</i></b><small>${SAY[d.key]}</small></button>`).join('')}
+          ${o.deals.map((d, i) => `<button type="button" class="sg-option ${run.deal === i ? 'on' : ''}" data-act="deal" data-v="${i}"><b>${d.team}<i>${dealText(d)}</i></b><small>年${(d.pay / 10000).toFixed(1)}億円。${SAY[d.key]}</small></button>`).join('')}
           <p class="sg-note">${usWhy()}</p></div>
-        ${btn('signMajor', `${o.deals[run.deal].team}と契約する`)}${backLink()}`;
+        ${btn('signMajor', `${o.deals[run.deal].team}と契約する`, dealText(o.deals[run.deal]))}${backLink()}`;
     },
     // 10-4. 号外：メジャーへ
     moved: () => `<div class="sg-news"><img id="newsImg" alt="ドラ1タイムズ メジャー挑戦の号外"></div>${btn('toCareer', 'メジャーでの歩みへ')}`,
@@ -1212,7 +1212,7 @@
   function yearRows() {
     const c = run.career, first = c.seasons.findIndex(x => x.play);
     return c.seasons.map((x, i) => {
-      const won = x.won || [], best = c.best.summary && c.best.age === x.age, big = i === first || won.length > 0 || best || x.us === 1 || !!x.ws || !!x.back, tag = [x.us === 1 ? `メジャー1年目・${x.team}` : x.us && c.seasons[i - 1].team !== x.team ? `${x.team}へ移籍` : x.back ? `日本に復帰（${run.result.team}）` : '', ...won, x.ws ? '世界一' : ''].filter(Boolean).join('・') || (i === first ? (i ? '一軍初出場' : '1年目から一軍') : best ? 'キャリアハイ' : '');
+      const won = x.won || [], best = c.best.summary && c.best.age === x.age, big = i === first || won.length > 0 || best || !!x.sign || !!x.ws || !!x.back, tag = [x.us === 1 ? `メジャー1年目・${x.team}（${dealText(x.sign || c.major.deal)}）` : x.us && c.seasons[i - 1].team !== x.team ? `${x.team}へ移籍${x.sign ? `（${dealText(x.sign)}）` : ''}` : x.sign ? `${x.team}と再契約（${dealText(x.sign)}）` : x.back ? `日本に復帰（${run.result.team}）` : '', ...won, x.ws ? '世界一' : ''].filter(Boolean).join('・') || (i === first ? (i ? '一軍初出場' : '1年目から一軍') : best ? 'キャリアハイ' : '');
       return { big, html: `<li class="${big ? 'big' : ''} ${x.us ? 'us' : ''} ${x.play ? '' : 'farm'}"><b>${x.age}歳</b><span>${tag ? `<em>${esc(tag)}</em>` : ''}${x.play ? esc(x.line || '') : x.us ? 'マイナーで再調整' : first >= 0 && i > first ? '二軍で調整' : '二軍で鍛える'}</span></li>` };
     });
   }
@@ -1227,6 +1227,8 @@
   }
   // メジャーでの成績の決まり方。日本からメジャーに移った選手の、前と後の変化から計算している（数字は js/scout-core.js の TO_MLB）
   const usWhy = () => (run.mode === 'batter' ? '日本からメジャーに移った野手16人は、平均で打率が約14%、本塁打が約46%下がりました。' : run.position === '先発' ? '日本からメジャーに移った先発14人は、平均で防御率が約1.2上がりました。' : '日本からメジャーに移った救援5人は、平均で防御率が約1.3上がりました。') + 'メジャーでの成績は、この変わり方から計算します。どれだけ変わるかは、人によって違います。';
+  // 契約の書き方：「7年総額295億円」。1年契約は「1年12億円」
+  const oku = man => { const v = man / 10000; return `${v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')}億円`; }, dealText = d => (d.years > 1 ? `${d.years}年総額${oku(d.pay * d.years)}` : `1年${oku(d.pay)}`);
   // 日本とメジャーの成績の比べ（まとめに出す）
   function usCompare(c) {
     const jp = c.seasons.slice(0, c.seasons.findIndex(x => x.us)).filter(x => x.play).slice(-3), us = c.seasons.filter(x => x.us && x.play), s = (a, k) => a.reduce((n, x) => n + x[k], 0); if (!jp.length || !us.length) return '';
@@ -1328,8 +1330,8 @@
     }
     if (kind === 'moved') {
       const m = c.major, d = m.deal, won = c.seasons.slice(0, c.seasons.findIndex(x => x.us)), t = won.reduce((a, x) => a + x.won.length, 0);
-      Object.assign(o, { photo: shotOf(0), color: '#1f5a3c', top: 'メジャー挑戦 特別号外', main: `${d.team}と契約`, kicker: m.kind === 'fa' ? '海外FAで海を渡る' : 'ポスティングで海を渡る', sub: m.n > 1 ? `${m.n}球団のオファーから選んだ、${d.years}年契約` : `${d.years}年契約で決着`, lead: '海の向こうへ',
-        body: `${r.team}の${p.name}が、${d.team}と${d.years}年契約を結んだ。年俸は${SC.yen(d.pay)}。日本では${won.length}年プレーし、${t ? `タイトルを${t}回獲った` : '一軍の主力として戦った'}。会見では「子どものころからの夢だった。結果で恩返ししたい」と話した。${m.age}歳のシーズンを、新しい土地で迎える。` });
+      Object.assign(o, { photo: shotOf(0), color: '#1f5a3c', top: 'メジャー挑戦 特別号外', main: `${d.team}と契約`, kicker: m.kind === 'fa' ? '海外FAで海を渡る' : 'ポスティングで海を渡る', sub: `${dealText(d)}${m.n > 1 ? `。${m.n}球団の争奪戦に決着` : 'で合意'}`, lead: '海の向こうへ',
+        body: `${r.team}の${p.name}が、${d.team}と${dealText(d)}で契約した。1年あたり${oku(d.pay)}。日本では${won.length}年プレーし、${t ? `タイトルを${t}回獲った` : '一軍の主力として戦った'}。会見では「子どものころからの夢だった。結果で恩返ししたい」と話した。${m.age}歳のシーズンを、新しい土地で迎える。` });
     }
     return o;
   }
