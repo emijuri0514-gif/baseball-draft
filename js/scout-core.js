@@ -480,14 +480,31 @@
   // ---------- 引退までの通算 ----------
   // 大記録（ゲームの中の呼び名「金字塔」）：野手 通算2000安打・400本塁打・300盗塁、投手 通算200勝・250セーブ・250ホールド・2000奪三振
   // 伝説級：野手 通算2500安打・500本塁打、投手 通算250勝・350セーブ・350ホールド・3000奪三振
-  const RECORDS = {
-    batter: [['h', 2000, '通算2000安打'], ['hr', 400, '通算400本塁打'], ['sb', 300, '通算300盗塁']],
-    pitcher: [['w', 200, '通算200勝'], ['sv', 250, '通算250セーブ'], ['hld', 250, '通算250ホールド'], ['so', 2000, '通算2000奪三振']]
+  // [成績, 金字塔の数, 伝説級の数, 1段上がる目安, 単位]。1段上がる目安は、複数の記録があるときに、どれを見出しにするかを比べるため
+  const MARKS = {
+    batter: [['h', 2000, 2500, 450, '安打'], ['hr', 400, 500, 100, '本塁打'], ['sb', 300, Infinity, 150, '盗塁']],
+    pitcher: [['w', 200, 250, 50, '勝'], ['sv', 250, 350, 100, 'セーブ'], ['hld', 250, 350, 100, 'ホールド'], ['so', 2000, 3000, 1000, '奪三振']]
   };
-  const LEGENDS = {
-    batter: [['h', 2500, '通算2500安打'], ['hr', 500, '通算500本塁打']],
-    pitcher: [['w', 250, '通算250勝'], ['sv', 350, '通算350セーブ'], ['hld', 350, '通算350ホールド'], ['so', 3000, '通算3000奪三振']]
+  // プロ野球の日本記録（2026年シーズン終了時点。ホールドの宮西尚生は現役なので、年に1回見直す）。比べるのは日本での成績だけ
+  const JAPAN = {
+    batter: [['h', 3085, '安打', '張本勲'], ['hr', 868, '本塁打', '王貞治'], ['rbi', 2170, '打点', '王貞治'], ['sb', 1065, '盗塁', '福本豊']],
+    pitcher: [['w', 400, '勝', '金田正一'], ['sv', 407, 'セーブ', '岩瀬仁紀'], ['hld', 424, 'ホールド', '宮西尚生'], ['so', 4490, '奪三振', '金田正一']]
   };
+  // 1年間の日本記録のうち、このゲームで届くことがあるもの。打率と防御率は、規定に届くくらい出た年だけで比べる
+  const f3 = v => v.toFixed(3).replace(/^0/, '');
+  const YEAR_BEST = {
+    batter: [['バレンティン', 60, x => x.hr, v => `${v}本塁打`, 1], ['秋山翔吾', 216, x => x.h, v => `${v}安打`, 1], ['バース', 0.389, x => (x.ab >= 380 ? Math.round(x.h / x.ab * 1000) / 1000 : 0), v => `打率${f3(v)}`, 1]],
+    pitcher: [['藤本英雄', 0.73, x => (x.ip >= 143 ? Math.round(x.er * 900 / x.ip) / 100 : 99), v => `防御率${v.toFixed(2)}`, -1]]
+  };
+  // 引退したときに残った記録。japan：通算の日本記録、year：1年間の日本記録、marks：金字塔・伝説級（いちばん目立つものが先頭）
+  // 前に保存した候補生でも同じように出せるよう、1年ごとの成績から数える
+  function feats(mode, c) {
+    const jp = c.seasons.filter(x => !x.us), us = c.seasons.some(x => x.us && x.g), sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
+    const japan = JAPAN[mode].map(([k, n, unit, who]) => { const v = sum(jp, k); return { v, n, tie: v === n, name: unit === '勝' ? '勝利' : unit, text: `${us ? '日本で' : '通算'}${v}${unit}`, old: `${who}の${n}${unit}` }; }).filter(x => x.v >= x.n).sort((a, b) => b.v / b.n - a.v / a.n);
+    const year = YEAR_BEST[mode].map(([who, n, get, say, dir]) => jp.map(x => ({ v: get(x), age: x.age })).filter(x => x.v * dir >= n * dir).sort((a, b) => (b.v - a.v) * dir).slice(0, 1).map(x => ({ ...x, tie: x.v === n, text: say(x.v), head: `${x.v >= 10 ? '年間' : ''}${say(x.v)}`, old: `${who}の${say(n)}` }))).flat();
+    const marks = MARKS[mode].map(([k, n, top, step, unit]) => { const v = sum(c.seasons, k); return { v, n, legend: v >= top, rank: (v - n) / step, text: `${us ? '日米' : ''}通算${v}${unit}` }; }).filter(x => x.v >= x.n).sort((a, b) => b.legend - a.legend || b.rank - a.rank);
+    return { japan, year, marks, any: japan.length + year.length + marks.length > 0 };
+  }
   // 年齢ごとの能力の上がり下がり：25歳まで伸び、30歳を過ぎると落ちる。プロに入ってすぐは、プロの球に慣れるまで力を出し切れない
   const ADAPT = { hs: [-10, -7.5, -5, -3, -1.5], univ: [-5, -2.5, -1], indie: [-4, -1.5], dokuritsu: [-5, -2] };
   function ageMod(stage, entryAge, age) {
@@ -509,7 +526,6 @@
     const r = player.draftResult ? player.draftResult.finalRound : 6;
     return (r <= 1.5 ? 10000 : r <= 3 ? 7000 : r <= 6 ? 4000 : 300) + (boundWon(player) ? TUNE.bound[player.draftBound].bonusMan : 0);
   }
-  const f3 = v => v.toFixed(3).replace(/^0/, '');
   // ---------- メジャー挑戦 ----------
   // 話が来るのは2回まで。1回目はポスティング（プロ6年目の後・25歳から）、2回目は海外FA（一軍で働いた年が9年）。どちらも、直近2年の強さが線を超えている年だけ
   const MAJOR = { years: 6, age: 25, maxAge: 35, faYears: 9, z: 1.5, zFa: 1.3, payBase: 45000, paySlope: 1.35, payMin: 12000, payMax: 500000, relief: 0.5, ws: 0.05, offers: 6 };
@@ -658,9 +674,9 @@
     const tot = sum(seasons), titleCounts = {}, contractMan = contractOf(player); let titles = 0, best = null;
     seasons.forEach(x => { x.won.forEach(k => { titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; }); if (x.play >= 0.6 && (!best || x.sc > best.sc)) best = x; });
     if (major) { const us = seasons.filter(x => x.us); Object.assign(major, { years: us.length, tot: sum(us), line: lineTotal(mode, role, sum(us)), titles: us.reduce((a, x) => a.concat(x.won), []), payMan: us.reduce((s, x) => s + x.salary, 0) }); }
-    const name = a => (major && major.tot.g ? a[2].replace('通算', '日米通算') : a[2]), recs = RECORDS[mode].filter(([k, n]) => tot[k] >= n).map(name), legs = LEGENDS[mode].filter(([k, n]) => tot[k] >= n).map(name);
+    const rec = feats(mode, c), recs = rec.marks.map(x => x.text), legs = rec.marks.filter(x => x.legend).map(x => x.text);
     return { ...c, entryAge: x0.entryAge, retireAge: seasons[seasons.length - 1].age, yearsCount: seasons.length, totalManYen: contractMan + seasons.reduce((s, x) => s + x.salary, 0), contractMan, tot, titles, titleCounts,
-      best: best ? { score: best.sc, age: best.age, us: !!best.us, summary: `${best.age}歳${best.us ? '・メジャー' : ''}（${best.line}）` } : { age: x0.entryAge, summary: '' }, records: recs, legends: legs, isRecord: recs.length > 0, isLegend: legs.length > 0 || (recs.length > 0 && titles >= 8), boundOk: boundWon(player) };
+      best: best ? { score: best.sc, age: best.age, us: !!best.us, summary: `${best.age}歳${best.us ? '・メジャー' : ''}（${best.line}）` } : { age: x0.entryAge, summary: '' }, records: recs, legends: legs, isRecord: rec.any, isLegend: rec.japan.length > 0 || legs.length > 0 || (recs.length > 0 && titles >= 8), boundOk: boundWon(player) };
   }
   const lineTotal = (mode, role, t) => (mode === 'batter' ? `${t.h.toLocaleString()}安打・${t.hr}本塁打` : `${t.w}勝${t.l}敗${role === '抑え' ? `・${t.sv}セーブ` : role === '中継ぎ' ? `・${t.hld}ホールド` : `・${t.so.toLocaleString()}奪三振`}`);
   const eraOf = x => (x.ip ? x.er * 9 / x.ip : 0);
@@ -693,9 +709,9 @@
   const normName = s => String(s || '').replace(/[\s　・･]/g, '');
 
   const api = {
-    TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, RECORDS, LEGENDS, ROUND_BY_COUNT,
+    TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, MARKS, JAPAN, ROUND_BY_COUNT,
     ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
-    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, answerMajor, MAJOR, TO_MLB, letterRank, swapParts, normName
+    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, MAJOR, TO_MLB, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
