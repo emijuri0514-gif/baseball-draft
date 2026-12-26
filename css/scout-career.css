@@ -91,8 +91,10 @@ footer { padding: 14px 12px calc(18px + env(safe-area-inset-bottom)); font-size:
 #app > .mr { max-width: 620px; }
 
 /* 調査書 */
-#sheet { position: fixed; inset: 0; z-index: 40; } #sheet .bg { position: absolute; inset: 0; background: rgba(12, 14, 13,.72); }
-#sheet .pp { position: absolute; left: 50%; bottom: 0; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; transform: translateX(-50%); background: var(--paper); padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .2s ease-out; }
+#sheet { position: fixed; inset: 0; z-index: 40; } #sheet .bg { position: absolute; inset: 0; touch-action: none; background: rgba(12, 14, 13,.72); }
+#sheet .pp { position: absolute; left: 50%; bottom: 0; width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; transform: translateX(-50%); background: var(--paper); padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .2s ease-out; }
+/* 高さは画面（vh）でなく、見えている範囲の割合で決める（iPhone では vh がブラウザの帯の下まで入り、紙の上が切れる）。fit：動かすほど長くない紙。なぞっても、後ろのページに指の動きを渡さない */
+#sheet .pp.fit { touch-action: pinch-zoom; }
 #sheet .x { position: sticky; top: 0; float: right; z-index: 2; width: 44px; height: 44px; margin: -12px -10px 0 0; } #sheet .x::before, #sheet .x::after { content: ""; position: absolute; left: 12px; top: 21px; width: 20px; height: 2px; background: var(--ink); transform: rotate(45deg); } #sheet .x::after { transform: rotate(-45deg); }
 @keyframes up { from { transform: translate(-50%, 24px); opacity: 0; } }
 .doc header { position: relative; padding-bottom: 10px; border-bottom: 2px solid var(--ink); } .doc h2 { font: 700 25px/1.35 var(--min); } .doc h2.lg { font-size: min(19px, 4.7vw); line-height: 1.8; } .doc header p { font-size: 13px; color: var(--sub); } .doc header .stamp { float: right; margin: 2px 26px 0 8px; }
