@@ -615,7 +615,7 @@
         ${btn('signMajor', `${o.deals[run.deal].team}と契約する`, dealText(o.deals[run.deal]))}${backLink()}`;
     },
     // 10-4. 号外：メジャーへ
-    moved: () => `<div class="sg-news"><img id="newsImg" alt="ドラ1タイムズ メジャー挑戦の号外"></div>${btn('toCareer', 'メジャーでの歩みへ')}`,
+    moved: () => `<div class="sg-news"><img id="newsImg" alt="ドラ1タイムズ メジャー挑戦の号外"></div>${btn('toCareer', 'メジャーでの歩みへ')}<div class="sg-two">${btn('saveImage', '号外を保存', '', 'dark')}${btn('postX', 'Xに投稿', '', 'dark')}</div>`,
     // 結果まで一気に進む：道のりを1行ずつ出していく
     rush: () => `<div class="scout-paper sg-card"><div class="sg-top"><span class="red">結果まで一気に</span><span>${esc(posLabel(run.position))}・${handText(run.mode, run.hand)}</span></div><div class="sg-name">${esc(run.name)}</div><ol class="sg-trail" id="rushList"></ol><p class="sg-note" id="rushNote">12球団の会議を進めています…</p></div>`,
     // 12. まとめ：道のり・もう1人・保存・シェア
@@ -1310,6 +1310,8 @@
 
   // ---------- シェア ----------
   let shareFormat = 'wide', shareUrl = '';
+  const fmt = () => (shareFormat === 'moved' && !(run.career && run.career.major) ? 'wide' : shareFormat); // 前の候補生で「メジャー号外」を選んでいても、メジャーに行っていなければ横長に戻す
+  const fmtClass = () => (run.career ? (fmt() === 'moved' ? 'tall' : fmt()) : 'card'), sharingMoved = () => screen === 'moved' || (!!run.career && screen === 'finish' && fmt() === 'moved');
   const partName = p => `${p.name}級`;
   const lineOfPart = p => ({ label: p.label, name: partName(p), value: p.kmh ? `${p.kmh}km` : String(p.val), hot: p.val >= 80 });
   // 一面の中身。kind：draft（指名の号外）・share（1年目と通算まで入れる）・legend（引退の特別号）
@@ -1335,6 +1337,8 @@
     }
     return o;
   }
+  // 号外の画面から保存・投稿するときの画像
+  async function drawMoved(tok) { const cv = $('shareCanvas'); await window.ScoutPaper.draw(cv, newsOf('moved'), 'tall'); if (tok === token) shareUrl = cv.toDataURL('image/png'); }
   async function showNews(kind, tok) {
     [PHOTO.sign, run.season.none ? PHOTO.farm[run.mode] : PHOTO.star, PHOTO.retire, PHOTO.field].forEach(u => { new Image().src = u; }); // このあとの画面の写真
     const cv = document.createElement('canvas'); await window.ScoutPaper.draw(cv, newsOf(kind), 'tall'); if (tok !== token) return;
@@ -1344,8 +1348,8 @@
   // シェアの部品。プロ入りしたあとは新聞と調査書、途中は今の調査書
   const shareBlock = () => `<div class="scout-paper sg-card">
           <div class="sg-label">シェアする${run.career ? '' : '<small>いまの能力と調査書</small>'}</div>
-          ${run.career ? chips('format', [['wide', '新聞・横長'], ['tall', '新聞・縦長'], ['card', '調査書だけ']], shareFormat, 'c3') : ''}
-          <img id="shareImg" class="${run.career ? shareFormat : 'card'}" alt="シェア用の画像">
+          ${run.career ? chips('format', [['wide', '新聞・横長'], ['tall', '新聞・縦長'], ...(run.career.major ? [['moved', 'メジャー号外']] : []), ['card', '調査書だけ']], fmt(), run.career.major ? 'c2' : 'c3') : ''}
+          <img id="shareImg" class="${fmtClass()}" alt="シェア用の画像">
           <div class="sg-two">${btn('saveImage', '画像を保存', '', 'dark')}${btn('postX', 'Xに投稿', '', 'dark')}</div>
           <button type="button" class="sg-link" data-act="copy">投稿の文をコピー</button>
         </div>`;
@@ -1365,14 +1369,14 @@
   }
   const faceImg = () => new Promise(res => { if (run.face === undefined) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = faceSrc(run.face); });
   async function renderShare() {
-    const tok = token, f = run.career ? shareFormat : 'card', cv = $('shareCanvas');
-    if (f === 'card') window.ScoutShareCard.draw(cv, { ...shareData(), face: await faceImg(), faceAt: FACE_POS[run.stage] }); else await window.ScoutPaper.draw(cv, newsOf('share'), f);
-    if (tok !== token || (run.career && f !== shareFormat)) return;
-    shareUrl = cv.toDataURL('image/png'); const im = $('shareImg'); im.src = shareUrl; im.className = f;
+    const tok = token, f = run.career ? fmt() : 'card', cv = $('shareCanvas');
+    if (f === 'card') window.ScoutShareCard.draw(cv, { ...shareData(), face: await faceImg(), faceAt: FACE_POS[run.stage] }); else await window.ScoutPaper.draw(cv, newsOf(f === 'moved' ? 'moved' : 'share'), f === 'moved' ? 'tall' : f);
+    if (tok !== token || (run.career && f !== fmt())) return;
+    shareUrl = cv.toDataURL('image/png'); const im = $('shareImg'); im.src = shareUrl; im.className = fmtClass();
   }
   // スマホは <a download> だと写真に入らないので、まず OS の共有シートを開く（「画像を保存」で写真に入る）。使えない端末だけダウンロード
   function saveImage() {
-    const name = `dreamteam9-candidate${shareFormat === 'wide' ? '' : '-' + shareFormat}.png`;
+    const kind = sharingMoved() ? 'major' : fmt(), name = `dreamteam9-candidate${kind === 'wide' ? '' : '-' + kind}.png`; if (!shareUrl) return;
     try {
       const bin = atob(shareUrl.split(',')[1]), arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -1383,6 +1387,10 @@
   }
   function shareText() {
     const r = run.result, c = run.career;
+    if (c && c.major && sharingMoved()) {
+      const m = c.major, jp = c.seasons.slice(0, c.seasons.findIndex(x => x.us)), s = k => jp.reduce((n, x) => n + x[k], 0), rec = run.mode === 'batter' ? `${s('h').toLocaleString()}安打・${s('hr')}本塁打` : `${s('w')}勝${s('l')}敗${run.position === '抑え' ? `・${s('sv')}セーブ` : run.position === '中継ぎ' ? `・${s('hld')}ホールド` : `・${s('so').toLocaleString()}奪三振`}`;
+      return `【ドラフト候補ガチャ】\n${run.name}（${m.age}歳・${posLabel(run.position)}）が、メジャーへ\n${m.team}と${dealText(m.deal)}で契約${m.n > 1 ? `（${m.n}球団からオファー）` : ''}\n日本では${jp.length}年で${rec}\nhttps://dreamteam9.com/draft-candidate.html`;
+    }
     if (!c) { const m = midShare(); return `【ドラフト候補ガチャ】\n${run.name}（${stageLine()}・${posLabel(run.position)}・総合${m.overallScore}点）\n✉️ 調査書 ${m.inquiryCount}/12球団 → ${r && r.kind === 'ended' ? 'プロ入りならず' : '見込み：' + m.salary}\nhttps://dreamteam9.com/draft-candidate.html`; }
     return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}・総合${GC.scoreOf(run.parts)}点）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}${r.love ? '（相思相愛）' : r.upset ? '（調査書なしから大逆転）' : ''}\n${debutText(c, run.season)}\n${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/draft-candidate.html`;
   }
@@ -1401,7 +1409,7 @@
       bk.addEventListener('input', e => { if (e.isComposing) return; const v = BackName.clean(bk.value); if (v !== bk.value) bk.value = v; form.back = v; form.backMine = true; $('backNote').hidden = $('nameError').hidden = true; });
       bk.addEventListener('compositionend', () => { const w = BackName.romaji(bk.value.trim()) || bk.value; form.back = bk.value = BackName.clean(w); form.backMine = true; $('backNote').hidden = true; });
     },
-    course() { loadShow().catch(() => {}); new Image().src = PHOTO.meet; }, press() { loadShow().catch(() => {}); }, meet: playMeet, bound() { loadShow().catch(() => {}); }, roll: playRoll, letters: playLetters, draft: playDraft, paper(t) { showNews('draft', t); ScoutJersey.prepare(PHOTO.sign).catch(() => {}); }, legend: t => showNews('legend', t), moved: t => showNews('moved', t),
+    course() { loadShow().catch(() => {}); new Image().src = PHOTO.meet; }, press() { loadShow().catch(() => {}); }, meet: playMeet, bound() { loadShow().catch(() => {}); }, roll: playRoll, letters: playLetters, draft: playDraft, paper(t) { showNews('draft', t); ScoutJersey.prepare(PHOTO.sign).catch(() => {}); }, legend: t => showNews('legend', t), async moved(t) { await showNews('moved', t); if (t === token) await drawMoved(t); },
     result(t) { if (run.result.kind === 'pro') ScoutJersey.draw($('jersey'), { src: PHOTO.sign, name: backOfRun(), no: run.result.jerseyNo, team: run.result.team }).then(() => setTimeout(() => { if (t === token) sfx.stamp(true); }, reduced() ? 0 : 640)); }, // 背番号が付いたら音
     career: playCareer,
     finish() { if (run.career) unlock(true); addRecent(); renderShare(); }, share() { renderShare(); }, rush: playRush
@@ -1464,7 +1472,7 @@
     waitYear() { stepWait(); go('letters'); },
     takeLast() { takeLastSpot(); go('paper'); },
     toMajor() { go('major'); }, toDeals() { go('deals'); }, deal(el) { run.deal = Number(el.dataset.v); go('deals'); },
-    stayJapan() { track('scout_major_stay'); answer(null); go('career'); }, signMajor() { track('scout_major_go'); answer(run.career.offer.deals[run.deal]); sfx.stamp(true); go('moved'); },
+    stayJapan() { track('scout_major_stay'); answer(null); go('career'); }, signMajor() { track('scout_major_go'); answer(run.career.offer.deals[run.deal]); sfx.stamp(true); shareUrl = ''; go('moved'); },
     toCareer() { go('career'); }, toLegend() { go('legend'); }, toResult() { go('result'); }, toFinish() { go('finish'); },
     save() { saveRun(); },
     saveRecent(el) { const x = loadRecent().find(q => q.e && q.e.sid === el.dataset.v), l = loadSaved(); if (!x || l.some(q => q.sid === x.e.sid)) return; if (l.length >= SAVE_MAX) { toast(`保存は${SAVE_MAX}人までです。下の「保存した選手」から1人消してください`, 3200); return; } l.push(x.e); if (!store.set(SAVE_KEY, l)) { toast('このブラウザでは保存できませんでした'); return; } track('scout_save'); if (run && run.recentSid === x.e.sid) { run.savedSid = x.e.sid; save(); } go('collection'); toast(`保存しました（${l.length}/${SAVE_MAX}）`); }, swapSaved(el) { saveRun(el.dataset.v); },
