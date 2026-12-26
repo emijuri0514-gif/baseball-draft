@@ -1,0 +1,70 @@
+/* 「あの神プレーを体験しよう」（great-play-preview.html）専用の見た目。色と文字は css/paper.css に合わせる */
+html.gp-lock, html.gp-lock body { overflow: hidden; overscroll-behavior: none; }
+.gp-wrap { max-width: 34rem; margin: 0 auto; padding: 0 1rem 3rem; }
+.gp-h1 { font-size: min(1.65rem, 6.8vw); line-height: 1.45; margin: 1.5rem 0 .5rem; }
+.gp-intro { font-size: .95rem; line-height: 1.8; color: var(--ink-2); margin: 0 0 1.25rem; }
+#gp-list { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+#gp-list li { border-bottom: 1px solid var(--hair); }
+.gp-row { display: grid; grid-template-columns: 104px 1fr; gap: 1rem; align-items: center; width: 100%; padding: .9rem 0; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.gp-tx { display: block; min-width: 0; }
+.gp-tx > span { display: block; }
+.gp-who { font-size: .85rem; color: var(--ink-2); }
+.gp-name { font-size: 1.3rem; line-height: 1.5; }
+.gp-when { font-size: .8rem; color: var(--ink-2); line-height: 1.6; margin: 0; }
+.gp-when i { font-style: normal; display: inline-block; }
+.gp-do { font-size: .8rem; margin-top: .35rem; }
+@media (hover: hover) { .gp-row:hover { background: var(--sheet); } }
+.gp-plan svg { display: block; width: 100%; background: var(--sheet); border: 1px solid var(--hair); }
+.g-l { fill: none; stroke: #B9B2A2; stroke-width: .9; }
+.g-b { fill: var(--sheet); stroke: var(--ink-2); stroke-width: .7; }
+.g-ball { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 2.6 2; }
+.g-run { fill: none; stroke: #2F5A3F; stroke-width: 1.6; }
+.g-me { fill: #2F5A3F; }
+.g-t { fill: none; stroke: var(--shu); stroke-width: 1.7; }
+.g-th { fill: var(--shu); }
+
+/* プレイの画面：スマホは画面いっぱい、広い画面は縦長の枠 */
+#gp-play { position: fixed; inset: 0; z-index: 40; background: #1b1f1d; display: flex; justify-content: center; }
+#gp-play[hidden] { display: none; }
+.gp-stage { position: relative; width: 100%; height: 100%; max-width: calc(100vh * .62); max-width: calc(100dvh * .62); overflow: hidden; background: #26302b; }
+@media (max-width: 600px) { .gp-stage { max-width: none; } }
+#gp-view { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#gp-gl, #gp-gl canvas, #gp-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#gp-fx { pointer-events: none; }
+.gp-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; pointer-events: none; }
+.gp-top > * { pointer-events: auto; }
+#gp-title { background: var(--sheet); color: var(--ink); font-size: .95rem; line-height: 1; padding: .55rem .7rem; margin-right: auto; pointer-events: none; }
+.gp-tb { min-width: 56px; min-height: 40px; background: var(--sheet); color: var(--ink); border: 0; border-radius: 0; font-size: .8rem; font-weight: 700; }
+#gp-cue { position: absolute; left: 50%; transform: translateX(-50%); top: calc(4.1rem + env(safe-area-inset-top)); background: var(--sheet); color: var(--ink); border-top: 3px solid var(--ink); padding: .55rem .9rem .5rem; font-size: 1.02rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
+#gp-cue[hidden] { display: none; }
+.gp-pw { display: block; position: relative; height: 8px; margin: .55rem 0 0; background: #D5CEBE; }
+.gp-pw i { position: absolute; top: 0; bottom: 0; background: #2F5A3F; }
+.gp-pw b { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; background: var(--shu); }
+.gp-pw b[hidden] { display: none; }
+.gp-pe { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 400; color: var(--ink-2); line-height: 1.5; }
+
+.gp-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sheet); color: var(--ink); border-top: 3px solid var(--ink); padding: 1.1rem 1.15rem calc(1rem + env(safe-area-inset-bottom)); max-height: 82%; overflow-y: auto; }
+/* 環境によって、不透明な札を立体の映像に重ねると、映像の上側が黒く抜けることがある。ほんの少しだけ透かすと防げる（見た目は変わらない） */
+.gp-sheet { opacity: .999; }
+.gp-sheet[hidden] { display: none; }
+.gp-sheet.is-mid { bottom: auto; top: 26%; margin: 0 1rem; border: 1px solid var(--ink); border-top-width: 3px; }
+.gp-sheet h2 { font-size: 1.4rem; line-height: 1.5; margin: .1rem 0 .5rem; }
+.gp-p { font-size: .95rem; line-height: 1.75; margin: 0 0 .8rem; }
+.gp-ops { list-style: none; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--hair); }
+.gp-ops li { display: grid; grid-template-columns: 5.4em 1fr; gap: .5rem; padding: .5rem 0; border-bottom: 1px solid var(--hair); font-size: .88rem; line-height: 1.6; }
+.gp-bt { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.gp-bt .p-btn { width: 100%; padding: 0 .5rem; font-size: .95rem; }
+.gp-bt .p-btn:only-child { grid-column: 1 / -1; min-height: 50px; font-size: 1.05rem; }
+.gp-sheet.is-res { padding-top: .8rem; }
+.is-res h2 { font-size: 1.75rem; margin: 0 0 .1rem; }
+.is-res.g2 h2 { color: var(--shu); }
+.is-res .gp-p { margin-bottom: .6rem; }
+.gp-ms { border-top: 1px solid var(--hair); margin-bottom: .8rem; }
+.gp-m { padding: .4rem 0 .3rem; border-bottom: 1px solid var(--hair); }
+.gp-mh { display: flex; justify-content: space-between; align-items: baseline; font-size: .82rem; }
+.gp-mh b { font-size: 1rem; }
+.gp-mh small { font-size: .72rem; font-weight: 400; color: var(--ink-2); }
+.gp-m svg { display: block; width: 100%; height: 13px; margin-top: .15rem; }
+.m0 { fill: #DAD3C3; } .m1 { fill: #9DB3A3; } .m2 { fill: #2F5A3F; } .mk { fill: var(--shu); }
+.gp-me { display: flex; justify-content: space-between; font-size: .68rem; color: var(--ink-2); line-height: 1.2; }
+@media (max-height: 600px) { .is-res h2 { font-size: 1.4rem; } .gp-m { padding: .25rem 0 .15rem; } }
