@@ -15,7 +15,7 @@
     gtag("js", new Date());
     gtag("config", "G-N7NP62TTYB");
   </script>
-  <!-- 広告は、最初の画面の下の説明の中と後ろ、引退したあとのまとめの画面だけ（js/ads.js）。抽選・会議など遊んでいる画面には出さない。計測には、押した回数だけを送り、名前や選手は送らない -->
+  <!-- 広告は、最初の画面の「次へ」と説明の間・説明の後ろ、プロの歩みの下、引退したあとのまとめの画面だけ（js/ads.js）。抽選・会議の画面には出さない。計測には、押した回数だけを送り、名前や選手は送らない -->
   <script defer src="js/ads.js"></script>
   <script async src="js/error-tracking.js"></script>
   <title>ドラフト候補ガチャ｜架空のアマチュア選手をプロ野球のドラフト指名まで導く無料ゲーム｜AIドラフト</title>
@@ -52,14 +52,17 @@
   <div id="steps" class="sg-steps" aria-hidden="true"></div>
   <div id="tools" class="sg-tools" hidden></div>
   <main id="app"></main>
+  <!-- 広告の枠（プロの歩みの画面のいちばん下。画面に触ると早送りになるので、ボタンから広めに空ける） -->
+  <div class="ad-break" data-ad-place="candidate_career" hidden style="width:calc(100% - 28px);margin-top:64px !important;margin-bottom:40px !important"></div>
   <!-- 広告の枠（まとめの画面。道のりと通算のカードと、保存のボタンの間。ボタンからは上下とも間を空ける）。まとめの続きは #app2 に出す -->
   <div class="ad-break" data-ad-place="candidate_finish" hidden style="width:calc(100% - 28px);margin-top:48px !important;margin-bottom:56px !important"></div>
   <div id="app2"></div>
   <!-- 最初の画面の下だけに出す説明。遊んでいるあいだは隠す（css/scout.css の #about） -->
   <section id="about" class="sg-about">
+    <!-- 広告の枠（「次へ」のボタンと説明の間。ボタンとリンクからは間を空ける） -->
+    <div class="ad-break" data-ad-place="candidate_first" data-ad-auto hidden style="margin-top:20px !important;margin-bottom:44px !important"></div>
     <h1>ドラフト候補ガチャとは</h1>
     <p>架空のアマチュア選手を1人つくり、高校・大学・社会人を経て、プロ野球のドラフト指名を目指す無料のゲームです。能力値は、いまのプロ野球選手から1つずつ引き当てます。「ミートはあの選手級、走力はあの選手級」のように、野手は5つ、投手は4つの能力が決まります。</p>
-    <div class="ad-break" data-ad-place="candidate_first" data-ad-auto hidden style="margin-top:32px !important;margin-bottom:32px !important"></div>
     <h2>調査書が、指名への手がかり</h2>
     <p>能力がそろうと、12球団のうち何球団から調査書が届いたかが分かります。少なければ進学や就職をして能力を伸ばし、手応えがあれば記者会見を開いてドラフト会議へ進みます。会議では、AIドラフトと同じ12球団のAIが指名します。1位で競合すれば抽選になり、最後まで名前が呼ばれないこともあります。</p>
     <h2>引退までの成績と、保存</h2>
