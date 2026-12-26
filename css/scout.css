@@ -400,5 +400,7 @@ button.sg-btn.ghost2 { background: #3b2c1f; border: 2px solid #b8a68c; color: #f
 .sg-trail li b .sg-face { margin-top: 5px; } .sg-trail li { grid-template-rows: auto auto 1fr; } .sg-trail li > b { grid-row: 1 / 4; }
 @media (max-height: 700px) { .sg-face:not(.sm) { width: 52px; height: 65px; } .sg-who { margin-bottom: 6px; gap: 10px; } }
 /* 最初の画面の下の説明 */
+/* 演出が画面を覆っているあいだは、下の広告の枠に触っても反応させない（演出はタップを通すので、見えない広告が押されるのを防ぐ） */
+body:has(.sg-omen, .sg-rush, .sg-mob, .dr-cut, .dr-phone, .sg-sheet:not([hidden])) .ad-break { pointer-events: none; }
 .sg-about { max-width: 520px; margin: 28px auto 0; padding: 18px 18px 40px; border-top: 1px solid #57402c; color: #f1e7d3; } body[data-screen]:not([data-screen="setup1"]) .sg-about { display: none; } .sg-about h1 { margin: 0 0 8px; font-size: 18px; font-weight: 900; } .sg-about h2 { margin: 18px 0 6px; font-size: 16px; font-weight: 900; color: #fde68a; } .sg-about p { margin: 0; font-size: 15px; line-height: 1.85; } .sg-about a { color: #fde68a; text-decoration: underline; text-underline-offset: 3px; } .sg-about .links { margin-top: 22px; font-size: 14px; line-height: 2.1; }
 .sg-trail li { grid-template-columns: 82px 1fr auto; } .sg-trail li > span:nth-of-type(2), .sg-trail li > i:nth-of-type(2) { min-width: 104px; } .sg-trail span { white-space: nowrap; }
