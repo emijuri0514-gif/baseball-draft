@@ -1194,11 +1194,15 @@
   }
   // 一軍に出た最初の年。1年目から出ていれば1年目の成績、二軍から始まったときは何年目に出たか
   const debutText = (c, s) => { if (!s.none) return `1年目は${s.summary}`; const i = c.seasons.findIndex(x => x.play); return i < 0 ? '一軍出場はかなわなかった' : `${i + 1}年目に一軍初出場`; };
+  // 引退したときに残った記録（日本記録・金字塔・伝説級）。保存した候補生でも数え直す
+  const feats = c => SC.feats(run.mode, c);
   function careerHeadline(c) {
     if (!c.tot.g) return '一軍の舞台には、最後まで立てなかった';
-    const rec = (c.legends.length ? c.legends : c.records)[0];
-    if (c.isLegend) return `伝説級！ ${rec ? rec + 'を達成' : '球史に名を刻む'}`;
-    if (c.isRecord) return `金字塔！ ${rec}を達成`;
+    const f = feats(c), jp = f.japan[0], yr = f.year[0], mark = f.marks[0];
+    if (jp) return jp.tie ? `日本タイ記録！ ${jp.text}で、${jp.old}に並んだ` : `日本新記録！ ${jp.text}で、${jp.old}を抜いた`;
+    if (yr) return yr.tie ? `日本タイ記録！ ${yr.age}歳の年の${yr.text}` : `日本新記録！ ${yr.age}歳の年の${yr.text}で、${yr.old}を抜いた`;
+    if (c.isLegend) return `伝説級！ ${mark ? mark.text + 'を残した' : '球史に名を刻む'}`;
+    if (mark) return `金字塔！ ${mark.text}を残した`;
     if (c.major && c.major.titles.length) return `海の向こうでも頂点に立った（${c.major.titles[0]}）`;
     if (c.major && c.major.ws) return 'メジャーで世界一を味わった';
     if (c.major && c.major.tot.g) return c.major.years >= 5 ? `メジャーで${c.major.years}年戦い抜いた` : 'メジャーの壁に挑み、その経験を持ち帰った';
@@ -1207,7 +1211,7 @@
     return `${c.yearsCount}年のプロ野球人生を駆け抜けた`;
   }
   const HIGH_WHY = () => (run.mode === 'batter' ? '一軍で6割以上の試合に出た年のうち、打率・長打・打席数から見て、いちばん多く点を生んだ年' : run.position === '先発' ? '一軍で6割以上投げた年のうち、防御率と投球回から見て、いちばん多く失点を防いだ年' : '一軍で6割以上投げた年のうち、防御率・投球回・セーブとホールドから見て、いちばん働いた年');
-  const careerNext = () => run.career.offer ? btn('toMajor', 'メジャーからオファーが届いた') : btn(run.career.isRecord ? 'toLegend' : 'toFinish', run.career.isRecord ? '引退の一面を見る' : 'まとめ・保存・シェアへ') + backLink();
+  const careerNext = () => run.career.offer ? btn('toMajor', 'メジャーからオファーが届いた') : btn(feats(run.career).any ? 'toLegend' : 'toFinish', feats(run.career).any ? '引退の一面を見る' : 'まとめ・保存・シェアへ') + backLink();
   // 1年1行。一軍初出場・タイトル・キャリアハイの年は赤い字で、少し止める
   function yearRows() {
     const c = run.career, first = c.seasons.findIndex(x => x.play);
@@ -1223,7 +1227,7 @@
     if (tok !== token) return; await wait(300); if (tok !== token) return;
     if (o) { run.yearsShown = o.i + 1; save(); foot('careerFoot', careerNext()); sfx.fanfare(); return; }
     unlock(true); run.careerDone = true; save(); $('careerSum').hidden = false; foot('careerFoot', careerNext()); $('careerSum').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
-    if (run.career.isRecord) { sfx.fanfare(); } else sfx.stamp(true);
+    if (feats(run.career).any) { sfx.fanfare(); } else sfx.stamp(true);
   }
   // メジャーでの成績の決まり方。日本からメジャーに移った選手の、前と後の変化から計算している（数字は js/scout-core.js の TO_MLB）
   const usWhy = () => (run.mode === 'batter' ? '日本からメジャーに移った野手16人は、平均で打率が約14%、本塁打が約46%下がりました。' : run.position === '先発' ? '日本からメジャーに移った先発14人は、平均で防御率が約1.2上がりました。' : '日本からメジャーに移った救援5人は、平均で防御率が約1.3上がりました。') + 'メジャーでの成績は、この変わり方から計算します。どれだけ変わるかは、人によって違います。';
@@ -1269,7 +1273,7 @@
     add('bid_monster', r.bidCount >= 3); add('full_inquiry', r.letters >= 12); add('gekokujo', r.finalRound >= 4 && run.season.titles.length > 0);
     add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('upset', r.upset); add('soushi', r.love); add('one_heart', r.love && run.wish === r.team); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
     add('legend_dna', run.parts.some(p => p.val >= 90) || run.parts.filter(p => p.team && p.team.includes('OB')).length >= 2);
-    add('meikyukai', withCareer && run.career.isRecord);
+    add('meikyukai', withCareer && feats(run.career).marks.length > 0);
     const us = withCareer && run.career.major; add('major', us && us.tot.g > 0); add('major_title', us && (us.titles.length > 0 || us.ws > 0));
     if (got.length) { store.set(SCRAP_KEY, sb); toast(`スクラップ帳に追加：${got.join('、')}`, 3600); }
   }
@@ -1325,10 +1329,11 @@
     const pick1 = r.bidCount >= 2 ? `${r.bidCount}球団の1位指名が競合した${who}は、抽選の末に${r.team}へ。` : `${r.team}が${label}で${who}を指名した。`;
     o.body = `${pick1}${r.upset ? 'この球団からの調査書は、届いていなかった。' : ''}${r.love ? 'ドラフト前の会見で「行きたい」と話した、意中の球団だった。' : ''}武器は${weapon}。${run.revenge ? '一度は呼ばれなかった名前が、ついに会場に響いた。' : '控室で名前を聞くと、静かに拳を握った。'}背番号は${r.jerseyNo}。契約金${SC.yen(SC.contractOf(p))}、1年目の年俸は${SC.yen(SC.rookiePay(p))}。`;
     const us = c && c.major && c.major.tot.g ? c.major : null, went = us ? `${us.age}歳でメジャーの${us.teams[0]}へ渡り、${us.years}年で${us.line}。${us.back ? `${us.back}歳で日本に戻った。` : ''}` : '';
-    if (kind === 'share') o.body = `${pick1}${debutText(c, s)}。${went}${c.yearsCount}年の現役で${careerLine(c)}、生涯年俸は${SC.yen(c.totalManYen)}。`;
-    if (kind === 'legend' || (kind === 'share' && c.isRecord)) {
-      const rec = c.legends[0] || c.records[0];
-      Object.assign(o, { photo: 'retire', badge: '特別号', main: rec, kicker: c.isLegend ? '球史に刻む伝説' : '金字塔！ 大記録達成', sub: `${us ? `日米${c.yearsCount}年` : `${r.team}ひと筋${c.yearsCount}年`}、${c.retireAge}歳で引退`, lead: 'さらばスター', top: '引退 特別号', body: `${us && !us.back ? c.seasons[c.seasons.length - 1].team : r.team}の${p.name}が${c.retireAge}歳でユニフォームを脱いだ。${r.rankLabel.replace(/（.*）/, '')}で${us ? r.team + 'に' : ''}入団して${c.yearsCount}年。${went}${careerLine(c)}を残し、獲得したタイトルは${c.titles}回。いちばん良かった年は${c.best.summary}。` });
+    const sp = v => String(v).replace(/ /g, '、'); // 縦書きの記事では空白がつまり、数字どうしがくっついて読めなくなる
+    if (kind === 'share') o.body = `${pick1}${sp(debutText(c, s))}。${went}${c.yearsCount}年の現役で${careerLine(c)}、生涯年俸は${SC.yen(c.totalManYen)}。`;
+    if (kind === 'legend' || (kind === 'share' && feats(c).any)) {
+      const f = feats(c), jp = f.japan[0], yr = f.year[0], mark = f.marks[0], top = jp || yr, all = f.japan.concat(f.year);
+      Object.assign(o, { photo: 'retire', badge: '特別号', main: jp ? jp.text : yr ? yr.head : mark.text, kicker: top ? `日本${top.tie ? 'タイ' : '新'}記録！${jp && !jp.tie ? ' 歴代1位' : ''}` : c.isLegend ? '球史に刻む伝説' : '金字塔！ 大記録達成', sub: jp ? `${jp.old}${jp.tie ? 'に並び' : 'を抜き'}、${c.retireAge}歳で引退` : yr ? `${yr.age}歳の年に、${yr.old}${yr.tie ? 'に並ぶ' : 'を抜く'}` : `${us ? `日米${c.yearsCount}年` : `${r.team}ひと筋${c.yearsCount}年`}、${c.retireAge}歳で引退`, lead: 'さらばスター', top: '引退 特別号', body: `${us && !us.back ? c.seasons[c.seasons.length - 1].team : r.team}の${p.name}が${c.retireAge}歳でユニフォームを脱いだ。${r.rankLabel.replace(/（.*）/, '')}で${us ? r.team + 'に' : ''}入団して${c.yearsCount}年。${went}${careerLine(c)}を残し${all.slice(0, 2).map(x => `、${x.age ? `${x.age}歳の年の${x.text}` : us ? x.text : x.name}は${x.old}${x.tie ? 'に並ぶ日本タイ' : 'を抜く日本新'}記録`).join('')}${c.titles ? `${all.length ? '。' : '、'}獲得したタイトルは${c.titles}回。` : all.length ? '。' : 'た。'}いちばん良かった年は${sp(c.best.summary)}。` });
     }
     if (kind === 'moved') {
       const m = c.major, d = m.deal, won = c.seasons.slice(0, c.seasons.findIndex(x => x.us)), t = won.reduce((a, x) => a + x.won.length, 0);
@@ -1385,6 +1390,11 @@
     } catch (e) { /* 共有できなければダウンロードにする */ }
     const a = document.createElement('a'); a.href = shareUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
+  // 投稿の文に添える記録の名前。数は前の行にあるので、日本記録のほかは呼び名だけ
+  function featTag(c) {
+    const f = feats(c), top = f.japan[0] || f.year[0];
+    return top ? `\n【${top.head || top.text}で日本${top.tie ? 'タイ' : '新'}記録】` : f.marks.length ? `【${c.isLegend ? '伝説級の記録' : '金字塔'}】` : '';
+  }
   function shareText() {
     const r = run.result, c = run.career;
     if (c && c.major && sharingMoved()) {
@@ -1392,7 +1402,7 @@
       return `【ドラフト候補ガチャ】\n${run.name}（${m.age}歳・${posLabel(run.position)}）が、メジャーへ\n${m.team}と${dealText(m.deal)}で契約${m.n > 1 ? `（${m.n}球団からオファー）` : ''}\n日本では${jp.length}年で${rec}\nhttps://dreamteam9.com/draft-candidate.html`;
     }
     if (!c) { const m = midShare(); return `【ドラフト候補ガチャ】\n${run.name}（${stageLine()}・${posLabel(run.position)}・総合${m.overallScore}点）\n✉️ 調査書 ${m.inquiryCount}/12球団 → ${r && r.kind === 'ended' ? 'プロ入りならず' : '見込み：' + m.salary}\nhttps://dreamteam9.com/draft-candidate.html`; }
-    return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}・総合${GC.scoreOf(run.parts)}点）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}${r.love ? '（相思相愛）' : r.upset ? '（調査書なしから大逆転）' : ''}\n${debutText(c, run.season)}\n${careerLine(c)}${c.isRecord ? `【${(c.legends[0] || c.records[0])}】` : ''}\nhttps://dreamteam9.com/draft-candidate.html`;
+    return `【ドラフト候補ガチャ】\n${run.name}（${SC.STAGE_META[run.stage].short}・${posLabel(run.position)}・総合${GC.scoreOf(run.parts)}点）\n✉️ 調査書 ${r.letters}/12球団 → ${r.team} ${r.rankLabel}${r.love ? '（相思相愛）' : r.upset ? '（調査書なしから大逆転）' : ''}\n${debutText(c, run.season)}\n${careerLine(c)}${featTag(c)}\nhttps://dreamteam9.com/draft-candidate.html`;
   }
 
   // ---------- 画面を出した後の動き ----------
