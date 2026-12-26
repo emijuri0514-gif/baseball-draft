@@ -30,7 +30,11 @@
   // 明るい灰色の帽子に掛ける色。色あいが変わらないように、3色を同じ割合で明るくする
   const tint = c => { const v = parseInt(c.slice(1), 16), L = [v >> 16, v >> 8 & 255, v & 255], k = Math.min(1.24, 255 / Math.max(...L, 1)); return `rgb(${L.map(q => Math.round(q * k + 4)).join()})`; };
   const S0 = e => (e.classList.contains('lg') ? [216, 264] : [120, 146]);
-  function paint(e, q, s) { const [w, h] = S0(e), x = e.getContext('2d'), g = x.createLinearGradient(0, 0, 0, h), lg = e.classList.contains('lg'), n = Math.round(h * (s.crew ? (lg ? 1.02 : 1.16) : lg ? 1.14 : 1.32)), c = man(q, s.color, n); g.addColorStop(0, s.back[0]); g.addColorStop(1, s.back[1]); x.fillStyle = g; x.fillRect(0, 0, w, h); x.save(); if (s.flip) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(c, (w - n) / 2, Math.min(-n * (lg ? .01 : .02), h - n)); x.restore(); }
+  // 頭の範囲（帽子のつばと耳まで）：上の端 t、左右の真ん中 c、幅 d。写真の一辺を1とした割合。肩は数えない
+  const head = q => q.b || (q.b = (() => { const m = 50, k = document.createElement('canvas'); k.width = k.height = m; const x = k.getContext('2d'); x.drawImage(q.i, 0, 0, q.i.naturalWidth / 2, q.i.naturalHeight, 0, 0, m, m); const a = x.getImageData(0, 0, m, m).data; let t = m, l = m, r = 0; for (let y = 0; y < m / 2; y++) for (let i = 0; i < m; i++) if (a[(y * m + i) * 4 + 3] > 50) { t = Math.min(t, y); l = Math.min(l, i); r = Math.max(r, i + 1); } return r ? { t: t / m, c: (l + r) / 2 / m, d: (r - l) / m } : { t: 0, c: .5, d: .6 }; })());
+  // 頭が、枠の中に全部入る大きさと位置で描く。上は少し空け、左右は頭を真ん中に寄せる（写真の端は見せない）
+  const fit = (b, w, h) => { const n = Math.round(Math.max(h * 1.01, Math.min(h * 1.10, w * .86 / b.d))); return { n, x: Math.max(w - n, Math.min(0, w / 2 - b.c * n)), y: Math.max(h - n, h * .055 - b.t * n) }; };
+  function paint(e, q, s) { const [w, h] = S0(e), x = e.getContext('2d'), g = x.createLinearGradient(0, 0, 0, h), f = fit(head(q), w, h), c = man(q, s.color, f.n); g.addColorStop(0, s.back[0]); g.addColorStop(1, s.back[1]); x.fillStyle = g; x.fillRect(0, 0, w, h); x.save(); if (s.flip) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(c, f.x, f.y); x.restore(); }
   // 写真が届くまでと、届かなかったときの、灰色の影
   function shade(e) { const [w, h] = S0(e), x = e.getContext('2d'); x.fillStyle = '#bdb7a6'; x.fillRect(0, 0, w, h); x.fillStyle = '#a39c8a'; x.beginPath(); x.ellipse(w / 2, h * .40, w * .19, h * .19, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(w / 2, h * 1.02, w * .42, h * .34, 0, 0, 7); x.fill(); }
   // 海外の球場の遠景に、候補を大きく重ねる
@@ -40,7 +44,7 @@
     document.querySelectorAll('canvas.mug:not([data-d])').forEach(e => { const [w, h] = S0(e), k = e.dataset.mg; e.dataset.d = 1; e.width = w; e.height = h; if (!k) return shade(e); const s = spec(k), q = pic(s.n); if (q.ok) return paint(e, q, s); shade(e); q.p.then(r => { if (r && e.isConnected) paint(e, r, s); }); });
   }
   let due = 0; const look = () => { if (!due) due = requestAnimationFrame(() => { due = 0; scan(); }); }; if (typeof MutationObserver !== 'undefined') new MutationObserver(look).observe(document.documentElement, { childList: true, subtree: true }); look();
-  root.CareerMugs = { cand, alum, aid, aidNo, none, clip, crew, faceNo, no, col, N,
+  root.CareerMugs = { fit, cand, alum, aid, aidNo, none, clip, crew, faceNo, no, col, N,
     // 海外の球場に立つ助っ人候補。k：どの球場か（0 米国・1 カリブ・2 メキシコ）
     abroad: (S, p, k) => `<canvas class="abr" data-ab="${esc(key((num(run(S)) + S.year * 3 + p.i) % (EN * 2), 'en', col(S.team)))}" data-k="${k}" aria-hidden="true"></canvas>`,
     // カードや号外に置く、周りの透けた胸から上の絵（プロの姿）。f：顔の番号、color：球団の色
