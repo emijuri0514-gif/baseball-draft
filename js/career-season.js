@@ -35,7 +35,7 @@
 
   // ---------- 査定 ----------
   // 球団が、在籍 y 年目のスカウトに求める教え子の貢献（勝利への貢献の合計）
-  const demand = y => [0, 0, 0.6, 1.7, 3.4, 5.7, 8.5, 11.9, 15.8, 19.9, 23.8, 27.7, 31.7, 35.5, 39.2, 42.8, 46.2, 49.3, 52.2, 54.7, 57][Math.min(y, 20)];
+  const demand = y => [0, 0, 0.4, 1.2, 2.4, 4, 6, 8.3, 11.1, 13.9, 16.7, 19.4, 22.2, 24.9, 27.4, 30, 32.3, 34.5, 36.5, 38.3, 39.9][Math.min(y, 20)];
   // 同じ年の同じタイトルは、1人だけ。いちばん数字のいい選手に残す（三冠王を獲った選手は、3つの部門とも優先）
   const BEST = { 首位打者: x => x.avg, 本塁打王: x => x.hr, 打点王: x => x.rbi, 盗塁王: x => x.sb, 最高出塁率: x => x.ops, 最多勝: x => x.w, 最優秀防御率: x => -x.era, 最多奪三振: x => x.so, 最多セーブ: x => x.sv, 最優秀中継ぎ: x => x.hld, 'ゴールデン・グラブ賞': x => x.v && x.v.def };
   function oneEach(E) {
@@ -50,7 +50,7 @@
     const us = S.usa && S.usa.res; if (us && us.k === 'ok') add('海を渡る選手を、逆転で入団させた', 9); if (us && us.k === 'no' && us.r === 1) add('1位の枠を、使い切れなかった', -3);
     return out;
   }
-  // part：同僚の推薦で入り、自分は見てきただけの選手の働きは、半分に数える
+  // part：前の版の保存に残っている「見てきただけの選手」（how：seen）の働きは、半分に数える
   function season(S, signed) {
     const E = root.CareerEra || require('./career-era.js'); E.fix(S); (root.CareerEye || require('./career-eye.js')).settle(S); E.burst(S); const act = S.al.filter(a => a.st === 'act'), L = act.map(a => ({ a, x: play(S, a) })), O = S.other.filter(a => a.st === 'act').map(a => ({ a, x: play(S, a) })), PL = root.CareerPlus || require('./career-plus.js'), part = a => (a.tm ? 0 : a.how === 'seen' ? 0.5 : 1); const ad = PL.aidSeason(S); oneEach([...L, ...O, ...(ad && ad.x ? [{ x: ad.x }] : [])]); if (ad && ad.x) { ad.title = ad.x.titles[0] || ''; delete ad.x; } const W = Math.round(L.reduce((s, q) => s + q.x.war * part(q.a), 0) * 10) / 10, items = [], add = (t, v) => { v = Math.round(v); if (v) items.push([t, v]); };
     // ドラフト
