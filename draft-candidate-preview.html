@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>【確認用】ドラフト候補ガチャ：メジャー挑戦</title>
+  <meta name="robots" content="noindex, nofollow">
+  <!-- 確認用のページ。公開中のドラフト候補ガチャの続きと混ざらないよう、保存する名前を分ける -->
+  <script>(() => { const P = Storage.prototype; for (const k of ["getItem", "setItem", "removeItem"]) { const f = P[k]; P[k] = function (n, ...a) { return f.call(this, "pv_" + n, ...a); }; } })();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="images/candidate/title.webp">
+  <link rel="stylesheet" href="css/scout.css?v=20261224r">
+  <style>
+    /* 確認用：メジャー挑戦の見た目（本番に出すときは css/scout.css へ移す） */
+    .sg-years .us { border-top-color: #9db8a6; box-shadow: inset 4px 0 0 #1f5a3c; padding-left: 10px; }
+    .sg-years .us em { color: #1f5a3c; }
+    .sg-major .sg-bye { margin: 0 0 10px; }
+    .sg-major .n { margin: 2px 0 8px; font-size: 16px; font-weight: 700; line-height: 1.7; }
+    .sg-major .n b { color: #1f5a3c; font-size: 26px; }
+    .sg-major .sg-option b i { float: right; font-style: normal; }
+    .sg-major .sg-option.on { border-color: #1f5a3c; background: #1f5a3c; }
+  </style>
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body>
+  <!-- 画面の中身は js/scout-app.js が #app に1つずつ出す -->
+  <header class="sg-header"><a href="/" class="sg-home" aria-label="AIドラフトのトップへ">トップ</a><b>ドラフト候補ガチャ</b><button type="button" id="soundBtn" class="sg-mini" data-act="sound">音 オン</button></header>
+  <div id="steps" class="sg-steps" aria-hidden="true"></div>
+  <div id="tools" class="sg-tools" hidden></div>
+  <main id="app"></main>
+  <!-- 最初の画面の下だけに出す説明。遊んでいるあいだは隠す（css/scout.css の #about） -->
+  <section id="about" class="sg-about">
+    <h1>ドラフト候補ガチャとは</h1>
+    <p>架空のアマチュア選手を1人つくり、高校・大学・社会人を経て、プロ野球のドラフト指名を目指す無料のゲームです。能力値は、いまのプロ野球選手から1つずつ引き当てます。「ミートはあの選手級、走力はあの選手級」のように、野手は5つ、投手は4つの能力が決まります。</p>
+    <h2>調査書が、指名への手がかり</h2>
+    <p>能力がそろうと、12球団のうち何球団から調査書が届いたかが分かります。少なければ進学や就職をして能力を伸ばし、手応えがあれば記者会見を開いてドラフト会議へ進みます。会議では、AIドラフトと同じ12球団のAIが指名します。1位で競合すれば抽選になり、最後まで名前が呼ばれないこともあります。</p>
+    <h2>引退までの成績と、保存</h2>
+    <p>プロ入りすると、1年目の成績から引退までの通算、生涯年俸まで進みます。育てた選手は10人まで保存でき、<a href="/">AIドラフト</a>に3人まで連れていけます。候補生の名前と顔は、すべて架空のものです。</p>
+    <p class="links"><a href="draft-candidate-howto.html">くわしい遊び方</a>｜<a href="gacha.html">能力値ガチャ</a>｜<a href="draft-system.html">ドラフト制度の解説</a>｜<a href="privacy.html">プライバシーポリシー</a>｜<a href="contact.html">お問い合わせ</a></p>
+  </section>
+  <div id="sheet" class="sg-sheet" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <canvas id="shareCanvas" width="1200" height="675" hidden></canvas>
+  <noscript><p style="color:#fff;padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+
+  <script src="js/pick-card-safety.js?v=20261223f"></script>
+  <script src="js/gacha-core.js?v=20261224"></script>
+  <script src="js/scout-core-next.js?v=2"></script>
+  <script src="js/scout-draft-engine.js?v=20261226a"></script>
+  <script src="js/amateur-names.js?v=1"></script>
+  <script src="js/back-name.js?v=20261224g"></script>
+  <script src="js/scout-share.js?v=20261224r"></script>
+  <script src="js/scout-paper.js?v=20261223f"></script>
+  <script src="js/scout-jersey.js?v=20261223f"></script>
+  <script src="js/show-load.js?v=4"></script>
+  <script src="js/scout-show.js?v=20261224r"></script>
+  <script src="js/scout-app-next.js?v=2"></script>
+</body>
+</html>
