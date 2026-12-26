@@ -568,6 +568,8 @@
       mult: boundWon(player) ? TUNE.bound[player.draftBound].salaryMult : 1 };
   }
   // 1年ぶんの成績。us：メジャーの年（{ conv：日本からの変わり方, fit：向こうの野球に合うか, n：何年目か, floor：出番の約束 }）
+  // 抑え・中継ぎの、セーブ・ホールドの場面。sv・hld：1年にめぐってくる割合、wave：年ごとのばらつき、rookie：入って1〜2年目の割合、age・old：この年齢を過ぎると、1年にこれだけずつ減る、〜Title：タイトルに届く数
+  const PEN = { sv: 0.73, hld: 0.77, wave: 0.18, rookie: [0.6, 0.85], age: 29, old: 0.08, svTitle: 33, hldTitle: 33 };
   function playYear(x0, st, age, pay, us) {
     const { player, data, rnd, stage, mode, role, entryAge } = x0, i = age - entryAge;
     const mod = ageMod(stage, entryAge, age) + st.luck * Math.min(1, i / 4) + (i ? gauss(rnd) * 1.2 : 0); // 年ごとの調子の波
@@ -581,8 +583,11 @@
     const lev = role === '先発' ? 1 : clamp((pro.z - (us ? 1 : 0) + 0.6) / 1.8, 0, 1), k = play;
     const x = { age, salary: pay, play, z: Math.round(pro.z * 100) / 100, g: Math.round((mode === 'batter' ? (us ? 162 : 143) : r.g) * k), ip: (r.ip || 0) * k, er: Math.round((r.er || 0) * k) };
     ['h', 'hr', 'rbi', 'sb', 'ab', 'bb', 'w', 'l', 'so'].forEach(q => { x[q] = Math.round((r[q] || 0) * k); });
-    x.sv = Math.round((r.sv || 0) * k * lev); x.hld = Math.round((r.hld || 0) * k * lev);
-    const won = us ? usTitles(mode, role, x, us.n) : play >= 0.85 && !(lev < 1 && /セーブ|中継ぎ/.test(sim.titles.join())) ? sim.titles.slice() : [];
+    // その場面が何回めぐってくるかは、チームの勝ち方しだいで年ごとに違う。入って1〜2年目はまだ少なく、30歳を過ぎると若い投手に譲っていく（ここで減らさないと、10人に1人が通算の日本記録を抜く）
+    const pen = role === '先発' ? 1 : clamp((role === '抑え' ? PEN.sv : PEN.hld) + gauss(rnd) * PEN.wave, 0.4, 1.1) * (PEN.rookie[i] || 1) * Math.max(0.3, 1 - Math.max(0, age - PEN.age) * PEN.old);
+    x.sv = Math.round((r.sv || 0) * k * lev * pen); x.hld = Math.round((r.hld || 0) * k * lev * pen);
+    const got = role === '先発' || mode === 'batter' ? sim.titles.slice() : sim.titles.filter(q => !/最多セーブ|最優秀中継ぎ/.test(q)).concat(role === '抑え' && x.sv >= PEN.svTitle ? ['最多セーブ'] : role === '中継ぎ' && x.hld >= PEN.hldTitle ? ['最優秀中継ぎ'] : []);
+    const won = us ? usTitles(mode, role, x, us.n) : play >= 0.85 ? got : [];
     x.won = won.map(t => t.replace(/^\S+\s/, '')); x.line = play ? lineOf(mode, role, x) : '';
     // キャリアハイの基準。野手は生んだ点のめやす（出塁の割合×塁打）、投手は平均的な投手（防御率4.00）と比べて防いだ失点。救援はセーブ・ホールドも少し足す
     x.sc = Math.round((mode === 'batter' ? (x.h + x.bb) / Math.max(1, x.ab + x.bb) * (x.h * 1.2 + x.hr * 2.8) : x.ip * 4 / 9 - x.er + (role === '先発' ? 0 : (x.sv + x.hld) * 0.35)) * 100) / 100;
