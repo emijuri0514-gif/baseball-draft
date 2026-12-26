@@ -286,14 +286,14 @@
     window.scrollTo(0, same ? y : 0);
     if (AFTER[s]) AFTER[s](token);
   }
-  // 広告の枠は、能力値の抽選とプロの歩みのいちばん下と、まとめの画面の最初のカードの後ろ。画面を描き直しても広告が消えないよう、枠は #app の外に置いてあり、カードより後ろを #app2 に移す
+  // 広告の枠は、それぞれの画面のいちばん下（会議の画面を除く）と、まとめの画面の最初のカードの後ろ。画面を描き直しても広告が消えないよう、枠は #app の外に置いてあり、カードより後ろを #app2 に移す
+  const AD_OF = { setup2: 'menu', share: 'menu', collection: 'menu', roll: 'roll', swap: 'roll', letters: 'letters', course: 'choice', trend: 'choice', press: 'choice', meet: 'choice', bound: 'choice', advance: 'choice', paper: 'result', result: 'result', career: 'career', legend: 'career', rush: 'career', finish: 'finish' };
   function adsFor(app, s) {
     const rest = $('app2'), ads = window.dtAds; if (!rest) return;
     rest.innerHTML = '';
     if (s === 'finish') { const sec = document.createElement('section'), from = app.firstElementChild; sec.className = 'sg-screen'; while (from.children[1]) sec.appendChild(from.children[1]); rest.appendChild(sec); }
     if (!ads) return;
-    ['roll', 'career', 'finish'].forEach(k => ads[k === s ? 'show' : 'hide'](`candidate_${k}`));
-    if (['setup2', 'paper', 'result', 'rush'].includes(s)) ads.prepare(); // 広告のある画面に入る前に、読み込む準備だけしておく
+    new Set(Object.values(AD_OF)).forEach(k => ads[k === AD_OF[s] ? 'show' : 'hide'](`candidate_${k}`));
   }
   // スマホの「戻る」：ページの外に出さず、1つ前の画面に戻す。戻れない画面（抽選・ドラフトの後など）では、その画面のまま
   let guarded = false;
