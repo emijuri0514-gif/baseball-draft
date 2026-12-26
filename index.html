@@ -226,6 +226,10 @@ background: radial-gradient(ellipse 65% 60% at 50% 50%, rgba(10,17,34,0.55), rgb
 content: ''; position: absolute; inset: 0; pointer-events: none;
 box-shadow: inset 0 0 90px 20px rgba(0,0,0,0.4);
 }
+#setup-more > summary, .intro-more > summary { list-style: none; }
+#setup-more > summary::-webkit-details-marker, .intro-more > summary::-webkit-details-marker { display: none; }
+#setup-more > summary > [aria-hidden], .intro-more > summary > [aria-hidden] { transition: transform .15s; }
+#setup-more[open] > summary > [aria-hidden], .intro-more[open] > summary > [aria-hidden] { transform: rotate(180deg); }
 .demo-loop { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .demo-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; background: #0a1122; }
 .demo-slide.on { opacity: 1; }
@@ -569,6 +573,31 @@ showAppModal({ message, confirmText: 'OK', onConfirm: onOk });
 function showAppConfirm(message, onConfirm, confirmText = '実行する') {
 showAppModal({ message, confirmText, cancelText: 'キャンセル', onConfirm });
 }
+const MY_TEAM_VER = '20261224';
+let myTeamLoading = null;
+function loadMyTeam() {
+return myTeamLoading || (myTeamLoading = new Promise((ok, ng) => {
+const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/my-team.css?v=' + MY_TEAM_VER; document.head.appendChild(c);
+const s = document.createElement('script'); s.src = 'js/my-team.js?v=' + MY_TEAM_VER; s.onload = ok; s.onerror = () => { myTeamLoading = null; ng(new Error('my-team')); }; document.head.appendChild(s);
+}));
+}
+window.openMyTeam = function() { loadMyTeam().then(() => MyTeam.mine(teams.find(t => t.isUser))).catch(() => showAppAlert('読み込めませんでした。通信を確かめて、もう一度押してください。')); };
+window.addEventListener('DOMContentLoaded', () => {
+let had = false; try { had = !!(localStorage.getItem('dt9_my_teams_v1') || localStorage.getItem('dt9_rival_team_v1')); } catch (e) {}
+const hash = location.hash; if (had || /^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {});
+});
+window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
+const SEASON_VER = '20261225b';
+let seasonLoading = null;
+function loadSeason() {
+return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
+const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'css/season.css?v=' + SEASON_VER; document.head.appendChild(c);
+const files = ['season-core', 'season']; let left = files.length;
+files.forEach(f => { const s = document.createElement('script'); s.async = false; s.src = `js/${f}.js?v=${SEASON_VER}`; s.onload = () => { if (!--left) ok(); }; s.onerror = () => { seasonLoading = null; ng(new Error('season')); }; document.head.appendChild(s); });
+}));
+}
+window.startSeason = function() { loadSeason().then(() => SeasonMode.begin(teams, availablePlayers)).catch(e => { console.warn(e); showAppAlert('読み込めませんでした。通信を確かめて、もう一度押してください。'); }); };
+window.addEventListener('DOMContentLoaded', () => { let had = false; try { had = !!localStorage.getItem('dt9_season_v1'); } catch (e) {} if (had) loadSeason().then(() => SeasonMode.home()).catch(() => {}); });
 window.confirmReset = function() {
 showAppConfirm('本当に最初からやり直しますか？\n現在の進行状況はすべて失われます。', () => { try { sessionStorage.removeItem('mp_room_v1'); } catch (e) {} location.reload(); }, '最初からやり直す');
 };
@@ -601,7 +630,7 @@ const ACHIEVEMENTS = [
 { id: 'honkaku_champion', tier: '中級', emoji: '🏟️', title: '日本一',         desc: '本格モードで日本シリーズを制する' },
 { id: 'honkaku_cs_sweep', tier: '上級', emoji: '🧹', title: 'CS無敗突破',     desc: '本格モードのCSを1敗もせずに突破する' },
 { id: 'honkaku_js_sweep', tier: '上級', emoji: '🗻', title: '4連勝で日本一',  desc: '本格モードの日本シリーズを4勝0敗で制する' },
-{ id: 'weeds_spirit',   tier: '上級', emoji: '🌾', title: '雑草魂',             desc: '6球団以上で遊び、打者・投手ともに能力値の平均がおよそ70以下の選手だけで編成して、Cランク以上を取る（球団数で少しだけ違う）' },
+{ id: 'weeds_spirit',   tier: '上級', emoji: '🌾', title: '雑草魂',             desc: '6球団以上で遊び、選手の能力値の平均がほかの球団よりずっと低いチームで、Cランク以上を取る（6球団なら4.6点以上、12球団なら3.3点以上低い）' },
 { id: 'ltd_draft2026',   tier: '期間限定', emoji: '🎊', title: '2026ドラフト記念', desc: '10/15〜10/31に、ドラフト＆スタメン編成を1回最後まで完了する' },
 { id: 'ltd_predict_all', tier: '期間限定', emoji: '📝', title: '予想屋',           desc: '12球団すべての1位指名を予想して保存する（指名開始の10/22 16:50まで）' },
 { id: 'ltd_scout3',      tier: '期間限定', emoji: '🕵️', title: '名スカウト',       desc: '1位指名予想の答え合わせで、1位入札を3球団以上的中させる（指名開始前に保存した予想が対象）' },
@@ -668,10 +697,12 @@ el.classList.add('show');
 clearTimeout(window.__achToastTimer);
 window.__achToastTimer = setTimeout(() => el.classList.remove('show'), 6000);
 }
-const WEEDS_LIMITS = {
-6: { bat: 69.5, pit: 69.2 }, 7: { bat: 69.25, pit: 69.2 }, 8: { bat: 68.5, pit: 71.0 }, 9: { bat: 68.2, pit: 70.7 },
-10: { bat: 68.25, pit: 69.75 }, 11: { bat: 67.5, pit: 69.2 }, 12: { bat: 67.25, pit: 70.5 },
-};
+const WEEDS_GAP = { 6: 4.6, 7: 4.3, 8: 4.0, 9: 3.7, 10: 3.6, 11: 3.5, 12: 3.3 };
+const WEEDS_GAP_HONKAKU = { ...WEEDS_GAP, 11: 3.6, 12: 3.4 };
+function rosterMean(t) {
+const L = t.roster.filter(Boolean).map(p => (p.fStats ? (p.fStats.meet + p.fStats.pow + p.fStats.run + p.fStats.def) / 4 : (p.pStats.pow + p.pStats.con + p.pStats.sta) / 3));
+return L.length ? L.reduce((x, y) => x + y, 0) / L.length : 0;
+}
 function unlockAchievement(id) {
 if (achState.unlocked[id]) return;
 achState.unlocked[id] = true;
@@ -762,11 +793,9 @@ draftDate = getDraftDate(year);
 const diffDays = Math.round((draftDate - todayMid) / 86400000);
 const el = document.getElementById('home-draft-countdown');
 if (diffDays > 60) {
-const label = document.getElementById('home-draft-label');
-if (label) { label.textContent = '📋 2026ドラフトの結果と振り返り'; label.closest('a').setAttribute('href', 'draft-2026.html#results'); }
-if (el) el.textContent = '';
 return;
 }
+{ const a = document.getElementById('home-draft-link'); if (a) { a.classList.remove('hidden'); a.classList.add('block'); } }
 if (el) el.textContent = diffDays === 0 ? '(本日開催！)' : `(あと${diffDays}日)`;
 }
 document.addEventListener('DOMContentLoaded', updateHomeDraftCountdown);
@@ -882,69 +911,35 @@ return table.find(g => finalScore >= g.min) || table[table.length - 1];
 }
 const STAT_LABELS = ['長打力', '確実性', '機動力', '守備力', '先発陣', '救援陣'];
 const STAT_STRONG_TEXT = {
-'長打力': [
-v => `長打力が${v}と抜群で、一振りで試合を決められるパンチ力のある打線です`,
-v => `${v}という長打力の高さが光り、一発で流れを変えられる怖さがあります`
-],
-'確実性': [
-v => `確実性が${v}と高く、簡単に三振しないしぶとい打線です`,
-v => `${v}というミート力の高さが持ち味で、粘り強くチャンスを作れます`
-],
-'機動力': [
-v => `機動力が${v}と際立ち、盗塁や走塁で得点機会を広げられる打線です`,
-v => `${v}という走力の高さを活かし、一打を長打に変えるスピードがあります`
-],
-'守備力': [
-v => `守備力が${v}と鉄壁級で、失点を守りで防げるチームです`,
-v => `${v}という堅い守備が光り、投手陣を後ろから支えられます`
-],
-'先発陣': [
-v => `先発陣の安定感が${v}と抜きん出ており、試合の入りで崩れにくい継投を作れます`,
-v => `${v}という先発陣の完成度の高さで、試合を作れる投手が揃っています`
-],
-'救援陣': [
-v => `救援陣の完成度が${v}と高く、終盤のリードを守り切れるブルペンです`,
-v => `${v}という救援陣の層の厚さで、僅差の展開を制しやすいチームです`
-]
+'長打力': ['一発で流れを変えられます。', '一振りで試合を決められる怖さがあります。'],
+'確実性': ['簡単には三振しない、しぶとい打線です。', '粘り強くチャンスを作れます。'],
+'機動力': ['足で揺さぶって、得点の機会を広げられます。', '一打で一つ先の塁を狙えます。'],
+'守備力': ['守りで失点を防げるチームです。', '堅い守りで投手を後ろから支えられます。'],
+'先発陣': ['試合の入りで崩れにくそうです。', '先発が試合を作ってくれそうです。'],
+'救援陣': ['終盤のリードを守り切れるブルペンです。', '接戦の終盤に強そうです。']
 };
 const STAT_WEAK_TEXT = {
-'長打力': [
-v => `長打力は${v}とやや物足りず、一発に頼らない小技での得点力が求められます`,
-v => `${v}という長打力の低さがネックで、単打をつなぐ我慢の攻撃になりそうです`
-],
-'確実性': [
-v => `確実性は${v}と課題が残り、当てにいく意識を持たせたい打線です`,
-v => `${v}というミート力の低さが気がかりで、三振の多さが課題になりそうです`
-],
-'機動力': [
-v => `機動力は${v}と控えめで、走って揺さぶる攻撃は苦手そうです`,
-v => `${v}という走力の低さから、一つ先の塁を狙う攻撃は難しそうです`
-],
-'守備力': [
-v => `守備力は${v}と不安が残り、エラーから失点を重ねるリスクがあります`,
-v => `${v}という守備力の低さが心配で、守りのほころびが失点に直結しそうです`
-],
-'先発陣': [
-v => `先発陣は${v}とやや心もとなく、早めの継投を意識したいところです`,
-v => `${v}という先発陣の弱さがネックで、試合の入りで苦しむ展開が心配です`
-],
-'救援陣': [
-v => `救援陣は${v}と層が薄く、終盤の接戦がやや不安です`,
-v => `${v}という救援陣の頼りなさが気がかりで、リードを守り切れるか不安です`
-]
+'長打力': ['単打をつなぐ、我慢の攻撃になりそうです。', '一発に頼らない得点の取り方が要ります。'],
+'確実性': ['三振の多さが気になります。', 'つながりを欠く回が出そうです。'],
+'機動力': ['走って揺さぶる攻撃は苦手そうです。', '一つ先の塁を狙う攻撃は難しそうです。'],
+'守備力': ['守りのほころびが失点につながりそうです。', 'エラーからの失点に気をつけたいところです。'],
+'先発陣': ['試合の入りで苦しむ展開が心配です。', '早めの継投も考えたいところです。'],
+'救援陣': ['終盤の逃げ切りに不安が残ります。', '終盤の接戦がやや心配です。']
 };
-const pickText = (label, value, table) => {
-const variants = table[label];
-return variants[Math.floor(Math.random() * variants.length)](value);
-};
-function generateTeamComment(radarData, finalScore, teamCount) {
-const stats = STAT_LABELS.map((label, i) => ({ label, value: radarData[i] }));
-const sorted = [...stats].sort((a, b) => b.value - a.value);
-const best = sorted[0];
-const secondBest = sorted[1];
-const worst = sorted[sorted.length - 1];
-const secondWorst = sorted[sorted.length - 2];
-const spread = best.value - worst.value;
+const pickText = (label, table) => table[label][Math.floor(Math.random() * table[label].length)];
+function commentLeader(label, bats, pits) {
+const K = { '長打力': ['pow', 'パワー'], '確実性': ['meet', 'ミート'], '機動力': ['run', '走力'], '守備力': ['def', '守備力'] }[label];
+if (K) { const b = [...bats].filter(x => K[0] !== 'def' || x.pos !== 'DH').sort((x, y) => y.p.fStats[K[0]] - x.p.fStats[K[0]])[0]; return b ? (K[0] === 'def' ? `守りの軸は、${{ 捕: '捕手', 一: '一塁', 二: '二塁', 三: '三塁', 遊: '遊撃', 左: '左翼', 中: '中堅', 右: '右翼' }[b.pos] || b.pos}の${b.p.name}（${K[1]}${b.p.fStats.def}）です。` : `軸は${b.order}番の${b.p.name}（${K[1]}${b.p.fStats[K[0]]}）です。`) : ''; }
+const sp = label === '先発陣', L = pits.filter(x => (x.pos === '先発') === sp).sort((x, y) => getPosScore(y.p, y.pos) - getPosScore(x.p, x.pos))[0]; return L ? `柱は${L.p.name}（球威${L.p.pStats.pow}・制球${L.p.pStats.con}）です。` : '';
+}
+function generateTeamComment(radars, i, finalScore, teamCount, bats, pits) {
+const mine = radars[i], others = radars.filter((_, k) => k !== i), n = radars.length;
+const stats = STAT_LABELS.map((label, k) => {
+const v = others.map(x => x[k]), m = v.reduce((x, y) => x + y, 0) / (v.length || 1), sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / (v.length || 1));
+return { label, value: mine[k], diff: mine[k] - m, z: (mine[k] - m) / Math.max(5, sd), rank: 1 + v.filter(x => x > mine[k]).length };
+}).sort((x, y) => y.z - x.z);
+const best = stats[0], worst = stats[stats.length - 1];
+const place = (x, up) => (n === 2 ? (x.diff === 0 ? `${x.value}で相手と並びました` : `${x.value}で、相手より${Math.round(Math.abs(x.diff))}点${x.diff > 0 ? '上' : '下'}です`) : x.rank === 1 ? `${x.value}で、${n}球団の中で一番です` : x.rank === n ? `${x.value}で、${n}球団の中で一番下です` : `${x.value}で、${n}球団の中で${x.rank}番目です`);
 let opening;
 const openGrade = getGradeInfo(finalScore, teamCount).grade;
 if (openGrade === 'S') opening = '投打に隙のない、優勝候補と呼べる仕上がりです。';
@@ -953,17 +948,14 @@ else if (openGrade === 'B') opening = '堅実にまとまった、及第点以�
 else if (openGrade === 'C') opening = '投打どちらかに伸びしろを残す編成です。';
 else opening = 'まだ発展途上で、来年に向けて課題の見える編成です。';
 const parts = [opening];
-if (spread < 8) {
-parts.push('突出した武器はありませんが、6項目とも大きく崩れていないバランス重視の編成と言えます。');
+if (best.diff < 3 && worst.diff > -3) {
+parts.push('突出した武器はありませんが、6項目とも大きく崩れていない、バランス重視の編成です。');
 } else {
-parts.push(pickText(best.label, best.value, STAT_STRONG_TEXT) + '。');
-if (secondBest.value - worst.value >= 8 && best.value - secondBest.value <= 3) {
-parts.push(`${secondBest.label}も${secondBest.value}と僅差で高く、あわせて武器にできそうです。`);
-}
-parts.push(pickText(worst.label, worst.value, STAT_WEAK_TEXT) + '。');
-if (secondWorst.value - worst.value <= 3 && best.value - secondWorst.value >= 8) {
-parts.push(`${secondWorst.label}も${secondWorst.value}と僅差で低く、あわせて課題です。`);
-}
+if (best.diff > 0 && best.rank <= Math.ceil(n / 3)) parts.push(`武器は${best.label}。${place(best)}。${pickText(best.label, STAT_STRONG_TEXT)}`);
+else parts.push(`一番の頼りは${best.label}。${place(best)}。`);
+parts.push(commentLeader(best.label, bats, pits));
+if (worst.diff < 0) parts.push(`課題は${worst.label}。${place(worst)}。${pickText(worst.label, STAT_WEAK_TEXT)}`);
+else parts.push('ほかの球団に見劣りする項目は、1つもありません。');
 }
 return parts.join('');
 }
@@ -1867,8 +1859,7 @@ return score;
 <div style="position: relative; z-index: 1;">
 <p class="font-sport text-red-400 text-[10px] md:text-xs tracking-[0.35em] text-center font-bold mb-1">NPB DRAFT GAME</p>
 <h1 class="font-sport text-3xl md:text-5xl font-bold tracking-wide text-center" style="text-shadow: 0 4px 10px rgba(0,0,0,0.6);">⚾ <span class="text-yellow-400">AI</span>ドラフト</h1>
-<p class="font-sport text-blue-300 text-[10px] md:text-xs tracking-[0.25em] text-center mt-2 mb-1">BUILD YOUR BEST NINE</p>
-<p class="text-blue-200 text-xs md:text-sm text-center">現役NPB選手をAI球団と取り合う、無料のドラフト会議シミュレーション</p>
+<p class="text-blue-200 text-xs md:text-sm text-center mt-1.5 mb-4 md:mb-0">現役NPB選手をAI球団と取り合うドラフト</p>
 </div>
 <div id="demo-loop" class="demo-loop hidden" role="region" aria-label="遊び方デモ（4ステップ）">
 <div class="demo-slide"><canvas data-src="images/demo-1-draft.webp" role="img" aria-label="ドラフト画面で選手を指名するところ" width="1200" height="400"></canvas><p class="demo-cap"><span>STEP 1</span>現役NPB選手をAI球団と取り合う</p></div>
@@ -1941,7 +1932,7 @@ setTimeout(function () { start(true, 'auto'); }, DEMO_DELAY_MS);
 <div class="stitch-card bg-[#faf6ec] text-gray-800 rounded-lg shadow-2xl w-full max-w-md text-center overflow-hidden">
 <div class="h-1.5 bg-gradient-to-r from-red-700 via-red-500 to-red-700"></div>
 <div class="p-5 md:p-6">
-<h2 class="text-lg font-bold mb-3 md:mb-4 border-b pb-2">ドラフト設定</h2>
+<h2 class="sr-only">ドラフト設定</h2>
 <div id="quick-start" class="hidden mb-4 text-left">
 <p class="text-[11px] font-bold text-blue-800 mb-1">前回の設定</p>
 <div class="flex items-center gap-2 bg-white border-2 border-gray-300 rounded p-3">
@@ -1949,103 +1940,103 @@ setTimeout(function () { start(true, 'auto'); }, DEMO_DELAY_MS);
 <button type="button" onclick="window.openSetupFields()" class="shrink-0 text-xs font-bold text-blue-700 underline px-1 py-2" aria-controls="setup-fields" aria-expanded="false" id="quick-start-change">設定を変える</button>
 </div>
 </div>
-<div id="setup-fields">
-<label for="user-team" class="block font-bold mb-2 text-sm text-left text-blue-800">① あなたの担当球団</label>
-<select id="user-team" class="w-full border-2 border-gray-300 p-3 rounded mb-4 font-bold text-base focus:outline-none focus:border-blue-500">
-<option value="巨人">読売ジャイアンツ</option>
-<option value="阪神">阪神タイガース</option>
-<option value="DeNA">横浜DeNAベイスターズ</option>
-<option value="ヤクルト">東京ヤクルトスワローズ</option>
-<option value="中日">中日ドラゴンズ</option>
-<option value="広島">広島東洋カープ</option>
-<option value="オリックス">オリックス・バファローズ</option>
-<option value="ロッテ">千葉ロッテマリーンズ</option>
-<option value="ソフトバンク">福岡ソフトバンクホークス</option>
-<option value="楽天">東北楽天ゴールデンイーグルス</option>
-<option value="日本ハム">北海道日本ハムファイターズ</option>
-<option value="西武">埼玉西武ライオンズ</option>
+<div id="setup-fields" class="text-left">
+<div class="grid grid-cols-2 gap-2 mb-3">
+<div>
+<label for="user-team" class="block font-bold mb-1 text-xs text-blue-800">あなたの球団</label>
+<select id="user-team" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="巨人">巨人</option>
+<option value="阪神">阪神</option>
+<option value="DeNA">DeNA</option>
+<option value="ヤクルト">ヤクルト</option>
+<option value="中日">中日</option>
+<option value="広島">広島</option>
+<option value="オリックス">オリックス</option>
+<option value="ロッテ">ロッテ</option>
+<option value="ソフトバンク">ソフトバンク</option>
+<option value="楽天">楽天</option>
+<option value="日本ハム">日本ハム</option>
+<option value="西武">西武</option>
 </select>
-<label for="ai-count" class="block font-bold mb-2 text-sm text-left text-blue-800">② 対戦するAI球団数 (ライバル)</label>
-<select id="ai-count" class="w-full border-2 border-gray-300 p-3 rounded mb-4 font-bold text-base focus:outline-none focus:border-blue-500">
-<option value="1">1球団（計2球団で対戦）</option>
-<option value="2">2球団（計3球団で対戦）</option>
-<option value="3" selected>3球団（計4球団で対戦）</option>
-<option value="4">4球団（計5球団で対戦）</option>
-<option value="5">5球団（計6球団で対戦）</option>
-<option value="6">6球団（計7球団で対戦）</option>
-<option value="7">7球団（計8球団で対戦）</option>
-<option value="8">8球団（計9球団で対戦）</option>
-<option value="9">9球団（計10球団で対戦）</option>
-<option value="10">10球団（計11球団で対戦）</option>
-<option value="11">11球団（計12球団で対戦・NPB全球団）</option>
-</select>
-<label for="draft-mode" class="block font-bold mb-2 text-sm text-left text-blue-800">③ ドラフト方式</label>
-<select id="draft-mode" class="w-full border-2 border-gray-300 p-3 rounded mb-2 font-bold text-sm md:text-base focus:outline-none focus:border-blue-500">
-<option value="npb" selected>NPB方式：1巡目のみ抽選 → 2巡目以降ウェーバー</option>
-<option value="lottery">全巡 同時指名（毎回くじ引き）</option>
-<option value="waiver">完全ウェーバー（抽選なし・順番指名）</option>
-</select>
-<p id="draft-mode-desc" class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug"></p>
-<label for="game-style" class="block font-bold mb-2 text-sm text-left text-blue-800">④ ルール</label>
-<select id="game-style" class="w-full border-2 border-gray-300 p-3 rounded mb-2 font-bold text-sm md:text-base focus:outline-none focus:border-blue-500">
-<option value="casual" selected>手軽：投手3人・12巡</option>
-<option value="honkaku">本格：投手6人（先発3・中継ぎ2・抑え1）・15巡</option>
-</select>
-<p class="text-[11px] text-left text-gray-600 mb-4 md:mb-6 leading-snug">本格は、プレーオフが3勝・4勝先取のシリーズになります。</p>
 </div>
-<div id="mlb-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="mlb-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="mlb-mode" class="w-5 h-5 flex-shrink-0" checked>
-MLB組も入れる
-</label>
-<p id="mlb-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">MLBの日本人選手も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。</p>
+<div>
+<label for="ai-count" class="block font-bold mb-1 text-xs text-blue-800">相手のAI球団</label>
+<select id="ai-count" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="1">1球団（計2）</option>
+<option value="2">2球団（計3）</option>
+<option value="3" selected>3球団（計4）</option>
+<option value="4">4球団（計5）</option>
+<option value="5">5球団（計6）</option>
+<option value="6">6球団（計7）</option>
+<option value="7">7球団（計8）</option>
+<option value="8">8球団（計9）</option>
+<option value="9">9球団（計10）</option>
+<option value="10">10球団（計11）</option>
+<option value="11">11球団（計12）</option>
+</select>
 </div>
-<div id="ob-mode-row" class="hidden text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="ob-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="ob-mode" class="w-5 h-5 flex-shrink-0">
-OBも入れる
-</label>
-<p id="ob-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug">引退した名選手も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。</p>
 </div>
-<div id="gacha-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="gacha-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="gacha-mode" class="w-5 h-5 flex-shrink-0">
-ガチャの選手も入れる
-</label>
-<p id="gacha-mode-desc" class="text-[11px] text-gray-600 mt-1 leading-snug"><a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで指名できる選手に加えます。AIの球団も指名します。このモードでは、ランクの実績は数えません。</p>
+<p class="block font-bold mb-1 text-xs text-blue-800">加える選手・縛り</p>
+<div class="grid grid-cols-2 gap-2">
+<label id="mlb-mode-row" for="mlb-mode" class="hidden flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="mlb-mode" class="w-5 h-5 flex-shrink-0" checked>MLB組</label>
+<label id="ob-mode-row" for="ob-mode" class="hidden flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="ob-mode" class="w-5 h-5 flex-shrink-0">OB</label>
+<label id="gacha-mode-row" for="gacha-mode" class="flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="gacha-mode" class="w-5 h-5 flex-shrink-0"><span>ガチャの選手<small id="gacha-mode-none" class="hidden block text-[11px] font-normal text-gray-500 leading-none">まだいません</small></span></label>
+<label id="shibari-mode-row" for="shibari-mode" class="flex items-center gap-2 min-h-[44px] px-2 border-2 border-gray-300 rounded bg-white font-bold text-sm text-gray-800 cursor-pointer"><input type="checkbox" id="shibari-mode" class="w-5 h-5 flex-shrink-0">縛りドラフト</label>
+</div>
 <ul id="gacha-mode-list" class="hidden mt-2 space-y-1"></ul>
-</div>
-<div id="shibari-mode-row" class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="shibari-mode" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
-<input type="checkbox" id="shibari-mode" class="w-5 h-5 flex-shrink-0">
-縛りドラフト
-</label>
 <div id="shibari-how" class="hidden mt-2 flex flex-wrap items-center gap-2">
-<select id="shibari-kind" aria-label="縛りの決め方" class="border-2 border-gray-300 rounded p-2 font-bold text-base">
+<select id="shibari-kind" aria-label="縛りの決め方" class="border-2 border-gray-300 rounded p-2 font-bold text-base bg-white">
 <option value="auto">巡ごとにくじで決める</option>
 <option value="own">自分で決める</option>
 </select>
 <button type="button" id="shibari-edit" onclick="window.openShibariEditor(false)" class="hidden border-2 border-blue-800 text-blue-800 font-bold rounded px-3 py-2 text-sm">縛りを選ぶ</button>
 </div>
-<p id="shibari-own-text" class="hidden text-[11px] text-gray-800 mt-1 leading-snug font-bold"></p>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">2巡目から最後の1つ前の巡まで、巡ごとに「縛り」がつきます（セ・リーグだけ・ドラフト1位・高卒・左投げ・関東出身・ドーム球団・球団バトン・名前に「田」が入る選手だけ など30種類）。くじに任せることも、自分で決めることもできます。縛りに合う選手が残っていない球団は、その巡だけ縛りなしです。友達対戦では、ルームを作るときに選べます。このモードでは、ランクの実績は数えません。</p>
+<p id="shibari-own-text" class="hidden text-[12px] text-gray-800 mt-1 leading-snug font-bold"></p>
+<details id="setup-more" class="mt-3 mb-4 border-2 border-gray-300 rounded bg-white">
+<summary class="flex items-center gap-2 min-h-[44px] px-3 text-sm font-bold text-blue-800 cursor-pointer">くわしい設定<span id="setup-more-now" class="flex-1 min-w-0 text-right text-[12px] font-normal text-gray-600"></span><span aria-hidden="true" class="setup-more-arrow text-gray-500">▾</span></summary>
+<div class="px-3 pb-3 space-y-4">
+<div>
+<label for="draft-mode" class="block font-bold mb-1 text-xs text-blue-800">ドラフト方式</label>
+<select id="draft-mode" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="npb" selected>NPB方式（1巡目だけ抽選）</option>
+<option value="lottery">全巡 同時指名（毎回くじ引き）</option>
+<option value="waiver">完全ウェーバー（抽選なし）</option>
+</select>
+<p id="draft-mode-desc" class="mt-1 text-[12px] text-gray-600 leading-snug"></p>
 </div>
-<div class="text-left mb-4 md:mb-6 border-2 border-gray-300 rounded p-3">
-<label for="skip-ai" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer">
+<div>
+<label for="game-style" class="block font-bold mb-1 text-xs text-blue-800">ルール</label>
+<select id="game-style" class="w-full border-2 border-gray-300 p-2.5 rounded font-bold text-base bg-white focus:outline-none focus:border-blue-500">
+<option value="casual" selected>手軽：投手3人・12巡</option>
+<option value="honkaku">本格：投手6人・15巡</option>
+</select>
+<p class="mt-1 text-[12px] text-gray-600 leading-snug">本格は、先発3・中継ぎ2・抑え1。プレーオフが3勝・4勝先取のシリーズになります。</p>
+</div>
+<div class="space-y-3">
+<p class="block font-bold mb-1 text-xs text-blue-800">早く進める</p>
+<label for="skip-ai" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="skip-ai" class="w-5 h-5 flex-shrink-0">
-AIの指名をいつも飛ばす
+<span><b class="font-bold">AIの指名をいつも飛ばす</b><span class="block text-[12px] text-gray-600 leading-snug">ウェーバーの巡で、自分の番まで飛ばします</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">ウェーバーの巡で、自分の番まで飛ばします。</p>
-<label for="skip-ai-lottery" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+<label for="skip-ai-lottery" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="skip-ai-lottery" class="w-5 h-5 flex-shrink-0">
-AI同士の抽選を飛ばす
+<span><b class="font-bold">AI同士の抽選を飛ばす</b><span class="block text-[12px] text-gray-600 leading-snug">結果だけを一覧に出します。当たる確率は同じです</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">自分が入っていない抽選は、画面を出さずに結果だけを指名の画面の一覧に出します。当たる確率は飛ばさないときと同じです（友達対戦では使いません）。</p>
-<label for="no-vow" class="flex items-center gap-2 font-bold text-sm text-blue-800 cursor-pointer mt-3">
+<label for="no-vow" class="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
 <input type="checkbox" id="no-vow" class="w-5 h-5 flex-shrink-0">
-1位指名の公言をなしにする
+<span><b class="font-bold">1位指名の公言をなしにする</b><span class="block text-[12px] text-gray-600 leading-snug">1巡目の指名の画面に「1位公言」を出しません</span></span>
 </label>
-<p class="text-[11px] text-gray-600 mt-1 leading-snug">1巡目の指名の画面に出る「1位公言」をなしにします（友達対戦と、1巡目から順番に指名する方式では、もともと出ません）。</p>
+</div>
+<div class="space-y-2 text-[12px] text-gray-600 leading-snug">
+<p class="block font-bold mb-1 text-xs text-blue-800">加える選手・縛りの説明</p>
+<p><b class="font-bold text-gray-800">MLB組</b>：<span id="mlb-mode-desc">MLBの日本人選手も指名できます。能力値は日本時代の成績からです。</span></p>
+<p><b class="font-bold text-gray-800">OB</b>：<span id="ob-mode-desc">引退した名選手も指名できます。能力値は全盛期の3年の成績からです。</span></p>
+<p id="gacha-mode-desc"><b class="font-bold text-gray-800">ガチャの選手</b>：<a href="gacha.html" class="text-blue-700 underline font-bold">能力値ガチャ</a>で保存した選手を、3人まで加えます。AIの球団も指名します。</p>
+<p><b class="font-bold text-gray-800">縛りドラフト</b>：2巡目から最後の1つ前の巡まで、巡ごとに「セ・リーグだけ」「高卒」「左投げ」などの縛りがつきます。合う選手が残っていない球団は、その巡だけ縛りなしです。</p>
+<p>どれかを入れた回は、ランクの実績に数えません。</p>
+</div>
+</div>
+</details>
 </div>
 <div id="mp-resume-box" class="hidden text-left mb-4 border-2 border-blue-600 rounded p-3 bg-blue-50">
 <p class="font-bold text-sm text-blue-900 mb-2">友達対戦の途中です（合言葉 <span id="mp-resume-code"></span>）</p>
@@ -2093,6 +2084,13 @@ document.getElementById('setup-fields').classList.add('hidden');
 document.getElementById('start-game-btn').textContent = 'すぐに始める';
 window.__quickStartShown = true;
 })();
+(function () {
+var g = function (id) { return document.getElementById(id); }, sync = function () {
+var n = ['skip-ai', 'skip-ai-lottery', 'no-vow'].filter(function (id) { return g(id).checked; }).length;
+g('setup-more-now').textContent = { npb: 'NPB方式', lottery: '全巡 同時指名', waiver: '完全ウェーバー' }[g('draft-mode').value] + '・' + (g('game-style').value === 'honkaku' ? '本格' : '手軽') + (n ? '・早送り' + n + 'つ' : '');
+};
+['draft-mode', 'game-style', 'skip-ai', 'skip-ai-lottery', 'no-vow'].forEach(function (id) { g(id).addEventListener('change', sync); }); sync();
+})();
 document.addEventListener('DOMContentLoaded', function () {
 if (typeof gtag === 'function') gtag('event', 'setup_view', { has_last_setup: window.__hasLastSetup ? 1 : 0 });
 });
@@ -2111,10 +2109,15 @@ window.__setupChangeOpened = true;
 var t = document.getElementById('user-team'); if (t) t.focus();
 };
 </script>
+<div id="season-box" class="hidden"></div>
+<p id="season-note" class="mt-2 text-[12px] text-gray-600">結果の画面から、143試合のシーズンも戦えます</p>
+<div id="my-team-box" class="hidden"></div>
 <button onclick="window.openMpLobby()" class="w-full mt-2 bg-blue-700 hover:bg-blue-600 text-white font-black py-3 rounded-lg text-sm shadow">🤝 友達と対戦（β版）</button>
-<button onclick="window.showAchievementsModal()" class="w-full mt-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow">🏅 実績を見る <span id="achievements-badge-count" class="font-black"></span></button>
-<a href="draft-2026.html#watch" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'watch_top'})" class="block w-full mt-2 bg-orange-500 hover:bg-orange-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow text-center"><span id="home-draft-label">👀 2026ドラフト注目選手</span> <span id="home-draft-countdown"></span></a>
-<button onclick="document.getElementById('home-nav-menu').classList.toggle('hidden')" class="w-full mt-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg text-sm border border-gray-300">☰ その他のページ</button>
+<div class="grid grid-cols-2 gap-2 mt-2">
+<button onclick="window.showAchievementsModal()" class="bg-white hover:bg-gray-100 text-gray-800 font-bold min-h-[44px] px-2 rounded-lg text-sm border-2 border-gray-300">実績 <span id="achievements-badge-count"></span></button>
+<button onclick="document.getElementById('home-nav-menu').classList.toggle('hidden')" class="bg-white hover:bg-gray-100 text-gray-800 font-bold min-h-[44px] px-2 rounded-lg text-sm border-2 border-gray-300">その他のページ</button>
+</div>
+<a href="draft-2026.html#watch" target="_blank" rel="noopener noreferrer" onclick="if(typeof gtag==='function')gtag('event','cta_click',{month:new Date().getMonth()+1,target:'watch_top'})" id="home-draft-link" class="hidden w-full mt-2 bg-orange-500 hover:bg-orange-400 text-gray-900 font-black py-2.5 rounded-lg text-sm shadow text-center"><span id="home-draft-label">👀 2026ドラフト注目選手</span> <span id="home-draft-countdown"></span></a>
 <div id="home-nav-menu" class="hidden mt-2 text-left bg-gray-50 border border-gray-200 rounded-lg p-3">
 <div class="mb-3 last:mb-0">
 <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide mb-1">遊ぶ</p>
@@ -2162,20 +2165,22 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 <main id="site-intro" class="w-full max-w-md md:max-w-2xl mt-8 text-left text-blue-50 text-sm md:text-base leading-relaxed space-y-6 px-1">
 <article class="space-y-3">
 <h2 class="text-lg md:text-xl font-black text-yellow-400">「AIドラフト」とは</h2>
-<p>「AIドラフト」は、現役のNPB選手をAI球団と取り合うドラフト会議を疑似体験できる、登録不要・無料のブラウザゲームです。スマホでもパソコンでも、ページを開いてすぐに遊べます。12球団の選手248人の中から、自分だけのチームを作るのが目的です。</p>
+<p>現役のNPB選手をAI球団と取り合う、無料のドラフトゲームです。12球団の選手287人から指名してスタメンを組むと、AIが採点し、プレーオフの試合まで進みます。会員登録は要りません。</p>
+<ol class="space-y-1">
+<li class="flex gap-3"><span class="font-black text-yellow-300">1</span><span>球団と、相手の数を選ぶ</span></li>
+<li class="flex gap-3"><span class="font-black text-yellow-300">2</span><span>12巡、選手を指名する。1巡目で競合したら、くじ引き</span></li>
+<li class="flex gap-3"><span class="font-black text-yellow-300">3</span><span>スタメンを組むと、AIが採点。上位の球団でプレーオフ</span></li>
+</ol>
+<details class="intro-more">
+<summary class="flex items-center min-h-[44px] font-bold text-yellow-300 cursor-pointer">もっとくわしく<span aria-hidden="true" class="ml-1">▾</span></summary>
+<div class="space-y-3 pb-2">
 <p>本物のドラフト会議で指名されるのはアマチュア選手ですが、このゲームでは「もし今の現役選手でドラフトをやり直したら？」という“if”を楽しめます。抽選やウェーバーなど、実際のドラフト会議に近いルールで指名を進め、最後は組み上がったチームの強さをAIが採点し、試合のシミュレーションで優勝を争います。</p>
 <p>2026年9月1日から11月25日までに、このゲームでは<span class="font-black text-yellow-300">7万回以上</span>ドラフトが行われました（Googleアナリティクスで数えた「ドラフトを始めた回数」。計測を止めている環境の分は入っていないので、実際はもう少し多くなります）。同じ選手でも、相手のAI球団や抽選の結果しだいで毎回ちがうチームになるので、何度か遊んで「自分の最強チーム」を探してもらえたらうれしいです。</p>
-</article>
-<div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">遊び方は3ステップ</h2>
+<h3 class="font-black text-blue-100">遊び方</h3>
 <p><span class="font-black text-yellow-300">① 設定を選ぶ</span>：担当する球団、対戦するAI球団の数（1〜11球団）、ドラフト方式を選びます。ドラフト方式は、1巡目だけ抽選がある「NPB方式」、毎巡くじ引きになる「全巡 同時指名」、抽選なしの「完全ウェーバー」の3つです。</p>
 <p><span class="font-black text-yellow-300">② 12巡の指名</span>：選手一覧から欲しい選手を指名します。NPB方式では1巡目に全球団が同時に入札し、ほかの球団と指名が競合すると封筒を選ぶ抽選になります。1巡目の前には「1位指名の公言」があり、自分も1位を先に発表するかを選べます。外れたら「外れ1位」を指名し直し、2巡目以降は順番に指名していきます。投手や捕手が足りなくならないよう、ポジションのバランスを考えるのがポイントです。指名中は「残り人数」の表示で、ポジションごとに守れる選手があと何人残っているかを確認できます。</p>
 <p><span class="font-black text-yellow-300">③ スタメンを組んで採点・プレーオフ</span>：指名が全部終わったら、スタメンを組む前に1回だけトレードもできます。獲得した選手で、1番から9番までの打順と守備位置（DHあり）、先発・中継ぎ・抑えを決めます。選手ごとに守れる位置があり、守れない位置に置くと評価が下がります。編成が終わるとAIがS〜Gの8段階で採点します。採点は長打力・確実性・機動力・守備力・先発陣・救援陣の6項目で、その平均が総合ptになり、AIがチームの一番の武器と課題をコメントします。そのあとは上位の球団（最大8球団）によるトーナメントで、1打席ずつ進む試合のシミュレーションを観戦できます。試合中は勝利期待値が刻々と動き、終わったあとはスコアブックで打席ごとに振り返れます。</p>
-<p class="text-blue-200">細かいルールは<a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>に、勝つためのコツは<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a>にまとめています。</p>
-</section>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">このゲームの特徴</h2>
+<h3 class="font-black text-blue-100">このゲームの特徴</h3>
 <ul class="list-disc pl-5 space-y-2">
 <li><span class="font-bold text-yellow-300">球団ごとに個性のあるAI</span>：AI球団は、長打力を重視する球団、走力と守備を重視する球団、投手を集めたがる球団など、それぞれ違う「スカウト傾向」で指名してきます。同じ選手を狙っても、相手によって競合しやすさが変わります。傾向は<a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>で確認できます。</li>
 <li><span class="font-bold text-yellow-300">テレビ中継のような抽選演出</span>：1巡目で指名が競合すると、封筒を一斉に開ける抽選の場面になります。「交渉権確定」のハンコが押される瞬間まで、本物のドラフト会議さながらの緊張感を味わえます。</li>
@@ -2184,75 +2189,75 @@ var t = document.getElementById('user-team'); if (t) t.focus();
 <li><span class="font-bold text-yellow-300">MLB組モード</span>：設定で「MLB組も入れる」を選ぶと、メジャーリーグに所属する日本人選手も指名できます。能力値はMLBの成績ではなく、日本でプレーしていたころの一軍の成績から、同じ時代の選手と比べて計算しています。今は、MLBでプレーする日本人選手19人を指名できます。</li>
 <li><span class="font-bold text-yellow-300">友達とのオンライン対戦（β版）</span>：同じ合言葉を入力した2人で、1対1のドラフトができます。指名も抽選もそれぞれの画面で進み、最後は作ったチーム同士で試合をします。</li>
 </ul>
-</section>
-<section class="space-y-3">
-<h2 class="text-lg md:text-xl font-black text-yellow-400">こんな人におすすめ</h2>
-<ul class="list-disc pl-5 space-y-2">
-<li>毎年のドラフト会議を見ていて、「自分が編成担当ならこう指名する」と考えてしまう人</li>
-<li>推し球団の選手を中心に、自分なりの最強オーダーを組んでみたいプロ野球ファン</li>
-<li>友達と「誰のチームが一番強いか」で盛り上がりたい人</li>
-<li>ドラフト会議の仕組みや、2026年の会議の結果をあらためて振り返りたい人（<a href="draft-system.html" class="text-yellow-300 hover:underline font-bold">ドラフト会議とは</a>や<a href="draft-2026.html" class="text-yellow-300 hover:underline font-bold">2026年ドラフト会議の結果と振り返り</a>もあわせてどうぞ）</li>
-</ul>
-<p class="text-blue-200 text-xs md:text-sm">※選手の能力値は、プロ野球の成績をもとに当サイトが独自に計算したゲーム用の数値です。実際の実力や評価を正確に表すものではありません。詳しくは<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>をご覧ください。</p>
-</section>
-<div class="ad-break" data-ad-place="top_third" data-ad-auto hidden></div>
-<section class="space-y-3">
+</div>
+</details>
+<p><a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール</a>　<a href="strategy.html" class="text-yellow-300 hover:underline font-bold">攻略ガイド</a></p>
+</article>
+<div class="ad-break" data-ad-place="top_second" data-ad-auto hidden></div>
+<section>
 <h2 class="text-lg md:text-xl font-black text-yellow-400">よくある質問</h2>
-<div>
-<h3 class="font-bold text-yellow-300">お金や登録は要りますか？</h3>
-<p>どちらも要りません。会員登録もアプリのインストールもなしで、このページを開けばすぐに始められます。名前やメールアドレスを入れる場面もありません。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">スマホでも遊べますか？</h3>
-<p>遊べます。スマホやタブレットのブラウザでも動くように作っていて、スタメンを組む画面では、選手をドラッグするか、選手を選んでから置きたい枠をタップして並べます。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">選手の能力値は何をもとにしていますか？</h3>
-<p>Wikipedia日本語版の各選手の記事にある、一軍の成績の最新3年分です。そこからこのサイトで計算したゲーム用の数字で、ほかの野球ゲームの能力値は使っていません。計算のしかたは<a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>に書いています。</p>
-</div>
-<div>
-<h3 class="font-bold text-yellow-300">友達と一緒に遊べますか？</h3>
-<p>「友達と対戦」で合言葉を伝えれば、2人で同じドラフトに参加できます。3人以上なら、1台を回して遊ぶ<a href="anything-draft.html" class="text-yellow-300 hover:underline font-bold">なんでもドラフト</a>のほうが向いています。</p>
-</div>
-<p class="text-blue-200">ほかの質問は<a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>にまとめています。</p>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">お金や登録は要りますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">どちらも要りません。会員登録もアプリのインストールもなしで、このページを開けばすぐに始められます。名前やメールアドレスを入れる場面もありません。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">スマホでも遊べますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">遊べます。スマホやタブレットのブラウザでも動くように作っていて、スタメンを組む画面では、選手をドラッグするか、選手を選んでから置きたい枠をタップして並べます。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">選手の能力値は何をもとにしていますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">Wikipedia日本語版の各選手の記事にある、一軍の成績の最新3年分です。そこからこのサイトで計算したゲーム用の数字で、ほかの野球ゲームの能力値は使っていません。計算のしかたは「<a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>」に書いています。</p>
+</details>
+<details class="intro-more border-b border-blue-900">
+<summary class="flex items-center justify-between gap-2 min-h-[48px] cursor-pointer"><h3 class="font-bold">友達と一緒に遊べますか？</h3><span aria-hidden="true" class="text-yellow-300">▾</span></summary>
+<p class="pb-3 text-blue-100">「友達と対戦」で合言葉を伝えれば、2人で同じドラフトに参加できます。3人以上なら、1台を回して遊ぶ「<a href="anything-draft.html" class="text-yellow-300 hover:underline font-bold">なんでもドラフト</a>」のほうが向いています。</p>
+</details>
+<p class="mt-3 text-blue-200 text-xs md:text-sm">※能力値は、プロ野球の成績をもとに当サイトが計算したゲーム用の数値です。実際の実力や評価を表すものではありません。<a href="faq.html" class="text-yellow-300 hover:underline font-bold">ほかの質問を見る</a></p>
 </section>
-<section class="space-y-3">
+<section class="space-y-4">
 <h2 class="text-lg md:text-xl font-black text-yellow-400">読み物</h2>
-<p>ゲームのルールや能力値の決め方のほか、ドラフト会議やプロ野球中継についての読み物を3つの棚に分けて置いています。このサイトをどう作ってきたかは「開発の記録」にまとめています。</p>
-<p class="font-black text-yellow-300"><a href="guide-play.html" class="hover:underline">遊び方・攻略</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="howto.html" class="text-yellow-300 hover:underline font-bold">遊び方・ルール解説</a>：ドラフト方式の違い、スタメンの組み方、ランクの基準、コンボの条件など、ゲームのルールを順番に説明しています</li>
-<li><a href="strategy.html" class="text-yellow-300 hover:underline font-bold">ドラフト攻略ガイド</a>：序盤に誰を取るか、ポジションの偏りをどう防ぐかなど、高いランクを狙うための考え方をまとめています</li>
-<li><a href="scoring.html" class="text-yellow-300 hover:underline font-bold">採点の仕組み</a>：6つの項目の点数の出し方と、守備位置の適性がランクにどう効くかを解説しています</li>
-<li><a href="ability-method.html" class="text-yellow-300 hover:underline font-bold">能力値の決め方</a>：ミートや球威などの能力値を、一軍の成績のどの数字からどう計算しているかを書いています</li>
-<li><a href="simulation-2026.html" class="text-yellow-300 hover:underline font-bold">AIだけのドラフトを1万回回して分かったこと</a>：AI同士で1万回ドラフトをさせた結果から、1巡目に入札が集まる選手やランクの出方を紹介しています</li>
-<li><a href="faq.html" class="text-yellow-300 hover:underline font-bold">よくある質問</a>：料金や対応している環境、選手データの出典などの質問に答えています</li>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-play.html" class="hover:underline">遊び方・攻略</a></h3>
+<ul>
+<li><a href="howto.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">遊び方・ルール解説</a></li>
+<li><a href="strategy.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフト攻略ガイド</a></li>
+<li><a href="scoring.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">採点の仕組み</a></li>
+<li><a href="ability-method.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">能力値の決め方</a></li>
+<li><a href="simulation-2026.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">AIだけで1万回ドラフトした結果</a></li>
+<li><a href="faq.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">よくある質問</a></li>
 </ul>
-<p class="font-black text-yellow-300"><a href="guide-draft.html" class="hover:underline">ドラフトを知る</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="draft-system.html" class="text-yellow-300 hover:underline font-bold">ドラフト会議とは</a>：1巡目の抽選と2巡目以降のウェーバーなど、実際のドラフト会議の仕組みを説明しています</li>
-<li><a href="draft-2026.html" class="text-yellow-300 hover:underline font-bold">2026年ドラフト会議の結果と振り返り</a>：2026年10月22日の会議で、12球団が誰を1位で指名したか、抽選がどうなったかをまとめています</li>
-<li><a href="draft-legends.html" class="text-yellow-300 hover:underline font-bold">歴代ドラフト伝説</a>：競合や指名拒否など、ドラフト会議の歴史に残る出来事を振り返っています</li>
-<li><a href="glossary.html" class="text-yellow-300 hover:underline font-bold">野球・ドラフト用語集</a>：ウェーバーやクリーンアップなど、ゲームと野球中継に出てくる言葉の意味をまとめています</li>
-<li><a href="mock-draft.html" class="text-yellow-300 hover:underline font-bold">模擬ドラフトのやり方</a>：友達とドラフトごっこをするときに、順番やくじ、枠をどう決めておくと揉めないかをまとめています</li>
-<li><a href="draft-books.html" class="text-yellow-300 hover:underline font-bold">ドラフトをもっと楽しむ本5冊</a>：2026年の振り返り、27年分の答え合わせ、スカウトの目線など、やりたいことで分けて紹介しています</li>
+</div>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-draft.html" class="hover:underline">ドラフトを知る</a></h3>
+<ul>
+<li><a href="draft-system.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフト会議とは</a></li>
+<li><a href="draft-2026.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">2026年ドラフトの結果と振り返り</a></li>
+<li><a href="draft-legends.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">歴代ドラフト伝説</a></li>
+<li><a href="glossary.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">野球・ドラフト用語集</a></li>
+<li><a href="mock-draft.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">模擬ドラフトのやり方</a></li>
+<li><a href="draft-books.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">ドラフトをもっと楽しむ本5冊</a></li>
 </ul>
+</div>
 <div class="ad-break" data-ad-place="top_reading" data-ad-auto hidden></div>
-<p class="font-black text-yellow-300"><a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="teams.html" class="text-yellow-300 hover:underline font-bold">球団紹介</a>：12球団のAIがどんな選手を好んで指名するか（スカウト傾向）を紹介しています</li>
-<li><a href="npb-broadcast-guide.html" class="text-yellow-300 hover:underline font-bold">12球団対応の中継サブスク比較</a>：一軍の試合と二軍の試合をどのサービスで見られるかを比べています</li>
-<li><a href="hiroshima-broadcast.html" class="text-yellow-300 hover:underline font-bold">広島カープがDAZNで見られない理由</a>：カープの主催試合の配信事情と、全試合を見る方法をまとめています</li>
-<li><a href="stats-calculator.html" class="text-yellow-300 hover:underline font-bold">野球の指標の計算ツール</a>：成績を入れると、OPSやWHIPなどの指標をその場で計算できます</li>
-<li><a href="batting-order.html" class="text-yellow-300 hover:underline font-bold">打順の組み方の基本</a>：1番から9番の役割と、2番に強打者を置く今の考え方を、実際に組むときの手順と一緒に説明しています</li>
-<li><a href="camp-2027.html" class="text-yellow-300 hover:underline font-bold">春季キャンプ2027の日程</a>：12球団の場所・期間・休みの日を1つの表に並べて、行く日の決め方を考えています</li>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1"><a href="guide-enjoy.html" class="hover:underline">プロ野球を楽しむ</a></h3>
+<ul>
+<li><a href="teams.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">球団紹介</a></li>
+<li><a href="npb-broadcast-guide.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">中継サブスク比較</a></li>
+<li><a href="hiroshima-broadcast.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">カープがDAZNで見られない理由</a></li>
+<li><a href="stats-calculator.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">野球の指標の計算ツール</a></li>
+<li><a href="batting-order.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">打順の組み方の基本</a></li>
+<li><a href="camp-2027.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">春季キャンプ2027の日程</a></li>
 </ul>
-<p class="font-black text-yellow-300">開発の記録</p>
-<ul class="list-disc pl-5 space-y-1">
-<li><a href="making.html" class="text-yellow-300 hover:underline font-bold">プログラミング未経験の自分が、AIで野球ゲームを作って公開するまで</a>：コードはAI、何を作るかは自分。公開までの1か月と、遊んだ人の声で直してきたこと</li>
-<li><a href="devblog.html" class="text-yellow-300 hover:underline font-bold">開発ブログ</a>：作りながら起きたことと、どう直したかを1回ずつ書いている連載です</li>
-<li><a href="changelog.html" class="text-yellow-300 hover:underline font-bold">更新履歴</a>：ゲームの変更を新しい順に並べています</li>
+</div>
+<div>
+<h3 class="font-black text-blue-100 border-b border-blue-900 pb-1">開発の記録</h3>
+<ul>
+<li><a href="making.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">未経験の自分が、AIで野球ゲームを作るまで</a></li>
+<li><a href="devblog.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">開発ブログ</a></li>
+<li><a href="changelog.html" class="flex items-center min-h-[40px] text-yellow-300 hover:underline font-bold">更新履歴</a></li>
 </ul>
+</div>
 </section>
 <div data-add-home hidden style="margin-top:24px"></div>
 </main>
@@ -2598,6 +2603,10 @@ OBも入れる
 </div>
 <div id="screen-ranking" class="hidden-screen fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center p-4 text-white overflow-y-auto fade-in">
 <h2 class="text-2xl md:text-4xl font-black text-yellow-400 mb-6 tracking-widest border-b-2 border-yellow-400 pb-2">🏆 ドラフト結果</h2>
+<section id="season-entry" class="hidden w-full max-w-4xl mb-6 p-4 bg-[#f3f1ea] text-[#15171c] border-l-8 border-[#b3281d] text-left md:flex md:items-center md:gap-6">
+<div class="flex-1"><p class="text-[13px] font-bold text-[#45433c]">ドラフトの続き</p><h3 class="text-lg md:text-xl font-black leading-snug"><span id="season-entry-team"></span>で、143試合のシーズンを戦う</h3><p class="mt-1 mb-3 md:mb-0 text-sm leading-relaxed">指名した選手に、残っている選手を足して21人のチームを作ります。補強とトレードで立て直しながら、日本一まで戦えます。</p></div>
+<button onclick="window.startSeason()" class="w-full md:w-56 bg-[#b3281d] hover:bg-[#96211a] text-white font-black py-3.5 px-6 rounded">シーズンを始める</button>
+</section>
 <div id="ranking-first" class="w-full max-w-4xl space-y-4"></div>
 <div class="ad-break" data-ad-place="ranking" hidden style="margin-top:56px !important;margin-bottom:32px !important"></div>
 <div id="ranking-container" class="w-full max-w-4xl space-y-4 pb-20"></div>
@@ -2611,6 +2620,9 @@ OBも入れる
 <div class="mt-6 flex flex-col md:flex-row gap-4 mb-10 w-full max-w-md">
 <button onclick="window.startPlayoff()" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-black py-4 px-8 rounded-full shadow-[0_0_15px_rgba(220,38,38,0.6)] animate-pulse">
 🏆 プレーオフに進出する
+</button>
+<button id="season-start-btn" onclick="window.startSeason()" class="flex-1 bg-[#f3f1ea] hover:bg-white text-[#15171c] font-black py-4 px-6 rounded-full">
+143試合のシーズンを戦う
 </button>
 <button onclick="window.confirmReset()" class="flex-1 bg-gray-600 hover:bg-gray-500 text-white font-bold py-4 px-8 rounded-full">
 最初から
@@ -3319,8 +3331,7 @@ try { picked = JSON.parse(localStorage.getItem('dt9_gacha_pick_v1') || '[]'); } 
 picked = (Array.isArray(picked) ? picked : []).filter(sid => saved.some(e => e.sid === sid)).slice(0, GACHA_DRAFT_MAX);
 if (!saved.length) {
 box.checked = false; box.disabled = true;
-ul.innerHTML = '<li class="text-[11px] text-gray-500">まだ保存した選手がいません。能力値ガチャの結果の画面で「この選手を保存する」を押すと、ここに出ます。</li>';
-ul.classList.remove('hidden');
+document.getElementById('gacha-mode-none').classList.remove('hidden'); ul.classList.add('hidden'); ul.innerHTML = '';
 return;
 }
 box.disabled = false;
@@ -3569,19 +3580,13 @@ function rescaleStat(raw, key) {
 const { low, high } = SCORE_RANGE[key];
 return Math.max(0, Math.min(100, (raw - low) / (high - low) * 100));
 }
-let chartJsPromise = null;
-function loadChartJs() {
-if (window.Chart) return Promise.resolve();
-if (!chartJsPromise) {
-chartJsPromise = new Promise((resolve, reject) => {
-const s = document.createElement('script');
-s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js';
-s.onload = resolve;
-s.onerror = () => { chartJsPromise = null; reject(); };
-document.head.appendChild(s);
-});
-}
-return chartJsPromise;
+function drawRadar(cv, vals) {
+const names = ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'], S = cv.parentElement.clientWidth || 200, d = Math.min(window.devicePixelRatio || 1, 2), g = cv.getContext('2d'), c = S / 2, R = S / 2 - 31, at = (i, r) => [c + Math.sin(i * Math.PI / 3) * r, c - Math.cos(i * Math.PI / 3) * r];
+cv.width = cv.height = S * d; cv.style.width = cv.style.height = S + 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', names.map((n, i) => n + vals[i]).join('、')); g.scale(d, d);
+const ring = f => { g.beginPath(); for (let i = 0; i < 6; i++) { const [x, y] = at(i, f(i)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; for (let k = 1; k <= 5; k++) { ring(() => R * k / 5); g.stroke(); } for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(c, c); g.lineTo(...at(i, R)); g.stroke(); }
+const v = i => R * Math.max(0, Math.min(100, vals[i] || 0)) / 100; ring(v); g.fillStyle = 'rgba(250,204,21,.4)'; g.fill(); g.strokeStyle = g.fillStyle = 'rgb(250,204,21)'; g.lineWidth = 2; g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(...at(i, v(i)), 3, 0, 7); g.fill(); }
+g.fillStyle = '#cbd5e1'; g.font = `bold 11px ${getComputedStyle(document.body).fontFamily}`; g.textBaseline = 'middle'; names.forEach((n, i) => { const [x, y] = at(i, R + 13); g.textAlign = i % 3 ? (i < 3 ? 'left' : 'right') : 'center'; g.fillText(n, i % 3 ? x - (i < 3 ? 8 : -8) : x, y, 44); });
 }
 let dragDropTouchLoading = false;
 function loadDragDropTouch() {
@@ -3599,7 +3604,6 @@ try { await window.loadMP(); return !!window.MP; } catch (e) { return false; }
 }
 window.startGame = function() {
 loadDragDropTouch();
-loadChartJs().catch(() => {});
 const userTeamSelect = document.getElementById('user-team').value;
 const aiCount = parseInt(document.getElementById('ai-count').value);
 const draftModeSelect = document.getElementById('draft-mode').value;
@@ -4230,12 +4234,12 @@ document.getElementById('gacha-mode-list').addEventListener('change', syncGachaP
 if (obModeAvailable()) {
 document.getElementById('ob-mode-row').classList.remove('hidden');
 const obDesc = document.getElementById('ob-mode-desc');
-if (obDesc) obDesc.textContent = `引退した名選手${obPlayersOn(mlbTodayJst()).length}人も指名できます。能力値は全盛期の3年の成績を、その時代の選手と比べて出しています。このモードでは、ランクの実績は数えません。`;
+if (obDesc) obDesc.textContent = `引退した名選手${obPlayersOn(mlbTodayJst()).length}人も指名できます。能力値は、全盛期の3年の成績をその時代の選手と比べて出しています。`;
 }
 const mlbDesc = document.getElementById('mlb-mode-desc');
 if (mlbDesc && mlbModeAvailable()) {
 const n = mlbPlayersOn(mlbTodayJst()).length;
-mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。このモードでは、ランクの実績は数えません。`;
+mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。`;
 }
 });
 const DRAFT_SHOW_VER = '20261224e';
@@ -6477,13 +6481,12 @@ scoreCurve(rescaleStat(p_rp   + posBuff, 'rp'))
 ];
 return { posBuff, orderBuff, radar: vals.map(v => Math.round(v)), exact: vals.reduce((x, y) => x + y, 0) / 6 };
 }
-function localFinishLineup() {
-teams.forEach(t => {
+function teamCombos(roster) {
 let comboNames = [];
 let comboBadges = '';
 let teamCounts = {};
 let teamLoveBonus = {};
-t.roster.forEach(p => { if(p && p.team) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; });
+roster.forEach(p => { if(p && p.team) teamCounts[p.team] = (teamCounts[p.team] || 0) + 1; });
 for (const [team, count] of Object.entries(teamCounts)) {
 if (count >= 3) {
 comboNames.push(`【${team}愛】`);
@@ -6491,45 +6494,79 @@ comboBadges += `<span class="bg-yellow-500 text-yellow-900 px-2 py-0.5 rounded-s
 teamLoveBonus[team] = 3;
 }
 }
-if (t.roster.filter(p => p && p.fStats && p.fStats.pow >= 74).length >= 4) {
+if (roster.filter(p => p && p.fStats && p.fStats.pow >= 75).length >= 4) {
 comboNames.push('【超重量打線】');
 comboBadges += `<span class="bg-red-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-red-800">超重量打線</span>`;
 }
-if (t.roster.filter(p => p && p.fStats && p.fStats.run >= 72).length >= 3) {
+if (roster.filter(p => p && p.fStats && p.fStats.run >= 74).length >= 3) {
 comboNames.push('【機動力野球】');
 comboBadges += `<span class="bg-blue-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-blue-800">機動力野球</span>`;
 }
-if (t.roster.filter(p => p && p.fStats && p.fStats.def >= 67).length >= 5) {
+if (roster.filter(p => p && p.fStats && p.fStats.def >= 67).length >= 5) {
 comboNames.push('【鉄壁の守備陣】');
 comboBadges += `<span class="bg-green-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-green-800">鉄壁の守備陣</span>`;
 }
-if (t.roster.filter(p => p && p.pStats && getBaseStat(p) >= 75).length >= 2) {
+if (roster.filter(p => p && p.pStats && getBaseStat(p) >= 77).length >= comboRule('ace').n) {
 comboNames.push('【黄金の投手陣】');
 comboBadges += `<span class="bg-purple-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-purple-800">黄金の投手陣</span>`;
 }
-if (t.roster.filter(p => p && p.fStats && p.fStats.meet >= 73).length >= 3) {
+if (roster.filter(p => p && p.fStats && p.fStats.meet >= 77).length >= 3) {
 comboNames.push('【安打製造機】');
 comboBadges += `<span class="bg-pink-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-pink-800">安打製造機</span>`;
 }
 const rpRule = comboRule('bullpen');
-if (t.roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
+if (roster.filter(p => p && p.pStats && p.pStats.pow >= rpRule.th && (p.bestPos.includes("中継") || p.bestPos.includes("抑え"))).length >= rpRule.n) {
 comboNames.push('【勝利の方程式】');
 comboBadges += `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-orange-800">勝利の方程式</span>`;
 }
-let centerLineCount = t.roster.filter(p => p && p.fStats && p.fStats.def >= 67 && (p.bestPos.includes("捕") || p.bestPos.includes("二") || p.bestPos.includes("遊") || p.bestPos.includes("中") || p.bestPos.includes("外"))).length;
+let centerLineCount = roster.filter(p => p && p.fStats && p.fStats.def >= 67 && (p.bestPos.includes("捕") || p.bestPos.includes("二") || p.bestPos.includes("遊") || p.bestPos.includes("中") || p.bestPos.includes("外"))).length;
 if (centerLineCount >= 5) {
 comboNames.push('【センターライン】');
 comboBadges += `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-emerald-800">センターライン</span>`;
 }
-if (t.roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
+if (roster.filter(p => p && p.bestPos && p.bestPos.length >= 2).length >= comboRule('utility').n) {
 comboNames.push('【ユーティリティ】');
 comboBadges += `<span class="bg-teal-600 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-teal-800">ユーティリティ</span>`;
 }
-const nito = t.roster.some(p => p && p.id === 19940012) && t.roster.some(p => p && p.id === 919940012);
+const nito = roster.some(p => p && p.id === 19940012) && roster.some(p => p && p.id === 919940012);
 if (nito) {
 comboBadges += `<span class="bg-indigo-700 text-white px-2 py-0.5 rounded-sm text-[10px] font-black shadow-sm border border-indigo-900">二刀流</span>`;
 teamLoveBonus.__nito = 2;
 }
+return { comboNames, comboBadges, teamLoveBonus };
+}
+function matchBuffs(comboNames, posBuff, orderBuff) {
+let buffAll = 0;
+let powDelta = 0, meetDelta = 0, runDelta = 0, defDelta = 0, spDelta = 0, rpDelta = 0;
+comboNames.forEach(name => {
+if(name === '【超重量打線】') powDelta += 6;
+if(name === '【機動力野球】') runDelta += 6;
+if(name === '【鉄壁の守備陣】') defDelta += 6;
+if(name === '【黄金の投手陣】') { spDelta += 5; rpDelta += 5; }
+if(name === '【安打製造機】') meetDelta += 6;
+if(name === '【勝利の方程式】') rpDelta += 6;
+if(name === '【センターライン】') defDelta += 4;
+if(name === '【ユーティリティ】') buffAll += 1.5;
+});
+const uniformBat = buffAll + posBuff + orderBuff, uniformDef = buffAll + posBuff, uniformPitch = buffAll + posBuff;
+return {
+battingBuff: { pow: clampBuff(powDelta + uniformBat), meet: clampBuff(meetDelta + uniformBat), run: clampBuff(runDelta + uniformBat), def: clampBuff(defDelta + uniformDef) },
+pitchingBuff: { sp: clampBuff(spDelta + uniformPitch), rp: clampBuff(rpDelta + uniformPitch) }
+};
+}
+const MATCH_TUNE = { combo: .5, point: .2, max: 6 };
+function tiltByScore(ts) {
+const mid = ts.reduce((a, t) => a + t.finalScoreExact, 0) / ts.length;
+ts.forEach(t => {
+const base = matchBuffs([], t.posBuff, t.orderBuff), up = Math.max(-MATCH_TUNE.max, Math.min(MATCH_TUNE.max, (t.finalScoreExact - mid) * MATCH_TUNE.point));
+for (const k of ['battingBuff', 'pitchingBuff']) for (const x in t[k]) t[k][x] = base[k][x] + (t[k][x] - base[k][x]) * MATCH_TUNE.combo + up;
+for (const x in t.teamLoveBonus) t.teamLoveBonus[x] *= MATCH_TUNE.combo;
+});
+}
+function localFinishLineup() {
+const commentOf = [];
+teams.forEach(t => {
+const { comboNames, comboBadges, teamLoveBonus } = teamCombos(t.roster);
 t.comboBadgesHtml = comboBadges;
 let batters = [], pitchers = [];
 if (t.isUser) {
@@ -6556,38 +6593,14 @@ batters  = al.batters;
 pitchers = pitcherSlotDefs().map(d => ({ p: al[d.key], pos: d.role })).filter(x => x.p);
 }
 const rated = rateLineup(batters, pitchers);
-let buffAll = 0;
-let powDelta = 0, meetDelta = 0, runDelta = 0, defDelta = 0, spDelta = 0, rpDelta = 0;
-comboNames.forEach(name => {
-if(name === '【超重量打線】') powDelta += 6;
-if(name === '【機動力野球】') runDelta += 6;
-if(name === '【鉄壁の守備陣】') defDelta += 6;
-if(name === '【黄金の投手陣】') { spDelta += 5; rpDelta += 5; }
-if(name === '【安打製造機】') meetDelta += 6;
-if(name === '【勝利の方程式】') rpDelta += 6;
-if(name === '【センターライン】') defDelta += 4;
-if(name === '【ユーティリティ】') buffAll += 1.5;
-});
 const { posBuff, orderBuff } = rated;
-t.posBuff = posBuff;
+t.posBuff = posBuff; t.orderBuff = orderBuff;
 t.teamLoveBonus = teamLoveBonus;
-const uniformBat = buffAll + posBuff + orderBuff;
-const uniformDef = buffAll + posBuff;
-const uniformPitch = buffAll + posBuff;
-t.battingBuff = {
-pow: clampBuff(powDelta + uniformBat),
-meet: clampBuff(meetDelta + uniformBat),
-run: clampBuff(runDelta + uniformBat),
-def: clampBuff(defDelta + uniformDef)
-};
-t.pitchingBuff = {
-sp: clampBuff(spDelta + uniformPitch),
-rp: clampBuff(rpDelta + uniformPitch)
-};
+Object.assign(t, matchBuffs(comboNames, posBuff, orderBuff));
 t.radarData = rated.radar;
 t.finalScoreExact = rated.exact;
 t.finalScore = Math.round(t.finalScoreExact);
-t.comment = generateTeamComment(t.radarData, t.finalScore, teams.length);
+commentOf.push(i => generateTeamComment(teams.map(x => x.radarData), i, t.finalScore, teams.length, batters.map((b, k) => ({ ...b, order: b.order || k + 1 })), pitchers));
 if (t.isUser) {
 unlockAchievement('first_play');
 { const now = Date.now(); if (now >= ACH_DRAFT2026_START && now < ACH_DRAFT2026_END) unlockAchievement('ltd_draft2026'); }
@@ -6628,19 +6641,15 @@ const rosterBatters = t.roster.filter(p => p && p.fStats);
 const rosterTeamCount = new Set(t.roster.filter(Boolean).map(p => p.team)).size;
 if (rosterBatters.length === 9 && rosterTeamCount <= 4) unlockAchievement('few_teams');
 if (t.roster.every(p => p && p.team !== t.baseName)) unlockAchievement('total_away');
-const weedsLim = WEEDS_LIMITS[teams.length];
-const allUnderThreshold = !!weedsLim && t.roster.every(p => {
-if (!p) return false;
-const avg = p.fStats
-? (p.fStats.meet + p.fStats.pow + p.fStats.run + p.fStats.def) / 4
-: (p.pStats.pow + p.pStats.con + p.pStats.sta) / 3;
-return avg < (p.fStats ? weedsLim.bat : weedsLim.pit);
-});
-if (rankAch && allUnderThreshold && (grade === 'C' || grade === 'B' || grade === 'A' || grade === 'S')) {
+const weedsGap = (isHonkaku() ? WEEDS_GAP_HONKAKU : WEEDS_GAP)[teams.length], others = teams.filter(x => x !== t);
+const weak = !!weedsGap && t.roster.every(Boolean) && others.reduce((x, y) => x + rosterMean(y), 0) / others.length - rosterMean(t) >= weedsGap;
+if (rankAch && weak && (grade === 'C' || grade === 'B' || grade === 'A' || grade === 'S')) {
 unlockAchievement('weeds_spirit');
 }
 }
 });
+teams.forEach((t, i) => { t.comment = commentOf[i](i); });
+tiltByScore(teams);
 const ranked = [...teams].sort(byFinalScore);
 const container = document.getElementById('ranking-first'), restBox = document.getElementById('ranking-container');
 restBox.innerHTML = '';
@@ -6685,7 +6694,7 @@ t.obMode = obModeOn;
 (index ? restBox : container).innerHTML += `
           <div class="bg-gray-800 rounded-lg p-4 border-l-8 ${t.color.border} shadow-xl ${g.grade === 'S' ? 'grade-s-glow' : ''}">
             <div class="flex justify-between items-center mb-2 border-b border-gray-600 pb-2">
-              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}</h3>
+              <h3 class="text-lg md:text-2xl font-black">${medal} ${index+1}位：${t.name.replace('(AI)','')}${t.isUser ? '<span class="ml-2 align-middle inline-block px-2 py-0.5 bg-[#f3f1ea] text-[#15171c] text-xs font-black rounded-sm">あなた</span>' : ''}</h3>
               <div class="flex items-center gap-2">
                 <span class="w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center font-black text-sm md:text-base" style="background:${g.color};color:${g.textColor}" title="${g.grade}ランク基準：${g.min}〜${g.max}pt">${g.grade}</span>
                 <div class="text-xl md:text-3xl font-black text-yellow-400">${t.finalScore} <span class="text-sm">pt</span></div>
@@ -6717,11 +6726,15 @@ t.obMode = obModeOn;
               <button onclick="window.showShareCard(${t.id}, '⚾ ドラフト採点結果', '${medal} ${index + 1}位')" class="flex-1 text-xs bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-full">📤 シェア画像を作成</button>
               <button onclick="window.showLineupCard(${t.id})" class="flex-1 text-xs bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-full">📇 オーダーカードを作る</button>
             </div>
+            ${t.isUser ? `<button onclick="window.openMyTeam()" class="w-full mt-2 text-sm bg-[#f3f1ea] hover:bg-white text-[#15171c] font-black py-3 rounded-full">このチームを保存する・友達に見せる</button>` : ''}
             ${t.isUser ? `<button onclick="window.showPickCard()" class="w-full mt-2 text-xs bg-red-700 hover:bg-red-600 text-white font-bold py-2 rounded-full">📺 1位指名カードを作る</button>` : ''}
           </div>
         `;
 });
 const userTeam = teams.find(t => t.isUser);
+['season-start-btn', 'season-entry'].forEach(id => document.getElementById(id).classList.toggle('hidden', !!mpRoomId || !userTeam));
+if (userTeam) document.getElementById('season-entry-team').textContent = userTeam.baseName;
+if (!mpRoomId && window.MyTeam && userTeam) { const vs = MyTeam.versus(userTeam); if (vs) container.insertAdjacentHTML('afterbegin', vs); }
 showStartingLineupAnnouncement(userTeam, () => {
 showScreen('screen-ranking');
 showAdBreak('ranking');
@@ -6738,39 +6751,7 @@ params.phrase_id = pickShareTagline(userTeam.radarData, userTeam.finalScore, isL
 gtag('event', 'result_view', params);
 }
 renderResultCTA(userTeam.name);
-loadChartJs().then(() => requestAnimationFrame(() => {
-ranked.forEach(t => {
-const ctx = document.getElementById(`radar-${t.id}`);
-if(ctx) {
-new Chart(ctx, {
-type: 'radar',
-data: {
-labels: ['パワー', 'ミート', '機動力', '守備力', '先発陣', '救援陣'],
-datasets: [{
-label: 'チーム戦力',
-data: t.radarData,
-backgroundColor: 'rgba(250, 204, 21, 0.4)',
-borderColor: 'rgba(250, 204, 21, 1)',
-pointBackgroundColor: 'rgba(250, 204, 21, 1)',
-borderWidth: 2,
-}]
-},
-options: {
-scales: {
-r: {
-angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
-grid: { color: 'rgba(255, 255, 255, 0.2)' },
-pointLabels: { color: '#cbd5e1', font: { size: 10, weight: 'bold' } },
-min: 0, max: 100,
-ticks: { display: false }
-}
-},
-plugins: { legend: { display: false } }
-}
-});
-}
-});
-})).catch(() => {});
+requestAnimationFrame(() => ranked.forEach(t => { const c = document.getElementById(`radar-${t.id}`); if (c) drawRadar(c, t.radarData); }));
 });
 };
 const MATCH_PACE = { slow: 2000, normal: 1000, fast: 200 };
@@ -6778,11 +6759,34 @@ let matchMode = 'normal';
 var matchView = null, matchViewLoad = null;
 let matchState = null;
 const MAX_INNING = 12;
-const RUN_EXPECTANCY = [
-[0.481, 0.859, 1.100, 1.350, 1.437, 1.704, 1.964, 2.282],
-[0.254, 0.509, 0.664, 0.950, 0.884, 1.130, 1.376, 1.520],
-[0.098, 0.224, 0.319, 0.353, 0.430, 0.478, 0.580, 0.736]
+const RUNS_LEFT = [
+[776,119,59,27,12,5,2,1],[648,129,116,59,27,12,5,4],[478,291,122,58,30,13,4,4],[395,373,120,61,28,15,5,4],
+[471,167,127,119,64,28,13,10],[384,253,128,124,56,35,9,11],[379,101,295,120,60,23,17,7],[319,124,187,119,130,62,32,28],
+[864,82,34,13,5,2,1,0],[764,99,82,34,13,5,2,1],[610,244,90,35,13,5,2,1],[533,327,87,34,12,5,2,1],
+[608,150,98,84,37,15,6,3],[533,218,109,90,29,15,4,2],[543,79,240,81,34,13,6,3],[483,117,156,99,83,36,15,11],
+[943,40,12,4,1,0,0,0],[884,55,41,13,4,1,0,0],[786,151,44,12,4,1,0,0],[729,211,40,15,4,1,0,0],
+[778,102,56,43,14,5,1,1],[730,150,59,43,11,6,1,1],[728,51,159,44,13,3,2,1],[677,84,110,63,46,15,4,2]
 ];
+let WIN_TABLE = null;
+function winChanceA(state) {
+const C = 20, cl = d => Math.max(-C, Math.min(C, d));
+const half = (W, h, st, d) => {
+const top = h % 2 === 0, inn = (h >> 1) + 1, P = RUNS_LEFT[st], sum = P.reduce((x, y) => x + y, 0); let w = 0;
+for (let r = 0; r < 8; r++) { const e = cl(top ? d + r : d - r); w += P[r] / sum * (inn >= 9 && e < 0 ? 0 : inn >= 9 && !top && e > 0 ? 1 : W[h + 1][e + C]); }
+return w;
+};
+if (!WIN_TABLE) WIN_TABLE = [0, 1].map(tie => {
+const W = Array.from({ length: 25 }, () => Array(2 * C + 1).fill(0)); for (let d = -C; d <= C; d++) W[24][d + C] = d > 0 ? 1 : d < 0 ? 0 : tie;
+for (let h = 23; h >= 0; h--) for (let d = -C; d <= C; d++) W[h][d + C] = half(W, h, 0, d); return W;
+});
+const over = state.over || state.inning > MAX_INNING || (!state.isTop && state.inning >= 9 && state.scoreB > state.scoreA), diff = state.scoreA - state.scoreB, gap = (state.teamA.finalScore || 0) - (state.teamB.finalScore || 0);
+if (over && diff) return diff > 0 ? 1 : 0;
+if (state.inning > MAX_INNING) return state.done ? 0.5 : tiebreakWinnerIsA(state.teamA, state.teamB) ? 1 : 0;
+const h = (state.inning - 1) * 2 + (state.isTop ? 0 : 1), at = tie => half(WIN_TABLE[tie], h, Math.min(2, state.outs) * 8 + getBaseIndex(state.bases), cl(diff));
+const w = Math.max(0.001, Math.min(0.999, state.done ? (at(0) + at(1)) / 2 : at(tiebreakWinnerIsA(state.teamA, state.teamB) ? 1 : 0)));
+const l = Math.log(w / (1 - w)) + 0.02 * gap * Math.max(0, 1 - (h + state.outs / 3) / 18);
+return 1 / (1 + Math.exp(-l));
+}
 function getBaseIndex(bases) {
 if (!bases[0] && !bases[1] && !bases[2]) return 0;
 if (bases[0] && !bases[1] && !bases[2]) return 1;
@@ -6864,7 +6868,7 @@ function createMatchState(teamA, teamB, opts = {}) {
 return {
 teamA, teamB,
 scoreA: 0, scoreB: 0,
-inning: 1, isTop: true, outs: 0,
+inning: 1, isTop: true, outs: 0, over: false,
 bases: [null, null, null],
 timer: null,
 lineupA: extractLineup(teamA, opts.gameNoA || 0),
@@ -6880,13 +6884,14 @@ const pitches = pitcher.stats.pitches;
 if (pitches <= sta * 1.5) return 1.0;
 return Math.max(0.7, 1.0 - ((pitches - sta * 1.5) * 0.01));
 }
-function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true, closerStage = 2) {
-if (currentStage >= 1 && inning >= 9 && isLeading) return closerStage;
+function scheduledPitcherStage(inning, fatigue = 1.0, currentStage = 0, isLeading = true, closerStage = 2, lead = 1) {
+if (currentStage >= 1 && inning >= 9 && isLeading && !(closerStage >= 3 && lead >= 4)) return closerStage;
 if (closerStage >= 3 && currentStage >= 1 && inning >= 8) return 2;
 if (inning >= 7 && fatigue <= 0.9) return 1;
 return 0;
 }
 function checkPitcherChange(state, log) {
+if (state.manager) { state.manager(state, log); return; }
 const defLineup = state.isTop ? state.lineupB : state.lineupA;
 const defTeam = state.isTop ? state.teamB : state.teamA;
 const stageKey = state.isTop ? 'stageB' : 'stageA';
@@ -6897,7 +6902,7 @@ const defScoreNow = state.isTop ? state.scoreB : state.scoreA;
 const atkScoreNow = state.isTop ? state.scoreA : state.scoreB;
 const seq = defLineup.pitchers.seq || [defLineup.pitchers.sp, defLineup.pitchers.rp, defLineup.pitchers.cp];
 const closerStage = seq.length - 1;
-const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow, closerStage);
+const scheduled = scheduledPitcherStage(state.inning, fatigue, state[stageKey], defScoreNow > atkScoreNow, closerStage, defScoreNow - atkScoreNow);
 let stage = state[stageKey];
 if (scheduled > stage) stage++;
 const dueToFatigue = !!current && stage < closerStage && fatigue <= 0.8;
@@ -6985,7 +6990,7 @@ const runner = state.bases[0];
 if (!runner || state.bases[1]) return;
 const runSpeed = runner.baseRun != null ? runner.baseRun : (runner.fStats ? runner.fStats.run : 50);
 if (runSpeed < 55) return;
-const stintTarget = Math.min(0.45, 0.021 * Math.exp(0.1164 * (runSpeed - 60)));
+const stintTarget = Math.min(0.6, Math.min(0.45, 0.021 * Math.exp(0.1164 * (runSpeed - 60))) * (state.runRate ? state.runRate[state.isTop ? 0 : 1] : 1));
 const attemptChance = 1 - Math.pow(1 - stintTarget, 1 / 2.3);
 if (Math.random() >= attemptChance) return;
 const atkTeam = state.isTop ? state.teamA : state.teamB;
@@ -6997,6 +7002,7 @@ successChance = Math.max(0.15, Math.min(0.9, successChance));
 if (Math.random() < successChance) {
 state.bases[1] = runner;
 state.bases[0] = null;
+if (runner.stats) runner.stats.sb = (runner.stats.sb || 0) + 1;
 if (log) log(`【${atkTeam.name.replace('(AI)','')}】<strong>${runner.name}</strong> 盗塁！ <span class="text-blue-600 font-bold">セーフ（二盗成功）</span>`);
 } else {
 state.bases[0] = null;
@@ -7016,8 +7022,10 @@ if (state.isTop) {
 state.isTop = false;
 if (state.inning >= 9 && state.scoreB > state.scoreA) return { done: true };
 } else {
+state.over = state.inning >= 9 && state.scoreA !== state.scoreB;
 state.isTop = true;
 state.inning++;
+if (state.over) return { done: true };
 }
 return { done: false };
 }
@@ -7030,7 +7038,7 @@ if (state.scoreA !== state.scoreB) return state.scoreA > state.scoreB;
 return state.tiebreakWinnerIsA !== undefined ? state.tiebreakWinnerIsA : tiebreakWinnerIsA(state.teamA, state.teamB);
 }
 function gameTick(state, log) {
-if (state.inning > 9 && state.scoreA !== state.scoreB) return { done: true };
+if (state.over) return { done: true };
 if (state.inning > MAX_INNING) {
 if (state.scoreA === state.scoreB && state.tiebreakWinnerIsA === undefined) {
 state.tiebreakWinnerIsA = tiebreakWinnerIsA(state.teamA, state.teamB);
@@ -7052,8 +7060,8 @@ pitcher.stats.pitches += pitchesThisAtBat;
 const fatigue = getPitcherFatigue(pitcher);
 const currentPPow = pStatsOrg.pow * fatigue;
 const currentPCon = pStatsOrg.con * fatigue;
-let hrProb  = 3  + (bStats.pow - currentPPow) * 0.15;
-let hitProb = 26 + (bStats.meet - currentPCon) * 0.3;
+let hrProb  = 2.7 + (bStats.pow - currentPPow) * 0.15;
+let hitProb = 25 + (bStats.meet - currentPCon) * 0.3;
 let bbProb  = 11.5 + (50 - currentPCon) * 0.15;
 let soProb  = 18 + (currentPPow - bStats.meet) * 0.2;
 hrProb = Math.max(0.5, hrProb);
@@ -7073,13 +7081,13 @@ processHit(state, 4, batter, pitcher, log);
 else if (rand < hrProb + (hitProb * 0.05)) {
 resultStr = "スリーベースヒット！";
 resultClass = "text-orange-600 font-black";
-batter.stats.hit++; pitcher.stats.hit++;
+batter.stats.hit++; batter.stats.d3 = (batter.stats.d3 || 0) + 1; pitcher.stats.hit++;
 processHit(state, 3, batter, pitcher, log);
 }
 else if (rand < hrProb + (hitProb * 0.25)) {
 resultStr = "ツーベースヒット！";
 resultClass = "text-orange-500 font-bold";
-batter.stats.hit++; pitcher.stats.hit++;
+batter.stats.hit++; batter.stats.d2 = (batter.stats.d2 || 0) + 1; pitcher.stats.hit++;
 processHit(state, 2, batter, pitcher, log);
 }
 else if (rand < hrProb + hitProb) {
@@ -7258,7 +7266,7 @@ if (matchState && matchState.live && matchState.ready) liveStep(true);
 };
 function startLiveMatch(teamA, teamB, opts) {
 closeMatchView();
-const state = matchState = createMatchState(teamA, teamB, opts); state.live = true;
+const state = matchState = (opts && opts.state) || createMatchState(teamA, teamB, opts); state.live = true; state.done = (opts && opts.done) || null;
 document.getElementById('match-team-a-name').textContent = teamA.name.replace('(AI)','');
 document.getElementById('match-team-b-name').textContent = teamB.name.replace('(AI)','');
 document.getElementById('match-log').innerHTML = '<p class="text-blue-600 border-b pb-1">プレイボール！</p>';
@@ -7312,18 +7320,7 @@ document.getElementById('match-outs').textContent = `●`.repeat(matchState.outs
 document.getElementById('base-1').className = `absolute top-1/2 right-0 transform -translate-y-1/2 w-4 h-4 rotate-45 ${matchState.bases[0] ? 'bg-yellow-400 shadow-[0_0_8px_#facc15]' : 'bg-gray-600'}`;
 document.getElementById('base-2').className = `absolute top-0 left-1/2 transform -translate-x-1/2 w-4 h-4 rotate-45 ${matchState.bases[1] ? 'bg-yellow-400 shadow-[0_0_8px_#facc15]' : 'bg-gray-600'}`;
 document.getElementById('base-3').className = `absolute top-1/2 left-0 transform -translate-y-1/2 w-4 h-4 rotate-45 ${matchState.bases[2] ? 'bg-yellow-400 shadow-[0_0_8px_#facc15]' : 'bg-gray-600'}`;
-const expectedRuns = RUN_EXPECTANCY[Math.min(2, matchState.outs)][getBaseIndex(matchState.bases)];
-let realScoreDiff = matchState.scoreA - matchState.scoreB;
-if (matchState.isTop) realScoreDiff += expectedRuns;
-else realScoreDiff -= expectedRuns;
-let remainingOutsA = Math.max(1, (9 - matchState.inning) * 3 + (matchState.isTop ? (3 - matchState.outs) : 0));
-let remainingOutsB = Math.max(1, (9 - matchState.inning) * 3 + (!matchState.isTop ? (3 - matchState.outs) : 0));
-let totalRemainingOuts = remainingOutsA + remainingOutsB;
-const weightMultiplier = Math.max(2, (54 / totalRemainingOuts));
-let wpDiff = realScoreDiff * weightMultiplier * 6.5;
-wpDiff += (matchState.teamA.finalScore - matchState.teamB.finalScore) * 0.5;
-let wpA = 50 + wpDiff;
-wpA = Math.max(1, Math.min(99, wpA));
+const w = winChanceA(matchState), wpA = w === 0 || w === 1 ? w * 100 : Math.max(1, Math.min(99, w * 100));
 const wpB = 100 - wpA;
 document.getElementById('wp-a-bar').style.width = `${wpA}%`;
 document.getElementById('wp-b-bar').style.width = `${wpB}%`;
@@ -7336,19 +7333,20 @@ matchState.timer = null;
 matchState.live = false;
 document.getElementById('speed-btn').style.display = 'none';
 document.getElementById('match-to-end').classList.add('hidden');
+updateMatchUI();
 addLog(`<span class="text-xl text-red-600">試合終了！ ${matchState.scoreA} - ${matchState.scoreB}</span>`);
 document.getElementById('match-inning').textContent = '試合終了';
 document.getElementById('match-outs').textContent = '';
 if (matchState.scoreA === matchState.scoreB) {
 const w = matchWinnerIsA(matchState) ? matchState.teamA : matchState.teamB;
-addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
+if (matchState.done) addLog(`<span class="text-yellow-600 font-black">${MAX_INNING}回引き分け</span>`); else addLog(`<span class="text-yellow-600 font-black">⚖️ ${MAX_INNING}回引き分け → 総合ptで${w.name.replace('(AI)', '')}の勝利</span>`);
 }
 if (matchView) {
 const s = matchState, aWins = matchWinnerIsA(s);
 matchView.updateBoard({ ...liveBoard(s), inning: 0, big: '試合終了' });
 matchView.end(aWins ? 'away' : 'home', [s.scoreA, s.scoreB], s.scoreA === s.scoreB ? '延長規定' : '', s.jumped);
 }
-recordPlayoffLiveResult(matchState, forcedWinner);
+if (!matchState.done) recordPlayoffLiveResult(matchState, forcedWinner);
 if (typeof gtag === 'function') {
 gtag('event', 'game_sim_complete', { mode: 'live', score_a: matchState.scoreA, score_b: matchState.scoreB });
 }
@@ -7357,9 +7355,10 @@ showScorebook();
 function generateBattingTable(lineup) {
 let html = `<table class="w-full scorebook-table mb-2 bg-gray-900 text-gray-200">
                     <thead><tr><th class="text-left w-1/3">打者</th><th>打数</th><th>安打</th><th>本塁打</th><th>打点</th><th>四球</th></tr></thead><tbody>`;
-lineup.batters.forEach((b, i) => {
+const rows = lineup.batters.flatMap((b, i) => [...(lineup.gone || []).filter(x => x.slot === i).map(x => [`${i + 1}. ${x.name}`, x]), [b.sub ? `　代 ${b.name}` : `${i + 1}. ${b.name}`, b]]);
+rows.forEach(([name, b]) => {
 html += `<tr>
-                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${i+1}. ${b.name}</td>
+                   <td class="text-left font-bold text-[10px] md:text-xs text-blue-200">${name}</td>
                    <td>${b.stats.ab}</td>
                    <td class="${b.stats.hit > 0 ? 'text-yellow-400 font-bold' : ''}">${b.stats.hit}</td>
                    <td class="${b.stats.hr > 0 ? 'text-red-400 font-bold' : ''}">${b.stats.hr}</td>
@@ -7517,7 +7516,8 @@ return br;
 function comboRule(key) {
 const h = isHonkaku();
 if (key === 'bullpen') return h ? { th: 79, n: 3 } : { th: 80, n: 2 };
-if (key === 'utility') return { n: h ? 6 : 5 };
+if (key === 'utility') return { n: h ? 7 : 6 };
+if (key === 'ace') return { n: h ? 3 : 2 };
 return null;
 }
 const SERIES_NAME = { '準々決勝': '1回戦', '準決勝': 'CS', '決勝': '日本シリーズ' };
@@ -7844,6 +7844,7 @@ renderPlayoffScreen();
 };
 window.continuePlayoffAfterLiveGame = function() {
 if (matchState && matchState.live) window.finishLiveMatch();
+if (matchState && matchState.done) { const f = matchState.done; matchState.done = null; closeMatchView(); f(matchState); return; }
 const match = getCurrentPlayoffMatch();
 if (match && match.resolved) advancePlayoffPointer();
 renderPlayoffScreen();

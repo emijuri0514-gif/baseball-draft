@@ -94,7 +94,7 @@ Play CDN（`cdn.tailwindcss.com`）はやめ、全ページで`css/tailwind.css`
   対象の関数は`scripts/position-thresholds/source-hash.mjs`の`HASHED_NAMES`。変わったPRでは「Position board thresholds」チェックが警告を出す。
   コメントだけの変更でも対象の関数の中なら警告が出るので、そのときも作り直す。
 - **選手データ（追加・所属・能力値）やAIの指名・採点を変えたら、基準表の作り直しだけで終わらせない**。AIだけのドラフトで、
-  ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_LIMITS）を変更の前後で比べ、ずれていれば合わせてから出す。
+  ランクの出方・コンボ・結果画像のひと言（SHARE_STAT_MEANS）・実績「雑草魂」（WEEDS_GAP）を変更の前後で比べ、ずれていれば合わせてから出す。
 - **選手データ（`initialDatabase`）や `getPosScore()` を変えたら、`npm run build:player-pages` で選手名鑑とポジション別ランキングも作り直す**。
   作り直し忘れは、PRの「Player pages (meikan and rankings)」チェックが知らせる。
 - **選手データ（`initialDatabase`・`MLB_DATABASE`・OB）を変えたら、`npm run build:gacha-players` で `data/gacha-players.json`（能力値ガチャ）も作り直す**。
