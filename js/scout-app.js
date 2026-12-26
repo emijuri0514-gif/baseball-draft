@@ -286,14 +286,14 @@
     window.scrollTo(0, same ? y : 0);
     if (AFTER[s]) AFTER[s](token);
   }
-  // 広告の枠は、プロの歩みのいちばん下と、まとめの画面の最初のカードの後ろ。画面を描き直しても広告が消えないよう、枠は #app の外に置いてあり、カードより後ろを #app2 に移す
+  // 広告の枠は、能力値の抽選とプロの歩みのいちばん下と、まとめの画面の最初のカードの後ろ。画面を描き直しても広告が消えないよう、枠は #app の外に置いてあり、カードより後ろを #app2 に移す
   function adsFor(app, s) {
     const rest = $('app2'), ads = window.dtAds; if (!rest) return;
     rest.innerHTML = '';
     if (s === 'finish') { const sec = document.createElement('section'), from = app.firstElementChild; sec.className = 'sg-screen'; while (from.children[1]) sec.appendChild(from.children[1]); rest.appendChild(sec); }
     if (!ads) return;
-    ['career', 'finish'].forEach(k => ads[k === s ? 'show' : 'hide'](`candidate_${k}`));
-    if (['paper', 'result', 'rush'].includes(s)) ads.prepare(); // 広告のある画面に入る前に、読み込む準備だけしておく
+    ['roll', 'career', 'finish'].forEach(k => ads[k === s ? 'show' : 'hide'](`candidate_${k}`));
+    if (['setup2', 'paper', 'result', 'rush'].includes(s)) ads.prepare(); // 広告のある画面に入る前に、読み込む準備だけしておく
   }
   // スマホの「戻る」：ページの外に出さず、1つ前の画面に戻す。戻れない画面（抽選・ドラフトの後など）では、その画面のまま
   let guarded = false;
