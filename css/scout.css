@@ -404,3 +404,15 @@ button.sg-btn.ghost2 { background: #3b2c1f; border: 2px solid #b8a68c; color: #f
 body:has(.sg-omen, .sg-rush, .sg-mob, .dr-cut, .dr-phone, .sg-sheet:not([hidden])) .ad-break { pointer-events: none; }
 .sg-about { max-width: 520px; margin: 28px auto 0; padding: 18px 18px 40px; border-top: 1px solid #57402c; color: #f1e7d3; } body[data-screen]:not([data-screen="setup1"]) .sg-about { display: none; } .sg-about h1 { margin: 0 0 8px; font-size: 18px; font-weight: 900; } .sg-about h2 { margin: 18px 0 6px; font-size: 16px; font-weight: 900; color: #fde68a; } .sg-about p { margin: 0; font-size: 15px; line-height: 1.85; } .sg-about a { color: #fde68a; text-decoration: underline; text-underline-offset: 3px; } .sg-about .links { margin-top: 22px; font-size: 14px; line-height: 2.1; }
 .sg-trail li { grid-template-columns: 82px 1fr auto; } .sg-trail li > span:nth-of-type(2), .sg-trail li > i:nth-of-type(2) { min-width: 104px; } .sg-trail span { white-space: nowrap; }
+
+/* メジャー挑戦（オファー・契約・号外・プロの歩みのメジャーの年） */
+.sg-years .us { border-top-color: #9db8a6; box-shadow: inset 4px 0 0 #1f5a3c; padding-left: 10px; }
+.sg-years .us em { color: #1f5a3c; }
+.sg-major .sg-bye { margin: 0 0 10px; }
+.sg-major .n { margin: 2px 0 8px; font-size: 16px; font-weight: 700; line-height: 1.7; }
+.sg-major .n b { color: #1f5a3c; font-size: 26px; }
+.sg-major .sg-option b { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; } .sg-major .sg-option b i { font-style: normal; }
+.sg-major .clubs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 9px; }
+.sg-major .clubs span { padding: 4px 10px; border: 1.5px solid #1f5a3c; border-radius: 6px; color: #1f5a3c; font-size: 15px; font-weight: 900; }
+.sg-major .sg-option { padding: 9px 12px; margin-bottom: 6px; }
+.sg-major .sg-option.on { border-color: #1f5a3c; background: #1f5a3c; }
