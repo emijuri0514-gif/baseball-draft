@@ -282,7 +282,10 @@
     for (let i = 0; i < runs; i++) if (rnd() >= p) r++;
     return r;
   }
-  function simulatePitcher(parts, role, rnd = Math.random) {
+  // PEN：抑え・中継ぎが1年に任される場面（セーブ・ホールドの機会）の数。平均的な投手で base、見込む防御率が1点良いと up だけ増え、年によって wave ほど揺れる
+  const PEN = { sv: [41, 7, 2.2], hld: [40, 7, 2.2] };
+  // fair：上の数え方をする（能力値ガチャ）。渡さなければ、だれでも抑え42・中継ぎ40（候補ガチャは、出番の数を自分の側で決めている）
+  function simulatePitcher(parts, role, rnd = Math.random, fair = false) {
     const m = {}; parts.forEach(p => { m[p.key] = p.val; if (p.key === 'vel') m.kmh = p.kmh; });
     const r = pitRates(m);
     const expect = Math.max(1.3, ERA_ADJ.e[0] + ERA_ADJ.e[1] * soft(m.pow) + ERA_ADJ.e[2] * soft(m.con) + ERA_ADJ.e[3] * (m.kmh ?? KMH_AVG));
@@ -304,13 +307,14 @@
       }
     } else {
       g = 52 + Math.round(gauss(rnd) * 3);
+      const [b0, up, wave] = role === '抑え' ? PEN.sv : PEN.hld, turns = fair ? Math.round(clamp(b0 + (ERA_ADJ.rp.mx - expect) * up + gauss(rnd) * wave, 28, 50)) : role === '抑え' ? 42 : 40;
       for (let i = 0; i < g; i++) {
         const s = pitchInnings(r, 3, rnd, 0);
         s.runs = adjustRuns(s.runs, 1, shift9, expect, rnd);
         outs += s.outs; runs += s.runs; so += s.so; bb += s.bb; h += s.h; hr += s.hr;
         const u = rnd();
         const lead = u < 0.4 ? 1 : u < 0.75 ? 2 : 3;
-        const chance = role === '抑え' ? i < 42 : i < 40;
+        const chance = i < turns;
         if (chance) {
           if (s.runs < lead) { if (role === '抑え') sv++; else hld++; }
           else if (s.runs > lead && rnd() < 0.7) l++;
