@@ -105,7 +105,7 @@
   const kindOf = (S, c, r0) => (r0 > 0.05 ? { first: 'order', two: 'order', team: 'team', east: 'home', west: 'home', mlb: 'mlb' }[c.heart.k] : null) || { hs: c.id % 2 ? 'parent' : 'school', univ: 'firm', corp: 'corp', ind: 'last' }[c.cat];
   // ドラフトの直後：自分が推薦した選手のうち、こじれた交渉（年に2人まで）。気持ちが固まっている選手は、すぐに決まる
   function talks(S) {
-    const me = S.draft.mine.filter(p => p.by === 'me'), z = me.find(p => C.byId(S, p.id).sea === 2), L = me.filter(p => p !== z).map(p => { const c = C.byId(S, p.id), r0 = C.refuse(S, c, p.r), t = trouble(S, c, p.r); return { id: p.id, r: p.r, k: kindOf(S, c, r0), t, on: hit(S, t) }; }).filter(q => q.on).sort((a, b) => b.t - a.t).slice(0, z ? 1 : 2).map(q => ({ id: q.id, r: q.r, k: q.k, n: 0, st: 'ask', used: [] })); if (z) L.unshift(SEA().open(S, z)); S.tk = { L, i: 0, no: [], cost: 0 }; return S.tk;
+    const me = S.draft.mine.filter(p => C.duty(S, p)), z = me.find(p => C.byId(S, p.id).sea === 2), L = me.filter(p => p !== z).map(p => { const c = C.byId(S, p.id), r0 = C.refuse(S, c, p.r), t = trouble(S, c, p.r); return { id: p.id, r: p.r, k: kindOf(S, c, r0), t, on: hit(S, t) }; }).filter(q => q.on).sort((a, b) => b.t - a.t).slice(0, z ? 1 : 2).map(q => ({ id: q.id, r: q.r, k: q.k, n: 0, st: 'ask', used: [] })); if (z) L.unshift(SEA().open(S, z)); S.tk = { L, i: 0, no: [], cost: 0 }; return S.tk;
   }
   const word = (c, k) => ({ ...TK[k], q: TK[k].q.replace('{team}', c.heart.team || '別の球団') });
   const odds = (S, q, i) => { const c = C.byId(S, q.id), [, b, w] = TK[q.k].op[i]; return C.clamp(b + (c.like - 30) / 220 + (w === 'visit' ? c.like / 260 : 0) + q.n * 0.08 + S.rank * 0.02, 0.12, 0.95); };
