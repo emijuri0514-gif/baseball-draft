@@ -37,8 +37,13 @@
     gacha_about: '8649808210',  // ページ下の説明（能力と成績の出し方の後）
     // ドラフト候補ガチャ（draft-candidate.html）。会議の画面には出さない
     candidate_first: '8649808210',  // 最初の画面の「次へ」と、下の説明の間
-    candidate_roll: '2912451712',   // 能力値の抽選の画面のいちばん下
-    candidate_career: '2912451712', // プロの歩みの画面のいちばん下
+    // 下の6つは、それぞれの画面のいちばん下（どの画面にどの枠を出すかは js/scout-app.js の AD_OF）
+    candidate_menu: '8649808210',   // 設定・シェア・スクラップ帳
+    candidate_roll: '2912451712',   // 能力値の抽選・入れ替え
+    candidate_letters: '8649808210', // 調査書
+    candidate_choice: '2912451712', // 進路・新聞・会見・条件・進学
+    candidate_result: '8649808210', // 号外・指名の結果
+    candidate_career: '2912451712', // プロの歩み・引退の一面・一気に進む
     candidate_finish: '2912451712', // 引退したあとのまとめの画面の、カードと保存のボタンの間
     candidate_about: '8649808210'   // 最初の画面の下、説明の後
   };
@@ -53,6 +58,9 @@
     '.ad-break-label{margin:0 0 6px;font-size:11px;line-height:1.4;letter-spacing:.08em;color:#9ca3af;text-align:left;}' +
     '.ad-break-box{min-height:280px;border-top:1px solid rgba(156,163,175,.35);}' +
     '.ad-break-box ins{display:block;width:100%;height:280px;}' +
+    // data-ad-quiet の枠：広告が届くまで、見出しと線を出さない（届かなかったときに、枠が出てから消えるのを見せない）
+    '.ad-break[data-ad-quiet]:not([data-ad-ok]) .ad-break-label{visibility:hidden;}' +
+    '.ad-break[data-ad-quiet]:not([data-ad-ok]) .ad-break-box{border-top-color:transparent;}' +
     '.ad-break:has(ins[data-ad-status="unfilled"]){display:none;}';
 
   var scriptLoaded = false, scriptReady = false, scriptFailed = false;
@@ -64,18 +72,18 @@
   //   ②adsbygoogle.js が読めなかった（広告を止める設定・通信の失敗）ら、出した枠を全部隠す
   // ③15秒たっても AdSense が枠を処理していない（data-adsbygoogle-status がない）ときも隠す
   function collapse(el) {
-    el.setAttribute('data-ad-empty', '1');
+    el.setAttribute('data-ad-empty', String(Date.now()));
     el.hidden = true;
   }
   function watch(el) {
     var ins = el.querySelector('.ad-break-box ins');
     if (!ins || ins.getAttribute('data-ad-watch')) return;
     ins.setAttribute('data-ad-watch', '1');
-    var check = function () { if (ins.getAttribute('data-ad-status') === 'unfilled') collapse(el); };
+    var check = function () { var st = ins.getAttribute('data-ad-status'); if (st === 'unfilled') collapse(el); else if (st) el.setAttribute('data-ad-ok', '1'); };
     if ('MutationObserver' in window) new MutationObserver(check).observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
     setTimeout(function () {
       check();
-      if (dryRun() || ins.getAttribute('data-adsbygoogle-status')) return;
+      if (dryRun() || ins.getAttribute('data-adsbygoogle-status')) { if (!el.getAttribute('data-ad-empty')) el.setAttribute('data-ad-ok', '1'); return; }
       ins.removeAttribute('data-ad-watch');
       if (!scriptFailed && el.getBoundingClientRect().width <= 0) release(el); else collapse(el); // 処理される前に画面が変わった枠は、次に出たときにやり直す
     }, 15000);
@@ -211,8 +219,18 @@
 
   function find(place) { return document.querySelector('.ad-break[data-ad-place="' + place + '"]'); }
 
+  // 広告が届かなかった data-ad-quiet の枠は、1分以上たってから、またその画面に来たときに、もう一度だけ頼み直せるよう空に戻す
+  // （ページを読み直さずに何人も続けて遊ぶページ用。広告が出ている枠は頼み直さない）
+  function revive(el) {
+    var at = Number(el.getAttribute('data-ad-empty'));
+    if (!at || !el.hasAttribute('data-ad-quiet') || scriptFailed || Date.now() - at < (window.__adsRetryMs || 60000)) return;
+    ['data-ad-empty', 'data-ad-built', 'data-ad-filled', 'data-ad-ok'].forEach(function (k) { el.removeAttribute(k); });
+    el.textContent = '';
+  }
+
   function show(place) {
     var el = find(place);
+    if (el) revive(el);
     if (!el || !SLOTS[place] || !allowed() || el.getAttribute('data-ad-empty')) return;
     injectCss();
     build(el, place);
