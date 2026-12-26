@@ -18,7 +18,9 @@
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
-    bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 } },
+    bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 }, love: { bonusMan: 0, salaryMult: 1.25 } },
+    // 意中の球団だけ、と決めて他の球団を断った後：その球団だけは、待っていることを知っている（評価の下がりを受けず、さらに熱心になる）
+    waited: 10,
     // 縛りで入団を断ると、独立Lで1年待ち、能力は入れ替えずに翌年のドラフトへ。「扱いにくい」と見られて興味も下がる
     boundMissPenalty: 8,
     // 独立Lで指名漏れしたとき、育成の最後の枠でプロ入りできるのは調査書がこの数以上のとき（足りなければ現役を終える）
@@ -396,7 +398,7 @@
   // ---------- 調査書（何球団から届くか） ----------
   // 画面に出す熱心さ（1〜100）。64から調査書、88から1位候補
   const heatOf = sc => Math.floor(clamp(sc, 1, 100)); // 切り捨て：63.9 を「64」と出すと、調査書がないのに線に届いて見える
-  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press }
+  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press, wish }。wish：意中縛りで待っている球団の名前
   // press：記者会見。null（開いていない・開かない）／{ kind: 'all' }／{ kind: 'love', team: 球団名 }。会見の前にもらった調査書は、熱心さが下がってもなくならない（線より下には下げない）
   function computeInquiry(ctx) {
     const { mode, data, parts, stageKey, focusKey } = ctx;
@@ -407,12 +409,12 @@
     const maxPart = sorted[0], minPart = sorted[sorted.length - 1];
     const base = TUNE.base + TUNE.slope * pro.z + (trendFit.delta || 0) * TUNE.trendScale - (ctx.penalty || 0);
     const teams = teamTastes(mode, ctx.seed || 1).map(t => {
-      let sc = base + t.noise;
+      let sc = base + t.noise + (ctx.wish === t.name ? (ctx.penalty || 0) + TUNE.waited : 0);
       if (t.prefCareer === stageKey) sc += TUNE.prefCareer;
       if (t.loveKeys.includes(maxPart.key) || (focusKey && focusKey !== 'any' && t.loveKeys.includes(focusKey))) sc += TUNE.loveKey;
       const was = sc, love = !!press && press.kind === 'love' && press.team === t.name;
       if (press) { sc += press.kind === 'all' ? TUNE.press.all : love ? TUNE.press.love : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
-      return { ...t, interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
+      return { ...t, interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, waited: ctx.wish === t.name, fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
     const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest), count = teams.filter(t => t.arrived).length, fresh = teams.filter(t => t.fresh).length;
     return {
@@ -463,9 +465,9 @@
     }
     return { bidCount: 0, bidders: [], finalRound, winner };
   }
-  // 縛り：上位3位縛りは4位以下（育成を含む）、支配下縛りは育成なら入団しない。宣言しても指名のされ方は変わらない
-  function boundMissed(bound, finalRound) {
-    return (bound === 'top3' && finalRound > 3) || (bound === 'shihaika' && finalRound >= 7);
+  // 縛り：上位3位縛りは4位以下（育成を含む）、支配下縛りは育成、意中縛りは会見で話した球団でなければ入団しない。宣言しても指名のされ方は変わらない。love：意中の球団からの指名か
+  function boundMissed(bound, finalRound, love) {
+    return (bound === 'top3' && finalRound > 3) || (bound === 'shihaika' && finalRound >= 7) || (bound === 'love' && !love);
   }
   function roundLabel(r, bidCount) {
     if (r === 1) return bidCount >= 2 ? `ドラフト1位（${bidCount}球団競合）` : 'ドラフト1位（単独指名）';
@@ -496,7 +498,7 @@
   const ROOKIE_PAY = { hs: { 1: 1000, 1.5: 800, 2: 700, 3: 600, 4: 550, 5: 520, 6: 500, 7: 250 }, other: { 1: 1600, 1.5: 1500, 2: 1200, 3: 1000, 4: 850, 5: 750, 6: 700, 7: 300 } };
   const ROOKIE_MAX = 1600;
   const roundPay = v => (v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100); // 画面に出す形と同じ丸め方
-  const boundWon = player => { const dr = player.draftResult; return !!(dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound)); };
+  const boundWon = player => { const dr = player.draftResult; return !!(dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound, dr.love)); };
   function rookiePay(player) {
     const dr = player.draftResult || { finalRound: 6 }, hs = player.career === 'hs';
     const base = hs && dr.finalRound === 1 && dr.bidCount >= 3 ? 1500 : ROOKIE_PAY[hs ? 'hs' : 'other'][dr.finalRound];
