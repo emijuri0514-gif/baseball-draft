@@ -85,9 +85,10 @@
     mound(c, now) {
       const o = this.o, H = this.H, p = o.ball, rh = o.hand !== '左', gy = H * .80, bh = Math.min(200, H * .52), t = o.swing ? (now - o.swing.at) / 1000 - .30 : -.95; if (o.rays) rays(c, o.rays[0], o.rays[1], o.rays[2], W, H, 74, 3 + Math.floor(now / 70) % 3, INK, .9);
       sprite(c, 'ump0', 0, 158 + (rh ? -30 : 30), gy - 6, bh * .80); sprite(c, o.catch ? 'cat1' : 'cat0', 0, 158, gy + 6, bh * .60); sprite(c, 'swf', o.swing ? this.frameAt(SWF_T, t) : 0, rh ? 262 : 54, gy + 10, bh, !rh);
-      // 直前の球の残像：同じ道に見せられるか
-      if (o.ghost && !p) { const g = o.ghost; c.save(); c.setLineDash([2, 5]); c.strokeStyle = INK; c.lineWidth = 2.2; c.beginPath(); for (let i = 0; i <= 14; i++) { const a = this.path(g, .12 + i / 14 * .88); i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]); } c.stroke(); c.restore(); }
-      this.zoneDraw(c, now); if (o.aimBall !== undefined && o.aim >= 0 && o.aimBall) { const e = this.spot(o.aim, true, 1); c.strokeStyle = SHU; c.lineWidth = 3; c.beginPath(); c.arc(e[0], e[1], 9, 0, 6.3); c.stroke(); }
+      this.zoneDraw(c, now);
+      // 直前の球の残像：来た道と、薄い球の跡。同じ道に見せられるかの手がかり
+      if (o.ghost && !p) { const g = o.ghost, P = Array.from({ length: 27 }, (_, i) => this.path(g, Math.pow(i / 26, 2.2))); c.save(); c.lineCap = 'round'; c.setLineDash([1, 6.5]); c.strokeStyle = INK; c.lineWidth = 3.4; c.beginPath(); P.forEach((a, i) => (i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]))); c.stroke(); c.setLineDash([]); [7, 11, 16, 21].forEach((i, n) => { const a = P[i]; c.globalAlpha = .45 + n * .15; c.beginPath(); c.arc(a[0], a[1], a[2], 0, 6.3); c.fillStyle = PAPER; c.fill(); c.lineWidth = 1.6; c.stroke(); }); c.restore(); }
+      if (o.aimBall !== undefined && o.aim >= 0 && o.aimBall) { const e = this.spot(o.aim, true, 1); c.strokeStyle = SHU; c.lineWidth = 3; c.beginPath(); c.arc(e[0], e[1], 9, 0, 6.3); c.stroke(); }
       if (p && p.t >= 0 && p.t < 1.001) { const a = this.path(p, p.t), q = this.path(p, Math.max(0, p.t - .12)); c.strokeStyle = INK; c.lineWidth = a[2] * .8; c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(lerp(q[0], a[0], .5), lerp(q[1], a[1], .5)); c.stroke(); ball(c, a[0], a[1], a[2], now * .02); }
     }
 
