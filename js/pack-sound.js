@@ -1,0 +1,24 @@
+// 高校野球パックの音（Web Audio でその場で作る。音のファイルはない）
+(function (root) {
+  'use strict';
+  let ctx = null, out = null, nb = null, rip = null; const S = { on: true };
+  const init = () => { try { const A = root.AudioContext || root.webkitAudioContext; if (!ctx && A) { ctx = new A(); out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; } return S.on && ctx; };
+  const env = (v, a, d, t) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(out); return g; };
+  const tone = (f, f2, type, v, a, d, w = 0) => { const t = ctx.currentTime + w, o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); o.connect(env(v, a, d, t)); o.start(t); o.stop(t + a + d + .05); };
+  const hiss = (f, q, v, a, d, w = 0, f2 = f, type = 'bandpass') => { const t = ctx.currentTime + w, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(); s.buffer = nb; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + a + d); s.connect(b); b.connect(env(v, a, d, t)); s.start(t); s.stop(t + a + d + .05); };
+  const play = f => (...a) => { if (init()) f(...a); };
+  Object.assign(S, {
+    init, tap: play(() => tone(660, 520, 'sine', .08, .004, .06)), slide: play(() => hiss(2600, .8, .05, .02, .12, 0, 1500)),
+    // ふちを切る音：指が進むほど高く
+    cut: play(p => { const t = ctx.currentTime; if (rip && t - rip < .028) return; rip = t; hiss(2400 + p * 2600, 1.2, .16, .003, .045); }),
+    tear: play(() => { hiss(3200, .7, .34, .01, .34, 0, 900); hiss(900, .6, .12, .02, .5, .08, 300); }),
+    flip: play(() => { hiss(1900, 1, .16, .004, .08, 0, 900); tone(210, 150, 'triangle', .08, .004, .08, .05); }),
+    think: play(i => tone(196 + i * 24, 196 + i * 24, 'sine', .07, .02, .22)),
+    // 昇格。k：いまの段（1〜4）
+    up: play(k => { hiss(500, .7, .2, .01, .5, 0, 3800); [0, 4, 7, 12].slice(0, k + 1).forEach((n, i) => { const f = 392 * Math.pow(2, (n + k * 2) / 12); tone(f, f, 'triangle', .13, .008, .5, i * .06); tone(f * 2, f * 2, 'sine', .04, .008, .4, i * .06); }); }),
+    // 試合の始まりと終わりに鳴るサイレン
+    siren: play((v = 1) => { const t = ctx.currentTime, o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 1500; o.type = 'sawtooth'; o2.type = 'square'; [[o, 1], [o2, 1.004]].forEach(([x, k]) => { x.frequency.setValueAtTime(190 * k, t); x.frequency.exponentialRampToValueAtTime(560 * k, t + .9); x.frequency.setValueAtTime(560 * k, t + 1.7); x.frequency.exponentialRampToValueAtTime(200 * k, t + 3); x.connect(f); x.start(t); x.stop(t + 3.05); }); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.075 * v, t + .5); g.gain.setValueAtTime(.075 * v, t + 1.8); g.gain.exponentialRampToValueAtTime(.0001, t + 3); f.connect(g); g.connect(out); }),
+    crowd: play((v = 1) => { hiss(950, .5, .16 * v, .3, 1.7, 0, 1300); hiss(520, .6, .12 * v, .4, 1.9); }), bat: play(() => { tone(2100, 1500, 'square', .09, .001, .05); hiss(3600, 1.5, .3, .001, .07); }), count: play(() => tone(1250, 1250, 'square', .018, .002, .02)), done: play(() => { tone(523, 523, 'triangle', .1, .005, .25); tone(784, 784, 'triangle', .1, .005, .4, .1); })
+  });
+  root.PackSound = S;
+})(window);

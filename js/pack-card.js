@@ -1,0 +1,123 @@
+// 高校野球パック：カードと、パックの包みの絵（canvas）。絵の写真は ART の表から選ぶ（画像を差し替えるときは、この表だけ直す）
+// ・段（rar）は、いま見せる段で描く。確定の段は、昇格の演出が終わるまで、この絵にも画面にも出さない
+(function (root) {
+  'use strict';
+  const W = 630, H = 880, C = root.PackCore, SANS = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic Medium","YuGothic","Meiryo",sans-serif', SERIF = '"Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Yu Mincho","YuMincho",serif';
+  // [画像, 横の中心（0〜1）, 縦の中心, 拡大]
+  const ART = {
+    now: [[['images/candidate/farm-field.webp', .5, .5, 1], ['images/career/month-spring.webp', .5, .34, 1], ['images/career/month-jingu-june.webp', .5, .3, 1]], [['images/career/month-koshien-spring.webp', .5, .3, 1], ['images/candidate/next-univ.webp', .58, .5, 1], ['images/career/month-jingu-fall.webp', .5, .3, 1]], [['images/career/month-koshien-summer.webp', .5, .3, 1], ['images/career/paper-dayb.webp', .5, .4, 1], ['images/career/paper-dayp.webp', .5, .4, 1]],
+      [['images/career/paper-slide.webp', .5, .5, 1], ['images/career/paper-catcher2.webp', .5, .4, 1], ['images/career/paper-field.webp', .5, .42, 1], ['images/career/paper-throw.webp', .5, .4, 1]], [['images/career/paper-pitcher3.webp', .5, .42, 1], ['images/candidate/paper-batter.webp', .5, .42, 1], ['images/career/paper-batter3.webp', .5, .42, 1], ['images/candidate/paper-batter2.webp', .5, .4, 1]]],
+    old: [['images/career/month-office.webp', .5, .3, 1], ['images/career/retire.webp', .5, .5, 1], ['images/candidate/not-picked.webp', .5, .45, 1], ['images/candidate/paper-pitcher.webp', .5, .4, 1]]
+  };
+  // 地方ごとの色 [濃い, 薄い]
+  const HUE = [['#3f8fbe', '#bfe0ef'], ['#4d9a4a', '#cfe8bd'], ['#c8453c', '#f5c9b8'], ['#4b69b8', '#c8d3f1'], ['#d08222', '#f8ddaa'], ['#8a4aa8', '#e2c8ec'], ['#1f9287', '#bce5dc'], ['#c43f78', '#f6c6d8']];
+  const imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise(o => { const i = new Image(); i.onload = () => o(i); i.onerror = () => o(null); i.src = u; }));
+  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
+  const artOf = (c, rar) => { const L = c.st ? ART.old : ART.now[rar]; return L[hash(c.id) % L.length]; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const grad = (g, x0, y0, x1, y1, L) => { const q = g.createLinearGradient(x0, y0, x1, y1); L.forEach((c, i) => q.addColorStop(L.length > 1 ? i / (L.length - 1) : 0, c)); return q; };
+  function cover(g, im, x, y, w, h, cx = .5, cy = .5, z = 1) { if (!im) { g.fillStyle = '#8fb6c9'; g.fillRect(x, y, w, h); return; } const s = Math.max(w / im.width, h / im.height) * z, sw = w / s, sh = h / s, sx = Math.max(0, Math.min(im.width - sw, im.width * cx - sw / 2)), sy = Math.max(0, Math.min(im.height - sh, im.height * cy - sh / 2)); g.drawImage(im, sx, sy, sw, sh, x, y, w, h); }
+  // 幅に入る大きさで書く
+  function text(g, s, x, y, o) { let z = o.size; const f = () => { g.font = `${o.w || 900} ${z}px ${o.f || SANS}`; }; f(); while (z > (o.min || 14) && g.measureText(s).width > o.max) { z -= 1; f(); } g.textAlign = o.a || 'left'; g.textBaseline = 'alphabetic'; if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = o.lw || 8; g.strokeStyle = o.stroke; g.strokeText(s, x, y, o.max); } g.fillStyle = o.c || '#17181c'; g.fillText(s, x, y, o.max); return z; }
+  function wrap(g, s, max) { const L = []; let l = ''; for (const c of s) { if (g.measureText(l + c).width > max && l) { if (/[、。）」]/.test(c)) { L.push(l + c); l = ''; continue; } L.push(l); l = c; } else l += c; } if (l) L.push(l); return L; }
+  // 県の形
+  const NAMES = '北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' '), PATH = {};
+  function pref(p) { if (PATH[p]) return PATH[p]; const d = root.CareerMap && root.CareerMap.P[NAMES[p]]; if (!d) return null; const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); v.setAttribute('style', 'position:absolute;width:0;height:0'); v.appendChild(e); document.body.appendChild(v);
+    // 遠い離島まで入れると本土が小さくなるので、いちばん大きい島の6%より小さい島は描かない
+    const L = d.split('M').slice(1).map(s => { e.setAttribute('d', 'M' + s); const b = e.getBBox(); return { s: 'M' + s, a: b.width * b.height }; }), mx = Math.max(...L.map(x => x.a)), q = L.filter(x => x.a >= mx * .06).map(x => x.s).join(''); e.setAttribute('d', q); const b = e.getBBox(); v.remove(); return PATH[p] = { p: new Path2D(q), b }; }
+  function drawPref(g, p, x, y, size, fill, stroke, lw = 3) { const q = pref(p); if (!q) return; const s = size / Math.max(q.b.width, q.b.height); g.save(); g.translate(x - q.b.width * s / 2, y - q.b.height * s / 2); g.scale(s, s); g.translate(-q.b.x, -q.b.y); if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(q.p); } if (fill) { g.fillStyle = fill; g.fill(q.p); } g.restore(); }
+  // 銀・金・虹の縁
+  function foil(g, x, y, w, h, rar, old) {
+    const L = old ? (rar >= 4 ? ['#0c0b0d', '#3a3036', '#0f0d10', '#54462c', '#141114', '#38343f', '#0c0b0d'] : rar >= 2 ? ['#191512', '#5d4b25', '#1d1813', '#7a6332', '#191512'] : ['#b89b66', '#ead9b0', '#a8874f', '#e3cd9b', '#98783f'])
+      : [['#d3cec2', '#e9e5db', '#cbc5b7'], ['#b9bec6', '#f4f6f8', '#a9aeb8', '#eef0f3', '#b3b8c1'], ['#a7b0bd', '#fbfcfd', '#94a0b0', '#f6f8fb', '#8e9aab', '#eef2f6'], ['#c89b3d', '#fff1bf', '#b98524', '#ffeeb2', '#a87418', '#f6dc92'], ['#c9ccd4', '#ffd9e6', '#cfe8ff', '#fdf6c9', '#d5f5de', '#e4d4ff', '#c4c9d3', '#ffffff', '#b8bec9']][rar];
+    g.fillStyle = grad(g, x, y, x + w, y + h, L); g.fillRect(x, y, w, h);
+    if (rar >= 3 || old && rar >= 2) { g.save(); g.globalAlpha = old ? .18 : .34; for (let i = -h; i < w; i += 34) { g.fillStyle = i % 68 ? '#fff' : old ? '#d6b45e' : 'rgba(120,140,200,.5)'; g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i + 10, y); g.lineTo(x + i + 10 + h, y + h); g.lineTo(x + i + h, y + h); g.fill(); } g.restore(); }
+  }
+  // 手前に出る光の帯（上位のカードだけ）
+  function swoosh(g, a, b, c, w, L) { // a→c へ、b でふくらむ曲線。真ん中が太く、両端がとがる
+    const P = t => [(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]], up = [], dn = []; for (let i = 0; i <= 24; i++) { const t = i / 24, p = P(t), q = P(Math.min(1, t + .01)), o = P(Math.max(0, t - .01)), dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1, k = Math.pow(Math.sin(Math.PI * Math.pow(t, .75)), 1.3) * w; up.push([p[0] - dy / l * k, p[1] + dx / l * k]); dn.push([p[0] + dy / l * k * .35, p[1] - dx / l * k * .35]); }
+    g.beginPath(); up.concat(dn.reverse()).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.fillStyle = grad(g, a[0], a[1], c[0], c[1], L); g.fill();
+  }
+  function ribbons(g, old, seed) {
+    const L = old ? [['#fff3cf', '#c99a3a', '#6d4c14'], ['#f7e2a6', '#a67a26', '#3d2a0b'], ['#e8c768', '#8a641c', '#2a1c07']] : [['#ffe9b0', '#ff7a1a', '#d02a12'], ['#8fc6ff', '#2a62d8', '#16307e'], ['#fff', '#ffcf3d', '#f08a12']], r = C.rng(seed);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 7; const S = [[-40, 330, 60, 60, 330, 26, 24], [W + 40, 150, W - 40, 420, W - 330, 500, 26], [-30, 470, 150, 560, 360, 470, 15], [W + 30, 330, W - 130, 230, W - 210, 60, 13], [-30, 130, 90, 190, 150, 420, 11], [W + 30, 520, W - 170, 470, W - 300, 380, 10]];
+    S.forEach((q, i) => { const j = () => (r() - .5) * 60; swoosh(g, [q[0], q[1] + j()], [q[2] + j(), q[3] + j()], [q[4] + j(), q[5] + j()], q[6] * (.8 + r() * .5), L[(i + seed) % 3]); }); g.shadowBlur = 0;
+    for (let i = 0; i < 34; i++) { const x = r() * W, y = 60 + r() * 440, l = 5 + r() * 24, a = -.75 + r() * .4; if (Math.abs(x - W / 2) < 120 && y > 120 && y < 380) continue; g.strokeStyle = old ? '#f8e6b2' : i % 3 ? '#fff' : '#ffd98a'; g.lineWidth = .8 + r() * 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } g.restore();
+  }
+  function ball(g, x, y, r, tilt = .5) {
+    const q = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(.6, '#f1ede2'); q.addColorStop(1, '#a9a08d'); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.clip(); g.translate(x, y); g.rotate(tilt); g.strokeStyle = '#c2352b'; g.lineWidth = r * .045;
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(s * r * 1.28, 0, r * .95, 0, 7); g.stroke(); for (let a = -1; a <= 1; a += .16) { const an = s < 0 ? a * .9 : Math.PI + a * .9, cx = s * r * 1.28 + Math.cos(an) * r * .95, cy = Math.sin(an) * r * .95; g.beginPath(); g.moveTo(cx - r * .075, cy - r * .05 * s * (a < 0 ? 1 : 1)); g.lineTo(cx + r * .075, cy + r * .05); g.stroke(); } } g.restore();
+  }
+  const KIND = c => (c.st ? { recessed: '休部', closed: '閉校', renamed: '旧校名' }[c.st] : c.joint ? '連合' : c.champ ? '優勝校' : c.kos >= 25 ? '常連' : c.kos ? '出場校' : '未出場');
+  const PT = [0, 1, 4, 10, 24];
+  // カードの表。o：{ rar（見せる段）, d（詳細）, com（県のひと言） }
+  async function face(cv, c, o) {
+    const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, A = artOf(c, rar), im = await load(A[0]), hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, H, 34); g.clip(); foil(g, 0, 0, W, H, rar, old);
+    const m = 22, bw = W - m * 2; g.save(); rr(g, m, m, bw, H - m * 2, 18); g.clip();
+    // 下地：県の形を、うすく大きく
+    g.fillStyle = dark ? grad(g, 0, 480, W, H, ['#241d16', '#0f0d0c']) : grad(g, 0, 440, W, H, [hue[1], '#fffdf6', hue[1]]); g.fillRect(m, m, bw, H); g.save(); g.globalAlpha = dark ? .16 : .2; drawPref(g, c.p, W * .72, 660, 330, hue[dark ? 1 : 0]); g.restore();
+    // 絵
+    const ah = big ? 484 : 440, ay = big ? m : 92; g.save(); if (!big) { rr(g, 40, ay, W - 80, ah - 92 + 28, 8); g.clip(); } if (old) g.filter = rar >= 2 ? 'sepia(.75) contrast(1.12) brightness(.78)' : 'sepia(.85) brightness(1.02)'; cover(g, im, big ? m : 40, ay, big ? bw : W - 80, big ? ah : ah - 64, A[1], A[2], A[3]); g.filter = 'none';
+    if (big) { g.fillStyle = grad(g, 0, ay, 0, ay + 120, [dark || old ? 'rgba(12,9,6,.78)' : 'rgba(10,16,34,.72)', 'rgba(0,0,0,0)']); g.fillRect(m, ay, bw, 120); const q = g.createLinearGradient(0, ah - 130, 0, ah + m); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, dark ? '#1c1611' : old ? '#e6d4ae' : hue[1]); g.fillStyle = q; g.fillRect(m, ah - 130, bw, 160); } g.restore();
+    if (!big) { g.lineWidth = 4; g.strokeStyle = dark ? '#a9873e' : rar ? '#8b94a3' : '#a59f8e'; rr(g, 40, ay, W - 80, ah - 64, 8); g.stroke(); }
+    // 県の印
+    g.restore(); if (big) ribbons(g, old, hash(c.id)); g.save(); const ex = big ? 98 : 92, ey = big ? 446 : 424; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#e9cf8f' : '#fff', dark ? '#1b1510' : hue[0], 9); g.restore(); drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#e9cf8f' : '#fff');
+    g.restore();
+    // 上の段：区分・校名・出場数
+    const lt = big ? '#fff' : ink, kd = KIND(c), num = String(c.kos), out = big ? (old ? '#1b1308' : '#14204a') : dark ? '#120d08' : '#fff';
+    rr(g, 36, 40, 74, 34, 17); g.fillStyle = big ? 'rgba(255,255,255,.94)' : dark ? '#e8d3a0' : '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(); text(g, kd, 73, 64, { size: 20, max: 66, a: 'center', c: '#26231c' });
+    g.font = `900 52px ${SANS}`; const nw = g.measureText(num).width; text(g, num, W - 70, 78, { size: 52, max: 120, a: 'right', c: c.kos ? (big ? '#ffd24a' : '#c5301f') : big ? '#fff' : '#77715f', stroke: out, lw: 9 }); text(g, '回', W - 40, 76, { size: 24, max: 40, a: 'right', c: lt, stroke: out, lw: 6 }); text(g, '甲子園', W - 78 - nw, 75, { size: 19, max: 80, a: 'right', c: lt, stroke: out, lw: 5 });
+    text(g, c.n, 122, 78, { size: 47, min: 20, max: W - 122 - 160 - nw, c: big ? '#fff' : ink, stroke: out, lw: 9 });
+    // 県名と、夏・春
+    const by = big ? 472 : 452; rr(g, 158, by, W - 158 - 34, 38, 6); g.fillStyle = dark ? '#8c6f33' : hue[0]; g.fill(); text(g, o.pref || NAMES[c.p], 174, by + 28, { size: 23, max: 110, c: '#fff' });
+    text(g, c.kos ? `夏 ${d.s || 0}回　春 ${d.h || 0}回${c.st === 'renamed' && c.yr ? `（${c.yr}）` : ''}` : c.joint ? '部員を合わせて、1つのチームで出場' : '甲子園出場をめざす', W - 50, by + 27, { size: 21, min: 13, max: 310, a: 'right', c: '#fff', w: 700 });
+    // OB（技のように並べる）。人数が多いだけで強くならないよう、2人目から半分ずつ
+    let y = by + 50; const hid = !!o.hide && (d.ob || []).length, obs = hid ? [] : d.ob || [], yb = H - 162;
+    if (c.title && rar === c.final && !hid) { const tw = 262; g.fillStyle = grad(g, W - tw - 34, 0, W - 34, 0, old ? ['#5b4315', '#d8b659', '#5b4315'] : ['#c8311f', '#e8782a', '#f0b12a']); const ty = by - 44; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 8; g.beginPath(); g.moveTo(W - tw - 18, ty); g.lineTo(W - 34, ty); g.lineTo(W - 34, ty + 38); g.lineTo(W - tw - 40, ty + 38); g.fill(); g.restore(); text(g, c.title, W - 48, ty + 28, { size: 23, max: tw - 26, a: 'right', c: '#fff' }); }
+    const row = Math.min(84, (yb - y) / Math.max(1, Math.min(3, obs.length)));
+    if (hid) { text(g, `プロに進んだOBが、${(c.st ? d.m : d.n) || d.ob.length}人`, W / 2, y + 74, { size: 32, max: W - 110, a: 'center', c: ink }); text(g, '記録を調べています…', W / 2, y + 116, { size: 23, max: W - 110, a: 'center', w: 600, c: dark ? '#d8c594' : '#6a6558' }); }
+    obs.slice(0, 3).forEach((p, i) => {
+      const cy = y + row * i + row * .5; for (let k = 0; k < p[2]; k++) { g.beginPath(); g.arc(56 + (k % 2) * 25, cy - 13 + Math.floor(k / 2) * 25 + (p[2] < 3 ? 12 : 0), 10.5, 0, 7); g.fillStyle = p[2] >= 4 ? '#e2a81c' : p[2] === 3 ? '#c8311f' : '#8c96a6'; g.fill(); g.lineWidth = 2; g.strokeStyle = dark ? '#000' : '#fff'; g.stroke(); }
+      text(g, p[0], 114, cy + 2, { size: 33, min: 20, max: 330, c: ink }); text(g, p[3], 114, cy + 25, { size: 19, min: 14, max: 380, w: 600, c: dark ? '#d8c594' : '#4c4a43' });
+      const v = Math.round(PT[p[2]] * Math.pow(.5, i) * 10) / 10; text(g, (i ? '+' : '') + v, W - 44, cy + 14, { size: 38, max: 100, a: 'right', c: ink });
+      if (i) { g.strokeStyle = dark ? 'rgba(230,200,130,.35)' : 'rgba(60,50,30,.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(44, y + row * i); g.lineTo(W - 44, y + row * i); g.stroke(); }
+    });
+    if (!obs.length && !hid) { const t = c.joint ? c.joint.join('・') : c.st === 'renamed' ? `いまの${c.nn}。この名前で甲子園に出たのは、${c.yr}` : c.st === 'closed' ? `${d.f || c.n}${c.end ? `。${c.end}年に閉校` : '。いまはない学校'}` : o.com || ''; g.font = `700 25px ${SANS}`; const L = wrap(g, t, W - 104).slice(0, 3); L.forEach((l, i) => text(g, l, 52, y + 44 + i * 38, { size: 25, max: W - 104, w: 700, c: ink })); text(g, c.joint ? '2025年夏の地方大会に出場した連合チーム' : c.st ? c.note || '' : 'プロに進んだOBは、まだいない', 52, y + 44 + L.length * 38 + 4, { size: 20, max: W - 104, w: 600, c: dark ? '#d8c594' : '#6a6558' }); }
+    // 下の段：最高成績・直近の出場
+    const pill = (x, w, a, b) => { rr(g, x, H - 152, w, 44, 10); g.fillStyle = dark ? 'rgba(255,240,205,.14)' : 'rgba(255,255,255,.85)'; g.fill(); text(g, a, x + 14, H - 123, { size: 17, max: 90, w: 700, c: dark ? '#d8c594' : '#6a6558' }); text(g, b, x + w - 14, H - 121, { size: 23, min: 13, max: w - 28 - 62, a: 'right', c: ink }); };
+    pill(38, 316, '最高', d.b || '—'); pill(364, 228, c.st === 'renamed' ? 'いま' : c.st === 'closed' ? '閉校' : '直近', c.st === 'renamed' ? c.nn || '—' : c.st === 'closed' ? (c.end ? `${c.end}年` : '—') : d.l || '—');
+    // いちばん下：段の印・いつの数字か・得点
+    const n = rar + 1, sx = 52; for (let i = 0; i < n; i++) { if (rar >= 3) star(g, sx + i * 30, H - 72, 13, old ? '#e8c768' : rar === 4 ? '#e2a81c' : '#c8311f'); else { g.save(); g.translate(sx + i * 28, H - 72); g.rotate(Math.PI / 4); g.fillStyle = dark ? '#d9c184' : '#5e6675'; g.fillRect(-8, -8, 16, 16); g.restore(); } }
+    text(g, C.RAR[rar], sx + n * 30 - 4, H - 64, { size: 23, max: 60, c: ink }); text(g, `出場数は2025年夏（第107回）まで`, W / 2, H - 35, { size: 15, max: 300, a: 'center', w: 600, c: dark ? '#cbb887' : '#5b574b' });
+    if (rar === c.final && !hid) { rr(g, W - 146, H - 96, 108, 46, 10); g.fillStyle = dark ? '#caa24a' : '#1d2433'; g.fill(); text(g, String(c.pts), W - 92, H - 63, { size: 31, max: 92, a: 'center', c: dark ? '#1b1510' : '#fff' }); }
+    g.restore(); g.save(); rr(g, 3, 3, W - 6, H - 6, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
+  }
+  function star(g, x, y, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.fill(); }
+  // カードの裏
+  function back(cv, old) {
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, H, 34); g.clip(); g.fillStyle = old ? grad(g, 0, 0, W, H, ['#2b2118', '#0f0c0a', '#2b2118']) : grad(g, 0, 0, W, H, ['#1c4f8f', '#0f2f63', '#1c4f8f']); g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = .12; g.strokeStyle = old ? '#e8c768' : '#fff'; g.lineWidth = 3; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(W / 2, H * .5, 60 + i * 42, 0, 7); g.stroke(); } g.restore();
+    rr(g, 20, 20, W - 40, H - 40, 22); g.lineWidth = 8; g.strokeStyle = old ? '#b08d3f' : '#e9ecf1'; g.stroke(); ball(g, W / 2, H * .46, 150, .5); text(g, '高校野球パック', W / 2, H - 150, { size: 50, max: W - 100, a: 'center', c: old ? '#efd691' : '#fff', stroke: old ? '#1b1208' : '#0b2148', lw: 10 }); g.restore(); return cv;
+  }
+  // ---------- パックの包み（縦長の箔。上下は圧着のふち） ----------
+  const PW = 640, PH = 1216, CR = 96; // CR：圧着のふちの高さ
+  const PACK = { now: { art: ['images/career/month-koshien-summer.webp', .5, .32, 1], c: ['#0f5fae', '#58b4ee', '#0b3f7c'], t: ['白球の', '夏'], s: '通常パック', ink: '#0a2a5a', hi: ['#ffffff', '#bfe4ff', '#4fa6ea'] }, old: { art: ['images/career/retire.webp', .5, .5, 1], c: ['#2a1d10', '#a98236', '#120c07'], t: ['よみがえる', '名門'], s: '復刻パック', ink: '#150d05', hi: ['#fff6d8', '#f0d182', '#b98a2c'] }, day: { art: ['images/career/paper-pitcher3.webp', .5, .45, 1], c: ['#a3261a', '#f0893c', '#5e120b'], t: ['今日の', '一番'], s: '今日の1パック', ink: '#3a0a05', hi: ['#ffffff', '#ffe2a8', '#f4a23c'] } };
+  async function pack(kind) {
+    const K = PACK[kind], cv = mk(PW, PH), g = cv.getContext('2d'), im = await load(K.art[0]); g.fillStyle = grad(g, 0, 0, PW, PH, [K.c[0], K.c[1], K.c[0]]); g.fillRect(0, 0, PW, PH);
+    g.save(); g.beginPath(); g.rect(0, CR + 72, PW, PH - CR * 2 - 72); g.clip(); if (kind === 'old') g.filter = 'sepia(.8) contrast(1.15) brightness(.7)'; else g.filter = 'saturate(1.25) contrast(1.06)'; cover(g, im, 0, CR + 72, PW, PH - CR * 2 - 72, K.art[1], K.art[2], K.art[3]); g.filter = 'none';
+    if (!K.full) { // 仮の絵のときだけ、手前に飛んでくる白球を描く
+      const r = C.rng(5); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 30; i++) { const a = r() * 6.28, q = g.createLinearGradient(PW * .5, 560, PW * .5 + Math.cos(a) * 700, 560 + Math.sin(a) * 700); q.addColorStop(0, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = q; g.lineWidth = 2 + r() * 16; g.beginPath(); g.moveTo(PW * .5 + Math.cos(a) * 150, 560 + Math.sin(a) * 150); g.lineTo(PW * .5 + Math.cos(a) * 760, 560 + Math.sin(a) * 760); g.stroke(); } g.globalCompositeOperation = 'source-over'; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; ball(g, PW * .5, 560, 172, .6); g.restore();
+    } g.fillStyle = grad(g, 0, 800, 0, PH - CR, ['rgba(0,0,0,0)', K.ink]); g.fillRect(0, 800, PW, PH - CR - 800); g.restore();
+    // 上の帯：名前。下の線
+    g.fillStyle = grad(g, 0, 0, PW, 160, [K.c[2], K.c[1], K.c[0]]); g.fillRect(0, 0, PW, CR + 72); g.fillStyle = grad(g, 0, 0, PW, 0, ['#fff', K.hi[1], '#fff']); g.fillRect(0, CR + 72, PW, 8); text(g, '高校野球パック', 36, CR + 56, { size: 39, max: 400, c: '#fff', stroke: K.ink, lw: 8 }); rr(g, PW - 148, CR + 21, 116, 38, 8); g.fillStyle = '#15171c'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); text(g, '5枚入り', PW - 90, CR + 49, { size: 24, max: 100, a: 'center', c: '#fff' });
+    // 下の圧着のふち。野球の印を並べる
+    g.fillStyle = grad(g, 0, PH - CR, PW, PH, [K.c[0], K.c[1], K.c[2]]); g.fillRect(0, PH - CR, PW, CR); g.save(); g.globalAlpha = .28; for (const y0 of [18, PH - CR + 14]) for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(40 + i * 72 + j * 36, y0 + 16 + j * 34, 13, 0, 7); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); g.beginPath(); g.arc(26 + i * 72 + j * 36, y0 + 16 + j * 34, 12, -.8, .8); g.stroke(); g.beginPath(); g.arc(54 + i * 72 + j * 36, y0 + 16 + j * 34, 12, 2.34, 3.94); g.stroke(); } g.restore();
+    // 題字
+    const logo = (s, x, y, z, mx) => { g.save(); g.transform(1, -.05, -.12, 1, 0, 0); g.translate(y * .12, x * .05); g.lineJoin = 'round'; g.font = `900 ${z}px ${SANS}`; let q = z; while (g.measureText(s).width > mx) { q -= 2; g.font = `900 ${q}px ${SANS}`; } g.textAlign = 'center'; [[26, K.ink], [16, '#fff'], [9, K.c[2]]].forEach(([w, c]) => { g.lineWidth = w; g.strokeStyle = c; g.strokeText(s, x, y); }); g.fillStyle = grad(g, 0, y - q * .85, 0, y + q * .1, [K.hi[0], K.hi[1], K.hi[2], K.hi[0]]); g.fillText(s, x, y); g.restore(); };
+    logo(K.t[0], PW * .4, 918, 92, 460); logo(K.t[1], PW * .56, 1042, 146, 520); rr(g, PW / 2 - 150, 1058, 300, 46, 23); g.fillStyle = K.ink; g.fill(); g.lineWidth = 4; g.strokeStyle = K.hi[1]; g.stroke(); text(g, K.s, PW / 2, 1091, { size: 29, max: 270, a: 'center', c: '#fff' });
+    return cv;
+  }
+  root.PackCard = { W, H, PW, PH, CR, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
+})(window);
