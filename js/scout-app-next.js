@@ -205,7 +205,7 @@
     const dd = c.way && !run.ddSeen ? c.seasons.findIndex(SC.isDD) : -1;
     return [dd >= 0 && { k: 'dd', i: dd }, c.fork && { k: 'fork', i: c.fork.i }, c.offer && { k: 'major', i: c.offer.i }].filter(Boolean).sort((a, b) => a.i - b.i)[0] || null;
   }
-  const FORK_SAY = { weak: f => `<b>${MODE_NAME[f.weak]}</b>では、2年続けて一軍に定着できていない。球団から「${MODE_NAME[f.keep]}に専念してはどうか」と話があった。`, hurt: () => 'けがで長く離れた。投げて打つ体への負担は大きい。片方に絞る道もある。', age: () => '30代も半ば。両方の練習を続けるのが、きつくなってきた。' };
+  const FORK_SAY = { weak: f => `${MODE_NAME[f.weak]}では、2年続けて一軍に定着できていない。球団から「${MODE_NAME[f.keep]}に専念してはどうか」と話があった。`, hurt: () => 'けがで長く離れた。投げて打つ体への負担は大きい。片方に絞る道もある。', age: () => '30代も半ば。両方の練習を続けるのが、きつくなってきた。' };
   const bestFork = f => (f.why === 'hurt' ? 'two' : f.keep);
   const pitchRole = () => sideOf('pitcher').position;
 
