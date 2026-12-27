@@ -55,7 +55,7 @@
   }
   const bestOf = P => P.cards.slice().sort((a, b) => b.final - a.final || b.pts - a.pts)[0];
   // 合計の段：これまでに計算した10万パックの中で、上から何%か（通信がないときの順位の代わり）
-  const BAND = { now: [[0.1, 330], [1, 173], [5, 117], [15, 84], [35, 59], [60, 39]], old: [[0.1, 327], [1, 212], [5, 143], [15, 100], [35, 66], [60, 43]] };
+  const BAND = { now: [[0.1, 330], [1, 173], [5, 117], [15, 84], [35, 59], [60, 39]], old: [[0.1, 345], [1, 216], [5, 146], [15, 102], [35, 66], [60, 42]] };
   const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', 'ふつう', '次に期待'];
   function band(kind, total) { const B = BAND[kind === 'old' ? 'old' : 'now'], i = B.findIndex(b => total >= b[1]); return i < 0 ? { i: 6, n: BNAME[6], top: null } : { i, n: BNAME[i], top: B[i][0] }; }
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };
