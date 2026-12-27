@@ -11,11 +11,11 @@
   let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', ...store.get(KEY, {}) }; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, names = null, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
-  const ready = { now: () => J('data/pack/index.json?v=2').then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J('data/pack/legacy.json?v=2')).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.now;
+  const ready = { now: () => J('data/pack/index.json?v=3').then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J('data/pack/legacy.json?v=3')).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.now;
   const NOTE = { now: '野球部がある、いまの高校から5校', old: '休部・閉校した学校と、昔の校名から5校', day: '今日は、全員が同じ5校。1日1回' };
   const pz = p => String(p + 1).padStart(2, '0');
   // 引いた5校ぶんの詳細だけを読む
-  async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=2`))[c.id] || {}; } catch (e) { return {}; } }
+  async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=3`))[c.id] || {}; } catch (e) { return {}; } }
   const comOf = p => { const m = idx && idx.com[p]; return m ? [m.t, m.top].filter(Boolean).join('。') : ''; };
   async function full(c) { if (c.d) return c; const d = await detail(c); Object.defineProperty(c, 'd', { value: d, enumerable: false, configurable: true }); if (c.st) ['nn', 'end', 'yr', 'note'].forEach(k => { if (d[k]) Object.defineProperty(c, k, { value: d[k], enumerable: false, configurable: true }); }); return c; }
   const paint = async (cv, c, rar, hide) => { await full(c); return K.face(cv, c, { rar, d: c.d, com: comOf(c.p), pref: K.NAMES[c.p], hide }); };
