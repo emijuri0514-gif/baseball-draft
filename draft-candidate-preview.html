@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>【確認用】ドラフト候補ガチャ：二刀流</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="images/candidate/title.webp">
+  <link rel="stylesheet" href="css/scout.css?v=20261226e">
+  <link rel="stylesheet" href="css/scout-two.css?v=20261227a">
+  <link rel="stylesheet" href="css/tailwind.css">
+</head>
+<body data-test="1">
+  <!-- 画面の中身は js/scout-app.js が #app に1つずつ出す -->
+  <header class="sg-header"><a href="/" class="sg-home" aria-label="AIドラフトのトップへ">トップ</a><b>候補ガチャ<small class="tst">確認用</small></b><button type="button" id="soundBtn" class="sg-mini" data-act="sound">音 オン</button></header>
+  <div id="steps" class="sg-steps" aria-hidden="true"></div>
+  <div id="tools" class="sg-tools" hidden></div>
+  <main id="app"></main>
+  <div id="app2"></div>
+  <!-- 最初の画面の下だけに出す説明。遊んでいるあいだは隠す（css/scout.css の #about） -->
+  <section id="about" class="sg-about">
+    <h1>確認用のページです</h1>
+    <p>ドラフト候補ガチャに、二刀流を入れた確認用です。途中の続きとスクラップ帳は、本番のページとは別に置きます。「この選手を保存する」で保存した選手だけは、本番と同じ場所に入ります。</p>
+  </section>
+  <div id="sheet" class="sg-sheet" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <canvas id="shareCanvas" width="1200" height="675" hidden></canvas>
+  <noscript><p style="color:#fff;padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+
+  <script src="js/pick-card-safety.js?v=20261223f"></script>
+  <script src="js/gacha-core.js?v=20261224"></script>
+  <script src="js/scout-core-next.js?v=20261227a"></script>
+  <script src="js/scout-draft-engine.js?v=20261226a"></script>
+  <script src="js/amateur-names.js?v=1"></script>
+  <script src="js/back-name.js?v=20261224g"></script>
+  <script src="js/scout-share.js?v=20261224r"></script>
+  <script src="js/scout-paper.js?v=20261223f"></script>
+  <script src="js/scout-jersey.js?v=20261223f"></script>
+  <script src="js/show-load.js?v=4"></script>
+  <script src="js/scout-show.js?v=20261224r"></script>
+  <script src="js/scout-app-next.js?v=20261227a"></script>
+</body>
+</html>
