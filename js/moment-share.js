@@ -1,0 +1,36 @@
+// 極限の0.15秒：保存した選手の読み込みと、結果のカード画像・投稿の文
+(function (root) {
+  'use strict';
+  const C = root.MomentCore, A = root.MomentArt, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, arr = v => (Array.isArray(v) ? v : []), num = o => o && typeof o === 'object' && Object.values(o).some(v => Number(v) > 0);
+  const FULL = { 一塁: '一塁手', 二塁: '二塁手', 三塁: '三塁手', 遊撃: '遊撃手', 左翼: '左翼手', 中堅: '中堅手', 右翼: '右翼手' };
+  // この端末に保存した選手。元のデータは読むだけで、書き換えない
+  //   dt9_gacha_saved_v1（能力値ガチャ・候補ガチャ・スカウトから送った選手）、dt9_scout_recent_v1（候補ガチャの最近の候補生）、dt9_scout_holo_cards_v1（スカウトの教え子）
+  function saved(role) {
+    const out = [], seen = new Set(), want = role === 'bat' ? 'batter' : 'pitcher', add = (e, from) => { if (!e || e.mode !== want || !e.name || !num(e.stats) || seen.has(e.sid)) return; seen.add(e.sid); const hd = String(e.handedness || ''); out.push({ kind: 'saved', name: String(e.name).slice(0, 14), from, pos: FULL[e.position] || e.position, hand: (role === 'bat' ? /左打/ : /^左/).test(hd) ? '左' : '右', stats: C.fromStats(role, e.stats, e.sid || e.name) }); };
+    arr(get('dt9_gacha_saved_v1')).forEach(e => add(e, e && e.src === 'scout' ? '候補ガチャ' : e && e.src === 'career' ? 'スカウト20年記' : '能力値ガチャ')); arr(get('dt9_scout_recent_v1')).forEach(x => add(x && x.e, '候補ガチャ・最近の候補生'));
+    const h = get('dt9_scout_holo_cards_v1'); arr(h && h.L).filter(c => c && c.nm && (c.m === 'p') === (role === 'pit') && num(c.st)).slice(-20).forEach(c => out.push({ kind: 'career', name: String(c.nm).slice(0, 14), from: 'スカウト20年記の教え子', pos: FULL[c.pos] || c.pos, hand: c.h ? '左' : '右', stats: C.fromStats(role, c.st, c.k) }));
+    return out.slice(0, 40);
+  }
+  // AIドラフトのチーム（dt9_my_teams_v1）は選手の番号だけなので、本編のデータと突き合わせる。実在の選手なので、能力だけを借りて、名前は自分でつける
+  const teams = () => arr(get('dt9_my_teams_v1')).filter(t => t && (arr(t.bats).length || arr(t.pits).length)), hasTeam = () => teams().length > 0;
+  async function team(role) {
+    try { const ids = new Map(); teams().forEach(t => arr(role === 'bat' ? t.bats : t.pits).forEach(x => ids.set(+x.id, t.base || ''))); if (!ids.size || !api.data) return []; const h = await (await fetch('index.html')).text(), L = [], re = /\{ id: (\d+), name: "([^"]+)"/g; let m; const by = new Map(api.data[role === 'bat' ? 'batters' : 'pitchers'].map(p => [p.n, p])); while ((m = re.exec(h))) { const p = ids.has(+m[1]) && by.get(m[2]); if (p && !L.some(x => x.label === `${m[2]}級`)) L.push({ kind: 'draft', label: `${m[2]}級`, from: 'AIドラフトのチーム', stats: C.fromStats(role, p, m[2]) }); } return L.slice(0, 40); } catch (e) { return []; }
+  }
+
+  // ---------- カード画像（1080×1350） ----------
+  function card(cv, S, kind, o = {}) {
+    const c = cv.getContext('2d'), W = 1080, H = 1350, L = S.hist, h = L[L.length - 1], bat = S.player.role === 'bat', INK = A.INK, P = A.PAPER, SHU = A.SHU, G = A.GOTHIC, M = A.MINCHO, tx = (t, x, y, s, k = {}) => { c.font = `${k.w || 800} ${s}px ${k.f || G}`; c.textAlign = k.a || 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = k.c || INK; c.fillText(t, x, y, k.m); };
+    cv.width = W; cv.height = H; c.fillStyle = P; c.fillRect(0, 0, W, H); c.save(); c.beginPath(); c.moveTo(40, 40); c.lineTo(1040, 40); c.lineTo(1040, 640); c.lineTo(40, 706); c.closePath(); c.clip(); c.fillStyle = '#fffdf7'; c.fillRect(0, 0, W, 720); A.rays(c, 640, 360, 250, W, 760, 96, 8, INK, 1.1);
+    const g = A.im[bat ? 'cutbat' : 'cutpit']; if (g) { const q = 1.24; c.save(); if (S.player.hand === '左') { c.translate(1290, 0); c.scale(-1, 1); c.drawImage(g, 190, 40, 720 * q, 560 * q); } else c.drawImage(g, 210, 40, 720 * q, 560 * q); c.restore(); } c.restore(); c.lineWidth = 9; c.strokeStyle = INK; c.beginPath(); c.moveTo(40, 40); c.lineTo(1040, 40); c.lineTo(1040, 640); c.lineTo(40, 706); c.closePath(); c.stroke();
+    // 名前は縦に大きく
+    const n = [...S.player.name.replace(/[\s　]/g, '')], st = Math.min(132, 520 / n.length), s = st * .96; n.forEach((ch, i) => { const v = /[ーｰ〜～\-]/.test(ch); c.save(); c.translate(70 + s / 2, 78 + st * i + s / 2); if (v) c.rotate(Math.PI / 2); c.font = `900 ${s}px ${M}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = s * .2; c.strokeStyle = P; c.strokeText(ch, 0, 0); c.fillStyle = INK; c.fillText(ch, 0, 0); c.restore(); });
+    const ok = kind === 'end' ? L.reduce((a, x) => a + x.ok, 0) : h.ok, all = kind === 'end' ? L.reduce((a, x) => a + x.n, 0) : h.n; c.fillStyle = INK; c.fillRect(640, 566, 400, 62); tx(kind === 'end' ? `${L.length}年の現役を終える` : `${h.y}年目　シーズン終了`, 840, 609, 34, { a: 'center', c: P, m: 380 });
+    tx('重要場面', 40, 800, 36); tx(String(ok), 40, 930, 150, { w: 900, c: SHU, f: M }); const w1 = (c.font = `900 150px ${M}`, c.measureText(String(ok)).width); tx(`／${all}回成功`, 60 + w1, 926, 56, { w: 900 }); tx(C.RANKS[S.player.role][kind === 'end' ? Math.max(...L.map(x => x.top)) : h.rank], 1040, 800, 36, { a: 'right' }); tx(kind === 'end' ? `最高年俸 ${C.yen(Math.max(...L.map(x => x.salary)))}` : h.line, 1040, 862, 34, { a: 'right', m: 470 }); const t = kind === 'end' ? S.titles.length ? `タイトル ${S.titles.length}回` : '' : [...h.titles, h.ace ? (bat ? '好機の鬼' : '火消しの名手') : ''].filter(Boolean).join('・'); if (t) tx(t, 1040, 924, 36, { a: 'right', c: SHU, m: 470 });
+    // 年俸の動き
+    const D = L.slice(-9).map(x => [x.y, x.salary]); if (kind !== 'end') D.push([h.y + 1, h.next]); const mx = Math.max(...D.map(d => d[1])), y1 = 1230, hh = 190, bw = Math.min(96, 1000 / D.length - 14); tx('年俸の動き', 40, 990, 30); c.fillStyle = INK; c.fillRect(40, y1, 1000, 4); D.forEach((d, i) => { const x = 44 + i * (1000 / Math.max(D.length, 5)), b = Math.max(6, d[1] / mx * hh), last = i === D.length - 1; c.fillStyle = last ? SHU : INK; c.fillRect(x, y1 - b, bw, b); tx(C.yen(d[1]).replace(/円$/, ''), x + bw / 2, y1 - b - 12, 23, { a: 'center', c: last ? SHU : INK, m: bw + 20 }); tx(kind !== 'end' && last ? '査定' : `${d[0]}年目`, x + bw / 2, y1 + 34, 23, { a: 'center' }); }); void o;
+    tx('極限の0.15秒', 40, 1318, 34, { f: M, w: 900 }); tx('AIドラフト　dreamteam9.com', 1040, 1316, 28, { a: 'right' });
+  }
+  function save(cv) { const name = 'dreamteam9-moment.png'; cv.toBlob(b => { if (!b) return; try { const f = new File([b], name, { type: 'image/png' }); if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return; } } catch (e) { /* 共有できなければダウンロードにする */ } const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }, 'image/png'); }
+  function text(S, scr) { const L = S.hist, h = L[L.length - 1], u = 'https://dreamteam9.com/'; if (scr === 'end') return `【極限の0.15秒】\n${S.player.name}、${L.length}年の現役を終える\n重要場面 ${L.reduce((a, x) => a + x.n, 0)}回中${L.reduce((a, x) => a + x.ok, 0)}回成功\n最高年俸 ${C.yen(Math.max(...L.map(x => x.salary)))}\n${u}`; return `【極限の0.15秒】\n${S.player.name}（${h.team}・${h.y}年目・${C.RANKS[S.player.role][h.rank]}）\n重要場面 ${h.n}回中${h.ok}回成功\n${h.line}${h.titles.length ? `\n${h.titles.join('・')}` : ''}\n年俸 ${C.yen(h.salary)} → 査定 ${C.yen(h.next)}\n${u}`; }
+  const api = { saved, hasTeam, team, card, save, text, data: null }; root.MomentShare = api;
+})(window);
