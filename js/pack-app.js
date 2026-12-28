@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '23';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '24';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -66,7 +66,7 @@
   }
   // ---------- 開ける ----------
   // 光の色は、切り進むほど上の色に変わる（白 → 青 → 金 → 虹）。どこで止まるかは中身しだい
-  let lit = 0, now_ = -1; const LN = ['白', '青', '金', '虹'], dark = v => document.body.style.setProperty('--dk', v);
+  let lit = 0, now_ = -1; const dark = v => document.body.style.setProperty('--dk', v);
   function onCut(p, x, dir) {
     if (p > 0) S.cut(p); const h = $('#cut'); if (h) { h.style.setProperty('--p', p); h.classList.toggle('on', p > 0); h.classList.toggle('rev', dir < 0); } if (!p3) return; const n = p < .1 ? -1 : Math.min(lit, p > .84 ? 3 : p > .6 ? 2 : p > .34 ? 1 : 0); dark(p > 0 ? (.3 + Math.min(1, p * 1.4) * .5).toFixed(3) : 0);
     if (n !== now_) { if (n > now_ && n >= 0) { S.light(n); if (n) buzz(12 + n * 10); } now_ = n; p3.light(Math.max(0, n)); }
@@ -87,7 +87,7 @@
   }
   async function onOpen() {
     if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { K.pre(c, c.d); }));
-    if (p3) { p3.light(lit); dark(.86); S.pop(lit); $('#stage').insertAdjacentHTML('beforeend', `<p class="lt l${lit}" role="status"><b>${LN[lit]}の光</b><small>${lit === 3 ? 'UR確定' : `SSR以上 ${C.stat(kind).light[lit][1]}%・UR ${C.stat(kind).light[lit][2]}%`}</small></p>`); await p3.tear(P.cards.map((_, i) => C.hint(P, i))); } const sk = p3 && p3.stack(); busy = false; reveal(); const d = $('#deck'), t = $('#deck .cd.top'); // 3Dの束があった所から、めくる場所まで動かす
+    if (p3) { p3.light(lit); dark(.86); S.pop(lit); await p3.tear(P.cards.map((_, i) => C.hint(P, i))); } const sk = p3 && p3.stack(); busy = false; reveal(); const d = $('#deck'), t = $('#deck .cd.top'); // 3Dの束があった所から、めくる場所まで動かす
     if (sk && d && t) { const b = t.getBoundingClientRect(), f = sk.w / b.width; d.style.setProperty('--fx', `${sk.x - (b.left + b.width / 2)}px`); d.style.setProperty('--fy', `${sk.y - (b.top + b.height / 2)}px`); d.style.setProperty('--fs', f); d.classList.add('from'); } document.body.classList.add('fadein'); dark(0); setTimeout(() => { document.body.classList.remove('fadein'); if (d) d.classList.remove('from'); }, 420);
   }
   // ---------- 1枚ずつめくる ----------
@@ -105,7 +105,7 @@
   // i 枚目を、いちばん手前に出す
   function front(i) {
     if (!R.left.length) { result(); return; } R.c = i; R.st = 'back'; R.fast = false; const last = R.left.length === 1, q = [i, ...R.left.filter(x => x !== i)]; document.querySelectorAll('#deck .cd').forEach(e => { const k = q.indexOf(+e.dataset.i); if (k >= 0) e.style.setProperty('--k', k); e.classList.toggle('top', !k); }); document.querySelectorAll('#thumbs button').forEach((e, k) => e.classList.toggle('cur', k === i)); R.el = $(`#deck [data-i="${i}"]`);
-    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
+    tip(last ? lastTip() : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
   const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
