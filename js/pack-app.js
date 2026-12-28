@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '25';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '26';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -32,12 +32,12 @@
   // 開けるボタン。無料の分がなくなったら、広告を見るボタンに替わる。出せる広告がないときは、いつ戻るかだけを出す
   const back = () => `明日の0時に、無料の${W.FREE[kind]}パックに戻る`;
   function openBtn(again) {
-    const n = W.left(kind); if (kind === 'day') return btn('pick', 'このパックを開ける', 'どのパックを選んでも、同じ5校', 'main'); if (n) return btn(again ? 'more' : 'pick', again ? 'もう1パック開ける' : 'このパックを開ける', kind === 'mei' ? `あと${n}パック` : `今日はあと${n}パック`, 'main');
+    const n = W.left(kind); if (kind === 'day') return btn('pick', 'このパックを開ける', 'どのパックを選んでも、同じ5校', 'main'); if (n) return btn(again ? 'more' : 'pick', again ? 'もう1パック開ける' : 'このパックを開ける', n === Infinity ? '' : kind === 'mei' ? `あと${n}パック` : `今日はあと${n}パック`, 'main');
     if (W.ad()) return btn('offer', kind === 'mei' ? `広告を見て${again ? 'もう' : ''}1パック開ける` : `広告を見て${W.PLUS[kind]}パック追加`, kind === 'mei' ? `UR ${C.stat('mei').pack.ur}%・SR以上 ${C.stat('mei').pack.sr}%` : back(), 'main');
     return btn('none', kind === 'mei' ? 'いまは開けられません' : '今日の分は、ここまで', kind === 'mei' ? '見られる広告がないため。時間をおいて、もう一度' : back(), '', 'disabled');
   }
   function lower() {
-    const done = kind === 'day' && D.day === C.dayOf(), b = D.best[kind], s = C.stat(kind).pack;
+    const done = kind === 'day' && !W.free && D.day === C.dayOf(), b = D.best[kind], s = C.stat(kind).pack;
     return `<div class="seg" role="tablist">${Object.entries(SHORT).map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === kind}" data-a="kind" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="nt">${NOTE[kind]}</p>${PackPanels.rates(kind)}
       ${done ? btn('again', '今日の結果を見る', '次は明日', 'main') : openBtn()}
@@ -163,7 +163,7 @@
   const close = () => { const L = document.querySelectorAll('.sh,.zm'); if (L.length) L[L.length - 1].remove(); };
   const act = {
     home, kind(v) { if (v === kind) return; S.tap(); change(v); }, sound() { S.on = !S.on; set.on = S.on; store.set(SET, set); document.querySelectorAll('[data-a=sound]').forEach(e => { e.outerHTML = snd(); }); },
-    pick() { if (view === 'home') { if (kind === 'day' && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut' && p3) { const b = $('.stage [data-a=cutNow]'); if (b) b.remove(); p3.autoCut(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
+    pick() { if (view === 'home') { if (kind === 'day' && !W.free && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut' && p3) { const b = $('.stage [data-a=cutNow]'); if (b) b.remove(); p3.autoCut(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
     // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
     offer() {
       if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back()); return; } const s = C.stat(kind).pack;
