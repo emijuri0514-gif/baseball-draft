@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '18';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '19';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -39,7 +39,7 @@
   function lower() {
     const done = kind === 'day' && D.day === C.dayOf(), b = D.best[kind], s = C.stat(kind).pack;
     return `<div class="seg" role="tablist">${Object.entries(SHORT).map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === kind}" data-a="kind" data-v="${k}">${l}</button>`).join('')}</div>
-      <p class="nt">${NOTE[kind]}</p>
+      <p class="nt">${NOTE[kind]}</p>${PackPanels.rates(kind)}
       ${done ? btn('again', '今日の結果を見る', '次は明日', 'main') : openBtn()}
       <div class="rw">${btn('book', '図鑑', `${mine()}校`)}${btn('rank', 'ランキング', b ? `${SHORT[kind]}のベスト ${b.total}` : `${SHORT[kind]}はまだ`)}${btn('odds', '出やすさ', kind === 'day' ? '決まり' : `UR 約${Math.round(100 / s.ur)}回に1回`)}</div>`;
   }
@@ -126,7 +126,7 @@
     } catch (x) { if (x) throw x; return; }
     R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
   }
-  const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}`; e.appendChild(b); };
+  const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}${c.final >= 3 ? `<small>出現率${C.stat(kind).card[c.final].toFixed(1)}%</small>` : ''}`; e.appendChild(b); };
   function setHolo(e, r, c) { const h = e.querySelector('.holo'), on = PackFoil.show(e.querySelector('.fx'), e.querySelector('.f canvas'), c, r); h.className = `holo${on ? '' : ` r${r}`}${c.st ? ' old' : ''}`; e.dataset.r = r; }
   async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
   async function step() { // 「めくる・とばす・次へ」のボタン
@@ -156,7 +156,7 @@
     // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
     offer() {
       if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back()); return; } const s = C.stat(kind).pack;
-      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(`広告を見て、${NAME[kind]}を${W.PLUS[kind]}つ追加`, `<p class="sm2">${NOTE[kind]}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p><table><tr><th>1枚以上入る割合</th><th>SR以上</th><th>UR</th></tr><tr><th>${NAME[kind]}</th><td>${s.sr}%</td><td>${s.ur}%</td></tr></table>${btn('watch', '広告を見る', '', 'main')}`);
+      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(`広告を見て、${NAME[kind]}を${W.PLUS[kind]}つ追加`, `<p class="sm2">${NOTE[kind]}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p>${PackPanels.rates(kind)}<p class="sm2">1パックに1枚以上入る割合は、SR以上 ${s.sr}%・UR ${s.ur}%</p>${btn('watch', '広告を見る', '', 'main')}`);
     },
     async watch() {
       if (busy) return; busy = true; close(); track('pack_reward_watch'); const k = kind; let r = 'none'; try { r = await PackAd.show(); } catch (e) { /* 出せなかったとき */ } busy = false;
