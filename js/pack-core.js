@@ -61,7 +61,7 @@
   const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', 'これからの5校'], MNAME = ['伝説', '頂点', '全国制覇級', '優勝候補級', '四強級', '八強級', '初戦突破級']; // 名門パックは強い学校だけなので、段の名前を分ける
   function band(kind, total) { const B = BAND[kind] || BAND.now, i = B.findIndex(b => total >= b[1]); const k = i < 0 ? 6 : i, N = kind === 'mei' ? MNAME : BNAME; return { i: k, n: N[k], top: k < 6 ? B[k][0] : null, step: 7 - k, next: k ? { n: N[k - 1], at: B[k - 1][1] } : null }; }
   // 確定の段の出やすさ（20万パックを開けて数えた割合・%）。card：1枚あたり（昇格を含む）、base：1枚あたり（昇格なし。出場数だけで決まる段）、pack：1パックに1枚以上入る割合
-  const STAT = { now: { card: [35.8, 27.7, 15.9, 16.7, 4], base: [38.7, 35.7, 18.6, 5.8, 1.2], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.4, 35.5, 16.4, 11.8, 4], base: [41.9, 32, 17, 6.5, 2.6], pack: { sr: 57.3, ur: 18.3 } }, mei: { card: [0, 0, 34.7, 54.4, 10.9], base: [0, 0, 89.7, 9.1, 1.2], pack: { sr: 99.6, ur: 43.3 } } };
+  const STAT = { now: { card: [35.8, 27.7, 15.9, 16.7, 4], base: [38.7, 35.7, 18.6, 5.8, 1.2], pack: { sr: 69, ur: 17.8 }, light: [[49, 4], [80, 12], [96, 50], [100, 100]] }, old: { card: [32.4, 35.5, 16.4, 11.8, 4], base: [41.9, 32, 17, 6.5, 2.6], pack: { sr: 57.3, ur: 18.3 }, light: [[35, 4], [70, 14], [94, 56], [100, 100]] }, mei: { card: [0, 0, 34.7, 54.4, 10.9], base: [0, 0, 89.7, 9.1, 1.2], pack: { sr: 99.6, ur: 43.3 }, light: [[99, 16], [100, 28], [100, 71], [100, 100]] } };
   // 得点の内訳。最後の行までの足し算が、かならず得点と同じになる
   function breakdown(c) {
     const L = [['甲子園の出場数', c.kos]], sum = () => round1(L.reduce((a, x) => a + x[1], 0)); if (c.ob) L.push(['プロに進んだOB', c.ob]); if (c.ob && c.mul !== 1) L.push([`甲子園に出ていない学校は、OBの点が${T.mulZero}倍`, round1(c.ob * (c.mul - 1))]); if (c.win) L.push(['甲子園の成績', c.win]); if (c.st) L.push([`復刻は、全体が${T.mulOld}倍`, round1(c.pts - sum())]); else if (sum() !== c.pts) L[L.length - 1][1] = round1(L[L.length - 1][1] + c.pts - sum()); return L.filter((x, i) => !i || x[1]);
@@ -69,11 +69,14 @@
   const obPt = (k, i) => round1([0, 1, 4, 10, 24][k] * Math.pow(.5, i)), obRank = p => (p[2] === 4 ? 5 : p[2] === 3 && /王|最多|最優秀|最高|ベストナイン|ゴールデン|MVP|沢村|首位/.test(p[3]) ? 4 : p[2]); // カットインの色：1 青（プロ入り）・2 緑（主力）・3 赤（球宴）・4 金（タイトル）・5 虹（レジェンド）
   // めくる前の予告（0 なし・1 金・2 虹）。虹はURのときだけ。金はSR以上のことが多いが、外れることもある
   function hint(P, i) { const f = P.cards[i].final, u = rng((P.seed ^ Math.imul(i + 1, 0x9E3779B1)) | 0)(); return f === 4 ? (u < .2 ? 2 : u < .7 ? 1 : 0) : f === 3 ? (u < .4 ? 1 : 0) : u < .06 ? 1 : 0; }
+  // 切れ目からもれる光の色（0 白・1 青・2 金・3 虹）。中身がよいほど、よい色が出やすい。虹はURのときだけ。ほかの色は外れることもある
+  const LIGHT = [[.76, .22, .02, 0], [.4, .46, .14, 0], [.1, .24, .44, .22]]; // R以下だけ・SRまで・UR入り
+  function light(P) { const m = Math.max(...P.cards.map(c => c.final)); if (P.god) return m === 4 ? 3 : 2; const w = LIGHT[m === 4 ? 2 : m === 3 ? 1 : 0]; let u = rng((P.seed ^ 0x51ab37c5) | 0)(), k = 0; while (k < 3 && (u -= w[k]) >= 0) k++; return m < 4 && k > 2 ? 2 : k; }
   // 県ごとのしるし：引いた校数が、銅 5・銀 20・金 半分・全部
   const medal = (n, all) => (n >= all && all ? 4 : n >= Math.ceil(all / 2) && n >= 20 ? 3 : n >= 20 ? 2 : n >= 5 ? 1 : 0), toNext = (n, all) => [5, 20, Math.max(20, Math.ceil(all / 2)), all].map(x => Math.min(x, all)).find(x => x > n) || 0;
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };
   const daySeed = day => { let h = 2166136261; for (const c of 'pack' + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const payload = (P, nick, day) => ({ v: VER, nick, kind: P.kind, day, seed: P.seed, ids: P.cards.map(c => c.id), total: P.total });
-  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, stat: k => STAT[k] || STAT.now, breakdown, obPt, obRank, hint, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
+  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, stat: k => STAT[k] || STAT.now, breakdown, obPt, obRank, hint, light, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
   root.PackCore = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
