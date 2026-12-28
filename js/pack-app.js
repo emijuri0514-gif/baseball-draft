@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '13';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '14';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -49,7 +49,7 @@
     if (!Pack3D.can() || reduced()) return flat();
     try {
       const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: flat }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
-      if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join(''));
+      if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join('') + '<p class="swp">左右になぞると、ほかのパックを選べる</p>');
       // 手がすいたら、ほかの種類の絵も用意しておく（切り替えたときに待たせない）
       setTimeout(() => { if (my === seq && view === 'home') ready.old().then(() => ['now', 'old', 'day'].reduce((a, k) => a.then(() => (my === seq && p3 && view === 'home' ? p3.warm(k) : 0)), Promise.resolve())).catch(() => 0); }, 900);
     } catch (e) { flat(); }
@@ -61,8 +61,8 @@
   function onCut(p) { if (p > 0) S.cut(p); const h = $('#cut'); if (h) { h.style.setProperty('--p', p); h.classList.toggle('on', p > 0); } }
   function hint() { const h = $('#cut'); if (h) { h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); } }
   async function openView() {
-    if (busy) return; busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
-    if (p3) { await p3.pickOne(); const y = p3.cutLine(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${y}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
+    if (busy) return; busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
+    if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
   }
   // ここで5枚が決まる。先に保存してから、演出に入る
   function decide() {
@@ -81,11 +81,14 @@
     const bk = K.mk(1, 1); K.back(bk, old); document.querySelectorAll('#thumbs canvas').forEach(cv => { cv.width = 126; cv.height = 176; cv.getContext('2d').drawImage(bk, 0, 0, 126, 176); }); const d = $('#deck'); for (let k = 4; k >= 0; k--) { const e = document.createElement('div'); e.className = `cd h${R.hint[k]}`; e.dataset.i = k; e.innerHTML = '<div class="in"><canvas class="b"></canvas><div class="f"><canvas></canvas><canvas class="fx"></canvas><div class="holo"></div></div></div>'; const b = e.querySelector('.b'); b.width = bk.width; b.height = bk.height; b.getContext('2d').drawImage(bk, 0, 0); d.appendChild(e); }
     front(0);
   }
+  const tip = t => { const e = $('#tip'); if (e) e.innerHTML = t; };
+  // 最後の1枚の前に、ここまでの得点と自己ベストの差を出す
+  const lastTip = () => { const s = Math.round(P.cards.reduce((a, c, k) => a + (R.left.includes(k) ? 0 : c.pts), 0) * 10) / 10, d = Math.round((P.old - s) * 10) / 10; return `最後の1枚　${!P.old ? `ここまで${s}点` : d > 0 ? `自己ベストまで${d}点` : '自己ベストを更新中'}`; };
   const go = (t, c = '', off = false) => { const b = $('#go'); if (!b) return; b.querySelector('b').textContent = t; b.className = `bt main go ${c}`; b.disabled = off; };
   // i 枚目を、いちばん手前に出す
   function front(i) {
     if (!R.left.length) { result(); return; } R.c = i; R.st = 'back'; R.fast = false; const last = R.left.length === 1, q = [i, ...R.left.filter(x => x !== i)]; document.querySelectorAll('#deck .cd').forEach(e => { const k = q.indexOf(+e.dataset.i); if (k >= 0) e.style.setProperty('--k', k); e.classList.toggle('top', !k); }); document.querySelectorAll('#thumbs button').forEach((e, k) => e.classList.toggle('cur', k === i)); R.el = $(`#deck [data-i="${i}"]`);
-    $('#tip').textContent = last ? '最後の1枚' : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、下で選べる' : `あと${R.left.length}枚`; $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = paint(R.el.querySelector('.f canvas'), c, c.display, true); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
+    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = paint(R.el.querySelector('.f canvas'), c, c.display, true); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
   const CI = [0, 520, 660, 900, 1150, 1600], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
@@ -94,39 +97,44 @@
     const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${CN[k]}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p[2], i)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
     try { await pause(CI[k], my); } finally { e.remove(); rv.classList.remove('dim'); }
   }
+  // とばす：調べるところだけを飛ばす。めくり終わりを待ってから、決まったカードをかならず見せ、「次へ」で進む
   async function flip() {
-    const my = seq, i = R.c, c = P.cards[i], e = R.el, cv = e.querySelector('.f canvas'), rv = $('#rv'), last = R.left.length === 1; R.st = 'show'; $('#tip').textContent = ''; document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = true; });
+    const my = seq, i = R.c, c = P.cards[i], e = R.el, cv = e.querySelector('.f canvas'), rv = $('#rv'), last = R.left.length === 1; R.st = 'show'; tip(last ? '最後の1枚' : `${i + 1}枚目を調べている`); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = true; });
+    const hold = async ms => { if (ms > 0) await wait(ms); if (my !== seq) throw 0; }, cry = r => { S.up(r); buzz(r >= 3 ? [40, 30, 80] : 30); if (r === 4) { S.siren(); S.crowd(1); } else if (r === 3) S.crowd(.6); }, pop = () => { e.classList.remove('charge', 'pop'); void e.offsetWidth; e.classList.add('pop'); };
     try {
-      await R.pre; if (my !== seq) return; const ob = (c.d && c.d.ob || []).slice(0, 3), ups = c.final - c.display, T = (last || R.hint[i] ? 940 : 0) + 520 + ob.reduce((a, p) => a + CI[C.obRank(p)] + 60, 0) + ups * 1150 + 200; go('とばす', 'run'); $('#go i').style.animationDuration = `${T}ms`;
-      if ((last || R.hint[i]) && !R.fast) { rv.classList.add('dim'); S.think(0); await pause(520, my); S.think(2); await pause(420, my); rv.classList.remove('dim'); }
-      S.flip(); e.classList.add('open'); setHolo(e, c.display, c); await pause(520, my); if (ob.length) $('#tip').textContent = `プロに進んだOBが${(c.st ? c.d.m : c.d.n) || c.d.ob.length}人`;
+      await R.pre; if (my !== seq) return; const ob = (c.d && c.d.ob || []).slice(0, 3), ups = c.final - c.display, T = (last ? 2060 : R.hint[i] ? 940 : 0) + 520 + ob.reduce((a, p) => a + CI[C.obRank(p)] + 60, 0) + ups * 1150 + 200; go('とばす', 'run'); $('#go i').style.animationDuration = `${T}ms`;
+      if (last && !R.fast) { // 最後の1枚：光っていてもいなくても、同じだけためる
+        rv.classList.add('dim'); for (let k = 0; k < 3 && !R.fast; k++) { S.think(k); buzz(14); e.style.setProperty('--z', 1.03 + k * .03); await pause(430, my); } if (!R.fast) { S.think(4); e.classList.add('peek'); await pause(770, my); } rv.classList.remove('dim'); e.classList.remove('peek');
+      } else if (R.hint[i] && !R.fast) { rv.classList.add('dim'); S.think(0); await pause(520, my); S.think(2); await pause(420, my); rv.classList.remove('dim'); }
+      S.flip(); e.classList.add('open'); e.style.removeProperty('--z'); setHolo(e, c.display, c); const t0 = Date.now(); let at = c.display; if (last) tip('記録を調べている'); await pause(520, my); if (ob.length) tip(`プロに進んだOBが${(c.st ? c.d.m : c.d.n) || c.d.ob.length}人`);
       // 点の小さいOBから順に。出るたびに、カードの表に名前が入る
-      for (let q = ob.length - 1; q >= 0; q--) { if (!R.fast) await cutin(ob[q], q, my); if (my !== seq) return; if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
-      for (let r = c.display + 1; r <= c.final; r++) { // 1段ずつ：暗くなって、力をためて、変わる
-        const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#ff8a3c'])[r]); $('#tip').textContent = 'レア度が上がる'; S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 760 : 560 + k * 130, my);
-        await paint(cv, c, r, r < c.final, 9); if (my !== seq) return; setHolo(e, r, c); e.classList.remove('charge', 'pop'); void e.offsetWidth; e.classList.add('pop'); if (!R.fast || r === c.final) { S.up(r); buzz(r >= 3 ? [40, 30, 80] : 30); if (r === 4) { S.siren(); S.crowd(1); } else if (r === 3) S.crowd(.6); } rv.classList.remove('dim'); await pause(r === c.final ? 520 : 380, my);
+      for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], q, my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
+      for (let r = c.display + 1; r <= c.final && !R.fast; r++) { // 1段ずつ：暗くなって、力をためて、変わる
+        const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#ff8a3c'])[r]); tip('レア度が上がる'); S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 760 : 560 + k * 130, my); if (R.fast) break;
+        await paint(cv, c, r, r < c.final, 9); if (my !== seq) return; at = r; setHolo(e, r, c); pop(); cry(r); rv.classList.remove('dim'); await pause(r === c.final ? 520 : 380, my);
       }
-      if (!ups) { await paint(cv, c, c.final, false); if (my !== seq) return; if (c.final >= 3) { S.up(c.final); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); if (c.final === 4) { S.siren(); S.crowd(1); } } }
-      rv.classList.remove('dim'); e.classList.remove('charge'); R.st = 'hold'; stamp(e, c); go('次へ', '', true); $('#tip').textContent = `${C.RAR[c.final]}・${c.pts}点${c.title ? `　${c.title}` : ''}`; await wait(R.fast ? 700 : 260); // 決まった段と得点は、かならず見せる
+      rv.classList.remove('dim'); if (R.fast) { go('次へ', '', true); await hold(t0 + 560 - Date.now()); }
+      if (!ups || at < c.final) { await paint(cv, c, c.final, false); if (my !== seq) return; setHolo(e, c.final, c); if (at < c.final || c.final >= 3) { pop(); cry(c.final); } }
+      e.classList.remove('charge'); R.st = 'hold'; stamp(e, c); go('次へ', '', true); tip(`${C.RAR[c.final]}・${c.pts}点${c.title ? `　${esc(c.title)}` : ''}`); await hold(R.fast ? 900 : ups ? 380 : 620); // 決まった段と得点は、かならず見せる
     } catch (x) { if (x) throw x; return; }
-    if (my !== seq) return; R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
+    R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
   }
   const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}`; e.appendChild(b); };
   function setHolo(e, r, c) { const h = e.querySelector('.holo'), on = PackFoil.show(e.querySelector('.fx'), e.querySelector('.f canvas'), c, r); h.className = `holo${on ? '' : ` r${r}`}${c.st ? ' old' : ''}`; e.dataset.r = r; }
   async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
   async function step() { // 「めくる・とばす・次へ」のボタン
-    if (!R) return; if (R.st === 'back') flip(); else if (R.st === 'show') { R.fast = true; go('とばす', '', true); } else if (R.st === 'ready') { R.st = 'move'; S.slide(); R.el.classList.add('off'); const my = seq, e = R.el; await wait(reduced() ? 0 : 210); if (my !== seq) return; e.remove(); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = false; }); if (R.left.length) front(R.left[0]); else result(); }
+    if (!R) return; if (R.st === 'back') flip(); else if (R.st === 'show') { R.fast = true; go('次へ', '', true); } else if (R.st === 'ready') { R.st = 'move'; tip(''); S.slide(); R.el.classList.add('off'); const my = seq, e = R.el; await wait(reduced() ? 0 : 210); if (my !== seq) return; e.remove(); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = false; }); if (R.left.length) front(R.left[0]); else result(); }
   }
   // ---------- 結果 ----------
   async function result() {
-    R = null; const B = C.band(kind, P.total), b = C.bestOf(P), my = seq + 1, st = Math.round(P.cards.reduce((a, c) => a + c.pts, 0) * 10) / 10, G = P.gain || [], day = kind === 'day', hot = P.isBest && P.old > 0 || b.final === 4 || P.god || B.i <= 2;
-    const more = day ? btn('home', 'ほかのパックを開ける', '', hot ? '' : 'main') : btn('more', 'もう1パック開ける', '', hot ? '' : 'main'), sh = btn('share', P.isBest && P.old > 0 ? '自己ベストをシェア' : hot ? 'この5枚をシェア' : 'シェア', hot ? '5枚の画像つき' : '', hot ? 'main' : '');
-    show('result', `${head(P.god ? (kind === 'old' ? '伝説パック' : 'ゴッドパック') : '開封の結果', 'home')}<div class="rs"><div class="five">${P.cards.map((c, i) => `<button type="button" data-a="zoom" data-v="${i}" class="r${c.final}" aria-label="${esc(c.n)}を大きく見る"><canvas></canvas><small><i>${C.RAR[c.final]}</i><b>${esc(c.n)}</b><span>${c.pts}</span></small>${P.fresh[i] ? '<em>初</em>' : ''}</button>`).join('')}</div>
-      <div class="rp"><section class="sc"><p class="lb">合計</p><p class="tt" id="tot">0</p><div id="fin" class="fin"><p class="bd">${B.n}${B.top ? `<small>10万パックで比べると、上位${B.top}%</small>` : ''}</p>${P.isBest ? `<p class="nb">${NAME[kind]}の自己ベスト${P.old ? `更新<small>前は ${P.old}</small>` : ''}</p>` : `<p class="nb off">${NAME[kind]}の自己ベスト ${D.best[kind] ? D.best[kind].total : P.total}</p>`}</div></section>
-      ${P.combo.length ? `<ul class="cl"><li><span>5枚の得点</span><b>${st}</b></li>${P.combo.map(c => `<li class="cb"><span>${c.n}${c.d ? `<small>${c.d}</small>` : ''}</span><b>+${c.p}</b></li>`).join('')}</ul>` : ''}
+    R = null; const B = C.band(kind, P.total), b = C.bestOf(P), my = seq + 1, st = Math.round(P.cards.reduce((a, c) => a + c.pts, 0) * 10) / 10, G = P.gain || [], day = kind === 'day', hot = P.isBest || b.final === 4 || P.god || B.i <= 2;
+    const more = day ? btn('home', 'ほかのパックを開ける', '', hot ? '' : 'main') : btn('more', 'もう1パック開ける', '', hot ? '' : 'main'), sh = btn('share', P.isBest ? '自己ベストをシェア' : 'この5枚をシェア', hot ? '5枚の画像つき' : '', hot ? 'main' : 'sub');
+    show('result', `${head(P.god ? (kind === 'old' ? '伝説パック' : 'ゴッドパック') : '開封の結果', 'home')}<div class="rs"><div class="five">${P.cards.map((c, i) => `<button type="button" data-a="zoom" data-v="${i}" class="r${c.final}" aria-label="${esc(c.n)}を大きく見る"><canvas></canvas><small><i>${C.RAR[c.final]}</i><b>${esc(c.n)}</b></small><small>${P.fresh[i] ? '<em>初</em>' : ''}<span>${c.pts}点</span></small></button>`).join('')}</div>
+      <div class="rp"><section class="sc"><p class="lb">合計</p><p class="tt" id="tot">0</p><div id="fin" class="fin"><p class="bd"><small>評価</small>${B.n}${B.top ? `<small class="up">上位${B.top}%</small>` : ''}</p><p class="bs" aria-hidden="true">${'<i></i>'.repeat(B.step)}${'<u></u>'.repeat(7 - B.step)}</p><p class="bn">7段階の${B.step === 7 ? 'いちばん上' : `下から${B.step}番目`}${B.next ? `・<span class="nb1">${B.next.at}点から「${B.next.n}」</span>` : ''}</p>${P.isBest ? `<p class="nb">${NAME[kind]}の自己ベスト${P.old ? `更新<small>前は ${P.old}</small>` : ''}</p>` : `<p class="nb off">${NAME[kind]}の自己ベスト ${D.best[kind] ? D.best[kind].total : P.total}</p>`}</div></section>
+      ${P.isBest ? sh : ''}<ul class="cl">${P.combo.length ? `<li><span>5枚の得点</span><b>${st}</b></li>` + P.combo.map(c => `<li class="cb"><span>${c.n}${c.d ? `<small>${c.d}</small>` : ''}</span><b>+${c.p}</b></li>`).join('') : '<li class="no"><span>コンボなし<small>組み合わせの加点</small></span><b>+0</b></li>'}</ul>
       ${G.length ? `<section class="gn"><h2>今回の収穫</h2><ul>${G.map(g => `<li class="${g.k || ''}"><b>${esc(g.n)}</b>${g.d ? `<small>${esc(g.d)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       <p class="nt">一番光った1枚は、<b>${esc(b.n)}</b>（${C.RAR[b.final]}・${b.pts}点）${b.title ? `。${b.title}` : ''}</p>
-      ${hot ? sh + more : more}<div class="rw">${hot ? '' : sh}${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div></div></div>`);
+      ${P.isBest ? more : hot ? sh + more : more + sh}<div class="rw">${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div></div></div>`);
     const E = [...document.querySelectorAll('.five button')]; E.forEach((e, i) => paint(e.querySelector('canvas'), P.cards[i], P.cards[i].final, false)); const t = $('#tot'), r1 = v => Math.round(v * 10) / 10; let s = 0; if (reduced()) { t.textContent = P.total; $('#fin').classList.add('on'); document.querySelectorAll('.cb').forEach(e => e.classList.add('on')); return; }
     // カードを1枚ずつ足していく。途中の数字も、光ったカードまでの合計になっている
     for (let i = 0; i < 5; i++) { await wait(i ? 190 : 260); if (my !== seq) return; s = r1(s + P.cards[i].pts); t.textContent = s; E[i].classList.add('add'); S.count(); setTimeout(() => E[i].classList.remove('add'), 240); }
@@ -145,7 +153,7 @@
   function sheet(t, h, c = '') { const o = document.createElement('div'); o.className = `sh ${c}`; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }
   Object.assign(act, PackPanels.init(X));
   document.addEventListener('click', e => { S.init(); const b = e.target.closest('[data-a]'); if (b) { if (b.classList.contains('zm') && e.target.closest('.cd')) return; act[b.dataset.a](b.dataset.v); return; } if (view === 'open' && R && e.target.closest('#deck')) { if (R.st === 'back') flip(); else { const q = $('#go'); q.classList.remove('see'); void q.offsetWidth; q.classList.add('see'); } } });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if ((e.key === 'Enter' || e.key === ' ') && view === 'open' && !e.target.closest('button')) { e.preventDefault(); if (!$('#go').disabled) step(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if ((e.key === 'Enter' || e.key === ' ') && view === 'open' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat && !$('#go').disabled) step(); } });
   document.addEventListener('pointermove', e => { const c = R && R.el; if (c && R.st === 'ready') { const b = c.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); c.style.setProperty('--ry', `${x * 12}deg`); c.style.setProperty('--rx', `${-y * 9}deg`); c.style.setProperty('--mx', `${50 + x * 45}%`); c.style.setProperty('--my', `${50 + y * 45}%`); PackFoil.to(x, y); } });
   // 確かめ用（確認ページだけ）：決めたシードのパックを開ける
   if (document.body.dataset.test) window.PackApp = { get P() { return P; }, get R() { return R; }, get view() { return view; }, get kind() { return kind; }, get data() { return D; }, get p3() { return p3; }, act, openSeed(k, s) { kind = k; return ready[k]().then(() => { const f = C.draw; C.draw = q => f(q, s); decide(); C.draw = f; reveal(); }); } };

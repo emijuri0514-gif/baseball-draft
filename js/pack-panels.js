@@ -14,10 +14,10 @@
   // ---------- 広い画面の左右 ----------
   function side() { return ['<div id="pnL"></div>', '<div id="pnR"></div>']; }
   function goals() {
-    const A = prefs(), G = [], st = A.filter(a => a.n).length; if (st < 47) G.push({ n: '全47都道府県から1校', a: st, b: 47 }); const near = A.filter(a => a.to && a.m < 4).sort((x, y) => (x.to - x.n) - (y.to - y.n) || y.n - x.n)[0]; if (near) G.push({ n: `${K.NAMES[near.p]}で${MED[near.m + 1]}のしるし`, a: near.n, b: near.to, v: near.p });
-    const W = all('now').filter(x => x.c), L = all('now').filter(x => x.t >= 4); G.push({ n: '甲子園で優勝した学校', a: X.count(W), b: W.length }, { n: 'レジェンドの母校', a: X.count(L), b: L.length }); return G.slice(0, 3);
+    const A = prefs(), G = [], st = A.filter(a => a.n).length; if (st < 47) G.push({ n: '全47都道府県|から1校', a: st, b: 47 }); const near = A.filter(a => a.to && a.m < 4).sort((x, y) => (x.to - x.n) - (y.to - y.n) || y.n - x.n)[0]; if (near) G.push({ n: `${K.NAMES[near.p]}で|${MED[near.m + 1]}のしるし`, a: near.n, b: near.to, v: near.p });
+    const W = all('now').filter(x => x.c), L = all('now').filter(x => x.t >= 4); G.push({ n: '甲子園で|優勝した学校', a: X.count(W), b: W.length }, { n: 'レジェンドの母校', a: X.count(L), b: L.length }); return G.slice(0, 3);
   }
-  const goalHtml = () => goals().map(g => `<li><span>${g.n}</span><b>${g.a}<small>／${g.b}</small></b><i><em style="width:${pc(g.a, g.b)}%"></em></i></li>`).join('');
+  const goalHtml = () => goals().map(g => `<li><span>${g.n.split('|').map(s => `<span class="nb1">${s}</span>`).join('')}</span><b>${g.a}<small>／${g.b}</small></b><i><em style="width:${pc(g.a, g.b)}%"></em></i></li>`).join('');
   function fill() {
     const l = X.$('#pnL'), r = X.$('#pnR'); if (!l || !C.size('now')) return; const D = X.D, s = C.STAT;
     l.innerHTML = `<h2>次の目標</h2><ul class="gl">${goalHtml()}</ul>${X.btn('book', '図鑑を見る', `いま ${X.mine()}校`)}`;
@@ -60,7 +60,7 @@
     const t = C.T, s = C.STAT, per = v => `約${Math.round(100 / v)}パックに1回`, row = (n, L) => `<tr><th>${n}</th>${L.map(v => `<td>${v}%</td>`).join('')}</tr>`, th = `<tr><th></th>${C.RAR.map(r => `<th>${r}</th>`).join('')}</tr>`;
     X.sheet('出やすさ', `<h3>1パック（5枚）に、1枚以上入る割合</h3><table><tr><th></th><th>SR以上</th><th>UR</th></tr>${[['通常・今日', s.now], ['復刻', s.old]].map(([n, q]) => `<tr><th>${n}</th><td>${q.pack.sr}%</td><td>${q.pack.ur}%<small>${per(q.pack.ur)}</small></td></tr>`).join('')}</table>
       <h3>カード1枚あたりの割合（めくり終わった段）</h3><table>${th}${row('通常・今日', s.now.card)}${row('復刻', s.old.card)}</table><p class="sm2">20万パックを開けて数えた値です。${t.god * 100}%（約${Math.round(1 / t.god)}パックに1回）で、5枚とも強い特別なパックが出ます。</p>
-      <details><summary>段と得点の決まり</summary><p>はじめの段は、甲子園の出場数（春と夏の合計）で決まります。C 0回・U 1〜4回・R 5〜11回・SR 12〜24回・UR 25回から。そこから、プロに進んだOBの実績で1〜2段上がることがあります。</p><p>OBの点は、レジェンド24点・タイトルか球宴10点・主力4点・プロ入り1点。2人目からは半分ずつに減らして足します。</p><p>甲子園の成績は、1回ごとに優勝${t.win[0]}点・準優勝${t.win[1]}点・ベスト4 ${t.win[2]}点・ベスト8 ${t.win[3]}点。はじめての優勝は、さらに${t.first}点。</p><p>得点＝出場数＋OBの点＋成績の点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍です。カードを大きくすると、1枚ずつの内訳が見られます。</p><p>めくる前にカードが光るのは予告です。金はSR以上のことが多く、虹はURが決まっています。光らないURもあります。</p>
+      <details><summary>段と得点の決まり</summary><p>はじめの段は、甲子園の出場数（春と夏の合計）で決まります。C 0回・U 1〜4回・R 5〜11回・SR 12〜24回・UR 25回から。そこから、プロに進んだOBの実績で1〜2段上がることがあります。</p><p>OBの点は、レジェンド24点・タイトルか球宴10点・主力4点・プロ入り1点。2人目からは半分ずつに減らして足します。</p><p>甲子園の成績は、1回ごとに優勝${t.win[0]}点・準優勝${t.win[1]}点・ベスト4 ${t.win[2]}点・ベスト8 ${t.win[3]}点。はじめての優勝は、さらに${t.first}点。</p><p>得点＝出場数＋OBの点＋成績の点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍です。カードを大きくすると、1枚ずつの内訳が見られます。</p><p>めくる前にカードが光るのは予告です。金の半分以上はSR以上で、残りは外れます。まれに出る虹は、URが決まっています。光らないSRやURも多くあります。</p>
       <h3>はじめの段の割合（カード1枚あたり）</h3><table>${th}${[['1・2枚目', t.odds[0]], ['3枚目', t.odds[2]], ['4枚目', t.odds[3]], ['5枚目', t.odds[4]], ['復刻', t.old]].map(([n, L]) => row(n, L)).join('')}</table></details>`);
   }
   // ---------- ランキング ----------
@@ -71,12 +71,12 @@
   }
   // ---------- シェア ----------
   const cur = () => X.P || (X.D.hist[0] && Object.assign(C.draw(X.D.hist[0].k, X.D.hist[0].s), { kind: X.D.hist[0].k }));
-  function shareText(Q) { const b = C.bestOf(Q), B = C.band(Q.kind, Q.total); return `【高校野球パック】${X.NAME[Q.kind]}を開封\n合計 ${Q.total}（${B.n}${B.top ? `・上位${B.top}%` : ''}）\n一番光った1枚：${b.n}（${C.RAR[b.final]}・甲子園${b.kos}回）${b.title ? `\n${b.title}` : ''}\n※出場数は2025年夏（第107回）まで\n${X.URL_}`; }
+  function shareText(Q) { const b = C.bestOf(Q), B = C.band(Q.kind, Q.total); return `【高校野球パック】${X.NAME[Q.kind]}を開封\n合計 ${Q.total}点（評価「${B.n}」${B.top ? `・上位${B.top}%` : ''}）\n一番光った1枚：${b.n}（${C.RAR[b.final]}・甲子園${b.kos}回）${b.title ? `\n${b.title}` : ''}\n※出場数は2025年夏（第107回）まで\n${X.URL_}`; }
   // 5枚とも、学校の名前と段が読める大きさで並べる（上に3枚・下に2枚）
   async function shareImage(Q) {
     const W = 1200, H = 1350, cv = K.mk(W, H), g = cv.getContext('2d'), old = Q.kind === 'old', ink = old ? '#f3dfae' : '#14223d', B = C.band(Q.kind, Q.total), L = Q.cards.slice().sort((a, b) => b.final - a.final || b.pts - a.pts), RC = ['#7d8796', '#5b7089', '#3f66ad', '#a4701a', '#c8311f'], cw = 330, ch = cw * 880 / 630;
     g.fillStyle = K.grad(g, 0, 0, 0, H, old ? ['#2b2118', '#0e0a07'] : ['#cfe9fa', '#ffffff', '#dfeaf2']); g.fillRect(0, 0, W, H); K.text(g, '高校野球パック', 50, 78, { size: 50, max: 480, c: ink }); K.text(g, X.NAME[Q.kind], 50, 122, { size: 29, max: 400, w: 700, c: ink });
-    K.text(g, String(Q.total), W - 50, 100, { size: 96, max: 380, a: 'right', c: old ? '#f0c45a' : '#c8311f' }); K.text(g, `合計・${B.n}${B.top ? `（上位${B.top}%）` : ''}`, W - 50, 142, { size: 28, max: 520, a: 'right', w: 700, c: ink });
+    K.text(g, String(Q.total), W - 50, 100, { size: 96, max: 380, a: 'right', c: old ? '#f0c45a' : '#c8311f' }); K.text(g, `合計・評価「${B.n}」${B.top ? `上位${B.top}%` : ''}`, W - 50, 142, { size: 28, max: 520, a: 'right', w: 700, c: ink });
     const at = [[65, 172], [435, 172], [805, 172], [250, 728], [620, 728]], cr = []; for (let i = 0; i < 5; i++) {
       const c = L[i], [x, y] = at[i], f = K.mk(1, 1); await X.paint(f, c, c.final, false); root.PackFoil.bake(f, c, c.final); g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 20; g.shadowOffsetY = 9; g.drawImage(f, x, y, cw, ch); g.restore();
       const cy = y + ch + 44; g.fillStyle = RC[c.final]; K.rr(g, x, cy - 30, 58, 38, 8); g.fill(); K.text(g, C.RAR[c.final], x + 29, cy - 2, { size: 27, max: 52, a: 'center', c: '#fff' }); K.text(g, String(c.pts), x + cw, cy, { size: 31, max: 90, a: 'right', c: ink }); K.text(g, c.n, x + 70, cy, { size: 33, min: 18, max: cw - 70 - 86, c: ink }); if (c.d && c.d.ph && c.d.ph[2] !== 0) cr.push(`${c.n} ${c.d.ph[1]}（${K.LIC[c.d.ph[2]][0]}）`);
