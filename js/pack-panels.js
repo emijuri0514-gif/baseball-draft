@@ -19,9 +19,9 @@
   }
   const goalHtml = () => goals().map(g => `<li><span>${g.n.split('|').map(s => `<span class="nb1">${s}</span>`).join('')}</span><b>${g.a}<small>／${g.b}</small></b><i><em style="width:${pc(g.a, g.b)}%"></em></i></li>`).join('');
   function fill() {
-    const l = X.$('#pnL'), r = X.$('#pnR'); if (!l || !C.size('now')) return; const D = X.D, s = C.STAT;
+    const l = X.$('#pnL'), r = X.$('#pnR'); if (!l || !C.size('now')) return; const D = X.D, s = C.stat(X.kind).pack;
     l.innerHTML = `<h2>次の目標</h2><ul class="gl">${goalHtml()}</ul>${X.btn('book', '図鑑を見る', `いま ${X.mine()}校`)}`;
-    r.innerHTML = `<h2>最近の結果</h2>${D.hist.length ? `<ul class="hs">${D.hist.slice(0, 5).map(h => `<li><span>${{ now: '通常', old: '復刻', day: '今日' }[h.k]}<small>${h.d.slice(5).replace('-', '/')}</small></span><b>${h.t}</b></li>`).join('')}</ul>` : '<p class="nt">まだ、開けていません</p>'}<h2>1パックに入る割合</h2><ul class="hs"><li><span>SR以上</span><b>${s.now.pack.sr}%</b></li><li><span>UR</span><b>${s.now.pack.ur}%</b></li></ul>`;
+    r.innerHTML = `<h2>最近の結果</h2>${D.hist.length ? `<ul class="hs">${D.hist.slice(0, 5).map(h => `<li><span>${X.SHORT[h.k]}<small>${h.d.slice(5).replace('-', '/')}</small></span><b>${h.t}</b></li>`).join('')}</ul>` : '<p class="nt">まだ、開けていません</p>'}<h2>${X.SHORT[X.kind]}の1パックに入る割合</h2><ul class="hs"><li><span>SR以上</span><b>${s.sr}%</b></li><li><span>UR</span><b>${s.ur}%</b></li></ul>`;
   }
   // ---------- 大きく見る・得点の内訳 ----------
   const record = a => (a ? [[a[0] + a[1], `優勝${a[0] + a[1]}回（${[a[0] && `夏${a[0]}`, a[1] && `春${a[1]}`].filter(Boolean).join('・')}）`], [a[2], `準優勝${a[2]}回`], [a[3], `ベスト4 ${a[3]}回`], [a[4], `ベスト8 ${a[4]}回`]].filter(x => x[0]).map(x => x[1]).join('、') : '');
@@ -41,7 +41,7 @@
     X.show('book', `${X.head('図鑑', 'home')}<section class="bk"><p><b>${X.mine()}</b><small>校を集めた（いまの学校 ${n}・復刻 ${X.count(old)}）</small></p></section>
       <label class="fd"><span>学校を探す</span><input id="q" type="search" placeholder="学校の名前" autocomplete="off"></label><div id="qr"></div>
       <h2 class="h">次の目標</h2><ul class="gl">${goalHtml()}</ul>
-      <h2 class="h">地方と県<small>47都道府県のうち ${st}</small></h2><div class="chs" id="ar">${chips()}</div><div id="pf">${grid(A)}</div>${X.btn('pref', '復刻の棚', `${X.count(old)}／${old.length}`, 'wide', 'data-v="old"')}`);
+      <h2 class="h">地方と県<small>47都道府県のうち ${st}</small></h2><div class="chs" id="ar">${chips()}</div><div id="pf">${grid(A)}</div>${X.btn('pref', '復刻の棚', `${X.count(old)}／${old.length}`, 'wide', 'data-v="old"')}<div class="adf" data-ad="book"></div>`);
     X.$('#q').addEventListener('input', e => find(e.target.value));
   }
   const chips = () => [[-1, '全国'], ...RN.map((r, i) => [i, r])].map(([i, r]) => `<button type="button" aria-pressed="${i === area}" data-a="area" data-v="${i}">${r}</button>`).join('');
@@ -58,14 +58,14 @@
   // ---------- 出やすさ ----------
   function odds() {
     const t = C.T, s = C.STAT, per = v => `約${Math.round(100 / v)}パックに1回`, row = (n, L) => `<tr><th>${n}</th>${L.map(v => `<td>${v}%</td>`).join('')}</tr>`, th = `<tr><th></th>${C.RAR.map(r => `<th>${r}</th>`).join('')}</tr>`;
-    X.sheet('出やすさ', `<h3>1パック（5枚）に、1枚以上入る割合</h3><table><tr><th></th><th>SR以上</th><th>UR</th></tr>${[['通常・今日', s.now], ['復刻', s.old]].map(([n, q]) => `<tr><th>${n}</th><td>${q.pack.sr}%</td><td>${q.pack.ur}%<small>${per(q.pack.ur)}</small></td></tr>`).join('')}</table>
-      <h3>カード1枚あたりの割合（めくり終わった段）</h3><table>${th}${row('通常・今日', s.now.card)}${row('復刻', s.old.card)}</table><p class="sm2">20万パックを開けて数えた値です。${t.god * 100}%（約${Math.round(1 / t.god)}パックに1回）で、5枚とも強い特別なパックが出ます。</p>
+    X.sheet('出やすさ', `<h3>1パック（5枚）に、1枚以上入る割合</h3><table><tr><th></th><th>SR以上</th><th>UR</th></tr>${[['通常・今日', s.now], ['復刻', s.old], ['名門', s.mei]].map(([n, q]) => `<tr><th>${n}</th><td>${q.pack.sr}%</td><td>${q.pack.ur}%<small>${per(q.pack.ur)}</small></td></tr>`).join('')}</table>
+      <h3>カード1枚あたりの割合（めくり終わった段）</h3><table>${th}${row('通常・今日', s.now.card)}${row('復刻', s.old.card)}${row('名門', s.mei.card)}</table><p class="sm2">並んだパックは、どれを選んでも出やすさは同じです。20万パックを開けて数えた値です。${t.god * 100}%（約${Math.round(1 / t.god)}パックに1回）で、5枚とも強い特別なパックが出ます。</p>
       <details><summary>段と得点の決まり</summary><p>はじめの段は、甲子園の出場数（春と夏の合計）で決まります。C 0回・U 1〜4回・R 5〜11回・SR 12〜24回・UR 25回から。そこから、プロに進んだOBの実績で1〜2段上がることがあります。</p><p>OBの点は、レジェンド24点・タイトルか球宴10点・主力4点・プロ入り1点。2人目からは半分ずつに減らして足します。</p><p>甲子園の成績は、1回ごとに優勝${t.win[0]}点・準優勝${t.win[1]}点・ベスト4 ${t.win[2]}点・ベスト8 ${t.win[3]}点。はじめての優勝は、さらに${t.first}点。</p><p>得点＝出場数＋OBの点＋成績の点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍です。カードを大きくすると、1枚ずつの内訳が見られます。</p><p>めくる前にカードが光るのは予告です。金の半分以上はSR以上で、残りは外れます。まれに出る虹は、URが決まっています。光らないSRやURも多くあります。</p>
-      <h3>はじめの段の割合（カード1枚あたり）</h3><table>${th}${[['1・2枚目', t.odds[0]], ['3枚目', t.odds[2]], ['4枚目', t.odds[3]], ['5枚目', t.odds[4]], ['復刻', t.old]].map(([n, L]) => row(n, L)).join('')}</table></details>`);
+      <h3>はじめの段の割合（カード1枚あたり）</h3><table>${th}${[['1・2枚目', t.odds[0]], ['3枚目', t.odds[2]], ['4枚目', t.odds[3]], ['5枚目', t.odds[4]], ['復刻', t.old], ['名門', t.mei]].map(([n, L]) => row(n, L)).join('')}</table></details>`);
   }
   // ---------- ランキング ----------
   async function rank() {
-    const k = X.kind, B = X.D.best, b = B[k], o = X.sheet('ランキング', `<p class="sm2">自己ベストは、パックの種類ごとに残ります</p><table class="rb"><tr><th>パック</th><th>自己ベスト</th><th></th></tr>${['now', 'old', 'day'].map(v => `<tr class="${v === k ? 'on' : ''}"><th>${X.NAME[v]}</th><td>${B[v] ? B[v].total : 'まだ'}</td><td><small>${B[v] ? `${C.band(v, B[v].total).n}・${B[v].day.slice(5).replace('-', '/')}` : ''}</small></td></tr>`).join('')}</table>${PackRank.ready ? `<h3>全国ランキング</h3><div class="seg s3">${[['now', '通常'], ['old', '復刻'], ['day', '今日']].map(([v, l]) => `<button type="button" aria-selected="${v === k}" data-a="rk" data-v="${v}">${l}</button>`).join('')}</div>` : ''}<div id="rkIn"></div><div id="rkL"><p class="nt">${PackRank.ready ? '読み込んでいます' : '全国ランキングは準備中です'}</p></div>`);
+    const k = X.kind, B = X.D.best, b = B[k], o = X.sheet('ランキング', `<p class="sm2">自己ベストは、パックの種類ごとに残ります</p><table class="rb"><tr><th>パック</th><th>自己ベスト</th><th></th></tr>${Object.keys(X.SHORT).map(v => `<tr class="${v === k ? 'on' : ''}"><th>${X.NAME[v]}</th><td>${B[v] ? B[v].total : 'まだ'}</td><td><small>${B[v] ? `${C.band(v, B[v].total).n}・${B[v].day.slice(5).replace('-', '/')}` : ''}</small></td></tr>`).join('')}</table>${PackRank.ready ? `<h3>全国ランキング</h3><div class="seg">${Object.entries(X.SHORT).map(([v, l]) => `<button type="button" aria-selected="${v === k}" data-a="rk" data-v="${v}">${l}</button>`).join('')}</div>` : ''}<div id="rkIn"></div><div id="rkL"><p class="nt">${PackRank.ready ? '読み込んでいます' : '全国ランキングは準備中です'}</p></div>`);
     if (!PackRank.ready) return; if (b) X.$('#rkIn').innerHTML = `<label>ニックネーム<input id="nick" maxlength="10" value="${esc(X.set.nick)}" autocomplete="off"></label><p class="er" id="nkE" role="alert"></p>${X.btn('send', `${X.NAME[k]}の自己ベストを登録する`, '送るのは、名前・合計・引いた5校だけ', 'main')}`;
     const T = await PackRank.top(k); if (!o.isConnected) return; X.$('#rkL').innerHTML = T && T.list ? `<ol class="tp">${T.list.slice(0, 100).map(x => `<li><b>${esc(x.nick)}</b><span>${Number(x.total) || 0}</span></li>`).join('')}</ol>` : '<p class="nt">いまは、つながりません。自己ベストは、この端末に残っています</p>';
   }

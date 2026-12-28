@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '14';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '15';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -11,8 +11,8 @@
   let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', ...store.get(KEY, {}) }; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
-  const ready = { now: () => J(`data/pack/index.json?v=${V}`).then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J(`data/pack/legacy.json?v=${V}`)).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.now;
-  const NAME = { now: '通常パック', old: '復刻パック', day: '今日の1パック' }, NOTE = { now: '野球部がある、いまの高校から5校', old: '休部・閉校した学校と、昔の校名から5校', day: '今日は、全員が同じ5校。1日1回' };
+  const ready = { now: () => J(`data/pack/index.json?v=${V}`).then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J(`data/pack/legacy.json?v=${V}`)).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.mei = ready.now;
+  const NAME = { now: '通常パック', old: '復刻パック', mei: '名門パック', day: '今日の1パック' }, SHORT = { now: '通常', old: '復刻', mei: '名門', day: '今日' }, W = PackReward, NOTE = { mei: '甲子園に5回以上出た学校だけの5校', now: '野球部がある、いまの高校から5校', old: '休部・閉校した学校と、昔の校名から5校', day: '今日は、全員が同じ5校。1日1回' };
   const pz = p => String(p + 1).padStart(2, '0');
   // 引いた5校ぶんの詳細だけを読む
   async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=${V}`))[c.id] || {}; } catch (e) { return {}; } }
@@ -24,21 +24,28 @@
   const btn = (a, l, s = '', c = '', x = '') => `<button type="button" class="bt ${c}" data-a="${a}" ${x}><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`;
   const snd = () => `<button type="button" class="ic" data-a="sound" aria-label="${S.on ? '音を消す' : '音を出す'}"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>${S.on ? '<path d="M16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>' : '<path d="M17 10l4 4M21 10l-4 4"/>'}</svg></button>`;
   function head(t, back) { return `<header class="hd">${back ? `<button type="button" class="ic" data-a="${back}" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>` : '<a class="ic" href="/" aria-label="AIドラフトのトップへ"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9h12v-9"/></svg></a>'}<h1>${t}</h1>${snd()}</header>`; }
-  function show(v, html) { view = v; seq++; document.body.dataset.view = v; document.body.dataset.kind = kind; app.innerHTML = html; window.scrollTo(0, 0); }
+  function show(v, html) { view = v; seq++; document.body.dataset.view = v; document.body.dataset.kind = kind; app.innerHTML = html; if (window.PackAd && PackAd.slots) PackAd.slots(app); window.scrollTo(0, 0); }
 
   // ---------- はじめの画面 ----------
   const SKEL = '<div class="sk3" aria-hidden="true"><i></i><i></i><i></i></div><p class="ldt" role="status"><span id="ldn">パックを並べています</span><i><b id="ldb"></b></i></p>';
   const ldp = (n, t) => { const b = $('#ldb'); if (b) b.style.width = n + '%'; if (t && $('#ldn')) $('#ldn').textContent = t; };
+  // 開けるボタン。無料の分がなくなったら、広告を見るボタンに替わる。出せる広告がないときは、いつ戻るかだけを出す
+  const back = `明日の0時に、無料の${W.FREE}パックに戻る`;
+  function openBtn(again) {
+    const n = W.left(kind); if (kind === 'day') return btn('pick', 'このパックを開ける', 'どのパックを選んでも、同じ5校', 'main'); if (n) return btn(again ? 'more' : 'pick', again ? 'もう1パック開ける' : 'このパックを開ける', kind === 'mei' ? `あと${n}パック` : `今日はあと${n}パック`, 'main');
+    if (W.ad()) return btn('offer', kind === 'mei' ? `広告を見て${again ? 'もう' : ''}1パック開ける` : `広告を見て${W.PLUS}パック追加`, kind === 'mei' ? `UR ${C.stat('mei').pack.ur}%・SR以上 ${C.stat('mei').pack.sr}%` : back, 'main');
+    return btn('none', kind === 'mei' ? 'いまは開けられません' : '今日の分は、ここまで', kind === 'mei' ? '見られる広告がないため。時間をおいて、もう一度' : back, '', 'disabled');
+  }
   function lower() {
-    const done = kind === 'day' && D.day === C.dayOf(), b = D.best[kind], s = C.STAT[kind === 'old' ? 'old' : 'now'].pack;
-    return `<div class="seg" role="tablist">${[['now', '通常'], ['old', '復刻'], ['day', '今日の1パック']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === kind}" data-a="kind" data-v="${k}">${l}</button>`).join('')}</div>
+    const done = kind === 'day' && D.day === C.dayOf(), b = D.best[kind], s = C.stat(kind).pack;
+    return `<div class="seg" role="tablist">${Object.entries(SHORT).map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === kind}" data-a="kind" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="nt">${NOTE[kind]}</p>
-      ${done ? btn('again', '今日の結果を見る', '次は明日', 'main') : btn('pick', 'このパックを開ける', kind === 'day' ? 'どのパックを選んでも、同じ5校' : '好きなパックを選ぼう。出やすさは、どれも同じ', 'main')}
-      <div class="rw">${btn('book', '図鑑', `${mine()}校`)}${btn('rank', 'ランキング', b ? `${{ now: '通常', old: '復刻', day: '今日' }[kind]}のベスト ${b.total}` : `${{ now: '通常', old: '復刻', day: '今日' }[kind]}はまだ`)}${btn('odds', '出やすさ', kind === 'day' ? '決まり' : `UR 約${Math.round(100 / s.ur)}回に1回`)}</div>`;
+      ${done ? btn('again', '今日の結果を見る', '次は明日', 'main') : openBtn()}
+      <div class="rw">${btn('book', '図鑑', `${mine()}校`)}${btn('rank', 'ランキング', b ? `${SHORT[kind]}のベスト ${b.total}` : `${SHORT[kind]}はまだ`)}${btn('odds', '出やすさ', kind === 'day' ? '決まり' : `UR 約${Math.round(100 / s.ur)}回に1回`)}</div>`;
   }
   function home() {
     kill(); const x = PackPanels.side();
-    show('home', `${head('高校野球パック')}<div class="hm"><aside class="pn">${x[0]}</aside><div class="mid"><div class="stage" id="stage">${SKEL}</div><div id="low">${lower()}</div></div><aside class="pn">${x[1]}</aside></div>
+    show('home', `${head('高校野球パック')}<div class="hm"><aside class="pn">${x[0]}</aside><div class="mid"><div class="stage" id="stage">${SKEL}</div><div id="low">${lower()}</div><div class="adf" data-ad="home"></div></div><aside class="pn">${x[1]}</aside></div>
       <p class="ft">学校名・出場数・OBは、Wikipedia（日本語版）の記事をもとに作成。出場数は2025年夏（第107回）まで、OBの実績は2026年12月時点。学校・連盟とは関係ありません</p>`);
     const my = seq; ldp(12); ready[kind]().then(() => { if (my !== seq) return; ldp(40); PackPanels.fill(); return stage(); }).catch(() => { if (my === seq) $('#stage').innerHTML = '<div class="ld">学校の一覧を読み込めませんでした。時間をおいて、もう一度開いてください</div>'; });
   }
@@ -49,24 +56,24 @@
     if (!Pack3D.can() || reduced()) return flat();
     try {
       const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: flat }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
-      if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join('') + '<p class="swp">左右になぞると、ほかのパックを選べる</p>');
+      if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join('') + '<p class="swp">左右になぞって、好きな1つを選べる</p>');
       // 手がすいたら、ほかの種類の絵も用意しておく（切り替えたときに待たせない）
-      setTimeout(() => { if (my === seq && view === 'home') ready.old().then(() => ['now', 'old', 'day'].reduce((a, k) => a.then(() => (my === seq && p3 && view === 'home' ? p3.warm(k) : 0)), Promise.resolve())).catch(() => 0); }, 900);
+      setTimeout(() => { if (my === seq && view === 'home') ready.old().then(() => Object.keys(SHORT).reduce((a, k) => a.then(() => (my === seq && p3 && view === 'home' ? p3.warm(k) : 0)), Promise.resolve())).catch(() => 0); }, 900);
     } catch (e) { flat(); }
   }
   async function change(v) {
-    kind = v; document.body.dataset.kind = v; $('#low').innerHTML = lower(); if (!p3) { home(); return; } const st = $('#stage'), my = seq; st.classList.add('sw'); try { await ready[v](); if (my !== seq || kind !== v) return; await p3.setKind(v); } catch (e) { toast('読み込めませんでした。もう一度押してください'); } if (my === seq && kind === v) st.classList.remove('sw');
+    kind = v; document.body.dataset.kind = v; $('#low').innerHTML = lower(); if (!p3) { home(); return; } const st = $('#stage'), my = seq; st.classList.add('sw'); try { await ready[v](); if (my !== seq || kind !== v) return; await p3.setKind(v); PackPanels.fill(); } catch (e) { toast('読み込めませんでした。もう一度押してください'); } if (my === seq && kind === v) st.classList.remove('sw');
   }
   // ---------- 開ける ----------
   function onCut(p) { if (p > 0) S.cut(p); const h = $('#cut'); if (h) { h.style.setProperty('--p', p); h.classList.toggle('on', p > 0); } }
   function hint() { const h = $('#cut'); if (h) { h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); } }
   async function openView() {
-    if (busy) return; busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
+    if (busy) return; if (!W.left(kind)) { act.offer(); return; } busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
     if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
   }
   // ここで5枚が決まる。先に保存してから、演出に入る
   function decide() {
-    const today = C.dayOf(), seed = kind === 'day' ? C.daySeed(today) : (crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296)); P = C.draw(kind, seed); P.kind = kind; P.day = today; P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
+    const today = C.dayOf(), seed = kind === 'day' ? C.daySeed(today) : (crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296)); P = C.draw(kind, seed); P.kind = kind; P.day = today; W.take(kind); P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
     D.n++; P.cards.forEach(c => { D.got[c.id] = (D.got[c.id] || 0) + 1; }); const lite = { k: kind, s: P.seed, t: P.total, d: today }; if (P.total > P.old) { D.best[kind] = { total: P.total, seed: P.seed, day: today }; P.isBest = true; } D.hist.unshift(lite); D.hist.length = Math.min(20, D.hist.length); if (kind === 'day') D.day = today; save(); track(`pack_open_${kind}`); return P;
   }
   async function onOpen() {
@@ -128,13 +135,13 @@
   // ---------- 結果 ----------
   async function result() {
     R = null; const B = C.band(kind, P.total), b = C.bestOf(P), my = seq + 1, st = Math.round(P.cards.reduce((a, c) => a + c.pts, 0) * 10) / 10, G = P.gain || [], day = kind === 'day', hot = P.isBest || b.final === 4 || P.god || B.i <= 2;
-    const more = day ? btn('home', 'ほかのパックを開ける', '', hot ? '' : 'main') : btn('more', 'もう1パック開ける', '', hot ? '' : 'main'), sh = btn('share', P.isBest ? '自己ベストをシェア' : 'この5枚をシェア', hot ? '5枚の画像つき' : '', hot ? 'main' : 'sub');
+    const more = day ? btn('home', 'ほかのパックを開ける', '', hot ? '' : 'main') : openBtn(true).replace('bt main', hot ? 'bt' : 'bt main'), sh = btn('share', P.isBest ? '自己ベストをシェア' : 'この5枚をシェア', hot ? '5枚の画像つき' : '', hot ? 'main' : 'sub');
     show('result', `${head(P.god ? (kind === 'old' ? '伝説パック' : 'ゴッドパック') : '開封の結果', 'home')}<div class="rs"><div class="five">${P.cards.map((c, i) => `<button type="button" data-a="zoom" data-v="${i}" class="r${c.final}" aria-label="${esc(c.n)}を大きく見る"><canvas></canvas><small><i>${C.RAR[c.final]}</i><b>${esc(c.n)}</b></small><small>${P.fresh[i] ? '<em>初</em>' : ''}<span>${c.pts}点</span></small></button>`).join('')}</div>
       <div class="rp"><section class="sc"><p class="lb">合計</p><p class="tt" id="tot">0</p><div id="fin" class="fin"><p class="bd"><small>評価</small>${B.n}${B.top ? `<small class="up">上位${B.top}%</small>` : ''}</p><p class="bs" aria-hidden="true">${'<i></i>'.repeat(B.step)}${'<u></u>'.repeat(7 - B.step)}</p><p class="bn">7段階の${B.step === 7 ? 'いちばん上' : `下から${B.step}番目`}${B.next ? `・<span class="nb1">${B.next.at}点から「${B.next.n}」</span>` : ''}</p>${P.isBest ? `<p class="nb">${NAME[kind]}の自己ベスト${P.old ? `更新<small>前は ${P.old}</small>` : ''}</p>` : `<p class="nb off">${NAME[kind]}の自己ベスト ${D.best[kind] ? D.best[kind].total : P.total}</p>`}</div></section>
       ${P.isBest ? sh : ''}<ul class="cl">${P.combo.length ? `<li><span>5枚の得点</span><b>${st}</b></li>` + P.combo.map(c => `<li class="cb"><span>${c.n}${c.d ? `<small>${c.d}</small>` : ''}</span><b>+${c.p}</b></li>`).join('') : '<li class="no"><span>コンボなし<small>組み合わせの加点</small></span><b>+0</b></li>'}</ul>
       ${G.length ? `<section class="gn"><h2>今回の収穫</h2><ul>${G.map(g => `<li class="${g.k || ''}"><b>${esc(g.n)}</b>${g.d ? `<small>${esc(g.d)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       <p class="nt">一番光った1枚は、<b>${esc(b.n)}</b>（${C.RAR[b.final]}・${b.pts}点）${b.title ? `。${b.title}` : ''}</p>
-      ${P.isBest ? more : hot ? sh + more : more + sh}<div class="rw">${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div></div></div>`);
+      ${P.isBest ? more : hot ? sh + more : more + sh}<div class="rw">${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div></div></div><div class="adf" data-ad="result"></div>`);
     const E = [...document.querySelectorAll('.five button')]; E.forEach((e, i) => paint(e.querySelector('canvas'), P.cards[i], P.cards[i].final, false)); const t = $('#tot'), r1 = v => Math.round(v * 10) / 10; let s = 0; if (reduced()) { t.textContent = P.total; $('#fin').classList.add('on'); document.querySelectorAll('.cb').forEach(e => e.classList.add('on')); return; }
     // カードを1枚ずつ足していく。途中の数字も、光ったカードまでの合計になっている
     for (let i = 0; i < 5; i++) { await wait(i ? 190 : 260); if (my !== seq) return; s = r1(s + P.cards[i].pts); t.textContent = s; E[i].classList.add('add'); S.count(); setTimeout(() => E[i].classList.remove('add'), 240); }
@@ -146,10 +153,19 @@
   const act = {
     home, kind(v) { if (v === kind) return; S.tap(); change(v); }, sound() { S.on = !S.on; set.on = S.on; store.set(SET, set); document.querySelectorAll('[data-a=sound]').forEach(e => { e.outerHTML = snd(); }); },
     pick() { if (view === 'home') { if (kind === 'day' && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut') { onCut(1); onOpen(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
+    // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
+    offer() {
+      if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back); return; } const m = kind === 'mei', row = k => { const s = C.stat(k).pack; return `<tr><th>${NAME[k]}</th><td>${s.sr}%</td><td>${s.ur}%</td></tr>`; };
+      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(m ? '広告を見て、名門パックを1つ' : `広告を見て、${W.PLUS}パック追加`, `<p class="sm2">${m ? NOTE.mei : '通常と復刻の、どちらにも使える'}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p><table><tr><th>1枚以上入る割合</th><th>SR以上</th><th>UR</th></tr>${m ? row('mei') : row('now') + row('old')}</table>${btn('watch', '広告を見る', '', 'main')}`);
+    },
+    async watch() {
+      if (busy) return; busy = true; close(); track('pack_reward_watch'); const k = kind; let r = 'none'; try { r = await PackAd.show(); } catch (e) { /* 出せなかったとき */ } busy = false;
+      if (r !== 'done') { toast(r === 'closed' ? '途中でやめたので、パックは増えていません' : '広告を出せませんでした。時間をおいて、もう一度'); return; } W.grant(k); track('pack_reward_get'); if (view === 'home') $('#low').innerHTML = lower(); else home(); S.done(); toast(k === 'mei' ? '名門パックを1つ受け取った' : `${W.PLUS}パック増えた`);
+    },
     go() { step(); }, choose(v) { if (R && R.st === 'back' && R.left.includes(+v) && R.c !== +v) { S.slide(); front(+v); } },
     skip() { if (!P) return; seq++; S.tear(); if (P.cards.some(c => c.final === 4)) { S.siren(.7); S.crowd(.8); } result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
   };
-  const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home };
+  const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home };
   function sheet(t, h, c = '') { const o = document.createElement('div'); o.className = `sh ${c}`; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }
   Object.assign(act, PackPanels.init(X));
   document.addEventListener('click', e => { S.init(); const b = e.target.closest('[data-a]'); if (b) { if (b.classList.contains('zm') && e.target.closest('.cd')) return; act[b.dataset.a](b.dataset.v); return; } if (view === 'open' && R && e.target.closest('#deck')) { if (R.st === 'back') flip(); else { const q = $('#go'); q.classList.remove('see'); void q.offsetWidth; q.classList.add('see'); } } });
