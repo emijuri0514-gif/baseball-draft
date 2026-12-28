@@ -27,7 +27,7 @@
   // 幅に入る大きさで書く
   function text(g, s, x, y, o) { let z = o.size; const f = () => { g.font = `${o.w || 900} ${z}px ${o.f || SANS}`; }; f(); while (z > (o.min || 14) && g.measureText(s).width > o.max) { z -= 1; f(); } g.textAlign = o.a || 'left'; g.textBaseline = 'alphabetic'; if (o.stroke) { g.lineJoin = 'round'; g.lineWidth = o.lw || 8; g.strokeStyle = o.stroke; g.strokeText(s, x, y, o.max); } g.fillStyle = o.c || '#17181c'; g.fillText(s, x, y, o.max); return z; }
   // 数字と「年」「回」や、英字の名前は、行の途中で切らない
-  function wrap(g, s, max) { const L = []; let l = ''; for (const c of s.match(/[A-Za-z0-9０-９.,~_-]+[年月日回校点人県]?|[\s\S]/g) || []) { if (g.measureText(l + c).width > max && l) { if (/^[、。）」]$/.test(c)) { L.push(l + c); l = ''; continue; } L.push(l); l = c; } else l += c; } if (l) L.push(l); return L; }
+  function wrap(g, s, max) { const L = []; let l = ''; for (const c of s.match(/[A-Za-z0-9０-９.,~_－-]+[年月日回校点人県]?|[\s\S]/g) || []) { if (g.measureText(l + c).width > max && l) { if (/^[、。）」]$/.test(c)) { L.push(l + c); l = ''; continue; } L.push(l); l = c; } else l += c; } if (l) L.push(l); return L; }
   // 県の形
   const NAMES = '北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' '), PATH = {};
   function pref(p) { if (PATH[p]) return PATH[p]; const d = root.CareerMap && root.CareerMap.P[NAMES[p]]; if (!d) return null; const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); v.setAttribute('style', 'position:absolute;width:0;height:0'); v.appendChild(e); document.body.appendChild(v);
@@ -92,7 +92,10 @@
       const v = Math.round(PT[p[2]] * Math.pow(.5, i) * 10) / 10; text(g, (i ? '+' : '') + v, W - 44, cy + 14, { size: 38, max: 100, a: 'right', c: ink });
       if (i) { g.strokeStyle = dark ? 'rgba(230,200,130,.35)' : 'rgba(60,50,30,.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(44, y + row * i); g.lineTo(W - 44, y + row * i); g.stroke(); }
     });
-    if (!obs.length && !hid) { const t = c.joint ? c.joint.join('・') : c.st === 'renamed' ? `いまの${c.nn}。この名前で甲子園に出たのは、${c.yr}` : c.st === 'closed' ? `${d.f || c.n}${c.end ? `。${c.end}年に閉校` : '。いまはない学校'}` : o.com || ''; g.font = `700 25px ${SANS}`; const L = wrap(g, t, W - 104).slice(0, 3); L.forEach((l, i) => text(g, l, 52, y + 44 + i * 38, { size: 25, max: W - 104, w: 700, c: ink })); text(g, c.joint ? '2025年夏の地方大会に出場した連合チーム' : c.st ? c.note || '' : 'プロに進んだOBは、まだいない', 52, y + 44 + L.length * 38 + 4, { size: 20, max: W - 104, w: 600, c: dark ? '#d8c594' : '#6a6558' }); }
+    if (!obs.length && !hid) { const t = c.joint ? c.joint.join('・') : c.st === 'renamed' ? `いまの${c.nn}。この名前で甲子園に出たのは、${c.yr}` : c.st === 'closed' ? `${d.f || c.n}${c.end ? `。${c.end}年に閉校` : '。いまはない学校'}` : o.say || o.com || ''; g.font = `700 25px ${SANS}`; const L = wrap(g, t, W - 104).slice(0, 3); L.forEach((l, i) => text(g, l, 52, y + 44 + i * 38, { size: 25, max: W - 104, w: 700, c: ink }));
+      // 2つ目の文（復刻は寸評、いまの学校はもう1つの寸評）。入る分だけ
+      const two = c.joint ? '2025年夏の地方大会に出場した連合チーム' : c.st ? c.note || o.say || '' : o.say2 || '', y2 = y + 44 + L.length * 38 + 10; g.font = `600 22px ${SANS}`; const M = wrap(g, two, W - 104).slice(0, 2); if (two && !c.joint) { g.fillStyle = dark ? 'rgba(230,200,130,.35)' : 'rgba(60,50,30,.25)'; g.fillRect(52, y2 - 27, W - 104, 1.5); } M.forEach((l, i) => text(g, l, 52, y2 + 7 + i * 33, { size: 22, max: W - 104, w: 600, c: dark ? '#e6d6ae' : '#4c4a43' }));
+      if (!c.joint && !c.st && L.length + M.length < 4) text(g, 'プロに進んだOBは、まだいない', 52, y2 + 7 + M.length * 33 + 4, { size: 18, max: W - 104, w: 600, c: '#77715f' }); }
     // 下の段：最高成績・直近の出場
     const pill = (x, w, a, b, pt) => { rr(g, x, H - 152, w, 44, 10); g.fillStyle = dark ? 'rgba(255,240,205,.14)' : 'rgba(255,255,255,.85)'; g.fill(); let pw = 0; if (pt) { const s = `+${pt}`; g.font = `900 27px ${SANS}`; pw = g.measureText(s).width + 12; text(g, s, x + w - 14, H - 120, { size: 27, max: 90, a: 'right', c: dark ? '#f0c964' : '#c5301f' }); } text(g, a, x + 14, H - 123, { size: 17, max: 90, w: 700, c: dark ? '#d8c594' : '#6a6558' }); text(g, b, x + w - 14 - pw, H - 121, { size: 23, min: 13, max: w - 28 - 46 - pw, a: 'right', c: ink }); };
     const V = d.a || [0, 0], wins = V[0] + V[1]; pill(38, 326, wins > 1 || wins && V[2] ? '成績' : '最高', wins > 1 || wins && V[2] ? `優勝${wins}回${V[2] ? `・準優勝${V[2]}回` : ''}` : d.b || '—', c.win); pill(374, 218, c.st === 'renamed' ? 'いま' : c.st === 'closed' ? '閉校' : '直近', c.st === 'renamed' ? c.nn || '—' : c.st === 'closed' ? (c.end ? `${c.end}年` : '—') : d.l || '—');
@@ -103,6 +106,14 @@
     g.restore(); g.save(); rr(g, 3, 3, W - 6, H - 6, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
   }
   function star(g, x, y, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.fill(); }
+  // まだ引いていない学校（検索で出す）。名前と県の形だけを見せ、写真・段・得点は伏せる
+  function secret(cv, x, o = {}) {
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'), old = !!x.st, hue = HUE[C.AREA[x.p]]; g.save(); rr(g, 0, 0, W, H, 34); g.clip(); g.fillStyle = old ? grad(g, 0, 0, W, H, ['#3a2d1c', '#17110a', '#3a2d1c']) : grad(g, 0, 0, W, H, ['#33415c', '#141c2e', '#33415c']); g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = .1; g.strokeStyle = old ? '#e8c768' : '#cfe0ff'; g.lineWidth = 3; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(W / 2, 392, 60 + i * 42, 0, 7); g.stroke(); } g.restore();
+    g.save(); g.shadowColor = old ? 'rgba(232,199,104,.55)' : 'rgba(130,180,255,.6)'; g.shadowBlur = 26; drawPref(g, x.p, W / 2, 392, 380, '#0a0f1b', old ? '#b8924a' : '#8fb0e8', 9); g.restore(); text(g, '？', W / 2, 478, { size: 230, max: 300, a: 'center', c: old ? '#f0d690' : '#e6eefc' });
+    rr(g, 22, 22, W - 44, H - 44, 22); g.lineWidth = 6; g.setLineDash([22, 13]); g.strokeStyle = old ? '#b08d3f' : '#8ea4cc'; g.stroke(); g.setLineDash([]);
+    text(g, 'シークレット', W / 2, 96, { size: 38, max: W - 120, a: 'center', c: old ? '#f0d690' : '#cfe0ff' }); g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(28, 640, W - 56, 170); text(g, x.n, W / 2, 722, { size: 66, min: 26, max: W - 100, a: 'center', c: '#fff' }); text(g, `${NAMES[x.p]}${old ? '・復刻' : ''}　まだ出ていない`, W / 2, 780, { size: 29, max: W - 110, a: 'center', w: 700, c: old ? '#e8d3a0' : '#c3d2ee' }); g.restore(); return cv;
+  }
   // カードの裏
   function back(cv, old) {
     cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, H, 34); g.clip(); g.fillStyle = old ? grad(g, 0, 0, W, H, ['#2b2118', '#0f0c0a', '#2b2118']) : grad(g, 0, 0, W, H, ['#1c4f8f', '#0f2f63', '#1c4f8f']); g.fillRect(0, 0, W, H);
@@ -127,5 +138,5 @@
     logo(K.t[0], PW * .4, 918, 92, 460); logo(K.t[1], PW * .56, 1042, 146, 520); rr(g, PW / 2 - 150, 1058, 300, 46, 23); g.fillStyle = K.ink; g.fill(); g.lineWidth = 4; g.strokeStyle = K.hi[1]; g.stroke(); text(g, K.s, PW / 2, 1091, { size: 29, max: 270, a: 'center', c: '#fff' });
     return cv;
   }
-  root.PackCard = { W, H, PW, PH, CR, LIC, photo, pre, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
+  root.PackCard = { secret, W, H, PW, PH, CR, LIC, photo, pre, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
 })(window);

@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '21';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '22';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -18,7 +18,7 @@
   async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=${V}`))[c.id] || {}; } catch (e) { return {}; } }
   const comOf = p => { const m = idx && idx.com[p]; return m ? [m.t, m.top].filter(Boolean).join('。') : ''; };
   async function full(c) { if (c.d) return c; const d = await detail(c); Object.defineProperty(c, 'd', { value: d, enumerable: false, configurable: true }); if (c.st) ['nn', 'end', 'yr', 'note'].forEach(k => { if (d[k]) Object.defineProperty(c, k, { value: d[k], enumerable: false, configurable: true }); }); return c; }
-  const paint = async (cv, c, rar, hide, seen) => { await full(c); await K.face(cv, c, { rar, d: c.d, com: comOf(c.p), pref: K.NAMES[c.p], hide, seen }); PackFoil.touch(cv); return cv; };
+  const paint = async (cv, c, rar, hide, seen) => { await full(c); await K.face(cv, c, { rar, d: c.d, com: comOf(c.p), say: c.say || (c.d.x || [])[0] || '', say2: C.fact2(c, c.say || (c.d.x || [])[0]), pref: K.NAMES[c.p], hide, seen }); PackFoil.touch(cv); return cv; };
   const count = L => L.filter(x => D.got[x.id]).length, mine = () => Object.keys(D.got).length;
 
   const btn = (a, l, s = '', c = '', x = '') => `<button type="button" class="bt ${c}" data-a="${a}" ${x}><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`;
@@ -41,7 +41,7 @@
     return `<div class="seg" role="tablist">${Object.entries(SHORT).map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === kind}" data-a="kind" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="nt">${NOTE[kind]}</p>${PackPanels.rates(kind)}
       ${done ? btn('again', '今日の結果を見る', '次は明日', 'main') : openBtn()}
-      <div class="rw">${btn('book', '図鑑', `${mine()}校`)}${btn('rank', 'ランキング', b ? `${SHORT[kind]}のベスト ${b.total}` : `${SHORT[kind]}はまだ`)}${btn('odds', '出やすさ', kind === 'day' ? '決まり' : `UR 約${Math.round(100 / s.ur)}回に1回`)}</div>`;
+      <div class="rw">${btn('book', '図鑑', `${mine()}校`)}${btn('rank', 'ランキング', b ? `${SHORT[kind]}のベスト ${b.total}` : `${SHORT[kind]}はまだ`)}${btn('odds', '出やすさ', kind === 'day' ? '決まり' : `UR 約${Math.round(100 / s.ur)}回に1回`)}</div><button type="button" class="fnd" data-a="seek"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>自分の高校をさがす</button>`;
   }
   function home() {
     kill(); const x = PackPanels.side();
@@ -77,6 +77,8 @@
     lit = C.light(C.draw(kind, seedOf())); now_ = -1; if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) p3.spread(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
   }
   // ここで5枚が決まる。先に保存してから、演出に入る
+  // カードごとの寸評。中身を決めた後に、詳しいデータを読んでから選ぶ
+  const tell = async (c, i) => { if (c.say === undefined) { await full(c); c.say = C.fact(c, P.seed, i); } return c.say; };
   // 光の色を出すため、シードは手に取った時に決めて残しておく。途中でやめても、次に手に取るのは同じ中身（引き直しはできない）
   function seedOf() { if (kind === 'day') return C.daySeed(C.dayOf()); if (D.next[kind] === undefined) { D.next[kind] = crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296); save(); } return D.next[kind]; }
   function decide() {
@@ -92,7 +94,7 @@
   let R = null; // { left: まだめくっていない番号, c: いまの番号, st: 'back'（めくる前）|'show'（調べている）|'ready'（決まった）, fast }
   function reveal() {
     kill(); const old = kind === 'old'; R = { left: [0, 1, 2, 3, 4], c: 0, hint: P.cards.map((_, i) => C.hint(P, i)) };
-    show('open', `<div class="rv ${kind}" id="rv"><div class="rt"><p class="tip" id="tip"></p>${snd()}</div><div class="dk" id="deck"></div><div class="tb" id="thumbs">${P.cards.map((_, i) => `<button type="button" data-a="choose" data-v="${i}" class="h${R.hint[i]}" aria-label="${i + 1}枚目を先にめくる"><span class="m"><canvas></canvas></span><small>${i + 1}枚目</small></button>`).join('')}</div><div class="ct"><button type="button" class="bt thin" data-a="skip"><b>全部めくる</b></button><button type="button" class="bt main go" id="go" data-a="go"><i></i><b>めくる</b></button></div></div>`);
+    show('open', `<div class="rv ${kind}" id="rv"><div class="rt"><p class="tip" id="tip"></p>${snd()}</div><p class="say" id="say"></p><div class="dk" id="deck"></div><div class="tb" id="thumbs">${P.cards.map((_, i) => `<button type="button" data-a="choose" data-v="${i}" class="h${R.hint[i]}" aria-label="${i + 1}枚目を先にめくる"><span class="m"><canvas></canvas></span><small>${i + 1}枚目</small></button>`).join('')}</div><div class="ct"><button type="button" class="bt thin" data-a="skip"><b>全部めくる</b></button><button type="button" class="bt main go" id="go" data-a="go"><i></i><b>めくる</b></button></div></div>`);
     const bk = K.mk(1, 1); K.back(bk, old); document.querySelectorAll('#thumbs canvas').forEach(cv => { cv.width = 126; cv.height = 176; cv.getContext('2d').drawImage(bk, 0, 0, 126, 176); }); const d = $('#deck'); for (let k = 4; k >= 0; k--) { const e = document.createElement('div'); e.className = `cd h${R.hint[k]}`; e.dataset.i = k; e.innerHTML = '<div class="in"><canvas class="b"></canvas><div class="f"><canvas></canvas><canvas class="fx"></canvas><div class="holo"></div></div></div>'; const b = e.querySelector('.b'); b.width = bk.width; b.height = bk.height; b.getContext('2d').drawImage(bk, 0, 0); d.appendChild(e); }
     front(0);
   }
@@ -103,7 +105,7 @@
   // i 枚目を、いちばん手前に出す
   function front(i) {
     if (!R.left.length) { result(); return; } R.c = i; R.st = 'back'; R.fast = false; const last = R.left.length === 1, q = [i, ...R.left.filter(x => x !== i)]; document.querySelectorAll('#deck .cd').forEach(e => { const k = q.indexOf(+e.dataset.i); if (k >= 0) e.style.setProperty('--k', k); e.classList.toggle('top', !k); }); document.querySelectorAll('#thumbs button').forEach((e, k) => e.classList.toggle('cur', k === i)); R.el = $(`#deck [data-i="${i}"]`);
-    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = paint(R.el.querySelector('.f canvas'), c, c.display, true); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
+    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i], sy = $('#say'); if (sy) sy.textContent = ''; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
   const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
@@ -130,13 +132,13 @@
       }
       rv.classList.remove('dim'); if (R.fast) { go('次へ', '', true); await hold(t0 + 560 - Date.now()); }
       if (!ups || at < c.final) { await paint(cv, c, c.final, false); if (my !== seq) return; setHolo(e, c.final, c); if (at < c.final || c.final >= 3) { pop(); cry(c.final); } }
-      e.classList.remove('charge'); R.st = 'hold'; stamp(e, c); go('次へ', '', true); tip(`${C.RAR[c.final]}・${c.pts}点${c.title ? `　${esc(c.title)}` : ''}`); await hold(R.fast ? 900 : ups ? 380 : 620); // 決まった段と得点は、かならず見せる
+      e.classList.remove('charge'); R.st = 'hold'; stamp(e, c); go('次へ', '', true); tip(`${C.RAR[c.final]}・${c.pts}点${c.title ? `　${esc(c.title)}` : ''}`); const sy = $('#say'); if (sy) sy.textContent = await tell(c, i); await hold(R.fast ? 900 : ups ? 380 : 620); // 決まった段と得点は、かならず見せる
     } catch (x) { if (x) throw x; return; }
     R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
   }
   const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}${c.final >= 3 ? `<small>出現率${C.stat(kind).card[c.final].toFixed(1)}%</small>` : ''}`; e.appendChild(b); };
   function setHolo(e, r, c) { const h = e.querySelector('.holo'), on = PackFoil.show(e.querySelector('.fx'), e.querySelector('.f canvas'), c, r); h.className = `holo${on ? '' : ` r${r}`}${c.st ? ' old' : ''}`; e.dataset.r = r; }
-  async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
+  async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; await tell(c, i); const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
   async function step() { // 「めくる・とばす・次へ」のボタン
     if (!R) return; if (R.st === 'back') flip(); else if (R.st === 'show') { R.fast = true; go('次へ', '', true); } else if (R.st === 'ready') { R.st = 'move'; tip(''); S.slide(); R.el.classList.add('off'); const my = seq, e = R.el; await wait(reduced() ? 0 : 210); if (my !== seq) return; e.remove(); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = false; }); if (R.left.length) front(R.left[0]); else result(); }
   }
@@ -150,7 +152,7 @@
       ${G.length ? `<section class="gn"><h2>今回の収穫</h2><ul>${G.map(g => `<li class="${g.k || ''}"><b>${esc(g.n)}</b>${g.d ? `<small>${esc(g.d)}</small>` : ''}</li>`).join('')}</ul></section>` : ''}
       <p class="nt">一番光った1枚は、<b>${esc(b.n)}</b>（${C.RAR[b.final]}・${b.pts}点）${b.title ? `。${b.title}` : ''}</p>
       ${P.isBest ? more : hot ? sh + more : more + sh}<div class="rw">${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div></div></div><div class="adf" data-ad="result"></div>`);
-    const E = [...document.querySelectorAll('.five button')]; E.forEach((e, i) => paint(e.querySelector('canvas'), P.cards[i], P.cards[i].final, false)); const t = $('#tot'), r1 = v => Math.round(v * 10) / 10; let s = 0; if (reduced()) { t.textContent = P.total; $('#fin').classList.add('on'); document.querySelectorAll('.cb').forEach(e => e.classList.add('on')); return; }
+    const E = [...document.querySelectorAll('.five button')]; E.forEach((e, i) => tell(P.cards[i], i).then(() => paint(e.querySelector('canvas'), P.cards[i], P.cards[i].final, false))); const t = $('#tot'), r1 = v => Math.round(v * 10) / 10; let s = 0; if (reduced()) { t.textContent = P.total; $('#fin').classList.add('on'); document.querySelectorAll('.cb').forEach(e => e.classList.add('on')); return; }
     // カードを1枚ずつ足していく。途中の数字も、光ったカードまでの合計になっている
     for (let i = 0; i < 5; i++) { await wait(i ? 190 : 260); if (my !== seq) return; s = r1(s + P.cards[i].pts); t.textContent = s; E[i].classList.add('add'); S.count(); setTimeout(() => E[i].classList.remove('add'), 240); }
     const L = [...document.querySelectorAll('.cb')]; for (let i = 0; i < L.length; i++) { await wait(330); if (my !== seq) return; s = r1(s + P.combo[i].p); t.textContent = s; L[i].classList.add('on'); S.count(); } await wait(160); if (my !== seq) return; t.textContent = P.total; $('#fin').classList.add('on'); S.done();
@@ -173,7 +175,7 @@
     go() { step(); }, choose(v) { if (R && R.st === 'back' && R.left.includes(+v) && R.c !== +v) { S.slide(); front(+v); } },
     skip() { if (!P) return; seq++; S.tear(); const m = C.bestOf(P).final; if (m === 5) S.siren(.7); if (m >= 4) S.crowd(.8); result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
   };
-  const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home };
+  const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home, toHome(v) { kind = v; home(); } };
   function sheet(t, h, c = '') { const o = document.createElement('div'); o.className = `sh ${c}`; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }
   Object.assign(act, PackPanels.init(X));
   document.addEventListener('click', e => { S.init(); const b = e.target.closest('[data-a]'); if (b) { if (b.classList.contains('zm') && e.target.closest('.cd')) return; act[b.dataset.a](b.dataset.v); return; } if (view === 'open' && R && e.target.closest('#deck')) { if (R.st === 'back') flip(); else { const q = $('#go'); q.classList.remove('see'); void q.offsetWidth; q.classList.add('see'); } } });
