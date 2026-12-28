@@ -57,8 +57,8 @@
   const bestOf = P => P.cards.slice().sort((a, b) => b.final - a.final || b.pts - a.pts)[0];
   // 合計の段：これまでに計算した10万パックの中で、上から何%か（通信がないときの順位の代わり）
   const BAND = { now: [[0.1, 418], [1, 226], [5, 145], [15, 99], [35, 67], [60, 44]], old: [[0.1, 492], [1, 326], [5, 221], [15, 142], [35, 84], [60, 52]] };
-  const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', '発掘パック'];
-  function band(kind, total) { const B = BAND[kind === 'old' ? 'old' : 'now'], i = B.findIndex(b => total >= b[1]); return i < 0 ? { i: 6, n: BNAME[6], top: null } : { i, n: BNAME[i], top: B[i][0] }; }
+  const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', 'これからの5校'];
+  function band(kind, total) { const B = BAND[kind === 'old' ? 'old' : 'now'], i = B.findIndex(b => total >= b[1]); const k = i < 0 ? 6 : i; return { i: k, n: BNAME[k], top: k < 6 ? B[k][0] : null, step: 7 - k, next: k ? { n: BNAME[k - 1], at: B[k - 1][1] } : null }; }
   // 確定の段の出やすさ（20万パックを開けて数えた割合・%）。card：1枚あたり、pack：1パックに1枚以上入る割合
   const STAT = { now: { card: [35.7, 27.7, 16, 16.7, 4], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.6, 35.1, 16.4, 11.9, 4], pack: { sr: 57.3, ur: 18.3 } } };
   // 得点の内訳。最後の行までの足し算が、かならず得点と同じになる
@@ -67,7 +67,7 @@
   }
   const obPt = (k, i) => round1([0, 1, 4, 10, 24][k] * Math.pow(.5, i)), obRank = p => (p[2] === 4 ? 5 : p[2] === 3 && /王|最多|最優秀|最高|ベストナイン|ゴールデン|MVP|沢村|首位/.test(p[3]) ? 4 : p[2]); // カットインの色：1 青（プロ入り）・2 緑（主力）・3 赤（球宴）・4 金（タイトル）・5 虹（レジェンド）
   // めくる前の予告（0 なし・1 金・2 虹）。虹はURのときだけ。金はSR以上のことが多いが、外れることもある
-  function hint(P, i) { const f = P.cards[i].final, u = rng((P.seed ^ Math.imul(i + 1, 0x9E3779B1)) | 0)(); return f === 4 ? (u < .5 ? 2 : u < .85 ? 1 : 0) : f === 3 ? (u < .42 ? 1 : 0) : u < .04 ? 1 : 0; }
+  function hint(P, i) { const f = P.cards[i].final, u = rng((P.seed ^ Math.imul(i + 1, 0x9E3779B1)) | 0)(); return f === 4 ? (u < .2 ? 2 : u < .7 ? 1 : 0) : f === 3 ? (u < .4 ? 1 : 0) : u < .06 ? 1 : 0; }
   // 県ごとのしるし：引いた校数が、銅 5・銀 20・金 半分・全部
   const medal = (n, all) => (n >= all && all ? 4 : n >= Math.ceil(all / 2) && n >= 20 ? 3 : n >= 20 ? 2 : n >= 5 ? 1 : 0), toNext = (n, all) => [5, 20, Math.max(20, Math.ceil(all / 2)), all].map(x => Math.min(x, all)).find(x => x > n) || 0;
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };
