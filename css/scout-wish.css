@@ -1,0 +1,10 @@
+/* ドラフト候補ガチャ：会見で、意中の球団・断る球団を複数選ぶ */
+.sg-tri .wide { grid-column: 1 / -1; }
+.sg-tri.c2 .sg-option { min-height: 56px; padding: 6px 4px; }
+.sg-heat > button.on em { color: #b91c1c; font-style: normal; }
+.sg-heat > button.on.ng { border-color: #1c1917; background: #e7e5e4; box-shadow: 0 0 0 2px #1c1917; }
+.sg-heat > button.on.ng em, .sg-heat .ng em { color: #1c1917; }
+.sg-heat > button.off { opacity: .55; }
+.sh-love.ng { color: #e7e5e4; font-weight: 900; }
+.sg-won .ok.ng { background: #f5f5f4; color: #44403c; }
+@media (max-width: 350px) { .sg-heat:not(.two) span { letter-spacing: -.07em; } .sg-heat:not(.two) span em { margin-left: 0; font-size: 11px; } .sg-heat:not(.two) span.long { font-size: 11px; letter-spacing: -.16em; } .sg-heat:not(.two) span.long em { margin-left: 1px; font-size: 11px; } }
