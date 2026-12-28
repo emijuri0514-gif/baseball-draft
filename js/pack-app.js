@@ -3,12 +3,12 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '19';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '20';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
   // 保存する物：got（引いた枚数）・n（開けたパック）・best（種類ごとの自己ベスト）・hist（新しい20パック）・day（今日の1パックを開けた日）
-  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', ...store.get(KEY, {}) }; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
+  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', next: {}, ...store.get(KEY, {}) }; if (!D.next) D.next = {}; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
   const ready = { now: () => J(`data/pack/index.json?v=${V}`).then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J(`data/pack/legacy.json?v=${V}`)).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.mei = ready.now;
@@ -65,20 +65,28 @@
     kind = v; document.body.dataset.kind = v; $('#low').innerHTML = lower(); if (!p3) { home(); return; } const st = $('#stage'), my = seq; st.classList.add('sw'); try { await ready[v](); if (my !== seq || kind !== v) return; await p3.setKind(v); PackPanels.fill(); } catch (e) { toast('読み込めませんでした。もう一度押してください'); } if (my === seq && kind === v) st.classList.remove('sw');
   }
   // ---------- 開ける ----------
-  function onCut(p) { if (p > 0) S.cut(p); const h = $('#cut'); if (h) { h.style.setProperty('--p', p); h.classList.toggle('on', p > 0); } }
+  // 光の色は、切り進むほど上の色に変わる（白 → 青 → 金 → 虹）。どこで止まるかは中身しだい
+  let lit = 0, now_ = -1; const LN = ['白', '青', '金', '虹'], dark = v => document.body.style.setProperty('--dk', v);
+  function onCut(p, x, dir) {
+    if (p > 0) S.cut(p); const h = $('#cut'); if (h) { h.style.setProperty('--p', p); h.classList.toggle('on', p > 0); h.classList.toggle('rev', dir < 0); } if (!p3) return; const n = p < .1 ? -1 : Math.min(lit, p > .84 ? 3 : p > .6 ? 2 : p > .34 ? 1 : 0); dark(p > 0 ? (.3 + Math.min(1, p * 1.4) * .5).toFixed(3) : 0);
+    if (n !== now_) { if (n > now_ && n >= 0) { S.light(n); if (n) buzz(12 + n * 10); } now_ = n; p3.light(Math.max(0, n)); }
+  }
   function hint() { const h = $('#cut'); if (h) { h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); } }
   async function openView() {
     if (busy) return; if (!W.left(kind)) { act.offer(); return; } busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
-    if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
+    lit = C.light(C.draw(kind, seedOf())); now_ = -1; if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) p3.spread(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
   }
   // ここで5枚が決まる。先に保存してから、演出に入る
+  // 光の色を出すため、シードは手に取った時に決めて残しておく。途中でやめても、次に手に取るのは同じ中身（引き直しはできない）
+  function seedOf() { if (kind === 'day') return C.daySeed(C.dayOf()); if (D.next[kind] === undefined) { D.next[kind] = crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296); save(); } return D.next[kind]; }
   function decide() {
-    const today = C.dayOf(), seed = kind === 'day' ? C.daySeed(today) : (crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296)); P = C.draw(kind, seed); P.kind = kind; P.day = today; W.take(kind); P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
+    const today = C.dayOf(), seed = seedOf(); delete D.next[kind]; P = C.draw(kind, seed); P.kind = kind; P.day = today; W.take(kind); P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
     D.n++; P.cards.forEach(c => { D.got[c.id] = (D.got[c.id] || 0) + 1; }); const lite = { k: kind, s: P.seed, t: P.total, d: today }; if (P.total > P.old) { D.best[kind] = { total: P.total, seed: P.seed, day: today }; P.isBest = true; } D.hist.unshift(lite); D.hist.length = Math.min(20, D.hist.length); if (kind === 'day') D.day = today; save(); track(`pack_open_${kind}`); return P;
   }
   async function onOpen() {
     if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { K.pre(c, c.d); }));
-    if (p3) await p3.tear(); busy = false; reveal();
+    if (p3) { p3.light(lit); dark(.86); S.pop(lit); $('#stage').insertAdjacentHTML('beforeend', `<p class="lt l${lit}" role="status"><b>${LN[lit]}の光</b><small>URが入る割合 ${C.stat(kind).light[lit][1]}%</small></p>`); await p3.tear(P.cards.map((_, i) => C.hint(P, i))); } const sk = p3 && p3.stack(); busy = false; reveal(); const d = $('#deck'), t = $('#deck .cd.top'); // 3Dの束があった所から、めくる場所まで動かす
+    if (sk && d && t) { const b = t.getBoundingClientRect(), f = sk.w / b.width; d.style.setProperty('--fx', `${sk.x - (b.left + b.width / 2)}px`); d.style.setProperty('--fy', `${sk.y - (b.top + b.height / 2)}px`); d.style.setProperty('--fs', f); d.classList.add('from'); } document.body.classList.add('fadein'); dark(0); setTimeout(() => { document.body.classList.remove('fadein'); if (d) d.classList.remove('from'); }, 420);
   }
   // ---------- 1枚ずつめくる ----------
   let R = null; // { left: まだめくっていない番号, c: いまの番号, st: 'back'（めくる前）|'show'（調べている）|'ready'（決まった）, fast }
@@ -98,7 +106,7 @@
     tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = paint(R.el.querySelector('.f canvas'), c, c.display, true); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
-  const CI = [0, 520, 660, 900, 1150, 1600], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
+  const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
   // OBのカットイン。実績で色が変わる：青 → 緑 → 赤 → 金 → 虹
   async function cutin(p, i, my) {
     const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${CN[k]}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p[2], i)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
@@ -152,7 +160,7 @@
   const close = () => { const L = document.querySelectorAll('.sh,.zm'); if (L.length) L[L.length - 1].remove(); };
   const act = {
     home, kind(v) { if (v === kind) return; S.tap(); change(v); }, sound() { S.on = !S.on; set.on = S.on; store.set(SET, set); document.querySelectorAll('[data-a=sound]').forEach(e => { e.outerHTML = snd(); }); },
-    pick() { if (view === 'home') { if (kind === 'day' && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut') { onCut(1); onOpen(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
+    pick() { if (view === 'home') { if (kind === 'day' && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut' && p3) { const b = $('.stage [data-a=cutNow]'); if (b) b.remove(); p3.autoCut(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
     // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
     offer() {
       if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back()); return; } const s = C.stat(kind).pack;
