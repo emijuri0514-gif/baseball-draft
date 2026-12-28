@@ -60,8 +60,8 @@
   const BAND = { now: [[0.1, 418], [1, 226], [5, 145], [15, 99], [35, 67], [60, 44]], old: [[0.1, 492], [1, 326], [5, 221], [15, 142], [35, 84], [60, 52]], mei: [[0.1, 501], [1, 296], [5, 221], [15, 177], [35, 141], [60, 115]] };
   const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', 'これからの5校'], MNAME = ['伝説', '頂点', '全国制覇級', '優勝候補級', '四強級', '八強級', '初戦突破級']; // 名門パックは強い学校だけなので、段の名前を分ける
   function band(kind, total) { const B = BAND[kind] || BAND.now, i = B.findIndex(b => total >= b[1]); const k = i < 0 ? 6 : i, N = kind === 'mei' ? MNAME : BNAME; return { i: k, n: N[k], top: k < 6 ? B[k][0] : null, step: 7 - k, next: k ? { n: N[k - 1], at: B[k - 1][1] } : null }; }
-  // 確定の段の出やすさ（20万パックを開けて数えた割合・%）。card：1枚あたり、pack：1パックに1枚以上入る割合
-  const STAT = { now: { card: [35.7, 27.7, 16, 16.7, 4], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.6, 35.1, 16.4, 11.9, 4], pack: { sr: 57.3, ur: 18.3 } }, mei: { card: [0, 0, 34.7, 54.4, 10.9], pack: { sr: 99.6, ur: 43.3 } } };
+  // 確定の段の出やすさ（20万パックを開けて数えた割合・%）。card：1枚あたり（昇格を含む）、base：1枚あたり（昇格なし。出場数だけで決まる段）、pack：1パックに1枚以上入る割合
+  const STAT = { now: { card: [35.8, 27.7, 15.9, 16.7, 4], base: [38.7, 35.7, 18.6, 5.8, 1.2], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.4, 35.5, 16.4, 11.8, 4], base: [41.9, 32, 17, 6.5, 2.6], pack: { sr: 57.3, ur: 18.3 } }, mei: { card: [0, 0, 34.7, 54.4, 10.9], base: [0, 0, 89.7, 9.1, 1.2], pack: { sr: 99.6, ur: 43.3 } } };
   // 得点の内訳。最後の行までの足し算が、かならず得点と同じになる
   function breakdown(c) {
     const L = [['甲子園の出場数', c.kos]], sum = () => round1(L.reduce((a, x) => a + x[1], 0)); if (c.ob) L.push(['プロに進んだOB', c.ob]); if (c.ob && c.mul !== 1) L.push([`甲子園に出ていない学校は、OBの点が${T.mulZero}倍`, round1(c.ob * (c.mul - 1))]); if (c.win) L.push(['甲子園の成績', c.win]); if (c.st) L.push([`復刻は、全体が${T.mulOld}倍`, round1(c.pts - sum())]); else if (sum() !== c.pts) L[L.length - 1][1] = round1(L[L.length - 1][1] + c.pts - sum()); return L.filter((x, i) => !i || x[1]);

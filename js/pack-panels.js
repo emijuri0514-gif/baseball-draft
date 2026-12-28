@@ -11,6 +11,10 @@
     if (!old) for (const p of new Set(cs.map(c => c.p))) { const L = of(p), a = X.count(L), b = a + cs.filter(c => c.p === p).length, m = C.medal(b, L.length); if (m > C.medal(a, L.length)) G.push({ k: 'hot', n: m === 4 ? `${K.NAMES[p]}を制覇` : `${K.NAMES[p]}で${MED[m]}のしるし`, d: `${b}／${L.length}校` }); }
     const w = cs.filter(c => c.champ); if (w.length) G.push({ n: `甲子園で優勝した学校　${w.map(c => c.n).join('・')}`, d: `図鑑に${w.length}校` }); if (cs.length) G.push({ n: `図鑑に${cs.length}校を追加`, d: `ぜんぶで${X.mine() + new Set(cs.map(c => c.id)).size}校` }); else G.push({ n: '5校とも、引いたことのある学校', d: '重なった枚数は、図鑑に残る' }); return G.slice(0, 3);
   }
+  // 段ごとの出現率（カード1枚あたり）。はじめの画面・広告を見る前・PCの右の面で使う
+  const rates = k => { const s = C.stat(k), r = (n, L) => `<tr><th>${n}</th>${L.map(v => `<td>${v ? v.toFixed(1) : '0'}<small>%</small></td>`).join('')}</tr>`; return `<table class="prt"><caption>カード1枚の出現率</caption><tr><th></th>${C.RAR.map((n, i) => `<th scope="col"><i class="q${i}">${n}</i></th>`).join('')}</tr>${r('出現率', s.card)}${r('昇格なし', s.base)}</table>`; };
+  // 同じ中身を縦に並べた形（PCの右の面。幅がせまいため）
+  const tall = k => { const s = C.stat(k), v = x => (x ? x.toFixed(1) : '0') + '<small>%</small>'; return `<table class="prv"><tr><th></th><th>出現率</th><th>昇格なし</th></tr>${[4, 3, 2, 1, 0].map(i => `<tr><th scope="row"><i class="q${i}">${C.RAR[i]}</i></th><td>${v(s.card[i])}</td><td>${v(s.base[i])}</td></tr>`).join('')}</table>`; };
   // ---------- 広い画面の左右 ----------
   function side() { return ['<div id="pnL"></div>', '<div id="pnR"></div>']; }
   function goals() {
@@ -21,7 +25,7 @@
   function fill() {
     const l = X.$('#pnL'), r = X.$('#pnR'); if (!l || !C.size('now')) return; const D = X.D, s = C.stat(X.kind).pack;
     l.innerHTML = `<h2>次の目標</h2><ul class="gl">${goalHtml()}</ul>${X.btn('book', '図鑑を見る', `いま ${X.mine()}校`)}`;
-    r.innerHTML = `<h2>最近の結果</h2>${D.hist.length ? `<ul class="hs">${D.hist.slice(0, 5).map(h => `<li><span>${X.SHORT[h.k]}<small>${h.d.slice(5).replace('-', '/')}</small></span><b>${h.t}</b></li>`).join('')}</ul>` : '<p class="nt">まだ、開けていません</p>'}<h2>${X.SHORT[X.kind]}の1パックに入る割合</h2><ul class="hs"><li><span>SR以上</span><b>${s.sr}%</b></li><li><span>UR</span><b>${s.ur}%</b></li></ul>`;
+    r.innerHTML = `<h2>最近の結果</h2>${D.hist.length ? `<ul class="hs">${D.hist.slice(0, 5).map(h => `<li><span>${X.SHORT[h.k]}<small>${h.d.slice(5).replace('-', '/')}</small></span><b>${h.t}</b></li>`).join('')}</ul>` : '<p class="nt">まだ、開けていません</p>'}<h2>${X.SHORT[X.kind]}のカード1枚の出現率</h2>${tall(X.kind)}<h2>1パックに1枚以上入る割合</h2><ul class="hs"><li><span>SR以上</span><b>${s.sr}%</b></li><li><span>UR</span><b>${s.ur}%</b></li></ul>`;
   }
   // ---------- 大きく見る・得点の内訳 ----------
   const record = a => (a ? [[a[0] + a[1], `優勝${a[0] + a[1]}回（${[a[0] && `夏${a[0]}`, a[1] && `春${a[1]}`].filter(Boolean).join('・')}）`], [a[2], `準優勝${a[2]}回`], [a[3], `ベスト4 ${a[3]}回`], [a[4], `ベスト8 ${a[4]}回`]].filter(x => x[0]).map(x => x[1]).join('、') : '');
@@ -57,9 +61,9 @@
   }
   // ---------- 出やすさ ----------
   function odds() {
-    const t = C.T, s = C.STAT, per = v => `約${Math.round(100 / v)}パックに1回`, row = (n, L) => `<tr><th>${n}</th>${L.map(v => `<td>${v}%</td>`).join('')}</tr>`, th = `<tr><th></th>${C.RAR.map(r => `<th>${r}</th>`).join('')}</tr>`;
+    const t = C.T, s = C.STAT, per = v => `約${Math.round(100 / v)}パックに1回`, row = (n, L) => `<tr><th>${n}</th>${L.map(v => `<td>${v ? v.toFixed(1) : 0}%</td>`).join('')}</tr>`, th = `<tr><th></th>${C.RAR.map(r => `<th>${r}</th>`).join('')}</tr>`;
     X.sheet('出やすさ', `<h3>1パック（5枚）に、1枚以上入る割合</h3><table><tr><th></th><th>SR以上</th><th>UR</th></tr>${[['通常・今日', s.now], ['復刻', s.old], ['名門', s.mei]].map(([n, q]) => `<tr><th>${n}</th><td>${q.pack.sr}%</td><td>${q.pack.ur}%<small>${per(q.pack.ur)}</small></td></tr>`).join('')}</table>
-      <h3>カード1枚あたりの割合（めくり終わった段）</h3><table>${th}${row('通常・今日', s.now.card)}${row('復刻', s.old.card)}${row('名門', s.mei.card)}</table><p class="sm2">並んだパックは、どれを選んでも出やすさは同じです。20万パックを開けて数えた値です。${t.god * 100}%（約${Math.round(1 / t.god)}パックに1回）で、5枚とも強い特別なパックが出ます。</p>
+      <h3>カード1枚の出現率（昇格を含む）</h3><table>${th}${row('通常・今日', s.now.card)}${row('復刻', s.old.card)}${row('名門', s.mei.card)}</table><h3>カード1枚の出現率（昇格なし）</h3><table>${th}${row('通常・今日', s.now.base)}${row('復刻', s.old.base)}${row('名門', s.mei.base)}</table><p class="sm2">並んだパックは、どれを選んでも出やすさは同じです。20万パックを開けて数えた値です。${t.god * 100}%（約${Math.round(1 / t.god)}パックに1回）で、5枚とも強い特別なパックが出ます。</p>
       <details><summary>段と得点の決まり</summary><p>はじめの段は、甲子園の出場数（春と夏の合計）で決まります。C 0回・U 1〜4回・R 5〜11回・SR 12〜24回・UR 25回から。そこから、プロに進んだOBの実績で1〜2段上がることがあります。</p><p>OBの点は、レジェンド24点・タイトルか球宴10点・主力4点・プロ入り1点。2人目からは半分ずつに減らして足します。</p><p>甲子園の成績は、1回ごとに優勝${t.win[0]}点・準優勝${t.win[1]}点・ベスト4 ${t.win[2]}点・ベスト8 ${t.win[3]}点。はじめての優勝は、さらに${t.first}点。</p><p>得点＝出場数＋OBの点＋成績の点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍です。カードを大きくすると、1枚ずつの内訳が見られます。</p><p>めくる前にカードが光るのは予告です。金の半分以上はSR以上で、残りは外れます。まれに出る虹は、URが決まっています。光らないSRやURも多くあります。</p>
       <h3>はじめの段の割合（カード1枚あたり）</h3><table>${th}${[['1・2枚目', t.odds[0]], ['3枚目', t.odds[2]], ['4枚目', t.odds[3]], ['5枚目', t.odds[4]], ['復刻', t.old], ['名門', t.mei]].map(([n, L]) => row(n, L)).join('')}</table></details>`);
   }
@@ -95,5 +99,5 @@
     async imgSave() { const u = X.$('#shImg').src; X.track('pack_image_save'); try { const b = await (await fetch(u)).blob(), f = new File([b], 'koukou-yakyu-pack.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = u; a.download = 'koukou-yakyu-pack.jpg'; a.click(); },
     postX() { X.track('pack_share_x'); window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(cur()))}`, '_blank', 'noopener,noreferrer'); }, copy() { put(shareText(cur()), '文をコピーしました'); }, link() { X.track('pack_link_copy'); put(X.URL_, 'リンクをコピーしました'); }
   };
-  root.PackPanels = { init(x) { X = x; return acts; }, side, fill, gain, zoom, shareText: () => shareText(cur()) };
+  root.PackPanels = { init(x) { X = x; return acts; }, side, rates, fill, gain, zoom, shareText: () => shareText(cur()) };
 })(window);
