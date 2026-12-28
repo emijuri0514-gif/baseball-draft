@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '17';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '18';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -30,11 +30,11 @@
   const SKEL = '<div class="sk3" aria-hidden="true"><i></i><i></i><i></i></div><p class="ldt" role="status"><span id="ldn">パックを並べています</span><i><b id="ldb"></b></i></p>';
   const ldp = (n, t) => { const b = $('#ldb'); if (b) b.style.width = n + '%'; if (t && $('#ldn')) $('#ldn').textContent = t; };
   // 開けるボタン。無料の分がなくなったら、広告を見るボタンに替わる。出せる広告がないときは、いつ戻るかだけを出す
-  const back = `明日の0時に、無料の${W.FREE}パックに戻る`;
+  const back = () => `明日の0時に、無料の${W.FREE[kind]}パックに戻る`;
   function openBtn(again) {
     const n = W.left(kind); if (kind === 'day') return btn('pick', 'このパックを開ける', 'どのパックを選んでも、同じ5校', 'main'); if (n) return btn(again ? 'more' : 'pick', again ? 'もう1パック開ける' : 'このパックを開ける', kind === 'mei' ? `あと${n}パック` : `今日はあと${n}パック`, 'main');
-    if (W.ad()) return btn('offer', kind === 'mei' ? `広告を見て${again ? 'もう' : ''}1パック開ける` : `広告を見て${W.PLUS}パック追加`, kind === 'mei' ? `UR ${C.stat('mei').pack.ur}%・SR以上 ${C.stat('mei').pack.sr}%` : back, 'main');
-    return btn('none', kind === 'mei' ? 'いまは開けられません' : '今日の分は、ここまで', kind === 'mei' ? '見られる広告がないため。時間をおいて、もう一度' : back, '', 'disabled');
+    if (W.ad()) return btn('offer', kind === 'mei' ? `広告を見て${again ? 'もう' : ''}1パック開ける` : `広告を見て${W.PLUS[kind]}パック追加`, kind === 'mei' ? `UR ${C.stat('mei').pack.ur}%・SR以上 ${C.stat('mei').pack.sr}%` : back(), 'main');
+    return btn('none', kind === 'mei' ? 'いまは開けられません' : '今日の分は、ここまで', kind === 'mei' ? '見られる広告がないため。時間をおいて、もう一度' : back(), '', 'disabled');
   }
   function lower() {
     const done = kind === 'day' && D.day === C.dayOf(), b = D.best[kind], s = C.stat(kind).pack;
@@ -155,12 +155,12 @@
     pick() { if (view === 'home') { if (kind === 'day' && D.day === C.dayOf()) { act.again(); return; } openView(); } }, turn(v) { if (p3) { S.slide(); p3.turn(+v); } }, cutNow() { if (view === 'cut') { onCut(1); onOpen(); } }, more() { home(); }, again() { ready.day().then(() => { P = C.draw('day', C.daySeed(C.dayOf())); P.kind = 'day'; P.fresh = P.cards.map(() => false); P.old = 0; result(); }); },
     // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
     offer() {
-      if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back); return; } const m = kind === 'mei', row = k => { const s = C.stat(k).pack; return `<tr><th>${NAME[k]}</th><td>${s.sr}%</td><td>${s.ur}%</td></tr>`; };
-      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(m ? '広告を見て、名門パックを1つ' : `広告を見て、${W.PLUS}パック追加`, `<p class="sm2">${m ? NOTE.mei : '通常と復刻の、どちらにも使える'}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p><table><tr><th>1枚以上入る割合</th><th>SR以上</th><th>UR</th></tr>${m ? row('mei') : row('now') + row('old')}</table>${btn('watch', '広告を見る', '', 'main')}`);
+      if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back()); return; } const s = C.stat(kind).pack;
+      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(`広告を見て、${NAME[kind]}を${W.PLUS[kind]}つ追加`, `<p class="sm2">${NOTE[kind]}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p><table><tr><th>1枚以上入る割合</th><th>SR以上</th><th>UR</th></tr><tr><th>${NAME[kind]}</th><td>${s.sr}%</td><td>${s.ur}%</td></tr></table>${btn('watch', '広告を見る', '', 'main')}`);
     },
     async watch() {
       if (busy) return; busy = true; close(); track('pack_reward_watch'); const k = kind; let r = 'none'; try { r = await PackAd.show(); } catch (e) { /* 出せなかったとき */ } busy = false;
-      if (r !== 'done') { toast(r === 'closed' ? '途中でやめたので、パックは増えていません' : '広告を出せませんでした。時間をおいて、もう一度'); return; } W.grant(k); track('pack_reward_get'); if (view === 'home') $('#low').innerHTML = lower(); else home(); S.done(); toast(k === 'mei' ? '名門パックを1つ受け取った' : `${W.PLUS}パック増えた`);
+      if (r !== 'done') { toast(r === 'closed' ? '途中でやめたので、パックは増えていません' : '広告を出せませんでした。時間をおいて、もう一度'); return; } W.grant(k); track('pack_reward_get'); if (view === 'home') $('#low').innerHTML = lower(); else home(); S.done(); toast(`${NAME[k]}を${W.PLUS[k]}つ受け取った`);
     },
     go() { step(); }, choose(v) { if (R && R.st === 'back' && R.left.includes(+v) && R.c !== +v) { S.slide(); front(+v); } },
     skip() { if (!P) return; seq++; S.tear(); if (P.cards.some(c => c.final === 4)) { S.siren(.7); S.crowd(.8); } result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
