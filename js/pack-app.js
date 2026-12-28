@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '15';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '16';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -45,7 +45,7 @@
   }
   function home() {
     kill(); const x = PackPanels.side();
-    show('home', `${head('高校野球パック')}<div class="hm"><aside class="pn">${x[0]}</aside><div class="mid"><div class="stage" id="stage">${SKEL}</div><div id="low">${lower()}</div><div class="adf" data-ad="home"></div></div><aside class="pn">${x[1]}</aside></div>
+    show('home', `${head('高校野球パック')}<div class="hm"><aside class="pn l">${x[0]}</aside><div class="mid"><div class="adf top" data-ad="top"></div><div class="stage" id="stage">${SKEL}</div><div id="low">${lower()}</div><div class="adf low" data-ad="home"></div></div><aside class="pn r">${x[1]}</aside><div class="adf side" data-ad="side"></div></div>
       <p class="ft">学校名・出場数・OBは、Wikipedia（日本語版）の記事をもとに作成。出場数は2025年夏（第107回）まで、OBの実績は2026年12月時点。学校・連盟とは関係ありません</p>`);
     const my = seq; ldp(12); ready[kind]().then(() => { if (my !== seq) return; ldp(40); PackPanels.fill(); return stage(); }).catch(() => { if (my === seq) $('#stage').innerHTML = '<div class="ld">学校の一覧を読み込めませんでした。時間をおいて、もう一度開いてください</div>'; });
   }
