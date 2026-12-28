@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '11';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '12';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -18,7 +18,7 @@
   async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=${V}`))[c.id] || {}; } catch (e) { return {}; } }
   const comOf = p => { const m = idx && idx.com[p]; return m ? [m.t, m.top].filter(Boolean).join('。') : ''; };
   async function full(c) { if (c.d) return c; const d = await detail(c); Object.defineProperty(c, 'd', { value: d, enumerable: false, configurable: true }); if (c.st) ['nn', 'end', 'yr', 'note'].forEach(k => { if (d[k]) Object.defineProperty(c, k, { value: d[k], enumerable: false, configurable: true }); }); return c; }
-  const paint = async (cv, c, rar, hide, seen) => { await full(c); return K.face(cv, c, { rar, d: c.d, com: comOf(c.p), pref: K.NAMES[c.p], hide, seen }); };
+  const paint = async (cv, c, rar, hide, seen) => { await full(c); await K.face(cv, c, { rar, d: c.d, com: comOf(c.p), pref: K.NAMES[c.p], hide, seen }); PackFoil.touch(cv); return cv; };
   const count = L => L.filter(x => D.got[x.id]).length, mine = () => Object.keys(D.got).length;
 
   const btn = (a, l, s = '', c = '', x = '') => `<button type="button" class="bt ${c}" data-a="${a}" ${x}><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`;
@@ -78,7 +78,7 @@
   function reveal() {
     kill(); const old = kind === 'old'; R = { left: [0, 1, 2, 3, 4], c: 0, hint: P.cards.map((_, i) => C.hint(P, i)) };
     show('open', `<div class="rv ${kind}" id="rv"><div class="rt"><p class="tip" id="tip"></p>${snd()}</div><div class="dk" id="deck"></div><div class="tb" id="thumbs">${P.cards.map((_, i) => `<button type="button" data-a="choose" data-v="${i}" class="h${R.hint[i]}" aria-label="${i + 1}枚目を先にめくる"><span class="m"><canvas></canvas></span><small>${i + 1}枚目</small></button>`).join('')}</div><div class="ct"><button type="button" class="bt thin" data-a="skip"><b>全部めくる</b></button><button type="button" class="bt main go" id="go" data-a="go"><i></i><b>めくる</b></button></div></div>`);
-    const bk = K.mk(1, 1); K.back(bk, old); document.querySelectorAll('#thumbs canvas').forEach(cv => { cv.width = 126; cv.height = 176; cv.getContext('2d').drawImage(bk, 0, 0, 126, 176); }); const d = $('#deck'); for (let k = 4; k >= 0; k--) { const e = document.createElement('div'); e.className = `cd h${R.hint[k]}`; e.dataset.i = k; e.innerHTML = '<div class="in"><canvas class="b"></canvas><div class="f"><canvas></canvas><div class="holo"></div></div></div>'; const b = e.querySelector('.b'); b.width = bk.width; b.height = bk.height; b.getContext('2d').drawImage(bk, 0, 0); d.appendChild(e); }
+    const bk = K.mk(1, 1); K.back(bk, old); document.querySelectorAll('#thumbs canvas').forEach(cv => { cv.width = 126; cv.height = 176; cv.getContext('2d').drawImage(bk, 0, 0, 126, 176); }); const d = $('#deck'); for (let k = 4; k >= 0; k--) { const e = document.createElement('div'); e.className = `cd h${R.hint[k]}`; e.dataset.i = k; e.innerHTML = '<div class="in"><canvas class="b"></canvas><div class="f"><canvas></canvas><canvas class="fx"></canvas><div class="holo"></div></div></div>'; const b = e.querySelector('.b'); b.width = bk.width; b.height = bk.height; b.getContext('2d').drawImage(bk, 0, 0); d.appendChild(e); }
     front(0);
   }
   const go = (t, c = '', off = false) => { const b = $('#go'); if (!b) return; b.querySelector('b').textContent = t; b.className = `bt main go ${c}`; b.disabled = off; };
@@ -112,8 +112,8 @@
     if (my !== seq) return; R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
   }
   const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}`; e.appendChild(b); };
-  function setHolo(e, r, c) { const h = e.querySelector('.holo'); h.className = `holo r${r}${c.st ? ' old' : ''}`; e.dataset.r = r; }
-  async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; const cv = K.mk(1, 1); await paint(cv, c, c.final, false); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
+  function setHolo(e, r, c) { const h = e.querySelector('.holo'), on = PackFoil.show(e.querySelector('.fx'), e.querySelector('.f canvas'), c, r); h.className = `holo${on ? '' : ` r${r}`}${c.st ? ' old' : ''}`; e.dataset.r = r; }
+  async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
   async function step() { // 「めくる・とばす・次へ」のボタン
     if (!R) return; if (R.st === 'back') flip(); else if (R.st === 'show') { R.fast = true; go('とばす', '', true); } else if (R.st === 'ready') { R.st = 'move'; S.slide(); R.el.classList.add('off'); const my = seq, e = R.el; await wait(reduced() ? 0 : 210); if (my !== seq) return; e.remove(); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = false; }); if (R.left.length) front(R.left[0]); else result(); }
   }
@@ -146,7 +146,7 @@
   Object.assign(act, PackPanels.init(X));
   document.addEventListener('click', e => { S.init(); const b = e.target.closest('[data-a]'); if (b) { if (b.classList.contains('zm') && e.target.closest('.cd')) return; act[b.dataset.a](b.dataset.v); return; } if (view === 'open' && R && e.target.closest('#deck')) { if (R.st === 'back') flip(); else { const q = $('#go'); q.classList.remove('see'); void q.offsetWidth; q.classList.add('see'); } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if ((e.key === 'Enter' || e.key === ' ') && view === 'open' && !e.target.closest('button')) { e.preventDefault(); if (!$('#go').disabled) step(); } });
-  document.addEventListener('pointermove', e => { const c = R && R.el; if (c && R.st === 'ready') { const b = c.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); c.style.setProperty('--ry', `${x * 12}deg`); c.style.setProperty('--rx', `${-y * 9}deg`); c.style.setProperty('--mx', `${50 + x * 45}%`); c.style.setProperty('--my', `${50 + y * 45}%`); } });
+  document.addEventListener('pointermove', e => { const c = R && R.el; if (c && R.st === 'ready') { const b = c.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); c.style.setProperty('--ry', `${x * 12}deg`); c.style.setProperty('--rx', `${-y * 9}deg`); c.style.setProperty('--mx', `${50 + x * 45}%`); c.style.setProperty('--my', `${50 + y * 45}%`); PackFoil.to(x, y); } });
   // 確かめ用（確認ページだけ）：決めたシードのパックを開ける
   if (document.body.dataset.test) window.PackApp = { get P() { return P; }, get R() { return R; }, get view() { return view; }, get kind() { return kind; }, get data() { return D; }, get p3() { return p3; }, act, openSeed(k, s) { kind = k; return ready[k]().then(() => { const f = C.draw; C.draw = q => f(q, s); decide(); C.draw = f; reveal(); }); } };
   home();
