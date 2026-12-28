@@ -72,6 +72,10 @@
     const L = [['甲子園の出場数', c.kos]], sum = () => round1(L.reduce((a, x) => a + x[1], 0)); if (c.ob) L.push(['プロに進んだOB', c.ob]); if (c.ob && c.mul !== 1) L.push([`甲子園に出ていない学校は、OBの点が${T.mulZero}倍`, round1(c.ob * (c.mul - 1))]); if (c.win) L.push(['甲子園の成績', c.win]); if (c.st) L.push([`復刻は、全体が${T.mulOld}倍`, round1(c.pts - sum())]); else if (sum() !== c.pts) L[L.length - 1][1] = round1(L[L.length - 1][1] + c.pts - sum()); return L.filter((x, i) => !i || x[1]);
   }
   const obPt = (k, i) => round1([0, 1, 4, 10, 24][k] * Math.pow(.5, i)), obRank = p => (p[2] === 4 ? 5 : p[2] === 3 && /王|最多|最優秀|最高|ベストナイン|ゴールデン|MVP|沢村|首位/.test(p[3]) ? 4 : p[2]); // カットインの色：1 青（プロ入り）・2 緑（主力）・3 赤（球宴）・4 金（タイトル）・5 虹（レジェンド）
+  // 寸評：その学校の事実の文（詳しいデータの x。強い順）から、引くたびに違う1つを選ぶ。強い文ほど出やすい
+  function fact(c, seed, i = 0) { const L = c.d && c.d.x; if (!L || !L.length) return ''; const u = rng((seed ^ Math.imul(i + 7, 0x85ebca6b)) | 0)(); return L[Math.floor(Math.pow(u, 1.5) * L.length)]; }
+  // OBのいない学校は、カードの空いた所にもう1つ出す
+  function fact2(c, a) { const L = c.d && c.d.x || [], i = L.indexOf(a); return L.length > 1 ? L[(i + 1) % L.length] : ''; }
   // めくる前の予告（0 なし・1 金・2 虹）。虹はURのときだけ。金はSSR以上のことが多いが、外れることもある
   function hint(P, i) { const f = P.cards[i].final, u = rng((P.seed ^ Math.imul(i + 1, 0x9E3779B1)) | 0)(); return f === 5 ? (u < .3 ? 2 : u < .75 ? 1 : 0) : f === 4 ? (u < .5 ? 1 : 0) : f === 3 ? (u < .12 ? 1 : 0) : u < .04 ? 1 : 0; }
   // 切れ目からもれる光の色（0 白・1 青・2 金・3 虹）。中身がよいほど、よい色が出やすい。虹はURのときだけ。ほかの色は外れることもある
@@ -82,6 +86,6 @@
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };
   const daySeed = day => { let h = 2166136261; for (const c of 'pack' + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const payload = (P, nick, day) => ({ v: VER, nick, kind: P.kind, day, seed: P.seed, ids: P.cards.map(c => c.id), total: P.total });
-  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, stat: k => STAT[k] || STAT.now, breakdown, obPt, obRank, hint, light, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
+  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, stat: k => STAT[k] || STAT.now, breakdown, obPt, obRank, hint, light, fact, fact2, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
   root.PackCore = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
