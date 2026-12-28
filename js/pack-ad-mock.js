@@ -10,9 +10,10 @@
       document.body.appendChild(o); t = setInterval(() => { n--; if (n > 0) o.querySelector('#admT').textContent = `ごほうびまで あと${n}秒`; else { clearInterval(t); o.querySelector('#admT').textContent = 'ごほうびを受け取れます'; const b = o.querySelector('#admX'); b.textContent = '受け取る'; b.className = 'ok'; } }, 1000);
     });
   }
-  const WHERE = { top: 'はじめの画面の上（スマホ）', side: 'はじめの画面の右（PC・縦長）', home: 'はじめの画面の下', result: '結果のいちばん下', book: '図鑑のいちばん下' };
+  // 広告の枠は、ふだんは出さない。場所を見るときだけ、アドレスの終わりに ?ads=1 を付ける
+  const FRAME = /[?&]ads=1\b/.test(location.search), WHERE = { top: 'はじめの画面の上（スマホ）', side: 'はじめの画面の右（PC・縦長）', home: 'はじめの画面の下', result: '結果のいちばん下', book: '図鑑のいちばん下' };
   function slots(app) {
-    app.querySelectorAll('.adf').forEach(e => { e.innerHTML = `<small>広告</small><p>広告の枠：${WHERE[e.dataset.ad]}${e.classList.contains('top') ? '' : '<br>本番では、ここに広告が出ます'}</p>`; });
+    if (FRAME) app.querySelectorAll('.adf').forEach(e => { e.innerHTML = `<small>広告</small><p>広告の枠：${WHERE[e.dataset.ad]}${e.classList.contains('top') ? '' : '<br>本番では、ここに広告が出ます'}</p>`; });
     const h = app.querySelector('.hm'); if (!h) return; const e = document.createElement('details'); e.className = 'tst'; e.innerHTML = `<summary>確認用のボタン（本番には出ません）</summary><button type="button" data-t="0">無料の残りを0にする</button><button type="button" data-t="1">無料の残りを10に戻す</button><button type="button" data-t="2">広告が${on ? 'ないとき' : 'あるとき'}の表示にする</button>`;
     e.addEventListener('click', q => { const v = q.target.dataset && q.target.dataset.t; if (!v) return; if (v === '0') root.PackReward.set({ used: root.PackReward.FREE, plus: 0, mei: 0 }); else if (v === '1') root.PackReward.set({ used: 0, plus: 0, mei: 0 }); else on = !on; root.PackApp.act.home(); }); app.appendChild(e);
   }
