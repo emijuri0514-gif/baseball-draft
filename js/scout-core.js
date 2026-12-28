@@ -666,12 +666,15 @@
     x.sv = Math.round((r.sv || 0) * k * lev * pen); x.hld = Math.round((r.hld || 0) * k * lev * pen);
     // キャリアハイの基準。野手は生んだ点のめやす（出塁の割合×塁打）、投手は平均的な投手（防御率4.00）と比べて防いだ失点。救援はセーブ・ホールドも少し足す
     x.sc = Math.round((mode === 'batter' ? (x.h + x.bb) / Math.max(1, x.ab + x.bb) * (x.h * 1.2 + x.hr * 2.8) : x.ip * 4 / 9 - x.er + (role === '先発' ? 0 : (x.sv + x.hld) * 0.35)) * 100) / 100;
+    // sim.titles は、1年フルに出たときの数字で決まっている。休んだぶんを引いた後の成績（画面に出す数字）で、はっきりした条件に届かないものは外す
     const got = role === '先発' || mode === 'batter' ? sim.titles.slice() : sim.titles.filter(q => !/最多セーブ|最優秀中継ぎ/.test(q)).concat(role === '抑え' && x.sv >= PEN.svTitle ? ['最多セーブ'] : role === '中継ぎ' && x.hld >= PEN.hldTitle ? ['最優秀中継ぎ'] : []);
-    const won = us ? usTitles(mode, role, x, us.n) : play >= 0.85 ? (mvpYear(mode, role, x) ? ['MVP'].concat(got) : got) : [];
+    const won = us ? usTitles(mode, role, x, us.n) : play >= 0.85 ? (mvpYear(mode, role, x) ? ['MVP'] : []).concat(got.filter(t => { const need = TITLE_NEED[t.replace(/^\S+\s/, '')]; return !need || need(x); })) : [];
     x.won = won.map(t => t.replace(/^\S+\s/, '')); x.line = play ? lineOf(mode, role, x) : '';
     return { x, won, share, pro, salary: sim.salary, ...(use ? { full, got } : {}) };
   }
   const BAT_KEYS = ['h', 'hr', 'rbi', 'sb', 'ab', 'bb', 'd2', 'd3', 'run', 'ks'], PIT_KEYS = ['w', 'l', 'so', 'ip', 'er', 'sv', 'hld', 'ph', 'pbb', 'phr'];
+  // 数字の条件がはっきり決まっているもの：3割・30本塁打・30盗塁と、規定打席・規定投球回
+  const TITLE_NEED = { トリプルスリー: x => x.hr >= 30 && x.sb >= 30 && x.h / x.ab >= 0.3, 首位打者: x => x.ab + x.bb >= 443, 最高出塁率: x => x.ab + x.bb >= 443, 最優秀防御率: x => x.ip >= 143, 沢村賞: x => x.ip >= 143 };
   // 日本のMVP。投票の代わりに、その年の働き（キャリアハイと同じ物差し）が線に届いたかで決める。線は、出る割合がほかのタイトル1つと同じくらいになるところ
   const MVP = { 野手: 107, 先発: 48, 救援: 30, two: 100 };
   const mvpYear = (mode, role, x) => x.sc >= MVP[mode === 'batter' ? '野手' : role === '先発' ? '先発' : '救援'];
