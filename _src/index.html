@@ -730,7 +730,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261225b';
+    const SEASON_VER = '20261228a';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -5248,7 +5248,7 @@
       }));
     }
     // ★ 1位指名の公言と、指名終了後のトレード（js/draft-deal.js）。ひとり用だけ。読み込めないときは、なしで進む
-    const DRAFT_DEAL_VER = '20261226a';
+    const DRAFT_DEAL_VER = '20261228a';
     let draftDealLoad = null;
     function loadDraftDeal() {
       return draftDealLoad || (draftDealLoad = new Promise((ok, ng) => {
@@ -9093,7 +9093,7 @@
     // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
     // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
     // ==========================================
-    const MATCH_VIEW_VER = '20261224a';
+    const MATCH_VIEW_VER = '20261228a';
     function loadMatchView() {
       return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
         const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;

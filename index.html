@@ -587,7 +587,7 @@ let had = false; try { had = !!(localStorage.getItem('dt9_my_teams_v1') || local
 const hash = location.hash; if (had || /^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {});
 });
 window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
-const SEASON_VER = '20261225b';
+const SEASON_VER = '20261228a';
 let seasonLoading = null;
 function loadSeason() {
 return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -4266,7 +4266,7 @@ renderDraftMatrix();
 if (!window.THREE && DraftLot.supported() && !DraftShow.lite('lot')) { const s = document.createElement('script'); s.src = 'js/vendor/three-r128.min.js'; document.head.appendChild(s); }
 }));
 }
-const DRAFT_DEAL_VER = '20261226a';
+const DRAFT_DEAL_VER = '20261228a';
 let draftDealLoad = null;
 function loadDraftDeal() {
 return draftDealLoad || (draftDealLoad = new Promise((ok, ng) => {
@@ -7214,7 +7214,7 @@ const p = document.createElement('p');
 p.innerHTML = text;
 logDiv.prepend(p);
 }
-const MATCH_VIEW_VER = '20261224a';
+const MATCH_VIEW_VER = '20261228a';
 function loadMatchView() {
 return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
 const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;
