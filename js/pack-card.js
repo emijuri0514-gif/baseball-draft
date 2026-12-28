@@ -9,8 +9,8 @@
     area: [A('a0', .5, .4, 1), A('a1', .5, .4, 1), A('a2', .5, .4, 1), A('a3', .5, .4, 1), A('a4', .5, .4, 1), A('a5', .5, .4, 1), A('a6', .5, .4, 1), A('a7', .5, .4, 1)], // PackCore の AREA の順（北海道〜九州・沖縄）
     n: [A('n-ground', .5, .4, 1)], r: [A('r-stand', .5, .4, 1), A('r-knock', .5, .4, 1)],
     sr: [A('sr-runner', .5, .3, 1), A('sr-catcher', .5, .345, 1), A('sr-infield', .5, .4, 1), A('sr-circle', .5, .37, 1)],
-    ur: [A('ur-pitcher', .5, .33, 1), A('ur-batter', .5, .35, 1), A('ur-win', .5, .38, 1), A('ur-fire', .5, .4, 1)],
-    old: [A('old-school', .5, .4, 1), A('old-desk', .5, .4, 1)], oldsr: [A('old-desk', .5, .4, 1), A('old-school', .5, .4, 1)], oldur: [A('old-pitcher', .5, .29, 1)]
+    ssr: [A('ur-win', .5, .38, 1), A('ur-fire', .5, .4, 1)], ur: [A('ur-pitcher', .5, .33, 1), A('ur-batter', .5, .35, 1)],
+    old: [A('old-school', .5, .4, 1), A('old-desk', .5, .4, 1)], oldsr: [A('old-desk', .5, .4, 1), A('old-school', .5, .4, 1)], oldssr: [A('old-school', .5, .4, 1)], oldur: [A('old-pitcher', .5, .29, 1)]
   };
   // 地方ごとの色 [濃い, 薄い]
   const HUE = [['#3f8fbe', '#bfe0ef'], ['#4d9a4a', '#cfe8bd'], ['#c8453c', '#f5c9b8'], ['#4b69b8', '#c8d3f1'], ['#d08222', '#f8ddaa'], ['#8a4aa8', '#e2c8ec'], ['#1f9287', '#bce5dc'], ['#c43f78', '#f6c6d8']];
@@ -18,7 +18,7 @@
   const LIC = [['パブリックドメイン', ''], ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/deed.ja'], ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY ${v}`, `https://creativecommons.org/licenses/by/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY-SA ${v}`, `https://creativecommons.org/licenses/by-sa/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ['自由利用', '']];
   const photo = p => `images/pack/school/${p[0]}.webp`, imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise(o => { const i = new Image(); i.onload = () => o(i); i.onerror = () => o(null); i.src = u; }));
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-  const artOf = (c, rar) => { const h = hash(c.id), up = ['sr', 'ur'][rar - 3], L = c.st ? ART[up ? 'old' + up : 'old'] : up ? ART[up] : h % 4 ? [ART.area[C.AREA[c.p]]] : rar === 2 ? ART.r : ART.n; return L[(h >>> 3) % L.length]; };
+  const artOf = (c, rar) => { const h = hash(c.id), up = ['sr', 'ssr', 'ur'][rar - 3], L = c.st ? ART[up ? 'old' + up : 'old'] : up ? ART[up] : h % 4 ? [ART.area[C.AREA[c.p]]] : rar === 2 ? ART.r : ART.n; return L[(h >>> 3) % L.length]; };
   const pre = (c, d) => { if (d && d.ph) load(photo(d.ph)); else for (const r of new Set([c.display, c.final])) load(artOf(c, r)[0]); }; // めくる前に、使う絵を読んでおく
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -36,8 +36,8 @@
   function drawPref(g, p, x, y, size, fill, stroke, lw = 3) { const q = pref(p); if (!q) return; const s = size / Math.max(q.b.width, q.b.height); g.save(); g.translate(x - q.b.width * s / 2, y - q.b.height * s / 2); g.scale(s, s); g.translate(-q.b.x, -q.b.y); if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(q.p); } if (fill) { g.fillStyle = fill; g.fill(q.p); } g.restore(); }
   // 銀・金・虹の縁
   function foil(g, x, y, w, h, rar, old) {
-    const L = old ? (rar >= 4 ? ['#0c0b0d', '#3a3036', '#0f0d10', '#54462c', '#141114', '#38343f', '#0c0b0d'] : rar >= 2 ? ['#191512', '#5d4b25', '#1d1813', '#7a6332', '#191512'] : ['#b89b66', '#ead9b0', '#a8874f', '#e3cd9b', '#98783f'])
-      : [['#d3cec2', '#e9e5db', '#cbc5b7'], ['#b9bec6', '#f4f6f8', '#a9aeb8', '#eef0f3', '#b3b8c1'], ['#a7b0bd', '#fbfcfd', '#94a0b0', '#f6f8fb', '#8e9aab', '#eef2f6'], ['#c89b3d', '#fff1bf', '#b98524', '#ffeeb2', '#a87418', '#f6dc92'], ['#c9ccd4', '#ffd9e6', '#cfe8ff', '#fdf6c9', '#d5f5de', '#e4d4ff', '#c4c9d3', '#ffffff', '#b8bec9']][rar];
+    const L = old ? (rar >= 5 ? ['#0c0b0d', '#3a3036', '#0f0d10', '#54462c', '#141114', '#38343f', '#0c0b0d'] : rar === 4 ? ['#24102e', '#7a4a94', '#2c1538', '#c79b46', '#361a45', '#6d3f86', '#1f0e28'] : rar >= 2 ? ['#191512', '#5d4b25', '#1d1813', '#7a6332', '#191512'] : ['#b89b66', '#ead9b0', '#a8874f', '#e3cd9b', '#98783f'])
+      : [['#d3cec2', '#e9e5db', '#cbc5b7'], ['#b9bec6', '#f4f6f8', '#a9aeb8', '#eef0f3', '#b3b8c1'], ['#a7b0bd', '#fbfcfd', '#94a0b0', '#f6f8fb', '#8e9aab', '#eef2f6'], ['#c89b3d', '#fff1bf', '#b98524', '#ffeeb2', '#a87418', '#f6dc92'], ['#4b2272', '#c79bf0', '#6a3298', '#ffe7a8', '#7b3fb5', '#e3c8ff', '#8a5a10', '#5a2a88'], ['#c9ccd4', '#ffd9e6', '#cfe8ff', '#fdf6c9', '#d5f5de', '#e4d4ff', '#c4c9d3', '#ffffff', '#b8bec9']][rar];
     g.fillStyle = grad(g, x, y, x + w, y + h, L); g.fillRect(x, y, w, h);
     if (rar >= 3 || old && rar >= 2) { g.save(); g.globalAlpha = old ? .18 : .34; for (let i = -h; i < w; i += 34) { g.fillStyle = i % 68 ? '#fff' : old ? '#d6b45e' : 'rgba(120,140,200,.5)'; g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i + 10, y); g.lineTo(x + i + 10 + h, y + h); g.lineTo(x + i + h, y + h); g.fill(); } g.restore(); }
   }
@@ -56,7 +56,7 @@
     const q = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(.6, '#f1ede2'); q.addColorStop(1, '#a9a08d'); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = q; g.fill(); g.clip(); g.translate(x, y); g.rotate(tilt); g.strokeStyle = '#c2352b'; g.lineWidth = r * .045;
     for (const s of [-1, 1]) { g.beginPath(); g.arc(s * r * 1.28, 0, r * .95, 0, 7); g.stroke(); for (let a = -1; a <= 1; a += .16) { const an = s < 0 ? a * .9 : Math.PI + a * .9, cx = s * r * 1.28 + Math.cos(an) * r * .95, cy = Math.sin(an) * r * .95; g.beginPath(); g.moveTo(cx - r * .075, cy - r * .05 * s * (a < 0 ? 1 : 1)); g.lineTo(cx + r * .075, cy + r * .05); g.stroke(); } } g.restore();
   }
-  const KIND = c => (c.st ? { recessed: '休部', closed: '閉校', renamed: '旧校名' }[c.st] : c.joint ? '連合' : c.champ ? '優勝校' : c.kos >= 25 ? '常連' : c.kos ? '出場校' : '未出場');
+  const KIND = c => (c.st ? { recessed: '休部', closed: '閉校', renamed: '旧校名' }[c.st] : c.joint ? '連合' : c.champ ? '優勝校' : c.kos >= 30 ? '常連' : c.kos ? '出場校' : '未出場');
   const PT = [0, 1, 4, 10, 24];
   // カードの表。o：{ rar（見せる段）, d（詳細）, com（県のひと言） }
   async function face(cv, c, o) {
@@ -70,7 +70,7 @@
     if (big) { g.fillStyle = grad(g, 0, ay, 0, ay + 120, [dark || old ? 'rgba(12,9,6,.78)' : 'rgba(10,16,34,.72)', 'rgba(0,0,0,0)']); g.fillRect(m, ay, bw, 120); const q = g.createLinearGradient(0, ah - 130, 0, ah + m); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, dark ? '#1c1611' : old ? '#e6d4ae' : hue[1]); g.fillStyle = q; g.fillRect(m, ah - 130, bw, 160); } g.restore();
     if (!big) { g.lineWidth = 4; g.strokeStyle = dark ? '#a9873e' : rar ? '#8b94a3' : '#a59f8e'; rr(g, 40, ay, W - 80, ah - 64, 8); g.stroke(); }
     // 県の印
-    g.restore(); if (big) ribbons(g, old, hash(c.id)); g.save(); const ex = big ? 98 : 92, ey = big ? 446 : 424; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0], dark ? '#1b1510' : '#fff', 11); g.restore(); drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0]);
+    g.restore(); if (rar >= 4) ribbons(g, old, hash(c.id)); g.save(); const ex = big ? 98 : 92, ey = big ? 446 : 424; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0], dark ? '#1b1510' : '#fff', 11); g.restore(); drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0]);
     g.restore();
     // 上の段：区分・校名・出場数
     const lt = big ? '#fff' : ink, kd = KIND(c), num = String(c.kos), out = big ? (old ? '#1b1308' : '#14204a') : dark ? '#120d08' : '#fff';
@@ -97,7 +97,7 @@
     const pill = (x, w, a, b, pt) => { rr(g, x, H - 152, w, 44, 10); g.fillStyle = dark ? 'rgba(255,240,205,.14)' : 'rgba(255,255,255,.85)'; g.fill(); let pw = 0; if (pt) { const s = `+${pt}`; g.font = `900 27px ${SANS}`; pw = g.measureText(s).width + 12; text(g, s, x + w - 14, H - 120, { size: 27, max: 90, a: 'right', c: dark ? '#f0c964' : '#c5301f' }); } text(g, a, x + 14, H - 123, { size: 17, max: 90, w: 700, c: dark ? '#d8c594' : '#6a6558' }); text(g, b, x + w - 14 - pw, H - 121, { size: 23, min: 13, max: w - 28 - 46 - pw, a: 'right', c: ink }); };
     const V = d.a || [0, 0], wins = V[0] + V[1]; pill(38, 326, wins > 1 || wins && V[2] ? '成績' : '最高', wins > 1 || wins && V[2] ? `優勝${wins}回${V[2] ? `・準優勝${V[2]}回` : ''}` : d.b || '—', c.win); pill(374, 218, c.st === 'renamed' ? 'いま' : c.st === 'closed' ? '閉校' : '直近', c.st === 'renamed' ? c.nn || '—' : c.st === 'closed' ? (c.end ? `${c.end}年` : '—') : d.l || '—');
     // いちばん下：段の印・いつの数字か・得点
-    const n = rar + 1, sx = 52; for (let i = 0; i < n; i++) { if (rar >= 3) star(g, sx + i * 30, H - 72, 13, old ? '#e8c768' : rar === 4 ? '#e2a81c' : '#c8311f'); else { g.save(); g.translate(sx + i * 28, H - 72); g.rotate(Math.PI / 4); g.fillStyle = dark ? '#d9c184' : '#5e6675'; g.fillRect(-8, -8, 16, 16); g.restore(); } }
+    const n = rar + 1, sx = 52; for (let i = 0; i < n; i++) { if (rar >= 3) star(g, sx + i * 30, H - 72, 13, old ? '#e8c768' : ['', '', '', '#b57a17', '#7b3fb5', '#c8311f'][rar]); else { g.save(); g.translate(sx + i * 28, H - 72); g.rotate(Math.PI / 4); g.fillStyle = dark ? '#d9c184' : '#5e6675'; g.fillRect(-8, -8, 16, 16); g.restore(); } }
     text(g, C.RAR[rar], sx + n * 30 - 4, H - 64, { size: 23, max: 60, c: ink }); text(g, `出場数は2025年夏（第107回）まで`, im0 ? 44 : W / 2, H - 35, { size: 15, max: 250, a: im0 ? 'left' : 'center', w: 600, c: dark ? '#cbb887' : '#5b574b' }); if (im0) text(g, `写真：${P[1].length > 22 ? P[1].slice(0, 21) + '…' : P[1]}／${LIC[P[2]][0]}（加工）`, W - 44, H - 35, { size: 15, min: 10, max: 280, a: 'right', w: 600, c: dark ? '#cbb887' : '#5b574b' });
     if (rar === c.final && !hid) { rr(g, W - 146, H - 96, 108, 46, 10); g.fillStyle = dark ? '#caa24a' : '#1d2433'; g.fill(); text(g, String(c.pts), W - 92, H - 63, { size: 31, max: 92, a: 'center', c: dark ? '#1b1510' : '#fff' }); }
     g.restore(); g.save(); rr(g, 3, 3, W - 6, H - 6, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
