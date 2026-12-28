@@ -3,12 +3,12 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '20';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '21';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
   // 保存する物：got（引いた枚数）・n（開けたパック）・best（種類ごとの自己ベスト）・hist（新しい20パック）・day（今日の1パックを開けた日）
-  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', next: {}, ...store.get(KEY, {}) }; if (!D.next) D.next = {}; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
+  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', next: {}, ...store.get(KEY, {}) }; if (!D.next) D.next = {}; if (D.ver !== C.VER) { D.ver = C.VER; D.best = {}; D.hist = []; D.next = {}; } /* 出やすさの決まりが変わったら、図鑑だけを残す */ const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
   const ready = { now: () => J(`data/pack/index.json?v=${V}`).then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J(`data/pack/legacy.json?v=${V}`)).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.mei = ready.now;
@@ -85,7 +85,7 @@
   }
   async function onOpen() {
     if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { K.pre(c, c.d); }));
-    if (p3) { p3.light(lit); dark(.86); S.pop(lit); $('#stage').insertAdjacentHTML('beforeend', `<p class="lt l${lit}" role="status"><b>${LN[lit]}の光</b><small>URが入る割合 ${C.stat(kind).light[lit][1]}%</small></p>`); await p3.tear(P.cards.map((_, i) => C.hint(P, i))); } const sk = p3 && p3.stack(); busy = false; reveal(); const d = $('#deck'), t = $('#deck .cd.top'); // 3Dの束があった所から、めくる場所まで動かす
+    if (p3) { p3.light(lit); dark(.86); S.pop(lit); $('#stage').insertAdjacentHTML('beforeend', `<p class="lt l${lit}" role="status"><b>${LN[lit]}の光</b><small>${lit === 3 ? 'UR確定' : `SSR以上 ${C.stat(kind).light[lit][1]}%・UR ${C.stat(kind).light[lit][2]}%`}</small></p>`); await p3.tear(P.cards.map((_, i) => C.hint(P, i))); } const sk = p3 && p3.stack(); busy = false; reveal(); const d = $('#deck'), t = $('#deck .cd.top'); // 3Dの束があった所から、めくる場所まで動かす
     if (sk && d && t) { const b = t.getBoundingClientRect(), f = sk.w / b.width; d.style.setProperty('--fx', `${sk.x - (b.left + b.width / 2)}px`); d.style.setProperty('--fy', `${sk.y - (b.top + b.height / 2)}px`); d.style.setProperty('--fs', f); d.classList.add('from'); } document.body.classList.add('fadein'); dark(0); setTimeout(() => { document.body.classList.remove('fadein'); if (d) d.classList.remove('from'); }, 420);
   }
   // ---------- 1枚ずつめくる ----------
@@ -115,7 +115,7 @@
   // とばす：調べるところだけを飛ばす。めくり終わりを待ってから、決まったカードをかならず見せ、「次へ」で進む
   async function flip() {
     const my = seq, i = R.c, c = P.cards[i], e = R.el, cv = e.querySelector('.f canvas'), rv = $('#rv'), last = R.left.length === 1; R.st = 'show'; tip(last ? '最後の1枚' : `${i + 1}枚目を調べている`); document.querySelectorAll('#thumbs button').forEach(b => { b.disabled = true; });
-    const hold = async ms => { if (ms > 0) await wait(ms); if (my !== seq) throw 0; }, cry = r => { S.up(r); buzz(r >= 3 ? [40, 30, 80] : 30); if (r === 4) { S.siren(); S.crowd(1); } else if (r === 3) S.crowd(.6); }, pop = () => { e.classList.remove('charge', 'pop'); void e.offsetWidth; e.classList.add('pop'); };
+    const hold = async ms => { if (ms > 0) await wait(ms); if (my !== seq) throw 0; }, cry = r => { S.up(r); buzz(r >= 4 ? [40, 30, 80] : 30); if (r === 5) { S.siren(); S.crowd(1); } else if (r === 4) S.crowd(.8); else if (r === 3) S.crowd(.35); }, pop = () => { e.classList.remove('charge', 'pop'); void e.offsetWidth; e.classList.add('pop'); };
     try {
       await R.pre; if (my !== seq) return; const ob = (c.d && c.d.ob || []).slice(0, 3), ups = c.final - c.display, T = (last ? 2060 : R.hint[i] ? 940 : 0) + 520 + ob.reduce((a, p) => a + CI[C.obRank(p)] + 60, 0) + ups * 1150 + 200; go('とばす', 'run'); $('#go i').style.animationDuration = `${T}ms`;
       if (last && !R.fast) { // 最後の1枚：光っていてもいなくても、同じだけためる
@@ -125,7 +125,7 @@
       // 点の小さいOBから順に。出るたびに、カードの表に名前が入る
       for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], q, my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
       for (let r = c.display + 1; r <= c.final && !R.fast; r++) { // 1段ずつ：暗くなって、力をためて、変わる
-        const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#ff8a3c'])[r]); tip('レア度が上がる'); S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 760 : 560 + k * 130, my); if (R.fast) break;
+        const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#c98ae0', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#b06bff', '#ff8a3c'])[r]); tip('レア度が上がる'); S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 640 : 560 + k * 130, my); if (R.fast) break;
         await paint(cv, c, r, r < c.final, 9); if (my !== seq) return; at = r; setHolo(e, r, c); pop(); cry(r); rv.classList.remove('dim'); await pause(r === c.final ? 520 : 380, my);
       }
       rv.classList.remove('dim'); if (R.fast) { go('次へ', '', true); await hold(t0 + 560 - Date.now()); }
@@ -142,7 +142,7 @@
   }
   // ---------- 結果 ----------
   async function result() {
-    R = null; const B = C.band(kind, P.total), b = C.bestOf(P), my = seq + 1, st = Math.round(P.cards.reduce((a, c) => a + c.pts, 0) * 10) / 10, G = P.gain || [], day = kind === 'day', hot = P.isBest || b.final === 4 || P.god || B.i <= 2;
+    R = null; const B = C.band(kind, P.total), b = C.bestOf(P), my = seq + 1, st = Math.round(P.cards.reduce((a, c) => a + c.pts, 0) * 10) / 10, G = P.gain || [], day = kind === 'day', hot = P.isBest || b.final >= 4 || P.god || B.i <= 2;
     const more = day ? btn('home', 'ほかのパックを開ける', '', hot ? '' : 'main') : openBtn(true).replace('bt main', hot ? 'bt' : 'bt main'), sh = btn('share', P.isBest ? '自己ベストをシェア' : 'この5枚をシェア', hot ? '5枚の画像つき' : '', hot ? 'main' : 'sub');
     show('result', `${head(P.god ? (kind === 'old' ? '伝説パック' : 'ゴッドパック') : '開封の結果', 'home')}<div class="rs"><div class="five">${P.cards.map((c, i) => `<button type="button" data-a="zoom" data-v="${i}" class="r${c.final}" aria-label="${esc(c.n)}を大きく見る"><canvas></canvas><small><i>${C.RAR[c.final]}</i><b>${esc(c.n)}</b></small><small>${P.fresh[i] ? '<em>初</em>' : ''}<span>${c.pts}点</span></small></button>`).join('')}</div>
       <div class="rp"><section class="sc"><p class="lb">合計</p><p class="tt" id="tot">0</p><div id="fin" class="fin"><p class="bd"><small>評価</small>${B.n}${B.top ? `<small class="up">上位${B.top}%</small>` : ''}</p><p class="bs" aria-hidden="true">${'<i></i>'.repeat(B.step)}${'<u></u>'.repeat(7 - B.step)}</p><p class="bn">7段階の${B.step === 7 ? 'いちばん上' : `下から${B.step}番目`}${B.next ? `・<span class="nb1">${B.next.at}点から「${B.next.n}」</span>` : ''}</p>${P.isBest ? `<p class="nb">${NAME[kind]}の自己ベスト${P.old ? `更新<small>前は ${P.old}</small>` : ''}</p>` : `<p class="nb off">${NAME[kind]}の自己ベスト ${D.best[kind] ? D.best[kind].total : P.total}</p>`}</div></section>
@@ -164,14 +164,14 @@
     // 広告を見るかは、中身と出やすさを見てから本人が選ぶ
     offer() {
       if (!W.ad()) { toast(kind === 'mei' ? 'いまは、見られる広告がありません' : back()); return; } const s = C.stat(kind).pack;
-      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(`広告を見て、${NAME[kind]}を${W.PLUS[kind]}つ追加`, `<p class="sm2">${NOTE[kind]}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p>${PackPanels.rates(kind)}<p class="sm2">1パックに1枚以上入る割合は、SR以上 ${s.sr}%・UR ${s.ur}%</p>${btn('watch', '広告を見る', '', 'main')}`);
+      S.tap(); if ($('#toast')) $('#toast').className = ''; track('pack_reward_offer'); sheet(`広告を見て、${NAME[kind]}を${W.PLUS[kind]}つ追加`, `<p class="sm2">${NOTE[kind]}。広告を最後まで見ると、受け取れる。途中でやめると、もらえない</p>${PackPanels.rates(kind)}<p class="sm2">1パックに1枚以上入る割合は、SR以上 ${s.sr}%・SSR以上 ${s.ssr}%・UR ${s.ur}%</p>${btn('watch', '広告を見る', '', 'main')}`);
     },
     async watch() {
       if (busy) return; busy = true; close(); track('pack_reward_watch'); const k = kind; let r = 'none'; try { r = await PackAd.show(); } catch (e) { /* 出せなかったとき */ } busy = false;
       if (r !== 'done') { toast(r === 'closed' ? '途中でやめたので、パックは増えていません' : '広告を出せませんでした。時間をおいて、もう一度'); return; } W.grant(k); track('pack_reward_get'); if (view === 'home') $('#low').innerHTML = lower(); else home(); S.done(); toast(`${NAME[k]}を${W.PLUS[k]}つ受け取った`);
     },
     go() { step(); }, choose(v) { if (R && R.st === 'back' && R.left.includes(+v) && R.c !== +v) { S.slide(); front(+v); } },
-    skip() { if (!P) return; seq++; S.tear(); if (P.cards.some(c => c.final === 4)) { S.siren(.7); S.crowd(.8); } result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
+    skip() { if (!P) return; seq++; S.tear(); const m = C.bestOf(P).final; if (m === 5) S.siren(.7); if (m >= 4) S.crowd(.8); result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
   };
   const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home };
   function sheet(t, h, c = '') { const o = document.createElement('div'); o.className = `sh ${c}`; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }

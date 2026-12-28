@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const W = 630, H = 880, C = root.PackCore, NAME = ['ななめの光', '白球ミラー', '縦じま', '星くず', '氷のひび', '彫り金', '波紋', '虹の彫り', '黄金', '格子の光', '銀河の粒', 'いぶし金', '銀の波', '古い星'];
-  const SET = { now: { 2: [0, 1, 2], 3: [3, 4, 5, 6], 4: [7, 9, 10] }, old: { 2: [11, 12], 3: [12, 11, 13], 4: [13, 8] } };
+  const SET = { now: { 2: [0, 1, 2], 3: [3, 5], 4: [4, 6, 9], 5: [7, 10] }, old: { 2: [11, 12], 3: [12, 11], 4: [13], 5: [8] } };
   const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 m;uniform float k,big;
 const float U=6.2831853;
@@ -53,7 +53,7 @@ void main(){
   }
   const hash = s => { let h = 11; for (const c of String(s)) h = (h * 33 + c.codePointAt(0)) >>> 0; return h >>> 2; };
   // どの光り方か。優勝したことのある UR は、2校に1校が「黄金」
-  function kindOf(c, r) { if (r < 2) return -1; const h = hash(c.id); if (!c.st && r === 4 && c.champ && h % 2) return 8; const L = SET[c.st ? 'old' : 'now'][r]; return L[(h >>> 1) % L.length]; }
+  function kindOf(c, r) { if (r < 2) return -1; const h = hash(c.id); if (!c.st && r === 5 && c.champ && h % 2) return 8; const L = SET[c.st ? 'old' : 'now'][r]; return L[(h >>> 1) % L.length]; }
   function draw(src, k, r, mx, my, fresh) {
     const o = gl(); if (!o) return null; const g = o.g; if (fresh || o.src !== src) { g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); o.src = src; }
     g.uniform2f(o.u('m'), mx, my); g.uniform1f(o.u('k'), k); g.uniform1f(o.u('big'), r >= 3 ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); return o.cv;
