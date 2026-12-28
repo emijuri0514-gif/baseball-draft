@@ -741,6 +741,75 @@
     } else { add(x.sv >= 40, '最多セーブ'); add(n === 1 && era <= 1.7 && x.g >= 50, '新人王'); }
     return t;
   }
+  function nextPay(pay, worth, age, ikusei) {
+    const nx = worth > pay ? Math.min(pay + (worth - pay) * 0.38, pay * 3 + 500) : Math.max(worth, pay * (pay >= 10000 ? 0.65 : age < 23 ? 0.95 : 0.8));
+    return roundPay(Math.max(ikusei ? 240 : 440, nx));
+  }
+  // ---------- 国内FA ----------
+  // 一軍で働いた年（6割以上の出番）が、高校と独立リーグからは8年、大学と社会人からは7年になったオフに、権利を取る。使ったあとは、一軍で4年働くと取り直す
+  // 手を挙げる球団の数は、直近2年の強さと年齢で決まる。会見で名前を挙げた球団と、ドラフトで競合した球団は、手を挙げやすい
+  const FA = { years: { univ: 7, indie: 7 }, base: 8, again: 4, times: 2, maxAge: 36, clubs: 5, max: 100000, rounds: 3 };
+  const FA_TYPE = { long: { y: 2, k: 0.94 }, high: { y: 0, k: 1.1 }, core: { y: 1, k: 1 } }; // 長い契約の球団・年俸の高い球団・中心選手として迎えたい球団
+  const faStep = pay => (pay >= 30000 ? 2000 : pay >= 10000 ? 1000 : pay >= 5000 ? 500 : 200), faRound = (pay, up) => { const q = faStep(pay); return Math.max(1000, (up ? Math.ceil : Math.round)(pay / q) * q); };
+  // seasons の after 年目より後で、FA の権利を取る年を探す。got：権利を取った年（画面の印）。手を挙げる球団がなければ、話は来ない
+  function faOf(x0, seasons, done) {
+    const { rnd, player, stage } = x0, used = done.used || [], last = used.length ? used[used.length - 1] : null; if (used.length >= FA.times) return null;
+    const need = last ? FA.again : FA.years[stage] || FA.base; let n = 0;
+    for (let i = last ? last.i + 1 : 0; i < seasons.length; i++) {
+      const s = seasons[i]; if (s.us) return null;
+      if (s.play >= 0.6) n++;
+      if (n < need || (last && i < last.i + (last.years || 0)) || s.play < 0.6) continue;
+      const nx = seasons[i + 1], z = (s.z + seasons[i - 1].z) / 2, base = { i, age: s.age, year: i + 1, n, again: !!last };
+      if (!nx || nx.us || s.age > FA.maxAge) return { ...base, clubs: [] };
+      const now = s.club || player.club, love = player.love && player.love !== now ? player.love : null, ex = (player.suitors || []).filter(t => t !== now && t !== love), old = Math.max(0, s.age - 30);
+      const m = Math.round(clamp(1.1 + z * 1.5 - old * 0.25 + gauss(rnd) * 0.8, z > 0.2 && love ? 1 : 0, FA.clubs)); if (!m) return { ...base, clubs: [] };
+      // 値段：この3年の働きに見合う年俸と、いまの年俸のあいだ。31歳からは少しずつ下がる
+      const w3 = [s, seasons[i - 1], seasons[i - 2] || s].map(x => x.worth || x.salary), worth = clamp(((w3[0] * 3 + w3[1] * 2 + w3[2]) / 6 * 0.55 + s.salary * 0.45) * Math.max(0.5, 1 - old * 0.07), 1500, FA.max * 0.8);
+      const pool = TEAMS.map(t => t.name || t).filter(t => t !== now && t !== love && !ex.includes(t)), names = (love ? [love] : []).concat(ex.filter(() => rnd() < 0.55)); while (names.length < m && pool.length) names.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      const yb = clamp(Math.round((38 - s.age) / 3 + gauss(rnd) * 0.4), 1, 4), club = (team, own) => {
+        const heat = own ? 3 : team === love ? 3 : 1 + Math.floor(rnd() * 3), type = own ? 'core' : pick(Object.keys(FA_TYPE), rnd), T = FA_TYPE[type], L = Math.min(FA.max, worth * T.k * (own ? 0.98 + rnd() * 0.3 : [0, 0.98, 1.1, 1.24][heat] + rnd() * 0.24)), y = clamp(yb + T.y - 1, 1, 6);
+        return { team, own: own ? 1 : 0, love: team === love ? 1 : 0, ex: ex.includes(team) ? 1 : 0, heat, type, L: Math.round(L), yb: y, ymax: Math.min(7, y + (type === 'long' ? 2 : 1)), pay: faRound(L * (0.72 + rnd() * 0.12)), years: y, n: 0, bias: Math.round(gauss(rnd) * 45) / 1000, st: '' }; };
+      return { ...base, worth: Math.round(worth), clubs: names.slice(0, m).map(t => club(t)).concat(club(now, true)) };
+    }
+    return null;
+  }
+  // 希望（年俸・年数）が、球団の出せる上限に対してどのくらいか。1までなら通る
+  const faRate = (c, pay, years) => pay / c.L + Math.max(0, years - c.yb) * 0.045 + Math.max(0, years - c.ymax) * 0.12 - Math.max(0, c.yb - years) * 0.02;
+  const fa = {
+    FA, step: faStep,
+    // 番記者の見立て。球団ごとに少しだけ外れる
+    guess: (c, pay, years) => { const r = faRate(c, pay, years) + c.bias; return r <= 0.96 ? 'easy' : r <= 1.1 ? 'half' : 'hard'; },
+    open: c => c.st !== 'ok' && c.st !== 'out' && c.n < FA.rounds,
+    // 希望を伝える。通る（ok）／歩み寄る（mid）／動かない（hard。熱意が下がる）／話が終わる（out）
+    ask(c0, pay, years, rnd = Math.random) {
+      const c = { ...c0, n: c0.n + 1 }, r = faRate(c, pay, years) + gauss(rnd) * 0.025, was = c.pay;
+      if (r <= 1) return Object.assign(c, { pay, years, st: 'ok' });
+      if (r <= 1.2) { c.pay = Math.max(was, Math.min(pay, faRound(was + (Math.min(pay, c.L) - was) * (0.5 + rnd() * 0.3)))); if (years > c.years && c.years < c.ymax) c.years++; else if (years < c.years) c.years = years; return Object.assign(c, { st: c.pay > was || c.years !== c0.years ? 'mid' : 'keep' }); }
+      c.heat--; return Object.assign(c, { st: c.heat <= 0 && !c.own ? 'out' : 'hard' });
+    },
+    // ほかの球団の条件を伝える（1球団に1回だけ）。上限が少し上がり、届くところまで合わせてくる
+    tell(c0, rival) { const c = { ...c0, n: c0.n + 1, told: 1, L: Math.round(c0.L * 1.07) }, to = Math.min(rival.pay, faRound(c.L * 0.97)); if (to > c.pay) return Object.assign(c, { pay: to, st: to >= rival.pay ? 'match' : 'mid' }); return Object.assign(c, { st: 'keep' }); },
+    // 一気に進めるとき：会見で名前を挙げた球団があればそこへ。なければ、いちばん高い球団か、残留
+    auto(f, rnd = Math.random) { const L = f.clubs.slice().sort((a, b) => b.love - a.love || b.pay * b.years - a.pay * a.years), own = f.clubs.find(c => c.own), c = L[0].love || rnd() < 0.55 ? L[0] : own; return { team: c.team, own: c.own, pay: Math.max(c.pay, faRound(c.L * 0.9)), years: c.years, love: c.love, ex: c.ex, n: f.clubs.length - 1 }; }
+  };
+  // FA で決めた契約（used）を、年俸と球団に反映する。契約の年は年俸が変わらず、そのあとは毎年の成績で決まる
+  function settle(seasons0, used) {
+    const seasons = seasons0.map(x => ({ ...x })), usAt = seasons.findIndex(x => x.us), end = usAt < 0 ? seasons.length : usAt;
+    used.filter(d => d.pay).forEach(d => {
+      for (let j = d.i + 1; j < seasons.length; j++) if (!seasons[j].us) seasons[j].club = d.team;
+      for (let j = d.i + 1; j < end; j++) { const p = seasons[j - 1]; seasons[j].salary = j <= d.i + d.years ? d.pay : p.worth === undefined ? seasons[j].salary : nextPay(p.salary, p.worth, p.age, false); }
+      if (seasons[d.i + 1]) seasons[d.i + 1].fa = { team: d.team, own: d.own, pay: d.pay, years: d.years };
+    });
+    return seasons;
+  }
+  // FA の返事。deal：{ team, own, pay, years }。null なら宣言せずに残る
+  function answerFa(career, player, data, deal, rnd = Math.random) {
+    const f = career.fa; if (!f) return career;
+    const x0 = careerBase(player, data, rnd, career.way || 'two'), used = (career.used || []).concat({ i: f.i, ...(deal || {}) }), seasons = settle(career.seasons, used);
+    return sumUp(x0, { ...career, used, seasons, ...faSkip(x0, seasons, { used, got: (career.got || []).concat(f.i) }) });
+  }
+  // 手を挙げる球団がなかった年は、権利を取った印だけ付ける
+  const faSkip = (x0, seasons, c) => { const f = faOf(x0, seasons, c); return f && !f.clubs.length ? { fa: null, got: (c.got || []).concat(f.i) } : { fa: f, got: c.got || [] }; };
   // 日本での年を、引退か戦力外まで足していく
   function japanYears(x0, st, seasons, age, pay, ikusei) {
     let bench = 0, sub = 0;
@@ -750,8 +819,7 @@
       // 次の年の年俸：その年の働き（出番を含む）に近づく。上がるのは一度に3倍あまりまで、下がるのは2割（1億円以上は3割5分）まで
       const worth = Math.min(100000, (y.worth === undefined ? parseSalaryManYen(y.salary) * x.play : y.worth) * x0.mult);
       if (x.play >= 0.15) ikusei = false;
-      const nx = worth > pay ? Math.min(pay + (worth - pay) * 0.38, pay * 3 + 500) : Math.max(worth, pay * (pay >= 10000 ? 0.65 : age < 23 ? 0.95 : 0.8));
-      pay = roundPay(Math.max(ikusei ? 240 : 440, nx));
+      x.worth = Math.round(worth); pay = nextPay(pay, worth, age, ikusei);
       // 戦力外：3年続けて一軍の力に届かなければ24歳から。30歳を過ぎると、2年続けて控えでも
       bench = pro.play < 0.25 ? bench + 1 : 0;
       sub = pro.play < 0.5 ? sub + 1 : 0;
@@ -765,15 +833,15 @@
     const st = { maxAge, base, luck: base - LUCK[x0.mode] }; // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
     japanYears(x0, st, seasons, x0.entryAge, rookiePay(player), !!(player.draftResult && player.draftResult.finalRound === 7));
     st.first.salary = yen(seasons[0].salary); st.first.next = seasons[1] ? yen(seasons[1].salary) : '';
-    return sumUp(x0, { seasons, first: st.first, st: { maxAge: st.maxAge, base, luck: st.luck }, major: null, ...(x0.sides ? { way: 'two', turned: null, fork: forkOf(seasons) } : {}), offer: offerOf(x0, seasons) });
+    return sumUp(x0, { seasons, first: st.first, st: { maxAge: st.maxAge, base, luck: st.luck }, major: null, ...(x0.sides ? { way: 'two', turned: null, fork: forkOf(seasons) } : {}), offer: offerOf(x0, seasons), used: [], ...faSkip(x0, seasons, {}) });
   }
   // 二刀流の分かれ道への返事。way：'two'（続ける）／'pitcher'・'batter'（その年のあとは、片方だけ）
   function answerFork(career, player, data, way, rnd = Math.random) {
     const f = career.fork; if (!f) return career;
     if (way === 'two') return { ...career, fork: forkOf(career.seasons, f.i + (f.why === 'age' ? 99 : 3)) };
-    const x0 = careerBase(player, data, rnd, way), seasons = career.seasons.slice(0, f.i + 1), next = career.seasons[f.i + 1];
-    japanYears(x0, career.st, seasons, f.age + 1, next.salary, false);
-    return sumUp(x0, { ...career, seasons, way, turned: { age: f.age, way, i: f.i }, fork: null, offer: offerOf(x0, seasons, Math.max(f.i - 1, career.declined === undefined ? -1 : career.declined)) });
+    const x0 = careerBase(player, data, rnd, way), used = career.used || [], next = career.seasons[f.i + 1]; let seasons = career.seasons.slice(0, f.i + 1);
+    japanYears(x0, career.st, seasons, f.age + 1, next.salary, false); if (used.some(d => d.pay)) seasons = settle(seasons, used);
+    return sumUp(x0, { ...career, seasons, way, turned: { age: f.age, way, i: f.i }, fork: null, ...(career.used ? faSkip(x0, seasons, { used, got: (career.got || []).filter(i => i <= f.i) }) : {}), offer: offerOf(x0, seasons, Math.max(f.i - 1, career.declined === undefined ? -1 : career.declined)) });
   }
   // メジャーの話への返事。deal：契約する条件（career.offer.deals のどれか）。null なら日本に残る（ポスティングを断ったら、海外FAのときにもう一度だけ話が来ることがある）
   function answerMajor(career, player, data, deal, rnd = Math.random) {
@@ -795,7 +863,7 @@
       const z = seasons[seasons.length - 1].z, k = seasons.length;
       if (z > -0.3) { japanYears(x0, st, seasons, age, roundPay(clamp(9000 * Math.exp(z * 0.8), 3000, 60000)), false); if (seasons[k]) { m.back = age; seasons[k].back = 1; } }
     }
-    return sumUp(x0, { ...(x0.two ? { way, turned: career.turned || (way !== now ? { age: o.age, way, us: true, i: o.i } : null), fork: null } : {}), seasons, first: career.first, st, major: m, offer: null });
+    return sumUp(x0, { ...(x0.two ? { way, turned: career.turned || (way !== now ? { age: o.age, way, us: true, i: o.i } : null), fork: null } : {}), seasons: settle(seasons, (career.used || []).map(d => ({ ...d, years: Math.min(d.years || 0, o.i - d.i) }))), used: career.used || [], got: (career.got || []).filter(i => i <= o.i), fa: null, first: career.first, st, major: m, offer: null });
   }
   // 通算・タイトル・大記録を数え直す
   function sumUp(x0, c) {
@@ -843,7 +911,7 @@
   const api = {
     TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, MARKS, JAPAN, ROUND_BY_COUNT,
     ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
-    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, answerFork, TWO, otherSide, findTwo, rollSecond, nego, isDD, MAJOR, TO_MLB, letterRank, swapParts, normName
+    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, answerFa, fa, answerFork, TWO, otherSide, findTwo, rollSecond, nego, isDD, MAJOR, TO_MLB, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,3 +22,24 @@
 .sg-recnote { margin: 8px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: #57534e; }
 .sg-total span small { white-space: nowrap; }
 @media (max-width: 350px) { .sg-tbl { margin-left: -10px; margin-right: -10px; } .sg-tbl table, .sg-tbl .n8 { font-size: 12px; } .sg-tbl th, .sg-tbl td { padding-left: 1px; padding-right: 2px; } .sg-tbl .us th { padding-left: 6px; } }
+/* 国内FA */
+.sg-fa .n b { color: #b91c1c; }
+.sg-fa .clubs span { border: 0; }
+.sg-fa .sg-option b { align-items: center; }
+.sg-fa .sg-option .tm { padding: 2px 9px; border-radius: 6px; font-size: 15px; }
+.sg-fa .sg-option em { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid #b91c1c; border-radius: 4px; color: #b91c1c; font-size: 13px; font-style: normal; line-height: 19px; }
+.sg-fa .sg-option:disabled { opacity: .55; }
+.sg-fatalk .res { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-weight: 900; }
+.sg-fatalk .res b { font-size: 19px; } .sg-fatalk .res span { font-size: 14px; }
+.sg-fatalk .now { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 10px; margin: 10px 0 0; padding: 8px 12px; border: 2px solid #1c1917; border-radius: 10px; background: #fff; }
+.sg-fatalk .now span { grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: #57534e; }
+.sg-fatalk .now b { font-size: 18px; font-weight: 900; } .sg-fatalk .now small { font-size: 14px; font-weight: 800; }
+.sg-fatalk .ask { margin-top: 12px; }
+.sg-fatalk .row { display: grid; grid-template-columns: 44px 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 6px; }
+.sg-fatalk .row span { font-size: 15px; font-weight: 900; }
+.sg-fatalk .row b { font-size: 19px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-fatalk .row button { min-height: 44px; border: 2px solid #1c1917; border-radius: 10px; background: #fff; color: #1c1917; font-size: 22px; font-weight: 900; line-height: 1; cursor: pointer; }
+.sg-fatalk .row button:disabled { opacity: .3; }
+.sg-fatalk .row button:focus-visible { outline: 3px solid #b91c1c; outline-offset: 2px; }
+.sg-fatalk .sum { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 10px 0 0; font-size: 14px; font-weight: 800; }
+.sg-fatalk .sum .easy { color: #15803d; } .sg-fatalk .sum .half { color: #a16207; } .sg-fatalk .sum .hard { color: #b91c1c; }
