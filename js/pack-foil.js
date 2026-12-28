@@ -36,10 +36,10 @@ void main(){
  else if(k<11.5){float u=dot(p,vec2(.42,-.91)),li=.5+.5*cos(u*U/6.5+ns(p/30.)*2.),x=d1*1.1-q.x*.85-q.y*.35,b=w(x,2.6);f=mix(vec3(.62,.38,.10),vec3(1.,.90,.62),b)*(.08+.34*li*(.3+b)+.52*b*(.55+.45*ns(p*vec2(.02,.4))));dk=.08;}
  else if(k<12.5){float a=length(p-vec2(-120.,300.)),b=length(p-vec2(760.,640.)),y=.5+.25*(cos(a/6.2)+cos(b/6.8)),x=d1*.9-q.x*.8-q.y*.4,s=w(x+y*.10,2.2);f=mix(vec3(.55,.50,.42),vec3(.98,.97,.92),s)*(.05+.55*pow(y,2.)*(.18+s));dk=.12;}
  else{for(int j=0;j<3;j++){float s=j==0?150.:j==1?84.:44.;vec2 g=p/s+float(j)*3.7,i=floor(g),z=h2(i+float(j)*11.),d=(fract(g)-.3-z*.4);if(z.x<.3)continue;float b=w(z.y*1.9+q.x*.75+q.y*.5,3.),r=length(d)*(2.6+z.x*2.),st=exp(-r*r*9.)+.9*exp(-abs(d.x)*70.)*exp(-abs(d.y)*9.)+.9*exp(-abs(d.y)*70.)*exp(-abs(d.x)*9.);f+=mix(vec3(1.,.70,.22),vec3(1.,.96,.80),st)*st*(.12+.95*b);}float x=d1*1.1-q.x*.8-q.y*.35;f+=vec3(1.,.76,.36)*(.05+.30*w(x,2.4))*(.7+.3*cos(dot(p,vec2(.42,.91))*U/7.));dk=.10;}
- // 文字のある所は弱く。暗いインクの上は光りにくい
+ // 文字のある所は弱く。暗いインクの上は光りにくい。写真の上は、強く傾けても写真が見えるように上限を下げる
  float tx=big>.5?mix(1.,.30,smoothstep(462.,520.,p.y))*mix(.55,1.,smoothstep(70.,120.,p.y)):mix(1.,.42,smoothstep(462.,520.,p.y));if(abs(k-1.)<.5)tx=.55;
  float fr=1.-box(p,vec2(22.,22.),vec2(608.,858.));tx=mix(tx,.9,fr);
- c*=1.-dk*ar*(1.-fr)*tx;f*=ar*tx*mix(mix(.42,.12,smoothstep(462.,520.,p.y)*(1.-fr)),1.,smoothstep(.02,.6,l));c=1.-(1.-c)*(1.-clamp(f,0.,1.));
+ c*=1.-dk*ar*(1.-fr)*tx;f*=ar*tx*mix(mix(.42,.12,smoothstep(462.,520.,p.y)*(1.-fr)),1.,smoothstep(.02,.6,l));f=mix(f,f/(1.+f*(abs(k-5.)<.5||abs(k-6.)<.5||abs(k-12.)<.5?1.3:.5)),ph);c=1.-(1.-c)*(1.-clamp(f,0.,1.));
  vec2 gl=(v-.5-m*vec2(.55,.5)-vec2(0.,-.12))*vec2(.72,1.);c+=exp(-dot(gl,gl)*7.)*.13;
  gl_FragColor=vec4(clamp(c,0.,1.)*c0.a,c0.a);}`;
   let G = null, bad = false, now = null, raf = 0, idle = true, under = null; // under：大きく見る画面の下で、待っているカード
