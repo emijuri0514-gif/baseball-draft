@@ -1,0 +1,20 @@
+// 確認用ページだけで使う、広告の代わり。本物の広告は読み込まない
+(function (root) {
+  'use strict';
+  const SEC = 5; let on = true;
+  function show() {
+    return new Promise(done => {
+      let n = SEC, t = 0; const o = document.createElement('div'); o.className = 'adm'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '広告の代わりの画面');
+      o.innerHTML = `<div class="adt"><span id="admT">ごほうびまで あと${n}秒</span><button type="button" id="admX">やめる</button></div><div class="adb"><b>ここで広告が流れます</b><p>確認用の仮の画面です。本番の広告の長さは、出る広告によって変わります</p></div>`;
+      const end = r => { clearInterval(t); o.remove(); done(r); }; o.addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'admX') end(n > 0 ? 'closed' : 'done'); });
+      document.body.appendChild(o); t = setInterval(() => { n--; if (n > 0) o.querySelector('#admT').textContent = `ごほうびまで あと${n}秒`; else { clearInterval(t); o.querySelector('#admT').textContent = 'ごほうびを受け取れます'; const b = o.querySelector('#admX'); b.textContent = '受け取る'; b.className = 'ok'; } }, 1000);
+    });
+  }
+  const WHERE = { home: 'はじめの画面の下', result: '結果のいちばん下', book: '図鑑のいちばん下' };
+  function slots(app) {
+    app.querySelectorAll('.adf').forEach(e => { e.innerHTML = `<small>広告</small><p>広告の枠：${WHERE[e.dataset.ad]}<br>本番では、ここに広告が出ます</p>`; });
+    const h = app.querySelector('.hm'); if (!h) return; const e = document.createElement('details'); e.className = 'tst'; e.innerHTML = `<summary>確認用のボタン（本番には出ません）</summary><button type="button" data-t="0">無料の残りを0にする</button><button type="button" data-t="1">無料の残りを10に戻す</button><button type="button" data-t="2">広告が${on ? 'ないとき' : 'あるとき'}の表示にする</button>`;
+    e.addEventListener('click', q => { const v = q.target.dataset && q.target.dataset.t; if (!v) return; if (v === '0') root.PackReward.set({ used: root.PackReward.FREE, plus: 0, mei: 0 }); else if (v === '1') root.PackReward.set({ used: 0, plus: 0, mei: 0 }); else on = !on; root.PackApp.act.home(); }); app.appendChild(e);
+  }
+  root.PackAd = { ready: () => on, show, slots };
+})(window);

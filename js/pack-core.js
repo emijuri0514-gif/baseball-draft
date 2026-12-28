@@ -14,6 +14,7 @@
     line: [1, 5, 12, 25],                       // 出場数がここから、U・R・SR・UR
     odds: [[54, 30, 12, 3.4, 0.6], [54, 30, 12, 3.4, 0.6], [48, 32, 15, 4.2, 0.8], [38, 35, 20, 6, 1], [0, 52, 34, 11.5, 2.5]], // 1〜5枚目の、段の出やすさ（%）
     old: [42, 32, 17, 6.5, 2.5],                   // 復刻パック（どの枚目も同じ）
+    mei: [0, 0, 90, 9, 1],                         // 名門パック（いまの学校のうち、出場5回以上だけ。どの枚目も同じ）
     god: 0.004,                                 // 特別なパックが出る割合
     up: [8, 24], turn: 30, zero: 24,            // OBの点がここから1段・2段。turn：OBの力でURに届く点。zero：甲子園に出ていない学校がSRに届く点
     mulZero: 1.5, mulOld: 1.2,
@@ -48,19 +49,19 @@
     pool[kind] = [0, 1, 2, 3, 4].map(r => L.filter(x => baseOf(x.k) === r)); pool[kind].top = L.filter(x => (finalOf(x.k, x.o) >= 3 && x.o >= 20) || finalOf(x.k, x.o) === 4); objs[kind] = new Map(L.map(x => [x.id, x])); return L.length;
   }
   function draw(kind, seed) {
-    const r = rng(seed ^ (kind === 'old' ? 0x51f15e : 0)), P = pool[kind === 'old' ? 'old' : 'now'], used = new Set(), god = r() < T.god, one = L => { let x, i = 0; do x = L[Math.floor(r() * L.length)]; while (used.has(x.id) && ++i < 40); used.add(x.id); return x; };
-    const cards = []; for (let i = 0; i < 5; i++) { if (god) { cards.push(cardOf(one(P.top))); continue; } const w = kind === 'old' ? T.old : T.odds[i]; let u = r() * w.reduce((a, b) => a + b, 0), k = 0; while (k < 4 && (u -= w[k]) >= 0) k++; cards.push(cardOf(one(P[k].length ? P[k] : P[0]))); }
+    const r = rng(seed ^ (kind === 'old' ? 0x51f15e : kind === 'mei' ? 0x2e6a31 : 0)), P = pool[kind === 'old' ? 'old' : 'now'], used = new Set(), god = r() < T.god, one = L => { let x, i = 0; do x = L[Math.floor(r() * L.length)]; while (used.has(x.id) && ++i < 40); used.add(x.id); return x; };
+    const cards = []; for (let i = 0; i < 5; i++) { if (god) { cards.push(cardOf(one(P.top))); continue; } const w = kind === 'old' ? T.old : kind === 'mei' ? T.mei : T.odds[i]; let u = r() * w.reduce((a, b) => a + b, 0), k = 0; while (k < 4 && (u -= w[k]) >= 0) k++; cards.push(cardOf(one(P[k].length ? P[k] : P[0]))); }
     if (!god && kind === 'old') cards.sort((a, b) => a.final - b.final || a.pts - b.pts); // 復刻は、いちばんいいカードを最後に
-    const combo = COMBO.map(f => f(cards)).filter(Boolean), total = round1(cards.reduce((a, c) => a + c.pts, 0) + combo.reduce((a, c) => a + c.p, 0));
+    const combo = COMBO.map((f, i) => (kind === 'mei' && i === 2 ? 0 : f(cards))).filter(Boolean), total = round1(cards.reduce((a, c) => a + c.pts, 0) + combo.reduce((a, c) => a + c.p, 0));
     return { v: VER, kind, seed: seed >>> 0, god, cards, combo, total };
   }
   const bestOf = P => P.cards.slice().sort((a, b) => b.final - a.final || b.pts - a.pts)[0];
   // 合計の段：これまでに計算した10万パックの中で、上から何%か（通信がないときの順位の代わり）
-  const BAND = { now: [[0.1, 418], [1, 226], [5, 145], [15, 99], [35, 67], [60, 44]], old: [[0.1, 492], [1, 326], [5, 221], [15, 142], [35, 84], [60, 52]] };
-  const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', 'これからの5校'];
-  function band(kind, total) { const B = BAND[kind === 'old' ? 'old' : 'now'], i = B.findIndex(b => total >= b[1]); const k = i < 0 ? 6 : i; return { i: k, n: BNAME[k], top: k < 6 ? B[k][0] : null, step: 7 - k, next: k ? { n: BNAME[k - 1], at: B[k - 1][1] } : null }; }
+  const BAND = { now: [[0.1, 418], [1, 226], [5, 145], [15, 99], [35, 67], [60, 44]], old: [[0.1, 492], [1, 326], [5, 221], [15, 142], [35, 84], [60, 52]], mei: [[0.1, 427], [1, 290], [5, 221], [15, 177], [35, 141], [60, 115]] };
+  const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', '地方の実力派', 'これからの5校'], MNAME = ['伝説', '頂点', '全国制覇級', '優勝候補級', '四強級', '八強級', '初戦突破級']; // 名門パックは強い学校だけなので、段の名前を分ける
+  function band(kind, total) { const B = BAND[kind] || BAND.now, i = B.findIndex(b => total >= b[1]); const k = i < 0 ? 6 : i, N = kind === 'mei' ? MNAME : BNAME; return { i: k, n: N[k], top: k < 6 ? B[k][0] : null, step: 7 - k, next: k ? { n: N[k - 1], at: B[k - 1][1] } : null }; }
   // 確定の段の出やすさ（20万パックを開けて数えた割合・%）。card：1枚あたり、pack：1パックに1枚以上入る割合
-  const STAT = { now: { card: [35.7, 27.7, 16, 16.7, 4], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.6, 35.1, 16.4, 11.9, 4], pack: { sr: 57.3, ur: 18.3 } } };
+  const STAT = { now: { card: [35.7, 27.7, 16, 16.7, 4], pack: { sr: 69, ur: 17.8 } }, old: { card: [32.6, 35.1, 16.4, 11.9, 4], pack: { sr: 57.3, ur: 18.3 } }, mei: { card: [0, 0, 34.7, 54.5, 10.8], pack: { sr: 99.6, ur: 43.3 } } };
   // 得点の内訳。最後の行までの足し算が、かならず得点と同じになる
   function breakdown(c) {
     const L = [['甲子園の出場数', c.kos]], sum = () => round1(L.reduce((a, x) => a + x[1], 0)); if (c.ob) L.push(['プロに進んだOB', c.ob]); if (c.ob && c.mul !== 1) L.push([`甲子園に出ていない学校は、OBの点が${T.mulZero}倍`, round1(c.ob * (c.mul - 1))]); if (c.win) L.push(['甲子園の成績', c.win]); if (c.st) L.push([`復刻は、全体が${T.mulOld}倍`, round1(c.pts - sum())]); else if (sum() !== c.pts) L[L.length - 1][1] = round1(L[L.length - 1][1] + c.pts - sum()); return L.filter((x, i) => !i || x[1]);
@@ -73,6 +74,6 @@
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };
   const daySeed = day => { let h = 2166136261; for (const c of 'pack' + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const payload = (P, nick, day) => ({ v: VER, nick, kind: P.kind, day, seed: P.seed, ids: P.cards.map(c => c.id), total: P.total });
-  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, breakdown, obPt, obRank, hint, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
+  const api = { VER, RAR, T, REGION, AREA, BAND, BNAME, rng, baseOf, finalOf, cardOf, load, draw, bestOf, band, dayOf, daySeed, payload, STAT, stat: k => STAT[k] || STAT.now, breakdown, obPt, obRank, hint, medal, toNext, get: (kind, id) => objs[kind] && objs[kind].get(id), size: kind => (objs[kind] ? objs[kind].size : 0), all: kind => [...(objs[kind] || new Map()).values()] };
   root.PackCore = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
