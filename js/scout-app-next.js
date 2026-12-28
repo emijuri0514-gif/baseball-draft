@@ -773,7 +773,7 @@
           <div class="sg-bye" style="background-image:url('${PHOTO.star}')"><p>国内FAの権利を手にした</p></div>
           <p class="n">プロ${f.year}年目・${f.age}歳のオフ。${f.again ? 'FAのあとも' : ''}一軍で${f.n}年働きました。<br><b>${ot.length}球団</b>が、獲得に手を挙げています。</p>
           <p class="clubs">${ot.map(x => `<span style="${teamCss(x.team)}">${x.team}</span>`).join('')}</p>
-          ${love ? `<p class="sg-note"><b>${love.team}は、${run.wish === love.team ? '「ここだけ」と決めていた球団' : 'ドラフト前の会見で「行きたい」と話した球団'}</b></p>` : ex.length ? `<p class="sg-note"><b>${ex.map(x => x.team).join('と')}は、ドラフトのくじで競合した球団</b></p>` : ''}
+          ${love ? `<p class="sg-note"><b>${love.team}は、${run.wish === love.team ? '「ここだけ」と決めていた球団' : 'ドラフト前の会見で「行きたい」と話した球団'}</b></p>` : ex.length ? `<p class="sg-note"><b>${ex.map(x => x.team).join('・')}は、ドラフトで競合した球団</b></p>` : ''}
           <p class="sg-note">今年：${esc(s.line).replace('／', '<br>')}<br>いまの年俸：${SC.yen(s.salary)}</p>
         </div>
         ${btn('faGo', 'FAを宣言する', '条件を聞いて、年俸と年数を交渉する')}${btn('faStay', '宣言せずに残る', `${own.team}で続ける。年俸は、毎年の成績で決まる`, 'ghost')}`;
@@ -782,7 +782,7 @@
     fadeals() {
       const f = run.career.fa;
       return `<div class="scout-paper sg-card sg-major sg-fa"><div class="sg-label">どの球団と話す？<small>交渉は1球団に${SC.fa.FA.rounds}回まで</small></div>
-          ${f.clubs.map((x, i) => `<button type="button" class="sg-option" data-act="faTalk" data-v="${i}" ${x.st === 'out' ? 'disabled' : ''}><b><span class="tm" style="${teamCss(x.team)}">${x.team}</span><i>${faText(x)}</i></b><small>${x.st === 'out' ? '話し合いは、終わった' : `<em>${x.st === 'ok' ? '希望どおりで合意' : x.own ? 'いまの球団' : ['', '様子見', '熱心', 'とても熱心'][x.heat] || '様子見'}</em>${x.love ? '会見で名前を挙げた球団' : x.ex ? 'ドラフトで競合した球団' : FA_PITCH[x.own ? 'own' : x.type][0]}${x.n && x.st !== 'ok' ? `。交渉 ${x.n}／${SC.fa.FA.rounds}回` : ''}`}</small></button>`).join('')}
+          ${f.clubs.map((x, i) => `<button type="button" class="sg-option" data-act="faTalk" data-v="${i}" ${x.st === 'out' ? 'disabled' : ''}><b><span class="tm" style="${teamCss(x.team)}">${x.team}</span><i>${faText(x)}</i></b><small>${x.st === 'out' ? '話し合いは、終わった' : `<em>${x.st === 'ok' ? '希望どおりで合意' : x.own ? 'いまの球団' : ['', '様子見', '熱心', 'とても熱心'][x.heat] || '様子見'}</em>${x.love ? '会見で名前を挙げた球団' : x.home ? 'プロ入りした、古巣の球団' : x.ex ? 'ドラフトで競合した球団' : FA_PITCH[x.own ? 'own' : x.type][0]}${x.n && x.st !== 'ok' ? `。交渉 ${x.n}／${SC.fa.FA.rounds}回` : ''}`}</small></button>`).join('')}
           <p class="sg-note">長い契約は、不振でも年俸が下がらない。活躍しても、契約が終わるまでは上がらない</p></div>
         ${f.clubs.some(x => x.n) ? '' : backLink()}`;
     },
@@ -812,7 +812,7 @@
           <div class="sg-who">${faceHTML()}<div><p><b>この候補生のまとめ</b><span>${esc(posLong())}・${handNow()}</span></p><div class="sg-name">${esc(run.name)}</div></div></div>
           ${pro ? `<p class="res" style="${teamCss(run.result.team)}"><b>${run.result.team}</b><span>${run.result.rankLabel}</span></p>` : '<p class="res none"><b>プロ入りならず</b></p>'}
           <ol class="sg-trail">${rows.map(x => x).join('')}</ol><p class="sg-note">総合は能力の平均。評価は、スカウトが守備位置に合わせて見る点${(run.log || []).some(x => x && x.pn) ? '。調査書の→は、記者会見で増えた数' : ''}</p>
-          ${pro ? `<dl class="sg-life"><div><dt>はじめ</dt><dd>${esc(debutText(run.career, run.season))}</dd></div><div><dt>通算${run.career.tot.g ? '<button type="button" class="sg-recgo mini" data-act="toStats">くわしく</button>' : ''}</dt><dd>${esc(careerLine(run.career))}<small>${esc(careerHeadline(run.career))}</small></dd></div>${(run.career.used || []).filter(u => u.pay).map(u => `<div><dt>FA</dt><dd>${u.own ? `${u.team}に残留` : `${u.team}へ`}（${run.career.seasons[u.i].age}歳、${faText(u)}）</dd></div>`).join('')}${usRow(run.career.major)}<div><dt>生涯年俸</dt><dd>${SC.yen(run.career.totalManYen)}</dd></div></dl>` : ''}
+          ${pro ? `<dl class="sg-life"><div><dt>はじめ</dt><dd>${esc(debutText(run.career, run.season))}</dd></div><div><dt>通算${run.career.tot.g ? '<button type="button" class="sg-recgo mini" data-act="toStats">くわしく</button>' : ''}</dt><dd>${esc(careerLine(run.career))}<small>${esc(careerHeadline(run.career))}</small></dd></div>${(run.career.used || []).filter(u => u.pay).map(u => `<div><dt>FA</dt><dd>${u.own ? `${u.team}に残留` : `${u.team}へ`}（${run.career.seasons[u.i].age}歳、${u.years}年${faShort(u.pay * u.years)}）</dd></div>`).join('')}${usRow(run.career.major)}<div><dt>生涯年俸</dt><dd>${SC.yen(run.career.totalManYen)}</dd></div></dl>` : ''}
         </div>
         ${twoPro() && !run.savedSid ? `<div class="scout-paper sg-card sg-saveas"><div class="sg-label">AIドラフトには、どちらで連れていく？</div>${chips('saveSide', [['pitcher', '投手として'], ['batter', '野手として']], run.saveSide || run.mode, 'c2')}</div>` : ''}
         ${btn('save', run.savedSid ? '保存しました' : 'この選手を保存する', run.savedSid ? 'AIドラフトの最初の画面で選べます' : 'AIドラフトに連れていける', run.savedSid ? 'dark' : 'primary', run.savedSid ? 'disabled' : '')}
@@ -1516,11 +1516,12 @@
   const oku = man => { const v = man / 10000; return `${v >= 10 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')}億円`; }, dealText = d => (d.years > 1 ? `${d.years}年総額${oku(d.pay * d.years)}` : `1年${oku(d.pay)}`);
   // ---------- 国内FA の言葉 ----------
   const faText = d => (d.years > 1 ? `${d.years}年総額${SC.yen(d.pay * d.years)}` : `1年${SC.yen(d.pay)}`);
+  const faShort = v => (v >= 10000 ? `${(v / 10000).toFixed(1).replace(/\.0$/, '')}億円` : SC.yen(v)); // 短い書き方：11.2億円
   const clubsOf = c => c.seasons.filter(x => !x.us).map(x => x.club || run.result.team).filter((t, i, a) => i === 0 || a[i - 1] !== t); // 日本で所属した球団（順番どおり）
   // [一覧のひと言, 最初の言葉]
   const FA_PITCH = { long: ['長い契約を考えている', '腰を据えて、長くうちで働いてほしい'], high: ['年俸で評価したい', '評価は、年俸で示します'], core: ['中心選手として迎えたい', 'きみを中心に、チームをつくりたい'], own: ['残ってほしい', 'ずっと、うちの選手でいてほしい'] };
   const FA_SAY = { ok: '分かりました。その条件で、お願いします', mid: 'そこまでは出せません。でも、ここまでなら', keep: 'この条件が、いま出せる精いっぱいです', hard: 'その条件では、話になりません', match: 'よその球団に、負けるつもりはありません', out: '今回は、ご縁がなかったということで' };
-  const faSay = x => (x.st ? (x.st === 'mid' && x.n >= SC.fa.FA.rounds ? 'これが、最後の提示です' : x.st === 'ok' && x.love ? 'きみが名前を呼んでくれた日を、忘れたことはない' : FA_SAY[x.st]) : x.love ? '会見で名前を呼んでくれた日から、待っていました' : x.ex ? 'くじで外した日から、ずっと見ていました' : FA_PITCH[x.own ? 'own' : x.type][1]);
+  const faSay = x => (x.st ? (x.st === 'mid' && x.n >= SC.fa.FA.rounds ? 'これが、最後の提示です' : x.st === 'ok' && x.love ? 'きみが名前を呼んでくれた日を、忘れたことはない' : FA_SAY[x.st]) : x.love ? '会見で名前を呼んでくれた日から、待っていました' : x.home ? '帰ってきてほしいと、ずっと話していました' : x.ex ? 'くじで外した日から、ずっと見ていました' : FA_PITCH[x.own ? 'own' : x.type][1]);
   // 交渉の材料にできる、いちばん高い年俸を出しているほかの球団（1球団に1回だけ）
   const faRival = () => { const f = run.career.fa, x = f.clubs[run.faSel]; return x.told ? null : f.clubs.filter(y => y !== x && !y.own && y.st !== 'out' && y.pay > x.pay).sort((a, b) => b.pay - a.pay)[0] || null; };
   // 日本とメジャーの成績の比べ（まとめに出す）
