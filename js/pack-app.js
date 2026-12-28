@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '22';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '23';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -94,7 +94,7 @@
   let R = null; // { left: まだめくっていない番号, c: いまの番号, st: 'back'（めくる前）|'show'（調べている）|'ready'（決まった）, fast }
   function reveal() {
     kill(); const old = kind === 'old'; R = { left: [0, 1, 2, 3, 4], c: 0, hint: P.cards.map((_, i) => C.hint(P, i)) };
-    show('open', `<div class="rv ${kind}" id="rv"><div class="rt"><p class="tip" id="tip"></p>${snd()}</div><p class="say" id="say"></p><div class="dk" id="deck"></div><div class="tb" id="thumbs">${P.cards.map((_, i) => `<button type="button" data-a="choose" data-v="${i}" class="h${R.hint[i]}" aria-label="${i + 1}枚目を先にめくる"><span class="m"><canvas></canvas></span><small>${i + 1}枚目</small></button>`).join('')}</div><div class="ct"><button type="button" class="bt thin" data-a="skip"><b>全部めくる</b></button><button type="button" class="bt main go" id="go" data-a="go"><i></i><b>めくる</b></button></div></div>`);
+    show('open', `<div class="rv ${kind}" id="rv"><div class="rt"><p class="tip" id="tip"></p>${snd()}</div><div class="dk" id="deck"></div><div class="tb" id="thumbs">${P.cards.map((_, i) => `<button type="button" data-a="choose" data-v="${i}" class="h${R.hint[i]}" aria-label="${i + 1}枚目を先にめくる"><span class="m"><canvas></canvas></span><small>${i + 1}枚目</small></button>`).join('')}</div><div class="ct"><button type="button" class="bt thin" data-a="skip"><b>全部めくる</b></button><button type="button" class="bt main go" id="go" data-a="go"><i></i><b>めくる</b></button></div></div>`);
     const bk = K.mk(1, 1); K.back(bk, old); document.querySelectorAll('#thumbs canvas').forEach(cv => { cv.width = 126; cv.height = 176; cv.getContext('2d').drawImage(bk, 0, 0, 126, 176); }); const d = $('#deck'); for (let k = 4; k >= 0; k--) { const e = document.createElement('div'); e.className = `cd h${R.hint[k]}`; e.dataset.i = k; e.innerHTML = '<div class="in"><canvas class="b"></canvas><div class="f"><canvas></canvas><canvas class="fx"></canvas><div class="holo"></div></div></div>'; const b = e.querySelector('.b'); b.width = bk.width; b.height = bk.height; b.getContext('2d').drawImage(bk, 0, 0); d.appendChild(e); }
     front(0);
   }
@@ -105,7 +105,7 @@
   // i 枚目を、いちばん手前に出す
   function front(i) {
     if (!R.left.length) { result(); return; } R.c = i; R.st = 'back'; R.fast = false; const last = R.left.length === 1, q = [i, ...R.left.filter(x => x !== i)]; document.querySelectorAll('#deck .cd').forEach(e => { const k = q.indexOf(+e.dataset.i); if (k >= 0) e.style.setProperty('--k', k); e.classList.toggle('top', !k); }); document.querySelectorAll('#thumbs button').forEach((e, k) => e.classList.toggle('cur', k === i)); R.el = $(`#deck [data-i="${i}"]`);
-    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i], sy = $('#say'); if (sy) sy.textContent = ''; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
+    tip(last ? lastTip() : R.hint[i] ? 'カードが光っている' : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
   const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
@@ -132,11 +132,12 @@
       }
       rv.classList.remove('dim'); if (R.fast) { go('次へ', '', true); await hold(t0 + 560 - Date.now()); }
       if (!ups || at < c.final) { await paint(cv, c, c.final, false); if (my !== seq) return; setHolo(e, c.final, c); if (at < c.final || c.final >= 3) { pop(); cry(c.final); } }
-      e.classList.remove('charge'); R.st = 'hold'; stamp(e, c); go('次へ', '', true); tip(`${C.RAR[c.final]}・${c.pts}点${c.title ? `　${esc(c.title)}` : ''}`); const sy = $('#say'); if (sy) sy.textContent = await tell(c, i); await hold(R.fast ? 900 : ups ? 380 : 620); // 決まった段と得点は、かならず見せる
+      e.classList.remove('charge'); R.st = 'hold'; stamp(c); go('次へ', '', true); await hold(R.fast ? 900 : ups ? 380 : 620); // 決まった段と得点は、かならず見せる
     } catch (x) { if (x) throw x; return; }
     R.left = R.left.filter(x => x !== i); R.st = 'ready'; go(R.left.length ? '次へ' : '結果へ'); thumb(i);
   }
-  const stamp = (e, c) => { const b = document.createElement('p'); b.className = `sm r${c.final}`; b.innerHTML = `<b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}${c.final >= 3 ? `<small>出現率${C.stat(kind).card[c.final].toFixed(1)}%</small>` : ''}`; e.appendChild(b); };
+  // 決まった段は、カードにも下の一覧にも重ねず、上の行に出す
+  const stamp = c => tip(`<span class="sm r${c.final}"><b>${C.RAR[c.final]}</b>${c.final > c.display ? `<small>${C.RAR[c.display]}から</small>` : ''}<small>${c.final >= 3 ? `出現率${C.stat(kind).card[c.final].toFixed(1)}%` : `${c.pts}点`}</small></span>`);
   function setHolo(e, r, c) { const h = e.querySelector('.holo'), on = PackFoil.show(e.querySelector('.fx'), e.querySelector('.f canvas'), c, r); h.className = `holo${on ? '' : ` r${r}`}${c.st ? ' old' : ''}`; e.dataset.r = r; }
   async function thumb(i) { const t = $('#thumbs'), c = P.cards[i]; if (!t) return; await tell(c, i); const cv = K.mk(1, 1); await paint(cv, c, c.final, false); PackFoil.bake(cv, c, c.final); const b = t.children[i]; if (b) { b.className = `on r${c.final}`; b.dataset.a = 'zoom'; b.disabled = false; b.setAttribute('aria-label', `${c.n}を大きく見る`); b.innerHTML = '<span class="m"></span>'; b.firstChild.appendChild(cv); b.insertAdjacentHTML('beforeend', `<small><i>${C.RAR[c.final]}</i>${esc(c.n)}</small>`); } }
   async function step() { // 「めくる・とばす・次へ」のボタン
