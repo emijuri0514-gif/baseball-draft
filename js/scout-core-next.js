@@ -761,14 +761,14 @@
       if (n < need || (last && i < last.i + (last.years || 0)) || s.play < 0.6) continue;
       const nx = seasons[i + 1], z = (s.z + seasons[i - 1].z) / 2, base = { i, age: s.age, year: i + 1, n, again: !!last };
       if (!nx || nx.us || s.age > FA.maxAge) return { ...base, clubs: [] };
-      const now = s.club || player.club, love = player.love && player.love !== now ? player.love : null, ex = (player.suitors || []).filter(t => t !== now && t !== love), old = Math.max(0, s.age - 30);
+      const now = s.club || player.club, love = player.love && player.love !== now ? player.love : null, ex = (player.suitors || []).filter(t => t !== now && t !== love && t !== player.club), old = Math.max(0, s.age - 30);
       const m = Math.round(clamp(1.1 + z * 1.5 - old * 0.25 + gauss(rnd) * 0.8, z > 0.2 && love ? 1 : 0, FA.clubs)); if (!m) return { ...base, clubs: [] };
       // 値段：この3年の働きに見合う年俸と、いまの年俸のあいだ。31歳からは少しずつ下がる
       const w3 = [s, seasons[i - 1], seasons[i - 2] || s].map(x => x.worth || x.salary), worth = clamp(((w3[0] * 3 + w3[1] * 2 + w3[2]) / 6 * 0.55 + s.salary * 0.45) * Math.max(0.5, 1 - old * 0.07), 1500, FA.max * 0.8);
       const pool = TEAMS.map(t => t.name || t).filter(t => t !== now && t !== love && !ex.includes(t)), names = (love ? [love] : []).concat(ex.filter(() => rnd() < 0.55)); while (names.length < m && pool.length) names.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
       const yb = clamp(Math.round((38 - s.age) / 3 + gauss(rnd) * 0.4), 1, 4), club = (team, own) => {
         const heat = own ? 3 : team === love ? 3 : 1 + Math.floor(rnd() * 3), type = own ? 'core' : pick(Object.keys(FA_TYPE), rnd), T = FA_TYPE[type], L = Math.min(FA.max, worth * T.k * (own ? 0.98 + rnd() * 0.3 : [0, 0.98, 1.1, 1.24][heat] + rnd() * 0.24)), y = clamp(yb + T.y - 1, 1, 6);
-        return { team, own: own ? 1 : 0, love: team === love ? 1 : 0, ex: ex.includes(team) ? 1 : 0, heat, type, L: Math.round(L), yb: y, ymax: Math.min(7, y + (type === 'long' ? 2 : 1)), pay: faRound(L * (0.72 + rnd() * 0.12)), years: y, n: 0, bias: Math.round(gauss(rnd) * 45) / 1000, st: '' }; };
+        return { team, own: own ? 1 : 0, love: team === love ? 1 : 0, ex: ex.includes(team) ? 1 : 0, home: !own && team === player.club ? 1 : 0, heat, type, L: Math.round(L), yb: y, ymax: Math.min(7, y + (type === 'long' ? 2 : 1)), pay: faRound(L * (0.72 + rnd() * 0.12)), years: y, n: 0, bias: Math.round(gauss(rnd) * 45) / 1000, st: '' }; };
       return { ...base, worth: Math.round(worth), clubs: names.slice(0, m).map(t => club(t)).concat(club(now, true)) };
     }
     return null;

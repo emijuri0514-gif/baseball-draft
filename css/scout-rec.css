@@ -31,9 +31,9 @@
 .sg-fa .sg-option:disabled { opacity: .55; }
 .sg-fatalk .res { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-weight: 900; }
 .sg-fatalk .res b { font-size: 19px; } .sg-fatalk .res span { font-size: 14px; }
-.sg-fatalk .now { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 10px; margin: 10px 0 0; padding: 8px 12px; border: 2px solid #1c1917; border-radius: 10px; background: #fff; }
-.sg-fatalk .now span { grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: #57534e; }
-.sg-fatalk .now b { font-size: 18px; font-weight: 900; } .sg-fatalk .now small { font-size: 14px; font-weight: 800; }
+.sg-fatalk .now { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 10px 0 0; padding: 8px 12px; border: 2px solid #1c1917; border-radius: 10px; background: #fff; }
+.sg-fatalk .now span { width: 100%; font-size: 13px; font-weight: 800; color: #57534e; }
+.sg-fatalk .now b { font-size: 18px; font-weight: 900; white-space: nowrap; } .sg-fatalk .now small { font-size: 14px; font-weight: 800; }
 .sg-fatalk .ask { margin-top: 12px; }
 .sg-fatalk .row { display: grid; grid-template-columns: 44px 48px 1fr 48px; align-items: center; gap: 8px; margin-top: 6px; }
 .sg-fatalk .row span { font-size: 15px; font-weight: 900; }
