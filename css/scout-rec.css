@@ -1,0 +1,24 @@
+/* ドラフト候補ガチャ：年ごとの成績の表 */
+.sg-recgo { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 8px; border: 2px solid #1c1917; border-radius: 10px; background: #fff; color: #1c1917; font-size: 15px; font-weight: 900; cursor: pointer; }
+.sg-recgo.mini { width: auto; min-height: 32px; margin-top: 4px; padding: 3px 8px; border-width: 1.5px; border-radius: 8px; font-size: 13px; }
+.sg-recgo:focus-visible { outline: 3px solid #b91c1c; outline-offset: 2px; }
+.sg-years small { display: block; font-size: 13px; font-weight: 700; color: #57534e; }
+.sg-rec .sg-chips { margin-top: 8px; }
+.sg-tbl { margin: 10px -6px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sg-tbl:focus-visible { outline: 3px solid #b91c1c; outline-offset: 2px; }
+.sg-tbl table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: #1c1917; }
+.sg-tbl th, .sg-tbl td { padding: 7px 3px; text-align: right; white-space: nowrap; border-bottom: 1px solid #ded4bd; }
+.sg-tbl thead th { padding: 6px 3px; border-bottom: 2px solid #1c1917; font-size: 12px; font-weight: 800; line-height: 1.25; color: #44403c; vertical-align: bottom; white-space: normal; word-break: keep-all; }
+.sg-tbl tbody th, .sg-tbl tfoot th, .sg-tbl thead th:first-child { position: sticky; left: 0; background: #faf6ec; text-align: left; font-weight: 900; }
+.sg-tbl .hi { color: #b91c1c; font-weight: 900; }
+.sg-tbl .none { text-align: center; color: #78716c; }
+.sg-tbl .us th { box-shadow: inset 4px 0 0 #1f5a3c; padding-left: 8px; }
+.sg-tbl tfoot th, .sg-tbl tfoot td { border-top: 2px solid #1c1917; border-bottom: 0; font-weight: 900; }
+.sg-tbl tfoot tr + tr th, .sg-tbl tfoot tr + tr td { border-top: 1px solid #ded4bd; }
+.sg-tbl .n8 { font-size: 13px; }
+.sg-tbl .pay td:nth-child(2) { width: 84px; }
+.sg-tbl .pay thead th:last-child { padding-left: 12px; text-align: left; }
+.sg-tbl .pay .tag { padding-left: 12px; text-align: left; white-space: normal; line-height: 1.4; color: #b91c1c; }
+.sg-recnote { margin: 8px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: #57534e; }
+.sg-total span small { white-space: nowrap; }
+@media (max-width: 350px) { .sg-tbl { margin-left: -10px; margin-right: -10px; } .sg-tbl table, .sg-tbl .n8 { font-size: 12px; } .sg-tbl th, .sg-tbl td { padding-left: 1px; padding-right: 2px; } .sg-tbl .us th { padding-left: 6px; } }
