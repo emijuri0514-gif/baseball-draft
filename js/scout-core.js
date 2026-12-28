@@ -14,13 +14,14 @@
     base: 46, slope: 12, trendScale: 0.55, prefCareer: 6, loveKey: 6, teamSd: 11,
     arrive: 64, hot: 88, near: 50,
     // ドラフト前の記者会見：熱心さ（＝上の興味の点）がどれだけ動くか。all：「12球団OK」で全球団、love・rest：「意中の球団」を言ったときの、その球団とほかの球団
-    press: { all: 6, love: 18, rest: -4, two: 9, twoRest: -4 },
+    //   loves：意中の球団を1〜3つ挙げたときの、1球団あたり。no・noRest：「この球団なら断る」と話したときの、その球団と、ほかの球団（挙げた数ごと）
+    press: { all: 6, loves: [18, 13, 10], rest: -4, no: -14, noRest: [5, 4, 3], two: 9, twoRest: -4 }, pressMax: 3,
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
-    bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 }, two: { bonusMan: 0, salaryMult: 1 }, love: { bonusMan: 0, salaryMult: 1.25 } },
+    bound: { top3: { bonusMan: 3000, salaryMult: 1.2 }, shihaika: { bonusMan: 0, salaryMult: 1.06 }, two: { bonusMan: 0, salaryMult: 1 }, love: { bonusMan: 0, salaryMult: 1.25 }, no: { bonusMan: 0, salaryMult: 1 } }, loveMult: [1.25, 1.15, 1.1], // loveMult：意中縛りの年俸。挙げた球団の数が多いほど、入りやすいので小さい
     // 意中の球団だけ、と決めて他の球団を断った後：その球団だけは、待っていることを知っている（評価の下がりを受けず、さらに熱心になる）
-    waited: 10,
+    waited: [10, 7, 5],
     // 縛りで入団を断ると、独立Lで1年待ち、能力は入れ替えずに翌年のドラフトへ。「扱いにくい」と見られて興味も下がる
     boundMissPenalty: 8,
     // 独立Lで指名漏れしたとき、育成の最後の枠でプロ入りできるのは調査書がこの数以上のとき（足りなければ現役を終える）
@@ -398,8 +399,8 @@
   // ---------- 調査書（何球団から届くか） ----------
   // 画面に出す熱心さ（1〜100）。64から調査書、88から1位候補
   const heatOf = sc => Math.floor(clamp(sc, 1, 100)); // 切り捨て：63.9 を「64」と出すと、調査書がないのに線に届いて見える
-  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press, wish }。wish：意中縛りで待っている球団の名前
-  // press：記者会見。null（開いていない・開かない）／{ kind: 'all' }／{ kind: 'love', team: 球団名 }。会見の前にもらった調査書は、熱心さが下がってもなくならない（線より下には下げない）
+  // ctx: { mode, data, parts, stageKey, focusKey, position, handedness, trend, seed, penalty, press, wish }。wish：意中縛りで待っている球団の名前（複数なら配列）
+  // press：記者会見。null（開いていない・開かない）／{ kind: 'all' }／{ kind: 'love', teams: [球団名…] }／{ kind: 'no', teams: [断る球団…] }。会見の前にもらった調査書は、熱心さが下がってもなくならない（線より下には下げない）
   // 二刀流。find：1回の抽選で、もう片方の素質が見つかる割合（rush：覚醒ラッシュが出たとき）。seed：見つかったときの、もう片方の引き方（素質があるので、ふつうより高く出る）
   //   line：弱いほうの熱心さがここまであると、その球団は「二刀流で」と考える。mind：球団ごとの考え方の幅、plus：両方いいときに上がる熱心さ（いちばん多くて top）
   //   use：専門の選手と比べた出番、tired：両方の練習をするぶん下がる能力、hurt：離脱する年が増える割合
@@ -414,10 +415,11 @@
     for (let n = 0; n < TWO.draws; n++) { const parts = rollStageParts(mode, data, stageKey, focusKey, revenge, rnd), e = Math.abs(proCompare(mode, data, parts, position).z - want); if (e < d) { d = e; best = parts; } }
     return best;
   }
+  const pressTeams = p => (p && p.teams) || (p && p.team ? [p.team] : []); // 前に保存した会見は、team に1球団だけ入っている
   function computeInquiry(ctx) {
     const { mode, data, parts, stageKey, focusKey } = ctx;
     const pro = proCompare(mode, data, parts, ctx.position);
-    const trend = ctx.trend || TRENDS[0], press = ctx.press && ctx.press.kind ? ctx.press : null;
+    const trend = ctx.trend || TRENDS[0], press = ctx.press && ctx.press.kind ? ctx.press : null, named = press && (press.kind === 'love' || press.kind === 'no') ? pressTeams(press) : [], nth = Math.max(0, Math.min(named.length, TUNE.pressMax) - 1), wish = [].concat(ctx.wish || []), waitUp = TUNE.waited[Math.max(0, Math.min(wish.length, 3) - 1)];
     const trendFit = trend.evalFit({ mode, parts, stageKey, focusKey, position: ctx.position || '', handedness: ctx.handedness || '' });
     const sorted = parts.slice().sort((a, b) => b.val - a.val);
     const maxPart = sorted[0], minPart = sorted[sorted.length - 1];
@@ -425,7 +427,7 @@
     // 二刀流：もう片方（ctx.two）も同じ年の球団で見てもらう。球団ごとに「二刀流で」「投手で」「野手で」と考えが分かれる
     const side2 = ctx.two && computeInquiry({ ...ctx, mode: ctx.two.mode, parts: ctx.two.parts, focusKey: ctx.two.focus, position: ctx.two.position, two: null, press: null }), mind = side2 && seeded((ctx.seed || 1) * 6151 + 5), at2 = side2 && Object.fromEntries(side2.teams.map(t => [t.name, t.interest]));
     const teams = teamTastes(mode, ctx.seed || 1).map(t => {
-      let sc = base + t.noise + (ctx.wish === t.name ? (ctx.penalty || 0) + TUNE.waited : 0);
+      let sc = base + t.noise + (wish.includes(t.name) ? (ctx.penalty || 0) + waitUp : 0);
       if (t.prefCareer === stageKey) sc += TUNE.prefCareer;
       if (t.loveKeys.includes(maxPart.key) || (focusKey && focusKey !== 'any' && t.loveKeys.includes(focusKey))) sc += TUNE.loveKey;
       let way = null, way0 = null, low = 0;
@@ -434,9 +436,9 @@
         way0 = say(yes); way = say(yes + (press && press.kind === 'two' ? TWO.press : 0)); // 会見で「二刀流で」と話すと、考えを変える球団もある
         sc = Math.max(sc, at2[t.name]) + (way0 === 'two' ? clamp((low - 50) * TWO.plus, 0, TWO.top) : 0);
       }
-      const was = sc, love = !!press && press.kind === 'love' && press.team === t.name;
-      if (press) { sc += press.kind === 'all' ? TUNE.press.all : press.kind === 'two' ? (way === 'two' ? TUNE.press.two : TUNE.press.twoRest) : love ? TUNE.press.love : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
-      return { ...t, ...(side2 ? { way, way0, low } : {}), interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, waited: ctx.wish === t.name, fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
+      const was = sc, hit = named.includes(t.name), love = hit && press.kind === 'love', no = hit && press.kind === 'no';
+      if (press) { sc += press.kind === 'all' ? TUNE.press.all : press.kind === 'two' ? (way === 'two' ? TUNE.press.two : TUNE.press.twoRest) : press.kind === 'no' ? (no ? TUNE.press.no : TUNE.press.noRest[nth]) : love ? TUNE.press.loves[nth] : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
+      return { ...t, ...(side2 ? { way, way0, low } : {}), interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, no, waited: wish.includes(t.name), fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
     const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest), count = teams.filter(t => t.arrived).length, fresh = teams.filter(t => t.fresh).length;
     return {
@@ -521,9 +523,9 @@
     }
     return { bidCount: 0, bidders: [], finalRound, winner };
   }
-  // 縛り：上位3位縛りは4位以下（育成を含む）、支配下縛りは育成、意中縛りは会見で話した球団でなければ入団しない。宣言しても指名のされ方は変わらない。love：意中の球団からの指名か
-  function boundMissed(bound, finalRound, love) {
-    return (bound === 'top3' && finalRound > 3) || (bound === 'shihaika' && finalRound >= 7) || (bound === 'love' && !love);
+  // 縛り：上位3位縛りは4位以下（育成を含む）、支配下縛りは育成、意中縛りは会見で話した球団でなければ、拒否縛りは会見で「断る」と話した球団なら、入団しない。宣言しても指名のされ方は変わらない。love・no：意中の球団・断る球団からの指名か
+  function boundMissed(bound, finalRound, love, no) {
+    return (bound === 'top3' && finalRound > 3) || (bound === 'shihaika' && finalRound >= 7) || (bound === 'love' && !love) || (bound === 'no' && !!no);
   }
   function roundLabel(r, bidCount) {
     if (r === 1) return bidCount >= 2 ? `ドラフト1位（${bidCount}球団競合）` : 'ドラフト1位（単独指名）';
@@ -578,11 +580,12 @@
   const ROOKIE_PAY = { hs: { 1: 1000, 1.5: 800, 2: 700, 3: 600, 4: 550, 5: 520, 6: 500, 7: 250 }, other: { 1: 1600, 1.5: 1500, 2: 1200, 3: 1000, 4: 850, 5: 750, 6: 700, 7: 300 } };
   const ROOKIE_MAX = 1600;
   const roundPay = v => (v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100); // 画面に出す形と同じ丸め方
-  const boundWon = player => { const dr = player.draftResult; return !!(dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound, dr.love)); };
+  const boundWon = player => { const dr = player.draftResult; return !!(dr && player.draftBound && player.draftBound !== 'any' && !boundMissed(player.draftBound, dr.finalRound, dr.love, dr.no)); };
+  const boundMult = player => (!boundWon(player) ? 1 : player.draftBound === 'love' ? TUNE.loveMult[Math.max(0, Math.min((player.draftResult.loveN || 1), 3) - 1)] : TUNE.bound[player.draftBound].salaryMult);
   function rookiePay(player) {
     const dr = player.draftResult || { finalRound: 6 }, hs = player.career === 'hs';
     const base = hs && dr.finalRound === 1 && dr.bidCount >= 3 ? 1500 : ROOKIE_PAY[hs ? 'hs' : 'other'][dr.finalRound];
-    return Math.min(ROOKIE_MAX, roundPay(base * (boundWon(player) ? TUNE.bound[player.draftBound].salaryMult : 1)));
+    return Math.min(ROOKIE_MAX, roundPay(base * boundMult(player)));
   }
   // 契約金（万円）。順位で決まり、上位縛りが成功すると上乗せ
   function contractOf(player) {
@@ -639,7 +642,7 @@
     }
     const stage = STAGE_META[player.career] ? player.career : 'hs', mode = player.mode, role = mode === 'batter' ? '野手' : player.position;
     return { player, data, rnd, stage, mode, role, entryAge: player.entryAge || STAGE_META[stage].entryAge, // 縛りで断った翌年に入ったときは player.entryAge
-      mult: boundWon(player) ? TUNE.bound[player.draftBound].salaryMult : 1 };
+      mult: boundMult(player) };
   }
   // 1年ぶんの成績。us：メジャーの年（{ conv：日本からの変わり方, fit：向こうの野球に合うか, n：何年目か, floor：出番の約束 }）
   // 抑え・中継ぎの、セーブ・ホールドの場面。sv・hld：1年にめぐってくる割合、wave：年ごとのばらつき、rookie：入って1〜2年目の割合、age・old：この年齢を過ぎると、1年にこれだけずつ減る、〜Title：タイトルに届く数
@@ -761,11 +764,11 @@
       if (n < need || (last && i < last.i + (last.years || 0)) || s.play < 0.6) continue;
       const nx = seasons[i + 1], z = (s.z + seasons[i - 1].z) / 2, base = { i, age: s.age, year: i + 1, n, again: !!last };
       if (!nx || nx.us || s.age > FA.maxAge) return { ...base, clubs: [] };
-      const now = s.club || player.club, love = player.love && player.love !== now ? player.love : null, ex = (player.suitors || []).filter(t => t !== now && t !== love && t !== player.club), old = Math.max(0, s.age - 30);
+      const now = s.club || player.club, ban = player.ban || [], love = [].concat(player.love || []).filter(t => t !== now && !ban.includes(t))[0] || null, ex = (player.suitors || []).filter(t => t !== now && t !== love && t !== player.club && !ban.includes(t)), old = Math.max(0, s.age - 30);
       const m = Math.round(clamp(1.1 + z * 1.5 - old * 0.25 + gauss(rnd) * 0.8, z > 0.2 && love ? 1 : 0, FA.clubs)); if (!m) return { ...base, clubs: [] };
       // 値段：この3年の働きに見合う年俸と、いまの年俸のあいだ。31歳からは少しずつ下がる
       const w3 = [s, seasons[i - 1], seasons[i - 2] || s].map(x => x.worth || x.salary), worth = clamp(((w3[0] * 3 + w3[1] * 2 + w3[2]) / 6 * 0.55 + s.salary * 0.45) * Math.max(0.5, 1 - old * 0.07), 1500, FA.max * 0.8);
-      const pool = TEAMS.map(t => t.name || t).filter(t => t !== now && t !== love && !ex.includes(t)), names = (love ? [love] : []).concat(ex.filter(() => rnd() < 0.55)); while (names.length < m && pool.length) names.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      const pool = TEAMS.map(t => t.name || t).filter(t => t !== now && t !== love && !ex.includes(t) && !ban.includes(t)), names = (love ? [love] : []).concat(ex.filter(() => rnd() < 0.55)); while (names.length < m && pool.length) names.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
       const yb = clamp(Math.round((38 - s.age) / 3 + gauss(rnd) * 0.4), 1, 4), club = (team, own) => {
         const heat = own ? 3 : team === love ? 3 : 1 + Math.floor(rnd() * 3), type = own ? 'core' : pick(Object.keys(FA_TYPE), rnd), T = FA_TYPE[type], L = Math.min(FA.max, worth * T.k * (own ? 0.98 + rnd() * 0.3 : [0, 0.98, 1.1, 1.24][heat] + rnd() * 0.24)), y = clamp(yb + T.y - 1, 1, 6);
         return { team, own: own ? 1 : 0, love: team === love ? 1 : 0, ex: ex.includes(team) ? 1 : 0, home: !own && team === player.club ? 1 : 0, heat, type, L: Math.round(L), yb: y, ymax: Math.min(7, y + (type === 'long' ? 2 : 1)), pay: faRound(L * (0.72 + rnd() * 0.12)), years: y, n: 0, bias: Math.round(gauss(rnd) * 45) / 1000, st: '' }; };
@@ -911,7 +914,7 @@
   const api = {
     TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, MARKS, JAPAN, ROUND_BY_COUNT,
     ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
-    forecastOf, trendSay, decideDraft, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, answerFa, fa, answerFork, TWO, otherSide, findTwo, rollSecond, nego, isDD, MAJOR, TO_MLB, letterRank, swapParts, normName
+    forecastOf, trendSay, decideDraft, pressTeams, boundMult, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, answerFa, fa, answerFork, TWO, otherSide, findTwo, rollSecond, nego, isDD, MAJOR, TO_MLB, letterRank, swapParts, normName
   };
   root.ScoutCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

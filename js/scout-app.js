@@ -232,8 +232,10 @@
   function inquiry(pressed = true) { // pressed：記者会見のあとの熱心さで見る（false は、会見の前）
     return SC.computeInquiry({ mode: run.mode, data, parts: run.parts, stageKey: run.stage, focusKey: run.focus, position: run.position, handedness: run.hand, trend: trendOf(), seed: run.seed, penalty: run.penalty, press: pressed ? pressNow() : null, wish: run.wish, two: twoOn() ? { mode: run.two.mode, parts: run.two.parts, focus: run.two.focus, position: run.two.position } : null });
   }
-  // ドラフト前の記者会見。run.press：null（まだ決めていない）／{ kind: 'none' | 'all' | 'love', team, done }
-  const pressNow = () => (run.press && run.press.kind !== 'none' ? run.press : null), loveTeam = () => (run.press && run.press.kind === 'love' ? run.press.team : null);
+  // ドラフト前の記者会見。run.press：null（まだ決めていない）／{ kind: 'none' | 'all' | 'two' | 'love' | 'no', teams, done }。teams：意中の球団（love）か、断る球団（no）。1〜3つ
+  const pressNow = () => (run.press && run.press.kind !== 'none' ? run.press : null), loves = () => (run.press && run.press.kind === 'love' ? SC.pressTeams(run.press) : []), bans = () => (run.press && run.press.kind === 'no' ? SC.pressTeams(run.press) : []), isLove = t => loves().includes(t), isBan = t => bans().includes(t);
+  // 前のドラフトから待っている球団（意中縛りで断った後）と、断ると決めたままの球団
+  const wishes = () => [].concat(run.wish || []), ors = L => L.join('か'), ands = L => L.join('と');
   const newSeed = () => Math.floor(Math.random() * 100000) + 1;
   function otherTrend(key) { return pick(SC.TRENDS.filter(t => t.key !== key)).key; }
   // 「おまかせ」は、その場で武器を1つ選ぶ
@@ -332,7 +334,7 @@
       careerPathLabel: run.path.map(k => SC.STAGE_META[k].short).join('→'), careerShort: SC.STAGE_META[run.stage].short,
       finalParts: run.parts, finalAvg: avg, rarity: rar, epithet: twoOn() ? twoCall() : GC.epithet(run.mode, run.parts, run.position),
       draftResult: run.result && run.result.kind === 'pro' ? run.result : null, isRevengeSuccess: run.revenge,
-      club: run.result ? run.result.team : '', love: loveTeam() || run.wish || null, suitors: [...new Set(((run.draft || {}).events || []).filter(e => e.type === 'bids').flatMap(e => e.bids.filter(b => b.isMe).map(b => b.team)))] }; // love・suitors：FA で手を挙げやすい球団（会見で名前を挙げた球団・ドラフトで競合した球団）
+      club: run.result ? run.result.team : '', love: loves().length ? loves() : wishes().length ? wishes() : null, ban: bans().length ? bans() : run.ban || null, suitors: [...new Set(((run.draft || {}).events || []).filter(e => e.type === 'bids').flatMap(e => e.bids.filter(b => b.isMe).map(b => b.team)))] }; // love・suitors：FA で手を挙げやすい球団（会見で名前を挙げた球団・ドラフトで競合した球団）
   }
 
   // ---------- 画面の切り替えと「戻る」 ----------
@@ -457,25 +459,26 @@
     return `<b>${c.label}</b>を選ぶと、出る値の<b>平均</b>が ${f.midKmh ? `${f.midKmh}km/h` : f.mid} から <b>${f.upKmh ? `${f.upKmh}km/h` : f.up}</b> に上がる（1人ずつの値は、上下に散らばる）。ほかの能力は変わらない`;
   };
   // 12球団の熱心さ。高い順。sel：選ぶ画面のときの、いま選んでいる球団（null なら選べない）。mode：before・after は、会見の前と後
-  function heatList(q, sel, mode) {
+  function heatList(q, sel, mode, ng) { // sel：選んだ球団の配列（null は選べない）。ng：断る球団を選んでいる
+    const on = t => !!sel && sel.includes(t.name), full = !!sel && sel.length >= SC.TUNE.pressMax;
     const base = inquiry(false).sortedTeams.map(t => q.teams.find(x => x.name === t.name));
     return `<div class="sg-heat ${q.ways ? 'two' : ''}" id="heatList">${base.map(t => {
       const h = mode === 'before' ? t.heat0 : t.heat, st = mode === 'before' ? (t.heat0 >= SC.TUNE.hot ? 'hot' : t.heat0 >= SC.TUNE.arrive ? 'yes' : t.heat0 >= SC.TUNE.near ? 'near' : 'no') : letterCls(t), d = t.heat - t.heat0;
-      const w = q.ways && (st === 'hot' || st === 'yes') ? (mode === 'before' ? t.way0 : t.way) : null, inner = `<span class="${t.name.length > 5 ? 'long' : ''}">${st === 'hot' || st === 'yes' ? envIcon(st === 'hot') : ''}${t.name}${t.love && mode === 'after' ? '<em>♥</em>' : ''}${w ? wayTag(w) : ''}</span><b>${h}</b>${mode === 'after' && d ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</i>` : '<i></i>'}<u><s style="width:${h}%"></s></u>`;
-      return sel === null ? `<div class="${st}" data-t="${t.name}">${inner}</div>` : `<button type="button" class="${st} ${sel === t.name ? 'on' : ''}" data-act="pressTeam" data-v="${t.name}" aria-pressed="${sel === t.name}">${inner}</button>`; }).join('')}</div>`;
+      const w = q.ways && (st === 'hot' || st === 'yes') ? (mode === 'before' ? t.way0 : t.way) : null, inner = `<span class="${t.name.length > 5 ? 'long' : ''}">${st === 'hot' || st === 'yes' ? envIcon(st === 'hot') : ''}${t.name}${(t.love && mode === 'after') || (on(t) && !ng) ? '<em>♥</em>' : ''}${(t.no && mode === 'after') || (on(t) && ng) ? '<em>✕</em>' : ''}${w ? wayTag(w) : ''}</span><b>${h}</b>${mode === 'after' && d ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</i>` : '<i></i>'}<u><s style="width:${h}%"></s></u>`;
+      return sel === null ? `<div class="${st}" data-t="${t.name}">${inner}</div>` : `<button type="button" class="${st} ${on(t) ? `on ${ng ? 'ng' : ''}` : full ? 'off' : ''}" data-act="pressTeam" data-v="${t.name}" aria-pressed="${on(t)}">${inner}</button>`; }).join('')}</div>`;
   }
   // 封筒の説明は、いま届いているものだけ出す
   const letterKey = q => `<span class="heat"><s></s>球団の熱心さ（64で調査書）</span>${q && q.count > q.hotCount ? `<span>${envIcon()}調査書が届いた</span>` : ''}${q && q.hotCount ? `<span>${envIcon(true)}1位で指名するかも</span>` : ''}`;
   // 会見で並ぶマイク（写真の手前に描く）
   const MICS = `<svg class="mics" viewBox="0 0 360 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${[[74, 46, 24, '#4b4b52'], [128, 30, 11, '#27303f'], [180, 20, 0, '#5b5b63'], [232, 31, -10, '#2c2c31'], [288, 47, -23, '#4b4b52']].map(([x, y, r, c]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-7 34h14l4 70h-22z" fill="#17171a" stroke="#6b6b73" stroke-opacity=".5"/><rect x="-11" y="33" width="22" height="9" rx="3" fill="#8a8a92"/><rect x="-14" y="-10" width="28" height="46" rx="14" fill="${c}"/><path d="M-14 8h28M-14 16h28M-12-1h24M-13 24h26" stroke="#000" stroke-opacity=".35" stroke-width="2"/><rect x="-10" y="-6" width="5" height="34" rx="2.5" fill="#fff" fill-opacity=".22"/></g>`).join('')}</svg>`;
-  const pressSay = () => (run.press && run.press.kind === 'two' ? '「投げて、打つ。<wbr>どちらも<b>あきらめません</b>」' : loveTeam() ? `「<b>${loveTeam()}</b>に、<wbr>行きたいです」` : '「<b>12球団OK</b>です。<wbr>どこへでも行きます」');
+  const pressSay = () => (run.press && run.press.kind === 'two' ? '「投げて、打つ。<wbr>どちらも<b>あきらめません</b>」' : loves().length ? `「${loves().map(t => `<b>${t}</b>`).join('か<wbr>')}に、<wbr>行きたいです」` : bans().length ? `「${bans().map(t => `<b>${t}</b>`).join('と<wbr>')}以外なら、<wbr>どこへでも行きます」` : '「<b>12球団OK</b>です。<wbr>どこへでも行きます」');
   const foreHTML = q => esc(SC.forecastOf(q).text).replace('（', '<wbr>（').replace(/（.*）/, m => `<span class="nb">${m}</span>`);
   // 縛り：調査書が5球団以上なら順位の縛り、会見で意中の球団を話していれば「意中の球団だけ」も選べる。独立リーグは最後のチャンスなので、選べない
-  const needBound = q => run.stage !== 'dokuritsu' && (q.count >= BOUND_FROM || !!loveTeam() || twoOn());
-  const boundName = () => ({ top3: '上位縛り', shihaika: '支配下縛り', love: '意中縛り', two: '二刀流縛り' })[run.bound], boundOut = d => SC.boundMissed(run.bound, d.finalRound, !!d.team && d.team === loveTeam());
+  const needBound = q => run.stage !== 'dokuritsu' && (q.count >= BOUND_FROM || !!loves().length || !!bans().length || twoOn());
+  const boundName = () => ({ top3: '上位縛り', shihaika: '支配下縛り', love: '意中縛り', no: '拒否縛り', two: '二刀流縛り' })[run.bound], boundOut = d => SC.boundMissed(run.bound, d.finalRound, !!d.team && isLove(d.team), !!d.team && isBan(d.team));
   function meetSum(q) {
-    const f = q.teams.filter(t => t.fresh).map(t => t.name), l = q.teams.find(t => t.love), tw = run.press && run.press.kind === 'two', turn = tw ? q.teams.filter(t => t.arrived && t.way === 'two' && t.way0 !== 'two').map(t => t.name) : [];
-    return `<div class="sg-moved"><p>${l ? `${l.name}の熱心さが <b class="up">${l.heat0} → ${l.heat}</b>` : tw ? `「二刀流で」の球団は <b class="up">${inquiry(false).ways.two === q.ways.two ? `${q.ways.two}球団のまま` : `${inquiry(false).ways.two} → ${q.ways.two}`}</b>` : '12球団の熱心さが、そろって上がった'}</p><ul>${turn.length ? `<li class="up">${turn.join('・')}が、二刀流を認めると決めた</li>` : ''}${f.length ? `<li class="up">調査書 <b>${q.count - f.length} → ${q.count}球団</b>。会見を見て、${f.join('・')}から新しく届いた</li>` : `<li>新しい調査書は、来なかった（${q.count}球団のまま）</li>`}${l ? '<li class="down">ほかの11球団は、少し熱が冷めた。届いた調査書は、なくならない</li>' : tw && q.ways.two < q.count ? '<li class="down">片方で使いたい球団は、少し熱が冷めた。届いた調査書は、なくならない</li>' : ''}<li>見込み：${foreHTML(q)}</li></ul></div>`;
+    const f = q.teams.filter(t => t.fresh).map(t => t.name), ls = q.teams.filter(t => t.love), ns = q.teams.filter(t => t.no), mv = (L, c) => L.map(t => `<span class="nb">${t.name} <b class="${c}">${t.heat0} → ${t.heat}</b></span>`).join('・<wbr>'), tw = run.press && run.press.kind === 'two', turn = tw ? q.teams.filter(t => t.arrived && t.way === 'two' && t.way0 !== 'two').map(t => t.name) : [];
+    return `<div class="sg-moved"><p>${ls.length ? `意中の球団の熱心さが、${mv(ls, 'up')}` : ns.length ? `断ると話した球団の熱心さが、${mv(ns, 'down')}` : tw ? `「二刀流で」の球団は <b class="up">${inquiry(false).ways.two === q.ways.two ? `${q.ways.two}球団のまま` : `${inquiry(false).ways.two} → ${q.ways.two}`}</b>` : '12球団の熱心さが、そろって上がった'}</p><ul>${turn.length ? `<li class="up">${turn.join('・')}が、二刀流を認めると決めた</li>` : ''}${f.length ? `<li class="up">調査書 <b>${q.count - f.length} → ${q.count}球団</b>。会見を見て、${f.join('・')}から新しく届いた</li>` : `<li>新しい調査書は、来なかった（${q.count}球団のまま）</li>`}${ls.length ? `<li class="down">ほかの${12 - ls.length}球団は、少し熱が冷めた。届いた調査書は、なくならない</li>` : ns.length ? `<li class="up">ほかの${12 - ns.length}球団は、少し熱心になった</li><li class="down">断ると話しても、指名されることはある</li>` : tw && q.ways.two < q.count ? '<li class="down">片方で使いたい球団は、少し熱が冷めた。届いた調査書は、なくならない</li>' : ''}<li>見込み：${foreHTML(q)}</li></ul></div>`;
   }
   const nowStrip = () => (twoOn() ? twoStrip() : `<div class="sg-now">${run.parts.map(p => `<div><small>${p.label}</small>${rankChip(p.val)}<b>${p.kmh || p.val}</b></div>`).join('')}</div>`);
   const stageLine = () => `${STAGE[run.stage].when}${run.entryAge ? `・${run.entryAge}歳` : ''}`;
@@ -611,14 +614,14 @@
     },
     // 6. ドラフトに挑む：記者会見を開くか、何を話すか
     press() {
-      const q = inquiry(false), s = run.pressSel || (run.pressSel = run.wish ? { kind: 'love', team: run.wish } : { kind: twoOn() ? 'two' : 'all', team: null }), P = SC.TUNE.press, love = s.kind === 'love';
+      const q = inquiry(false), s = run.pressSel || (run.pressSel = wishes().length ? { kind: 'love', teams: wishes() } : run.ban ? { kind: 'no', teams: run.ban.slice() } : { kind: twoOn() ? 'two' : 'all', teams: [] }), P = SC.TUNE.press, M = SC.TUNE.pressMax, love = s.kind === 'love', no = s.kind === 'no', L = SC.pressTeams(s), nth = Math.max(0, L.length - 1), kept = L.length && L.join() === (love ? wishes() : run.ban || []).join();
       return `<div class="scout-paper sg-card">
           <div class="sg-ph sg-road sg-press" style="background-image:url('${PHOTO.meet}')"><p><b>ドラフト前の記者会見</b><small>何を話すかで、球団の熱心さが変わる</small></p></div>
-          <div class="sg-tri ${twoOn() ? 'c2' : ''}">${[...(twoOn() ? [['two', '二刀流で', '認める球団が<wbr>増えて、上がる']] : []), ['all', '12球団OK', '全球団が<wbr>上がる'], ['love', '意中の球団', '1つだけ<wbr>大きく上がる'], ['none', '開かない', '何も<wbr>変わらない']].map(([v, l, d]) => `<button type="button" class="sg-option ${s.kind === v ? 'on' : ''}" data-act="pressKind" data-v="${v}" aria-pressed="${s.kind === v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
-          <div class="sg-label">${love ? `どの球団に行きたい？<small>${s.team && s.team === run.wish ? '前のドラフトから待っている球団。' : ''}${s.team ? `${s.team}は+${P.love}、ほかは${P.rest}` : '下から選ぶ'}</small>` : `いまの熱心さ<small>${s.kind === 'all' ? `会見を開くと、全球団が+${P.all}` : s.kind === 'two' ? `二刀流で使う球団は+${P.two}、ほかは${P.twoRest}` : '64で調査書、88で1位候補'}</small>`}</div>
-          ${heatList(q, love ? s.team || '' : null)}
+          <div class="sg-tri c2">${[...(twoOn() ? [['two', '二刀流で', '認める球団が<wbr>増えて、上がる']] : []), ['all', '12球団OK', '全球団が<wbr>上がる'], ['love', '意中の球団', `${M}つまで。<wbr>大きく上がる`], ['no', '断る球団', `${M}つまで。<wbr>ほかは上がる`], ['none', '開かない', '何も<wbr>変わらない']].map(([v, l, d]) => `<button type="button" class="sg-option ${v === 'two' ? 'wide' : ''} ${s.kind === v ? 'on' : ''}" data-act="pressKind" data-v="${v}" aria-pressed="${s.kind === v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+          <div class="sg-label">${love || no ? `${love ? 'どの球団に行きたい？' : '指名されても断る球団は？'}<small>${kept ? (love ? '前のドラフトから待っている球団。' : '前のドラフトでも断ると話した球団。') : ''}${L.length ? `${love ? `選んだ球団は+${P.loves[nth]}、ほかは${P.rest}` : `選んだ球団は${P.no}、ほかは+${P.noRest[nth]}`}${L.length < M ? `（あと${M - L.length}つ選べる）` : ''}` : `下から${M}つまで選ぶ`}</small>` : `いまの熱心さ<small>${s.kind === 'all' ? `会見を開くと、全球団が+${P.all}` : s.kind === 'two' ? `二刀流で使う球団は+${P.two}、ほかは${P.twoRest}` : '64で調査書、88で1位候補'}</small>`}</div>
+          ${heatList(q, love || no ? L : null, undefined, no)}
         </div>
-        ${s.kind === 'none' ? btn('pressGo', '会見を開かずに進む') : btn('pressGo', love ? (s.team ? `${s.team}に行きたいと話す` : '球団を選んでください') : s.kind === 'two' ? '「二刀流で勝負したい」と話す' : '「12球団OK」と話す', '話したことは、取り消せない', 'primary', love && !s.team ? 'disabled' : '')}${backLink()}`;
+        ${s.kind === 'none' ? btn('pressGo', '会見を開かずに進む') : btn('pressGo', love || no ? (!L.length ? '球団を選んでください' : love ? (L.length > 2 ? `${L.length}球団のどこかに行きたいと話す` : `${ors(L)}に行きたいと話す`) : L.length > 2 ? `選んだ${L.length}球団以外なら行くと話す` : `${ands(L)}以外なら行くと話す`) : s.kind === 'two' ? '「二刀流で勝負したい」と話す' : '「12球団OK」と話す', '話したことは、取り消せない', 'primary', (love || no) && !L.length ? 'disabled' : '')}${backLink()}`;
     },
     // 6の続き：会見の場面と、そのあとの熱心さ
     meet() {
@@ -635,13 +638,14 @@
     // 6の次：縛り
     bound() {
       const b = SC.TUNE.bound, pct = k => Math.round((b[k].salaryMult - 1) * 100);
-      const corp = run.stage === 'indie', love = loveTeam(), rank = inquiry().count >= BOUND_FROM, list = [['any', love ? 'どこの何位でも入団する' : '何位でも入団する', corp ? '指名されたら、必ず入団する' : '育成でも、指名されたら入団する'],
+      const corp = run.stage === 'indie', LV = loves(), NG = bans(), love = LV.length, lvPct = Math.round((SC.TUNE.loveMult[Math.max(0, love - 1)] - 1) * 100), rank = inquiry().count >= BOUND_FROM, list = [['any', love || NG.length ? 'どこの何位でも入団する' : '何位でも入団する', corp ? '指名されたら、必ず入団する' : '育成でも、指名されたら入団する'],
         ...(twoOn() ? [['two', '二刀流でないと断る（二刀流縛り）', '片方だけで使いたい球団に決まったら、3回まで話し合う。認められなければ、入団しない']] : []),
-        ...(love ? [['love', `${love}だけ（意中縛り）`, `${love}に入れたら、年俸ずっと${pct('love')}%増し（1年目は1,600万円まで）。ほかの球団なら、断って待つ`]] : []),
+        ...(love ? [['love', `${ors(LV)}だけ（意中縛り）`, `${love > 1 ? 'どれかに' : `${LV[0]}に`}入れたら、年俸ずっと${lvPct}%増し（1年目は1,600万円まで）。ほかの球団なら、断って待つ`]] : []),
+        ...(NG.length ? [['no', `${ands(NG)}なら断る（拒否縛り）`, `ほかの${12 - NG.length}球団なら、何位でも入団する。年俸は変わらない`]] : []),
         ...(rank ? [['top3', '3位以内だけ（上位縛り）', `3位以内なら契約金+${b.top3.bonusMan.toLocaleString()}万円、年俸ずっと${pct('top3')}%増し（1年目は1,600万円まで）`]] : []),
         ...(corp || !rank ? [] : [['shihaika', '支配下だけ（支配下縛り）', `6位までなら年俸ずっと${pct('shihaika')}%増し`]])]; // 社会人は育成では指名されないので、支配下縛りは出さない
       return `<div class="scout-paper sg-card">
-          <div class="sg-label">${love || twoOn() ? 'どんな指名なら、入団する？' : '何位までなら入団する？'}</div>
+          <div class="sg-label">${love || NG.length || twoOn() ? 'どんな指名なら、入団する？' : '何位までなら入団する？'}</div>
           ${list.map(([v, l, d]) => `<button type="button" class="sg-option ${run.bound === v ? 'on' : ''}" data-act="bound" data-v="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}
           <p class="sg-note" id="boundNote">${boundNote()}</p>
         </div>
@@ -674,21 +678,21 @@
     result() {
       const r = run.result, q = r.letters;
       if (r.kind === 'pro') {
-        const p = playerOf(), ok = run.bound !== 'any' && run.bound !== 'two';
+        const p = playerOf(), ok = !['any', 'two', 'no'].includes(run.bound);
         return `<div class="sg-won"><div class="team" style="${teamCss(r.team)}">${r.team}</div>
             <div class="ph"><div class="jersey" id="jersey" role="img" aria-label="入団会見。背番号${r.jerseyNo} ${esc(backOfRun())}" style="background-image:url('${PHOTO.sign}')"></div></div><div class="body"><p class="rank">${r.rankLabel}</p><p class="who">${esc(run.name)}</p>
             <dl><div><dt>背番号</dt><dd>${r.jerseyNo}</dd></div><div><dt>契約金</dt><dd>${SC.yen(SC.contractOf(p))}</dd></div><div><dt>1年目の年俸</dt><dd>${SC.yen(SC.rookiePay(p))}</dd></div></dl>
-            ${ok ? `<p class="ok">${boundName()}が実った！ 年俸はずっと${Math.round((SC.TUNE.bound[run.bound].salaryMult - 1) * 100)}%増し${run.bound === 'shihaika' ? '' : '（1年目は1,600万円まで）'}</p>` : ''}
-            ${r.love ? `<p class="ok love">♥ ${run.wish === r.team ? `待ち続けた${r.team}から、ついに指名された` : '相思相愛！ 会見で名前を出した球団から指名された'}</p>` : ''}
+            ${ok ? `<p class="ok">${boundName()}が実った！ 年俸はずっと${Math.round((SC.boundMult(p) - 1) * 100)}%増し${run.bound === 'shihaika' ? '' : '（1年目は1,600万円まで）'}</p>` : ''}
+            ${r.no ? `<p class="ok ng">断ると話していた${r.team}からの指名。それでも、入団を決めた</p>` : ''}${r.love ? `<p class="ok love">♥ ${wishes().includes(r.team) ? `待ち続けた${r.team}から、ついに指名された` : '相思相愛！ 会見で名前を出した球団から指名された'}</p>` : ''}
             ${r.way ? `<p class="ok way">${r.wayDone && r.asked ? (r.way === 'two' ? '話し合いで、二刀流を認めてもらった！' : `二刀流は認められなかった。${WAY_NAME[r.way]}で勝負する`) : r.way === 'two' ? '球団の方針：二刀流で育てる' : r.wayDone ? `${WAY_NAME[r.way]}一本で勝負する` : `球団の方針：${WAY_NAME[r.way]}として育てる`}</p>` : ''}
             <p class="quote">スカウト「${esc(r.quote)}」</p></div></div>
           ${r.way && !r.wayDone ? btn('toPolicy', '球団と、使い方を話し合う', run.bound === 'two' ? '入団の条件は「二刀流でないと断る」' : '') : btn('toCareer', 'プロの歩みへ')}`;
       }
       if (r.kind === 'refused') {
-        const age = (run.entryAge || STAGE[run.stage].age) + 1, sn = schoolNext(), wait1 = `1年後・${age}歳。能力はそのまま。評価は大きく下がる`;
+        const W = [].concat(r.wish || []), age = (run.entryAge || STAGE[run.stage].age) + 1, sn = schoolNext(), wait1 = `1年後・${age}歳。能力はそのまま。評価は大きく下がる`;
         return `<div class="scout-paper sg-card sg-msg"><h2>入団を断った</h2>
-            <p>${r.team}の指名は<b>${r.rankLabel}</b>。${r.wish ? `「${r.wish}だけ」と決めていたので、入団しません。` : r.twoNo ? `3回話し合ったが、${WAY_NAME[r.twoNo]}だけで使う方針は変わりませんでした。「二刀流でないと断る」と決めていたので、入団しません。` : `「${run.bound === 'top3' ? '上位縛り（3位以内）' : '支配下縛り'}」の条件に届きませんでした。`}</p>
-            ${sn ? `<p>${esc(run.name)}は、次の進路を決めます。断ったことで、${r.wish ? `ほかの11球団の評価は下がります。<b>${r.wish}は、待っていることを知っていて、前より熱心になります。</b>` : '各球団の評価は下がります。'}</p>` : `<p>独立リーグで1年待ち、<b>${age}歳</b>で翌年のドラフトに出ます。能力はそのままで、${r.wish ? `ほかの11球団の評価は少し下がります。<b>${r.wish}は、前より熱心になります。</b>独立リーグでは、指名されたらどこでも入団します。` : '各球団の評価は少し下がります。'}</p>`}</div>
+            <p>${r.team}の指名は<b>${r.rankLabel}</b>。${r.wish ? `「${ors(W)}だけ」と決めていたので、入団しません。` : r.no ? `「${ands(r.no)}なら断る」と決めていたので、入団しません。` : r.twoNo ? `3回話し合ったが、${WAY_NAME[r.twoNo]}だけで使う方針は変わりませんでした。「二刀流でないと断る」と決めていたので、入団しません。` : `「${run.bound === 'top3' ? '上位縛り（3位以内）' : '支配下縛り'}」の条件に届きませんでした。`}</p>
+            ${sn ? `<p>${esc(run.name)}は、次の進路を決めます。断ったことで、${r.wish ? `ほかの${12 - W.length}球団の評価は下がります。<b>${ands(W)}は、待っていることを知っていて、前より熱心になります。</b>` : '各球団の評価は下がります。'}</p>` : `<p>独立リーグで1年待ち、<b>${age}歳</b>で翌年のドラフトに出ます。能力はそのままで、${r.wish ? `ほかの${12 - W.length}球団の評価は少し下がります。<b>${ands(W)}は、前より熱心になります。</b>独立リーグでは、指名されたらどこでも入団します。` : '各球団の評価は少し下がります。'}</p>`}</div>
           ${sn ? btn('toAdvance', STAGE[run.stage].go, `${STAGE[run.stage].years}年後・${STAGE[sn].age}歳。能力を引き直す。評価は少し下がる`) + btn('waitYear', '独立リーグで1年待つ', wait1, 'ghost') : btn('waitYear', '独立リーグで1年待つ')}`;
       }
       if (r.kind === 'last') return `<div class="scout-paper sg-card sg-msg"><h2>育成の最後の枠</h2><p>名前は呼ばれませんでした。それでも、調査書を送ってくれた<b>${r.team}</b>が、育成の最後の枠で手を挙げています。</p></div>${btn('takeLast', '育成の最後の枠でプロ入りする')}`;
@@ -773,7 +777,7 @@
           <div class="sg-bye" style="background-image:url('${PHOTO.star}')"><p>国内FAの権利を手にした</p></div>
           <p class="n">プロ${f.year}年目・${f.age}歳のオフ。${f.again ? 'FAのあとも' : ''}一軍で${f.n}年働きました。<br><b>${ot.length}球団</b>が、獲得に手を挙げています。</p>
           <p class="clubs">${ot.map(x => `<span style="${teamCss(x.team)}">${x.team}</span>`).join('')}</p>
-          ${love ? `<p class="sg-note"><b>${love.team}は、${run.wish === love.team ? '「ここだけ」と決めていた球団' : 'ドラフト前の会見で「行きたい」と話した球団'}</b></p>` : ex.length ? `<p class="sg-note"><b>${ex.map(x => x.team).join('・')}は、ドラフトで競合した球団</b></p>` : ''}
+          ${love ? `<p class="sg-note"><b>${love.team}は、${wishes().includes(love.team) ? '「ここだけ」と決めていた球団' : 'ドラフト前の会見で「行きたい」と話した球団'}</b></p>` : ex.length ? `<p class="sg-note"><b>${ex.map(x => x.team).join('・')}は、ドラフトで競合した球団</b></p>` : ''}
           <p class="sg-note">今年：${esc(s.line).replace('／', '<br>')}<br>いまの年俸：${SC.yen(s.salary)}</p>
         </div>
         ${btn('faGo', 'FAを宣言する', '条件を聞いて、年俸と年数を交渉する')}${btn('faStay', '宣言せずに残る', `${own.team}で続ける。年俸は、毎年の成績で決まる`, 'ghost')}`;
@@ -1033,17 +1037,17 @@
   // ---------- 6. 記者会見 ----------
   async function playMeet(tok) {
     if (!run.press || run.press.done) return;
-    const q = inquiry(), list = $('heatList'), row = n => list.querySelector(`[data-t="${n}"]`), l = q.teams.find(t => t.love);
+    const q = inquiry(), list = $('heatList'), row = n => list.querySelector(`[data-t="${n}"]`), ls = q.teams.filter(t => t.love || t.no);
     sfx.shutter(); await wait(900); if (tok !== token) return;
     $('meetQ').textContent = run.press.kind === 'two' ? '記者「投手と野手、どちらで勝負しますか？」' : '記者「行きたい球団は、ありますか？」'; sfx.read(); await wait(1300); if (tok !== token) return;
     $('meetA').innerHTML = pressSay(); $('meet').classList.add('said'); sfx.shutter(); await wait(1700); if (tok !== token) return;
     // 熱心さが動く。意中の球団 → ほか、または上から順に
-    const order = l ? [l, ...q.sortedTeams.filter(t => t !== l)] : q.sortedTeams;
+    const order = [...ls, ...q.sortedTeams.filter(t => !ls.includes(t))];
     for (const t of order) {
       const el = row(t.name), d = t.heat - t.heat0; el.className = `${letterCls(t)} ${d > 0 ? 'rise' : d < 0 ? 'fall' : ''} ${t.fresh ? 'fresh' : ''}`;
       el.querySelector('b').textContent = t.heat; el.querySelector('s').style.width = `${t.heat}%`; const i = el.querySelector('i'); i.className = d > 0 ? 'up' : 'down'; i.textContent = d ? `${d > 0 ? '+' : ''}${d}` : '';
-      el.querySelector('span').innerHTML = `${t.arrived ? envIcon(t.hot) : ''}${t.name}${t.love ? '<em>♥</em>' : ''}${q.ways && t.arrived ? wayTag(t.way) : ''}`;
-      if (t.love) sfx.fanfare(); else if (t.fresh) sfx.letter(); else sfx.tick(); await wait(t.love ? 900 : t.fresh ? 520 : 110); if (tok !== token) return;
+      el.querySelector('span').innerHTML = `${t.arrived ? envIcon(t.hot) : ''}${t.name}${t.love ? '<em>♥</em>' : t.no ? '<em>✕</em>' : ''}${q.ways && t.arrived ? wayTag(t.way) : ''}`;
+      if (t.love) sfx.fanfare(); else if (t.no) sfx.miss(); else if (t.fresh) sfx.letter(); else sfx.tick(); await wait(t.love || t.no ? 900 : t.fresh ? 520 : 110); if (tok !== token) return;
     }
     run.press.done = true; logStage(); save(); $('meetSum').innerHTML = meetSum(q); foot('meetFoot', btn('pressNext', needBound(q) ? '次へ（入団の条件）' : 'ドラフト会議へ')); $('meetSum').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
   }
@@ -1051,7 +1055,7 @@
   function boundNote() {
     if (run.bound === 'any') return '条件を付けても、指名のされ方は変わりません。';
     if (run.bound === 'two') return `認められなければ入団を断り、${schoolNext() ? `${STAGE[schoolNext()].school}に進むか、独立リーグで1年待ちます` : '独立リーグで1年待ちます'}（評価は少し下がる）。取り消しはできません。`;
-    return `${run.bound === 'love' ? `${loveTeam()}以外` : run.bound === 'top3' ? '4位以下' : '育成'}なら入団を断り、${schoolNext() ? `${STAGE[schoolNext()].school}に進むか、独立リーグで1年待ちます` : '独立リーグで1年待ちます'}（${run.bound === 'love' ? `ほかの球団の評価は下がるが、${loveTeam()}は熱心になる` : '評価は少し下がる'}）。取り消しはできません。`;
+    return `${run.bound === 'love' ? `${ands(loves())}以外` : run.bound === 'no' ? ors(bans()) : run.bound === 'top3' ? '4位以下' : '育成'}なら入団を断り、${schoolNext() ? `${STAGE[schoolNext()].school}に進むか、独立リーグで1年待ちます` : '独立リーグで1年待ちます'}（${run.bound === 'love' ? `ほかの球団の評価は下がるが、${ands(loves())}は熱心になる` : '評価は少し下がる'}）。取り消しはできません。`;
   }
 
   // ---------- 8. ドラフト会議（見せ方は AIドラフト本編の「開票」と「ウェーバー指名」と同じ。決め方は js/scout-draft-engine.js） ----------
@@ -1173,7 +1177,7 @@
     if (same) { while (start > 0 && same.includes(steps[start - 1].k) && steps[start - 1].rk === steps[resume].rk) start--; if (!same.includes('pick') && start > 0) start--; }
     // 飛ばしている巡は待たない。早送りのときは、4分の1の長さにする
     const pause = ms => (!fast ? wait(ms) : fastOn && !past ? wait(ms * 0.25, true) : Promise.resolve());
-    const love = loveTeam(), heart = t => (t === love ? '<em class="sh-love">♥</em>' : '');
+    const L1 = loves(), N1 = bans(), lv = t => L1.includes(t), ng = t => N1.includes(t), heart = t => (lv(t) ? '<em class="sh-love">♥</em>' : ng(t) ? '<em class="sh-love ng">✕</em>' : '');
     const mark = t => (letters.has(t) ? `<em class="sh-env">${envIcon(hot.has(t))}</em>` : '') + heart(t);
     const kindOf = p => (/投手|先発|中継|抑え/.test(p) ? '投手' : /捕手/.test(p) ? '捕手' : /外野|左翼|中堅|右翼/.test(p) ? '外野手' : '内野手'), myKind = kindOf(posLabel(run.position));
     const focus = t => S.focus(t ? TEAM[t][0] : null);
@@ -1194,7 +1198,7 @@
       else { drGuess = v => { d.guess = v; save(); S.panel.querySelectorAll('[data-act=guess]').forEach(x => x.classList.toggle('on', x.dataset.v === v)); if (hurry) hurry(); }; await wait(3800); drGuess = null; if (tok === token) await wait(d.guess ? 260 : 0); }
     };
     // 1巡目の一覧。1球団ずつの発表のあとも、同じ一覧に戻る
-    const grid = () => { S.capHtml = board.cap; board.el = S.all('', board.list, board.flag); board.list.forEach(e => { const t = tileOf(e); if (letters.has(e.b.team) || e.b.team === love) t.lastChild.insertAdjacentHTML('beforebegin', mark(e.b.team)); if (d.guess === e.b.team && letters.size > 1) t.classList.add('aim'); }); };
+    const grid = () => { S.capHtml = board.cap; board.el = S.all('', board.list, board.flag); board.list.forEach(e => { const t = tileOf(e); if (letters.has(e.b.team) || heart(e.b.team)) t.lastChild.insertAdjacentHTML('beforebegin', mark(e.b.team)); if (d.guess === e.b.team && letters.size > 1) t.classList.add('aim'); }); };
     const tileOf = e => board.el.querySelector(`[data-id="${e.team.id}"]`);
     // 自分の名前が、モニターに出る
     const callMe = async (team, round, label, text) => {
@@ -1206,7 +1210,7 @@
     // 1球団の番：球団名 → ポジション → 名前
     const callOne = async (b, round, slow, i, label) => {
       const t = b.team, letter = letters.has(t); S.telopOff(); S.speak(''); const p = S.call(T12[t], round, '<div class="ds-wait">選択希望選手</div>', label), who = p.querySelector('.ds-who'); S.callTeam = t;
-      if (letter || t === love) p.insertAdjacentHTML('beforeend', `<span class="sh-tag">${letter ? envIcon(hot.has(t)) : ''}${t === love ? '<em class="sh-love">♥</em>意中の球団' : '調査書をくれた球団'}</span>`);
+      if (letter || heart(t)) p.insertAdjacentHTML('beforeend', `<span class="sh-tag">${letter ? envIcon(hot.has(t)) : ''}${lv(t) ? `${heart(t)}意中の球団` : ng(t) ? `${heart(t)}断ると話した球団` : '調査書をくれた球団'}</span>`);
       if (slow && !fast) { focus(t); sfx.heart(); }
       return { p, who, read: async () => { if (fast || !letter) return; const k = kindOf(b.pos), hit = k === myKind; who.innerHTML = `<div class="sh-read ${hit ? 'same' : ''}">${k}…</div>`; sfx.read(); await pause(slow ? (hit ? 1150 : 800) : 480); },
         name: () => { const x = showP(b); who.innerHTML = S.name(x); focus(null); if (!fast) { sfx.call(); S.speak(`第${round}巡 ${t} ${b.name}`); if (x.st.length) setTimeout(() => { if (tok === token && who.isConnected && S.cur === p) S.telop(T12[t], x, 2300); }, 240); } } };
@@ -1220,7 +1224,7 @@
       if (st.rk !== lastKey) {
         lastKey = st.rk; shown = 0; turn = new Set(); cur = null;
         // この巡でじっくり見せる球団（予想した球団と、くじで1つか2つ）と、途中で挟む場面。どちらも、自分が呼ばれるかどうかは見ないで決める
-        slowSet = new Set([d.guess, letters.has(love) ? love : null, ...[...letters].sort(() => Math.random() - 0.5).slice(0, letters.size > 3 ? 1 : 2)]);
+        slowSet = new Set([d.guess, ...[...L1, ...N1].filter(t => letters.has(t)), ...[...letters].sort(() => Math.random() - 0.5).slice(0, letters.size > 3 ? 1 : 2)]);
         const r = Math.random(); extra = st.rk >= 2 && st.rk <= 6 ? { at: 3 + Math.floor(Math.random() * 7), kind: r < 0.3 && !phoned ? 'phone' : r < 0.66 && cheers < 2 ? 'cheer' : '' } : null;
       }
       past = i < resume; fast = past || (!st.isMe && (skipKey === st.rk || fastOn));
@@ -1250,10 +1254,10 @@
         await pause(st.last ? 1500 : st.ns.length ? 900 : 0);
       } else if (st.k === 'open') {
         // 予想した球団と、最後に開く3つは、1球団ずつモニターいっぱいに。ほかは一覧の中で開く
-        const e = board.list[st.n], b = e.b, big = !fast && (st.big || d.guess === b.team || (b.team === love && letters.has(love))); cur = b.team; track();
+        const e = board.list[st.n], b = e.b, big = !fast && (st.big || d.guess === b.team || (heart(b.team) && letters.has(b.team))); cur = b.team; track();
         if (big) {
-          S.status(gold(b.team === love ? '意中の球団の、1位指名は…' : d.guess === b.team && letters.size > 1 ? 'あなたが予想した球団です' : `${b.team}の1位指名は…`));
-          const c = await callOne(b, 1, true, i); await pause(900); if (tok !== token) return; await c.read(); if (tok !== token) return; if (!b.isMe) { c.name(); if (b.team === love || (d.guess === b.team && letters.size > 1)) { S.status(red(`${b.team === love ? '意中の' : ''}${b.team}が呼んだのは、別の選手だった`)); sfx.miss(); } else S.status(kindOf(b.pos) === myKind ? red(`同じ${myKind}が、先に呼ばれた`) : `${b.team}は、${esc(b.name)}`); await pause(1000); if (tok !== token) return; }
+          S.status(gold(lv(b.team) ? '意中の球団の、1位指名は…' : ng(b.team) ? '断ると話した球団の、1位指名は…' : d.guess === b.team && letters.size > 1 ? 'あなたが予想した球団です' : `${b.team}の1位指名は…`));
+          const c = await callOne(b, 1, true, i); await pause(900); if (tok !== token) return; await c.read(); if (tok !== token) return; if (!b.isMe) { c.name(); if (ng(b.team)) { S.status(gold(`${b.team}が呼んだのは、別の選手。ひと安心`)); sfx.tick(); } else if (lv(b.team) || (d.guess === b.team && letters.size > 1)) { S.status(red(`${lv(b.team) ? '意中の' : ''}${b.team}が呼んだのは、別の選手だった`)); sfx.miss(); } else S.status(kindOf(b.pos) === myKind ? red(`同じ${myKind}が、先に呼ばれた`) : `${b.team}は、${esc(b.name)}`); await pause(1000); if (tok !== token) return; }
         } else { const t = tileOf(e); board.el.querySelectorAll('.now').forEach(x => x.classList.remove('now')); t.classList.add('now'); S.status(`${b.team}、開票…`); await pause(800); if (tok !== token) return; }
         focus(null); e.done = true; turn.add(b.team); cur = null;
         if (b.isMe && i >= resume) {
@@ -1278,7 +1282,7 @@
       } else if (st.k === 'mylot') {
         const ts = st.ev.teams.map(t => T12[t]), w = st.ev.teams.indexOf(st.ev.win); S.lower(''); S.telopOff(); S.head('第1巡　抽選', `${ts.length}球団競合`); S.capHtml = '<b>第1巡</b>抽選'; S.versus({ player: me, teams: ts }); S.status(gold('交渉権は、抽選で決まる')); S.ctlHtml(''); sfx.push(); await wait(1500); if (tok !== token) return;
         if (!fastOn && !d.hope) { // どこに行きたいか。見せ方だけで、結果は変えない
-          const cur = st.ev.teams.includes(love) ? love : st.ev.teams.includes(d.guess) ? d.guess : ''; S.status('どこに行きたい？'); S.lower(`<div class="sh-guess"><div>${st.ev.teams.map(t => `<button type="button" data-act="guess" data-v="${t}" class="${t === cur ? 'on' : ''}" style="${shCss(t)}">${t}${heart(t)}</button>`).join('')}</div></div>`); S.ctlHtml('<button type="button" data-act="guess" data-v="">選ばないで見る</button>');
+          const cur = st.ev.teams.find(lv) || (st.ev.teams.includes(d.guess) ? d.guess : ''); S.status(st.ev.teams.some(ng) ? `断ると話した${ands(st.ev.teams.filter(ng))}も、くじを引く。どこに行きたい？` : 'どこに行きたい？'); S.lower(`<div class="sh-guess"><div>${st.ev.teams.map(t => `<button type="button" data-act="guess" data-v="${t}" class="${t === cur ? 'on' : ''}" style="${shCss(t)}">${t}${heart(t)}</button>`).join('')}</div></div>`); S.ctlHtml('<button type="button" data-act="guess" data-v="">選ばないで見る</button>');
           await new Promise(res => { drGuess = v => { drGuess = null; d.hope = v || '-'; save(); res(); }; }); if (tok !== token) return; S.lower(''); S.ctlHtml('');
         }
         S.status('');
@@ -1286,10 +1290,10 @@
         else { sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); await wait(1900); S.telopOff(); }
         if (tok !== token) return;
       } else if (st.k === 'pick') {
-        const e = st.ev, mine = letters.has(e.team), aim = (d.guess === e.team && letters.size > 1) || (mine && e.team === love), t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team;
+        const e = st.ev, mine = letters.has(e.team), aim = (d.guess === e.team && letters.size > 1) || (mine && !!heart(e.team)), t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team;
         S.head(`第${e.round}巡　選択希望選手`, `${st.no}／12`);
         if (st.no === 1) { S.telopOff(); S.status(''); track(); S.page(S.title(`第${e.round}巡`, st.rk === 6 ? '支配下の最後の巡' : '選択希望選手')); await pause(700); if (tok !== token) return; }
-        track(); S.status(mine ? gold(letters.size - turn.size === 1 && st.rk === 6 ? '調査書をくれた球団は、これが最後' : e.team === love ? '♥ 意中の球団の番です' : aim ? 'あなたが予想した球団の番です' : letters.size - turn.size > 1 ? `調査書をくれた球団　この巡は残り${letters.size - turn.size}球団` : '調査書をくれた球団　この巡はこれが最後') : '');
+        track(); S.status(mine ? gold(letters.size - turn.size === 1 && st.rk === 6 ? '調査書をくれた球団は、これが最後' : lv(e.team) ? '♥ 意中の球団の番です' : ng(e.team) ? '✕ 断ると話した球団の番です' : aim ? 'あなたが予想した球団の番です' : letters.size - turn.size > 1 ? `調査書をくれた球団　この巡は残り${letters.size - turn.size}球団` : '調査書をくれた球団　この巡はこれが最後') : '');
         // 調査書をくれた球団の番だけ、ときどき演出が入る。入っても呼ばれるとは限らない
         let hype = '';
         if (mine && !fast && i >= resume && (st.isMe || cut.key !== st.rk)) hype = dice < (st.isMe ? 0.5 : t.hot ? 0.24 : 0.11) ? 'push' : dice > (st.isMe ? 0.78 : 0.92) ? 'time' : '';
@@ -1303,7 +1307,7 @@
         await c.read(); if (tok !== token) return; focus(null);
         if (!e.isMe) c.name(); else { await callMe(e.team, e.round, '', upset ? `調査書なしの${e.team}が、${e.round}位指名！` : `${e.team}が、${myName}を${e.round}位指名！`); await reversal(e.team); if (tok !== token) return; }
         turn.add(e.team); cur = null; track();
-        if ((hype || aim) && !e.isMe && !fast) { S.status(red(aim ? `${e.team === love ? '意中の' : ''}${e.team}が呼んだのは、別の選手だった` : '呼ばれたのは、別の選手だった')); sfx.miss(); await pause(700); if (tok !== token) return; }
+        if ((hype || aim) && !e.isMe && !fast) { if (ng(e.team)) S.status(gold(`${e.team}が呼んだのは、別の選手。ひと安心`)); else S.status(red(aim ? `${lv(e.team) ? '意中の' : ''}${e.team}が呼んだのは、別の選手だった` : '呼ばれたのは、別の選手だった')); sfx[ng(e.team) ? 'tick' : 'miss'](); await pause(700); if (tok !== token) return; }
         if (isRival(e)) {
           rivals++; const w = RIVAL[run.position][1];
           if (!fast && i >= resume && cut.rival < 2 && cut.last !== st.rk) {
@@ -1316,7 +1320,7 @@
         if (!e.isMe) await pause(slow ? 1700 : PACE.name);
       } else if (st.k === 'seats') {
         gone = new Set(); S.telopOff(); S.head('育成選択会議', '残り12球団'); S.seats(st.order.map(t => TS[t]), '<b>育成</b>選択を終えた球団から、席を立つ');
-        S.cur.querySelectorAll('.ds-slab').forEach(x => { if (letters.has(x.dataset.t) || x.dataset.t === love) x.insertAdjacentHTML('beforeend', mark(x.dataset.t)); if (d.guess === x.dataset.t && letters.size > 1) x.classList.add('aim'); });
+        S.cur.querySelectorAll('.ds-slab').forEach(x => { if (letters.has(x.dataset.t) || heart(x.dataset.t)) x.insertAdjacentHTML('beforeend', mark(x.dataset.t)); if (d.guess === x.dataset.t && letters.size > 1) x.classList.add('aim'); });
         S.lower(''); S.status(letters.size ? '調査書をくれた球団は、残っている' : '会場に、12球団が残っている'); await pause(1500);
       } else if (st.k === 'leave') {
         const t = st.teams[0], slab = x => S.cur.querySelector(`[data-t="${x}"]`);
@@ -1327,7 +1331,7 @@
       } else if (st.k === 'named') {
         const label = d.finalRound === 1 ? '1位' : d.finalRound === 1.5 ? '外れ1位' : d.finalRound === 7 ? '育成1位' : `${d.finalRound}位`;
         S.telopOff(); if (!S.cur || !S.cur.classList.contains('mine') || S.callTeam) { const p = S.call(T12[d.team], 1, S.name(me), label); p.classList.add('mine'); } S.cur.querySelector('.ds-club em').textContent = label;
-        S.head(d.team, `${label}指名`); S.status(''); S.lower(''); S.room({ img: PHOTO.called, cls: 'called', html: `<div class="tm" style="${shCss(d.team)}">${d.team}</div><p class="rk">${label}指名</p><p class="nm">${nameHTML(run.name)}</p><p class="tx">${d.team === love ? `相思相愛！ 意中の${d.team}に、呼ばれた` : d.hope === d.team ? `希望どおり、${d.team}へ！` : upset ? '調査書のない球団から、大逆転の指名！' : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！'}</p>` }); S.rain(TEAM[d.team][0]);
+        S.head(d.team, `${label}指名`); S.status(''); S.lower(''); S.room({ img: ng(d.team) ? PHOTO.room.coach : PHOTO.called, cls: 'called', html: `<div class="tm" style="${shCss(d.team)}">${d.team}</div><p class="rk">${label}指名</p><p class="nm">${nameHTML(run.name)}</p><p class="tx">${lv(d.team) ? `相思相愛！ 意中の${d.team}に、呼ばれた` : ng(d.team) ? `断ると話していた${d.team}に、呼ばれた` : d.hope === d.team ? `希望どおり、${d.team}へ！` : upset ? '調査書のない球団から、大逆転の指名！' : guessHit() ? '予想どおりの球団に、名前が呼ばれた！' : '名前が、呼ばれた！'}</p>` }); if (!ng(d.team)) S.rain(TEAM[d.team][0]);
         if (st.sound !== false && past) sfx.fanfare();
         await next(boundOut(d) ? '返事をする' : '号外を見る'); if (tok !== token) return;
       } else {
@@ -1353,7 +1357,8 @@
       if (run.stage !== 'dokuritsu') { run.result = { kind: 'miss', letters: d.letters }; run.boost = true; run.revenge = true; run.seedNext = newSeed(); run.plan = null; }
       else if (d.letters >= SC.TUNE.lastStandLetters) run.result = { kind: 'last', letters: d.letters, team: q.sortedTeams[0].name };
       else run.result = { kind: 'ended', letters: d.letters };
-    } else if (boundOut(d)) { run.result = { kind: 'refused', letters: d.letters, team: d.team, finalRound: r, rankLabel: SC.roundLabel(r, d.bidCount), wish: run.bound === 'love' ? loveTeam() : null }; if (run.result.wish) run.wish = run.result.wish; logNow().out = `${d.team} ${run.result.rankLabel}を断る`; }
+    } else if (boundOut(d)) { run.result = { kind: 'refused', letters: d.letters, team: d.team, finalRound: r, rankLabel: SC.roundLabel(r, d.bidCount), wish: run.bound === 'love' ? loves() : null, no: run.bound === 'no' ? bans() : null }; if (run.result.wish) { run.wish = run.result.wish; run.ban = null; } if (run.result.no) { run.ban = run.result.no; run.wish = null; } // 次の会見では、断ったときに決めていた形をはじめに選んでおく
+      logNow().out = `${d.team} ${run.result.rankLabel}を断る`; }
     else { turnPro(d.team, r, SC.roundLabel(r, d.bidCount), d.bidCount, q); logNow().out = `${d.team} ${run.result.rankLabel}`; }
   }
   function finishDraft() { settleDraft(); go(run.result.kind === 'pro' ? 'paper' : 'result'); }
@@ -1386,7 +1391,7 @@
         if (twoOn()) { run.two.rollDone = true; leadTwo(); }
         run.lettersDone = true; logStage();
         if (!run.draft && run.went !== 'draft' && STAGE[run.stage].next && run.stage !== 'indie' && inquiry().count < RUSH_LETTERS) { stepStage(run.focus, null, twoOn() && run.two.focus); save(); if (!await flushRows()) return; continue; }
-        if (!run.draft && !run.press) { run.press = run.wish ? { kind: 'love', team: run.wish, done: true } : { kind: twoOn() ? 'two' : 'all', team: null, done: true }; if (run.wish) { run.bound = 'love'; run.boundSet = true; } logStage(); } // 一気に進めるときの会見は「12球団OK」。意中の球団を待っているときは、待ち続ける
+        if (!run.draft && !run.press) { run.press = wishes().length ? { kind: 'love', teams: wishes(), done: true } : run.ban ? { kind: 'no', teams: run.ban.slice(), done: true } : { kind: twoOn() ? 'two' : 'all', teams: [], done: true }; if (wishes().length || run.ban) { run.bound = wishes().length ? 'love' : 'no'; run.boundSet = true; } logStage(); } // 一気に進めるときの会見は「12球団OK」。意中の球団を待っているときは、待ち続ける
         if (!run.draft) { if (!run.boundSet || run.stage === 'dokuritsu') run.bound = 'any'; await decide(); if (tok !== token) return; }
         settleDraft();
       }
@@ -1400,7 +1405,7 @@
     const pit = run.mode === 'pitcher';
     const nos = finalRound === 7 ? [121, 125, 128, 132] : finalRound <= 1.5 ? (pit ? [11, 17, 18, 19, 21] : [1, 3, 5, 7, 8, 9, 55]) : (pit ? [28, 34, 41, 46, 47, 54] : [25, 31, 38, 44, 51, 61]);
     const kind = run.revenge ? 'grit' : finalRound <= 1 ? 'star' : finalRound === 7 || run.stage === 'hs' ? 'raw' : q.maxPart.val >= 80 ? 'tool' : 'ready';
-    run.result = { kind: 'pro', team, finalRound, rankLabel, bidCount, letters: q.count, upset: q.teams.some(t => t.name === team && !t.arrived), love: loveTeam() === team, trendTone: q.trendFit.tone, jerseyNo: pick(nos), quote: SC.scoutQuote(kind) };
+    run.result = { kind: 'pro', team, finalRound, rankLabel, bidCount, letters: q.count, upset: q.teams.some(t => t.name === team && !t.arrived), love: isLove(team), loveN: loves().length, no: isBan(team), trendTone: q.trendFit.tone, jerseyNo: pick(nos), quote: SC.scoutQuote(kind) };
     if (twoOn()) { // 指名した球団の考え。片方だけで使う球団なら、そちらを本職にしておき、結果の画面のあとで話し合う
       const t = q.teams.find(x => x.name === team) || {}; run.result.way = t.way || 'two'; run.result.low = t.low || 0; run.result.wayDone = run.result.way === 'two'; if (run.result.way !== 'two' && run.result.way !== run.mode) flip();
     }
@@ -1566,7 +1571,7 @@
     if (r.finalRound <= 1.5 && NPB12.includes(r.team) && !sb.teams1st[r.team]) { sb.teams1st[r.team] = run.name; got.push(`${r.team}のドラフト1位`); }
     const add = (id, ok) => { if (ok && !sb.badges[id]) { sb.badges[id] = true; got.push(`「${BADGES.find(b => b.id === id).title}」`); } };
     add('bid_monster', r.bidCount >= 3); add('full_inquiry', r.letters >= 12); add('gekokujo', r.finalRound >= 4 && run.season.titles.length > 0);
-    add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('upset', r.upset); add('soushi', r.love); add('one_heart', r.love && run.wish === r.team); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
+    add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('upset', r.upset); add('soushi', r.love); add('one_heart', r.love && wishes().includes(r.team)); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
     add('legend_dna', run.parts.some(p => p.val >= 90) || run.parts.filter(p => p.team && p.team.includes('OB')).length >= 2);
     add('meikyukai', withCareer && feats(run.career).marks.length > 0);
     const us = withCareer && run.career.major; add('two_pro', withCareer && run.career.way && run.career.seasons.some(x => x.way === 'two' && x.gp && x.gb)); add('two_dd', withCareer && run.career.seasons.some(SC.isDD)); add('major', us && us.tot.g > 0); add('major_title', us && (us.titles.length > 0 || us.ws > 0));
@@ -1756,7 +1761,7 @@
     askRush() {
       const st = STAGE[run.stage], known = run.lettersDone, n = known ? inquiry().count : null, free = ['hs', 'univ'].includes(run.stage) && !run.draft && run.went !== 'draft', to = screen === 'advance' ? (run.plan && run.plan.stage) || st.next : null, k = run.result && run.result.kind;
       const now = k === 'pro' ? `このまま、引退までのまとめに進みます。${run.career && run.career.offer ? 'メジャーからオファーが来たら、いちばん長い契約で挑戦します。' : ''}${run.career && run.career.fa ? '国内FAは、いちばん条件の良い球団か、残留のどちらかに決めます。' : ''}` : k === 'miss' && !to ? `指名漏れのあとは、<b>${STAGE[st.next].school}</b>へ進んで、次のドラフトを目指します。` : k === 'refused' && !to ? `入団を断ったあとは、<b>${schoolNext() ? STAGE[schoolNext()].school : '独立リーグ'}</b>へ進みます。` : k && !to ? 'このまま、結果まで進みます。' : run.draft && !k ? 'ドラフト会議の結果まで進みます。' : to ? `選んだとおり、<b>${STAGE[to].school}</b>へ進みます。伸ばす武器も、選んだもの（${weaponCat(run.plan.focus) || 'おまかせ'}）のままです。` : run.went === 'draft' ? `選んだとおり、<b>ドラフトに挑みます</b>${known ? `（調査書は${n}球団）` : ''}。${run.press ? '会見と入団の条件も、選んだもののままです。' : 'ドラフト前の会見は「12球団OK」です。'}` : !free ? 'このままドラフトに挑みます。' : known ? `調査書は<b>${n}球団</b>。おすすめは、<b>${n >= RUSH_LETTERS ? 'ドラフトに挑む' : STAGE[st.next].school + 'へ進む'}</b>ことです。` : `調査書が届いてから決めます。<b>${RUSH_LETTERS}球団以上ならドラフト、少なければ${STAGE[st.next].school}</b>へ進みます。`;
-      openSheet(`<h2>結果まで一気に進む</h2><p class="sg-note now">${now}</p><p class="sg-note">その先でまた進路を選ぶことになったら、調査書${RUSH_LETTERS}球団を目安に決めます。能力の入れ替えは、スカウトの評価がいちばん高くなる選び方です。${k === 'pro' ? '' : 'プロ入りした後、メジャーからオファーが来たら挑戦します。'}${run.wish && run.stage !== 'dokuritsu' ? `<b>会見では${run.wish}に行きたいと話し、ほかの球団なら断って待ちます</b>（独立リーグでは、どこでも入団します）。` : ''}</p>${free && known && !to && !k ? (n >= RUSH_LETTERS ? btn('rush', 'ドラフトに挑んで、一気に進む', '', 'primary', 'data-v="draft"') : btn('rush', `${STAGE[st.next].school}へ進んで、一気に進む`, 'おすすめ') + btn('rush', 'ドラフトに挑んで、一気に進む', `調査書は${n}球団。指名漏れなら${STAGE[st.next].school}へ`, 'dark', 'data-v="draft"')) : btn('rush', 'この進路で、一気に進む')}`, '結果まで一気に進む');
+      openSheet(`<h2>結果まで一気に進む</h2><p class="sg-note now">${now}</p><p class="sg-note">その先でまた進路を選ぶことになったら、調査書${RUSH_LETTERS}球団を目安に決めます。能力の入れ替えは、スカウトの評価がいちばん高くなる選び方です。${k === 'pro' ? '' : 'プロ入りした後、メジャーからオファーが来たら挑戦します。'}${run.stage !== 'dokuritsu' && !run.press && wishes().length ? `<b>会見では${ors(wishes())}に行きたいと話し、ほかの球団なら断って待ちます</b>（独立リーグでは、どこでも入団します）。` : run.stage !== 'dokuritsu' && !run.press && run.ban ? `<b>会見では${ands(run.ban)}以外なら行くと話し、${ors(run.ban)}に指名されたら断ります</b>（独立リーグでは、どこでも入団します）。` : ''}</p>${free && known && !to && !k ? (n >= RUSH_LETTERS ? btn('rush', 'ドラフトに挑んで、一気に進む', '', 'primary', 'data-v="draft"') : btn('rush', `${STAGE[st.next].school}へ進んで、一気に進む`, 'おすすめ') + btn('rush', 'ドラフトに挑んで、一気に進む', `調査書は${n}球団。指名漏れなら${STAGE[st.next].school}へ`, 'dark', 'data-v="draft"')) : btn('rush', 'この進路で、一気に進む')}`, '結果まで一気に進む');
     },
     sheetClose() { closeSheet(); }, drRetry() { go('draft'); }, drResult() { if (run.draft) finishDraft(); else decide().then(finishDraft); }, toShare() { go('share'); }, toStats() { rec = { side: run.mode, kind: 'main' }; track('scout_stats'); go('stats'); }, recSide(el) { rec.side = el.dataset.v; go('stats'); }, recKind(el) { rec.kind = el.dataset.v; go('stats'); }, rush(el) { track('scout_rush'); if (el && el.dataset && el.dataset.v === 'draft') run.went = 'draft'; if (screen === 'advance' && run.plan) stepStage(run.plan.focus, run.plan.stage, run.plan.focus2); go('rush'); }, seePaper() { paperBack = true; go('paper'); },
     mode(el) {
@@ -1784,9 +1789,10 @@
     toFeat() { shareUrl = ''; sfx.fanfare(); go('feat'); }, toFork() { go('fork'); }, forkGo(el) { const f = run.career.fork; run.yearsShown = f.i + 1; track(`scout_fork_${el.dataset.v}`); run.career = SC.answerFork(run.career, playerOf(), data, el.dataset.v); sfx.stamp(true); go('career'); }, saveSide(el) { run.saveSide = el.dataset.v; go('finish'); },
     toCourse() { run.went = null; go('course'); }, toTrend() { go('trend'); }, toAdvance() { go('advance'); },
     toDraft() { run.went = 'draft'; logStage(); go(run.press && run.press.done ? 'meet' : 'press'); },
-    pressKind(el) { run.pressSel = { kind: el.dataset.v, team: (run.pressSel || {}).team || null }; go('press'); }, pressTeam(el) { run.pressSel = { kind: 'love', team: el.dataset.v }; go('press'); },
-    pressGo() { const s = run.pressSel; if (s.kind === 'love' && !s.team) return; run.press = s.kind === 'none' ? { kind: 'none', done: true } : { kind: s.kind, team: s.kind === 'love' ? s.team : null, done: false }; track(`scout_press_${s.kind}`); if (s.kind === 'none') ACT.pressNext(); else { sfx.stamp(true); go('meet'); } },
-    pressNext() { if (!needBound(inquiry())) { run.bound = 'any'; go('draft'); } else go('bound'); },
+    pressKind(el) { const o = run.pressSel || {}, k = el.dataset.v; run.pressSel = { kind: k, teams: o.kind === k ? SC.pressTeams(o) : k === 'love' ? wishes() : k === 'no' && run.ban ? run.ban.slice() : [] }; go('press'); },
+    pressTeam(el) { const s = run.pressSel, t = el.dataset.v, L = SC.pressTeams(s), on = L.includes(t); if (!on && L.length >= SC.TUNE.pressMax) { toast(`選べるのは${SC.TUNE.pressMax}球団まで。選んだ球団を押すと、外せます`); return; } run.pressSel = { kind: s.kind, teams: on ? L.filter(x => x !== t) : [...L, t] }; go('press'); },
+    pressGo() { const s = run.pressSel, L = SC.pressTeams(s), named = s.kind === 'love' || s.kind === 'no'; if (named && !L.length) return; run.press = s.kind === 'none' ? { kind: 'none', done: true } : { kind: s.kind, teams: named ? L : [], done: false }; track(`scout_press_${s.kind}`); if (s.kind === 'none') ACT.pressNext(); else { sfx.stamp(true); go('meet'); } },
+    pressNext() { if (!needBound(inquiry())) { run.bound = 'any'; go('draft'); } else { if (bans().length && !run.boundSet) run.bound = 'no'; go('bound'); } },
     bound(el) { run.bound = el.dataset.v; run.boundSet = true; save(); document.querySelectorAll('.sg-option').forEach(b => b.classList.toggle('on', b === el)); $('boundNote').textContent = boundNote(); },
     declare() { sfx.stamp(true); go('draft'); },
     swap(el) {
