@@ -1,7 +1,7 @@
 // 高校野球パック：抽選・OBの点・昇格・得点・コンボ（画面・音・通信は持たない。node でもそのまま動く）
 // ・データの形
-//   SchoolIndex   [id, 校名, 県の番号, 甲子園の出場数（春＋夏）, OBの点, OBのいちばん上の区分, 優勝したことがあるか, 連合の構成校]（data/pack/index.json。抽選はこれだけでできる）
-//   SchoolDetail  { f:正式な名前, s:夏, h:春, b:最高成績, l:直近の出場, ob:[ObRecord], n:プロ選手の人数 }（data/pack/p01〜47.json。引いた学校の県だけ読む）
+//   SchoolIndex   [id, 校名, 県の番号, 甲子園の出場数（春＋夏）, OBの点, OBのいちばん上の区分, 優勝したことがあるか, 成績の点, 連合の構成校]（data/pack/index.json。抽選はこれだけでできる）
+//   SchoolDetail  { f:正式な名前, s:夏, h:春, b:最高成績, l:直近の出場, a:[夏の優勝, 春の優勝, 準優勝, ベスト4, ベスト8], ob:[ObRecord], n:プロ選手の人数 }（data/pack/p01〜47.json。引いた学校の県だけ読む）
 //   ObRecord      [名前, プロ入りの年, 区分（1 プロ入り・2 主力・3 タイトルか球宴・4 レジェンド）, 実績のひと言]
 //   復刻          { id:'legacy_…', n:校名, p:県, k:出場数, o:OBの点, t:区分, st:'recessed'|'closed'|'renamed', now:いまの学校の id, nn:いまの校名, end:閉校の年, yr:その名前で出た年 }（legacy.json）
 //   PackResult    { v, kind, seed, god, cards:[{ id, display（はじめに見せる段）, final（確定の段）, kos, ob, mul, pts, title }], combo:[{ n, d, p }], total }
@@ -9,14 +9,15 @@
 // ・同じ種類・同じシードなら、いつも同じ5枚になる（送られた記録が正しいかを、あとで計算し直して確かめられる）
 (function (root) {
   'use strict';
-  const RAR = ['C', 'U', 'R', 'SR', 'UR'], VER = 1;
+  const RAR = ['C', 'U', 'R', 'SR', 'UR'], VER = 2;
   const T = {
     line: [1, 5, 12, 25],                       // 出場数がここから、U・R・SR・UR
     odds: [[54, 30, 12, 3.4, 0.6], [54, 30, 12, 3.4, 0.6], [48, 32, 15, 4.2, 0.8], [38, 35, 20, 6, 1], [0, 52, 34, 11.5, 2.5]], // 1〜5枚目の、段の出やすさ（%）
     old: [42, 32, 17, 6.5, 2.5],                   // 復刻パック（どの枚目も同じ）
     god: 0.004,                                 // 特別なパックが出る割合
     up: [8, 24], turn: 30, zero: 24,            // OBの点がここから1段・2段。turn：OBの力でURに届く点。zero：甲子園に出ていない学校がSRに届く点
-    mulZero: 1.5, mulOld: 1.2
+    mulZero: 1.5, mulOld: 1.2,
+    win: [5, 3, 2, 1], first: 5                 // 甲子園の成績の点：優勝・準優勝・ベスト4・ベスト8（1回ごと）、はじめての優勝の加点
   };
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const REGION = ['北海道', '東北', '関東', '北信越', '東海', '近畿', '中国・四国', '九州・沖縄'], AREA = [0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7];
@@ -29,8 +30,8 @@
   const titleOf = (n, ob, b, f, old) => (f === 4 ? (b === 4 ? '甲子園の常連' : 'OBが押し上げた名門') : !n && f === 3 ? '未出場からの逆転' : old && f === 3 ? 'よみがえった強豪' : f - b === 2 ? '名選手の母校' : f > b ? 'プロを生んだ学校' : f === 3 ? '甲子園の強豪' : '');
   const round1 = v => Math.round(v * 10) / 10;
   function cardOf(x) { // x：{ id, n, p, k, o, t, c, st, m }
-    const old = !!x.st, b = baseOf(x.k), f = finalOf(x.k, x.o), mul = x.k ? 1 : T.mulZero, pts = round1((x.k + x.o * mul) * (old ? T.mulOld : 1));
-    return { id: x.id, display: old ? 0 : b, final: f, kos: x.k, ob: x.o, mul, pts, title: titleOf(x.k, x.o, b, f, old), n: x.n, p: x.p, t: x.t, ...(x.c ? { champ: 1 } : {}), ...(old ? { st: x.st } : {}), ...(x.m ? { joint: x.m } : {}) };
+    const old = !!x.st, b = baseOf(x.k), f = finalOf(x.k, x.o), mul = x.k ? 1 : T.mulZero, win = x.g || 0, pts = round1((x.k + x.o * mul + win) * (old ? T.mulOld : 1));
+    return { id: x.id, display: old ? 0 : b, final: f, kos: x.k, ob: x.o, mul, win, pts, title: titleOf(x.k, x.o, b, f, old), n: x.n, p: x.p, t: x.t, ...(x.c ? { champ: 1 } : {}), ...(old ? { st: x.st } : {}), ...(x.m ? { joint: x.m } : {}) };
   }
   // パックの中のそろい方
   const COMBO = [
@@ -43,7 +44,7 @@
   const pool = {}, objs = {};
   // 抽選用の一覧を渡す。kind：now（いまの学校）・old（復刻）
   function load(kind, data) {
-    const L = kind === 'now' ? data.s.map(a => ({ id: a[0], n: a[1], p: a[2], k: a[3], o: a[4], t: a[5], c: a[6], m: a[7] })) : data.s.map(a => ({ ...a, c: /年[夏春] 優勝/.test(a.b || '') ? 1 : 0, m: undefined }));
+    const L = kind === 'now' ? data.s.map(a => ({ id: a[0], n: a[1], p: a[2], k: a[3], o: a[4], t: a[5], c: a[6], g: a[7], m: a[8] })) : data.s.map(a => ({ ...a, c: /年[夏春] 優勝/.test(a.b || '') ? 1 : 0, m: undefined }));
     pool[kind] = [0, 1, 2, 3, 4].map(r => L.filter(x => baseOf(x.k) === r)); pool[kind].top = L.filter(x => (finalOf(x.k, x.o) >= 3 && x.o >= 20) || finalOf(x.k, x.o) === 4); objs[kind] = new Map(L.map(x => [x.id, x])); return L.length;
   }
   function draw(kind, seed) {
@@ -55,7 +56,7 @@
   }
   const bestOf = P => P.cards.slice().sort((a, b) => b.final - a.final || b.pts - a.pts)[0];
   // 合計の段：これまでに計算した10万パックの中で、上から何%か（通信がないときの順位の代わり）
-  const BAND = { now: [[0.1, 330], [1, 173], [5, 117], [15, 84], [35, 59], [60, 39]], old: [[0.1, 345], [1, 216], [5, 146], [15, 102], [35, 66], [60, 42]] };
+  const BAND = { now: [[0.1, 418], [1, 226], [5, 145], [15, 99], [35, 67], [60, 44]], old: [[0.1, 492], [1, 326], [5, 221], [15, 142], [35, 84], [60, 52]] };
   const BNAME = ['伝説', '頂点', '全国制覇級', '甲子園級', '県の上位', 'ふつう', '次に期待'];
   function band(kind, total) { const B = BAND[kind === 'old' ? 'old' : 'now'], i = B.findIndex(b => total >= b[1]); return i < 0 ? { i: 6, n: BNAME[6], top: null } : { i, n: BNAME[i], top: B[i][0] }; }
   const dayOf = (d = new Date()) => { const j = new Date(d.getTime() + 9 * 3600e3); return j.toISOString().slice(0, 10); };

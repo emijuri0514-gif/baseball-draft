@@ -11,6 +11,8 @@
   };
   // 地方ごとの色 [濃い, 薄い]
   const HUE = [['#3f8fbe', '#bfe0ef'], ['#4d9a4a', '#cfe8bd'], ['#c8453c', '#f5c9b8'], ['#4b69b8', '#c8d3f1'], ['#d08222', '#f8ddaa'], ['#8a4aa8', '#e2c8ec'], ['#1f9287', '#bce5dc'], ['#c43f78', '#f6c6d8']];
+  // 学校の写真（Wikimedia Commons）の許諾。詳しいデータの ph：[写真の番号, 撮影者, 許諾の番号, ファイル名]
+  const LIC = [['パブリックドメイン', ''], ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/deed.ja'], ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY ${v}`, `https://creativecommons.org/licenses/by/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY-SA ${v}`, `https://creativecommons.org/licenses/by-sa/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ['自由利用', '']];
   const imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise(o => { const i = new Image(); i.onload = () => o(i); i.onerror = () => o(null); i.src = u; }));
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
   const artOf = (c, rar) => { const L = c.st ? ART.old : ART.now[rar]; return L[hash(c.id) % L.length]; };
@@ -53,7 +55,7 @@
   const PT = [0, 1, 4, 10, 24];
   // カードの表。o：{ rar（見せる段）, d（詳細）, com（県のひと言） }
   async function face(cv, c, o) {
-    const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, A = artOf(c, rar), im = await load(A[0]), hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
+    const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, P = d.ph, im0 = P && await load(`images/pack/school/${P[0]}.webp`), A = im0 ? ['', .5, .5, 1] : artOf(c, rar), im = im0 || await load(A[0]), hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
     cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, H, 34); g.clip(); foil(g, 0, 0, W, H, rar, old);
     const m = 22, bw = W - m * 2; g.save(); rr(g, m, m, bw, H - m * 2, 18); g.clip();
     // 下地：県の形を、うすく大きく
@@ -86,11 +88,11 @@
     });
     if (!obs.length && !hid) { const t = c.joint ? c.joint.join('・') : c.st === 'renamed' ? `いまの${c.nn}。この名前で甲子園に出たのは、${c.yr}` : c.st === 'closed' ? `${d.f || c.n}${c.end ? `。${c.end}年に閉校` : '。いまはない学校'}` : o.com || ''; g.font = `700 25px ${SANS}`; const L = wrap(g, t, W - 104).slice(0, 3); L.forEach((l, i) => text(g, l, 52, y + 44 + i * 38, { size: 25, max: W - 104, w: 700, c: ink })); text(g, c.joint ? '2025年夏の地方大会に出場した連合チーム' : c.st ? c.note || '' : 'プロに進んだOBは、まだいない', 52, y + 44 + L.length * 38 + 4, { size: 20, max: W - 104, w: 600, c: dark ? '#d8c594' : '#6a6558' }); }
     // 下の段：最高成績・直近の出場
-    const pill = (x, w, a, b) => { rr(g, x, H - 152, w, 44, 10); g.fillStyle = dark ? 'rgba(255,240,205,.14)' : 'rgba(255,255,255,.85)'; g.fill(); text(g, a, x + 14, H - 123, { size: 17, max: 90, w: 700, c: dark ? '#d8c594' : '#6a6558' }); text(g, b, x + w - 14, H - 121, { size: 23, min: 13, max: w - 28 - 62, a: 'right', c: ink }); };
-    pill(38, 316, '最高', d.b || '—'); pill(364, 228, c.st === 'renamed' ? 'いま' : c.st === 'closed' ? '閉校' : '直近', c.st === 'renamed' ? c.nn || '—' : c.st === 'closed' ? (c.end ? `${c.end}年` : '—') : d.l || '—');
+    const pill = (x, w, a, b, pt) => { rr(g, x, H - 152, w, 44, 10); g.fillStyle = dark ? 'rgba(255,240,205,.14)' : 'rgba(255,255,255,.85)'; g.fill(); let pw = 0; if (pt) { const s = `+${pt}`; g.font = `900 27px ${SANS}`; pw = g.measureText(s).width + 12; text(g, s, x + w - 14, H - 120, { size: 27, max: 90, a: 'right', c: dark ? '#f0c964' : '#c5301f' }); } text(g, a, x + 14, H - 123, { size: 17, max: 90, w: 700, c: dark ? '#d8c594' : '#6a6558' }); text(g, b, x + w - 14 - pw, H - 121, { size: 23, min: 13, max: w - 28 - 46 - pw, a: 'right', c: ink }); };
+    const V = d.a || [0, 0], wins = V[0] + V[1]; pill(38, 326, wins > 1 || wins && V[2] ? '成績' : '最高', wins > 1 || wins && V[2] ? `優勝${wins}回${V[2] ? `・準優勝${V[2]}回` : ''}` : d.b || '—', c.win); pill(374, 218, c.st === 'renamed' ? 'いま' : c.st === 'closed' ? '閉校' : '直近', c.st === 'renamed' ? c.nn || '—' : c.st === 'closed' ? (c.end ? `${c.end}年` : '—') : d.l || '—');
     // いちばん下：段の印・いつの数字か・得点
     const n = rar + 1, sx = 52; for (let i = 0; i < n; i++) { if (rar >= 3) star(g, sx + i * 30, H - 72, 13, old ? '#e8c768' : rar === 4 ? '#e2a81c' : '#c8311f'); else { g.save(); g.translate(sx + i * 28, H - 72); g.rotate(Math.PI / 4); g.fillStyle = dark ? '#d9c184' : '#5e6675'; g.fillRect(-8, -8, 16, 16); g.restore(); } }
-    text(g, C.RAR[rar], sx + n * 30 - 4, H - 64, { size: 23, max: 60, c: ink }); text(g, `出場数は2025年夏（第107回）まで`, W / 2, H - 35, { size: 15, max: 300, a: 'center', w: 600, c: dark ? '#cbb887' : '#5b574b' });
+    text(g, C.RAR[rar], sx + n * 30 - 4, H - 64, { size: 23, max: 60, c: ink }); text(g, `出場数は2025年夏（第107回）まで`, im0 ? 44 : W / 2, H - 35, { size: 15, max: 250, a: im0 ? 'left' : 'center', w: 600, c: dark ? '#cbb887' : '#5b574b' }); if (im0) text(g, `写真：${P[1].length > 22 ? P[1].slice(0, 21) + '…' : P[1]}／${LIC[P[2]][0]}（加工）`, W - 44, H - 35, { size: 15, min: 10, max: 280, a: 'right', w: 600, c: dark ? '#cbb887' : '#5b574b' });
     if (rar === c.final && !hid) { rr(g, W - 146, H - 96, 108, 46, 10); g.fillStyle = dark ? '#caa24a' : '#1d2433'; g.fill(); text(g, String(c.pts), W - 92, H - 63, { size: 31, max: 92, a: 'center', c: dark ? '#1b1510' : '#fff' }); }
     g.restore(); g.save(); rr(g, 3, 3, W - 6, H - 6, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
   }
@@ -119,5 +121,5 @@
     logo(K.t[0], PW * .4, 918, 92, 460); logo(K.t[1], PW * .56, 1042, 146, 520); rr(g, PW / 2 - 150, 1058, 300, 46, 23); g.fillStyle = K.ink; g.fill(); g.lineWidth = 4; g.strokeStyle = K.hi[1]; g.stroke(); text(g, K.s, PW / 2, 1091, { size: 29, max: 270, a: 'center', c: '#fff' });
     return cv;
   }
-  root.PackCard = { W, H, PW, PH, CR, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
+  root.PackCard = { W, H, PW, PH, CR, LIC, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
 })(window);

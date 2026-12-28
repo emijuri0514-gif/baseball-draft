@@ -11,11 +11,11 @@
   let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', ...store.get(KEY, {}) }; const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, names = null, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
-  const ready = { now: () => J('data/pack/index.json?v=4').then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J('data/pack/legacy.json?v=4')).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.now;
+  const ready = { now: () => J('data/pack/index.json?v=5').then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J('data/pack/legacy.json?v=5')).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.now;
   const NOTE = { now: '野球部がある、いまの高校から5校', old: '休部・閉校した学校と、昔の校名から5校', day: '今日は、全員が同じ5校。1日1回' };
   const pz = p => String(p + 1).padStart(2, '0');
   // 引いた5校ぶんの詳細だけを読む
-  async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=4`))[c.id] || {}; } catch (e) { return {}; } }
+  async function detail(c) { if (c.st) return C.get('old', c.id) || {}; try { return (await J(`data/pack/p${pz(c.p)}.json?v=5`))[c.id] || {}; } catch (e) { return {}; } }
   const comOf = p => { const m = idx && idx.com[p]; return m ? [m.t, m.top].filter(Boolean).join('。') : ''; };
   async function full(c) { if (c.d) return c; const d = await detail(c); Object.defineProperty(c, 'd', { value: d, enumerable: false, configurable: true }); if (c.st) ['nn', 'end', 'yr', 'note'].forEach(k => { if (d[k]) Object.defineProperty(c, k, { value: d[k], enumerable: false, configurable: true }); }); return c; }
   const paint = async (cv, c, rar, hide) => { await full(c); return K.face(cv, c, { rar, d: c.d, com: comOf(c.p), pref: K.NAMES[c.p], hide }); };
@@ -98,10 +98,12 @@
       ${kind === 'day' ? btn('home', 'ほかのパックを開ける', '', 'main') : btn('more', 'もう1パック開ける', '', 'main')}<div class="rw">${btn('share', 'シェア')}${btn('rank', 'ランキング')}${btn('book', '図鑑')}</div>`);
     [...document.querySelectorAll('.five canvas')].forEach((cv, i) => paint(cv, P.cards[i], P.cards[i].final, false)); const t = $('#tot'), T = P.total, n = reduced() ? 1 : 26; for (let i = 1; i <= n; i++) { if (my !== seq) return; t.textContent = (T * i / n).toFixed(1).replace(/\.0$/, ''); if (n > 1) { if (i % 2) S.count(); await wait(26); } } S.done();
   }
+  // 甲子園の成績の内訳
+  const record = a => (a ? [[a[0] + a[1], `優勝${a[0] + a[1]}回（${[a[0] && `夏${a[0]}`, a[1] && `春${a[1]}`].filter(Boolean).join('・')}）`], [a[2], `準優勝${a[2]}回`], [a[3], `ベスト4 ${a[3]}回`], [a[4], `ベスト8 ${a[4]}回`]].filter(x => x[0]).map(x => x[1]).join('、') : '');
   // 大きく見る
   function zoom(c) {
     const o = document.createElement('div'); o.className = 'zm'; o.dataset.a = 'close'; o.innerHTML = `<div class="cd open big" data-r="${c.final}"><div class="in"><div class="f"><canvas></canvas><div class="holo r${c.final}${c.st ? ' old' : ''}"></div></div></div></div><div class="ob" id="obs"></div><button type="button" class="bt thin" data-a="close"><b>閉じる</b></button>`; document.body.appendChild(o);
-    paint(o.querySelector('canvas'), c, c.final, false).then(() => { const d = c.d; $('#obs').innerHTML = `<p>${esc(d.f || c.n)}${c.note ? `<small>${esc(c.note)}</small>` : ''}</p>${(d.ob || []).slice(3).map(p => `<span>${esc(p[0])}<small>${esc(p[3])}</small></span>`).join('')}${((c.st ? d.m : d.n) || 0) > 5 ? `<span><small>ほか${(c.st ? d.m : d.n) - 5}人</small></span>` : ''}`; }); tiltOn(o.querySelector('.cd'));
+    paint(o.querySelector('canvas'), c, c.final, false).then(() => { const d = c.d; $('#obs').innerHTML = `<p>${esc(d.f || c.n)}${c.note ? `<small>${esc(c.note)}</small>` : ''}</p>${c.win ? `<p class="win"><b>甲子園の成績 +${c.win}</b><small>${esc(record(d.a))}</small></p>` : ''}${(d.ob || []).slice(3).map(p => `<span>${esc(p[0])}<small>${esc(p[3])}</small></span>`).join('')}${((c.st ? d.m : d.n) || 0) > 5 ? `<span><small>ほか${(c.st ? d.m : d.n) - 5}人</small></span>` : ''}${d.ph ? `<p class="cr">写真：<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(d.ph[3].replace(/ /g, '_'))}" target="_blank" rel="noopener nofollow">${esc(d.ph[1])}</a>／${K.LIC[d.ph[2]][1] ? `<a href="${K.LIC[d.ph[2]][1]}" target="_blank" rel="noopener nofollow license">${K.LIC[d.ph[2]][0]}</a>` : K.LIC[d.ph[2]][0]}。切り抜いて、枠と文字を重ねています</p>` : ''}`; }); tiltOn(o.querySelector('.cd'));
   }
   function tiltOn(e) { const f = ev => { const p = ev.touches ? ev.touches[0] : ev, b = e.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (p.clientX - b.left) / b.width * 2 - 1)), y = Math.max(-1, Math.min(1, (p.clientY - b.top) / b.height * 2 - 1)); e.style.setProperty('--ry', `${x * 16}deg`); e.style.setProperty('--rx', `${-y * 12}deg`); e.style.setProperty('--mx', `${50 + x * 45}%`); e.style.setProperty('--my', `${50 + y * 45}%`); }; e.addEventListener('pointermove', f); e.addEventListener('pointerleave', () => ['--rx', '--ry', '--mx', '--my'].forEach(k => e.style.removeProperty(k))); }
   // ---------- 図鑑 ----------
@@ -115,7 +117,7 @@
   function odds() {
     const t = C.T; sheet('出やすさと、得点の決まり', `<table><tr><th></th>${C.RAR.map(r => `<th>${r}</th>`).join('')}</tr>${[['1・2枚目', t.odds[0]], ['3枚目', t.odds[2]], ['4枚目', t.odds[3]], ['5枚目', t.odds[4]], ['復刻', t.old]].map(([n, L]) => `<tr><th>${n}</th>${L.map(v => `<td>${v}%</td>`).join('')}</tr>`).join('')}</table>
       <p>はじめの段は、甲子園の出場数（春と夏の合計）で決まります。C 0回・U 1〜4回・R 5〜11回・SR 12〜24回・UR 25回から。</p><p>プロに進んだOBの実績で、1〜2段上がることがあります。レジェンド24点・タイトルか球宴10点・主力4点・プロ入り1点で、2人目からは半分ずつに減らして足します。人数が多いだけではURになりません。</p>
-      <p>得点＝出場数＋OBの点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍。同じ県がそろうなど、組み合わせの加点もあります。</p><p>${t.god * 100}%の割合で、5枚とも強い特別なパックが出ます。</p>`);
+      <p>甲子園の成績にも点がつきます。1回ごとに、優勝${t.win[0]}点・準優勝${t.win[1]}点・ベスト4 ${t.win[2]}点・ベスト8 ${t.win[3]}点。はじめての優勝は、さらに${t.first}点。</p><p>得点＝出場数＋OBの点＋成績の点。甲子園に出ていない学校はOBの点が${t.mulZero}倍、復刻は全体が${t.mulOld}倍。同じ県がそろうなど、組み合わせの加点もあります。</p><p>${t.god * 100}%の割合で、5枚とも強い特別なパックが出ます。</p>`);
   }
   function sheet(t, h) { const o = document.createElement('div'); o.className = 'sh'; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }
   // ---------- ランキング ----------
