@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '9';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '10';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -70,7 +70,7 @@
     D.n++; P.cards.forEach(c => { D.got[c.id] = (D.got[c.id] || 0) + 1; }); const lite = { k: kind, s: P.seed, t: P.total, d: today }; if (P.total > P.old) { D.best[kind] = { total: P.total, seed: P.seed, day: today }; P.isBest = true; } D.hist.unshift(lite); D.hist.length = Math.min(20, D.hist.length); if (kind === 'day') D.day = today; save(); track(`pack_open_${kind}`); return P;
   }
   async function onOpen() {
-    if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { if (c.d.ph) K.load(K.photo(c.d.ph)); }));
+    if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { K.pre(c, c.d); }));
     if (p3) await p3.tear(); busy = false; reveal();
   }
   // ---------- 1枚ずつめくる ----------

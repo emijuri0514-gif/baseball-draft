@@ -3,11 +3,14 @@
 (function (root) {
   'use strict';
   const W = 630, H = 880, C = root.PackCore, SANS = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic Medium","YuGothic","Meiryo",sans-serif', SERIF = '"Hiragino Mincho ProN","Noto Serif JP","Noto Serif CJK JP","Yu Mincho","YuMincho",serif';
-  // [画像, 横の中心（0〜1）, 縦の中心, 拡大]
+  // [画像, 横の中心（0〜1）, 縦の中心, 拡大, 学校の写真を置く側（l・r）]。SR・URは絵を大きく、学校の写真を小さく重ねる。C・U・Rは学校の写真を大きく出し、写真のない学校だけ絵にする
+  const A = (n, x, y, z, at) => [`images/pack/art/${n}.webp`, x, y, z, at];
   const ART = {
-    now: [[['images/candidate/farm-field.webp', .5, .5, 1], ['images/career/month-spring.webp', .5, .34, 1], ['images/career/month-jingu-june.webp', .5, .3, 1]], [['images/career/month-koshien-spring.webp', .5, .3, 1], ['images/candidate/next-univ.webp', .58, .5, 1], ['images/career/month-jingu-fall.webp', .5, .3, 1]], [['images/career/month-koshien-summer.webp', .5, .3, 1], ['images/career/paper-dayb.webp', .5, .4, 1], ['images/career/paper-dayp.webp', .5, .4, 1]],
-      [['images/career/paper-slide.webp', .5, .5, 1], ['images/career/paper-catcher2.webp', .5, .4, 1], ['images/career/paper-field.webp', .5, .42, 1], ['images/career/paper-throw.webp', .5, .4, 1]], [['images/career/paper-pitcher3.webp', .5, .42, 1], ['images/candidate/paper-batter.webp', .5, .42, 1], ['images/career/paper-batter3.webp', .5, .42, 1], ['images/candidate/paper-batter2.webp', .5, .4, 1]]],
-    old: [['images/career/month-office.webp', .5, .3, 1], ['images/career/retire.webp', .5, .5, 1], ['images/candidate/not-picked.webp', .5, .45, 1], ['images/candidate/paper-pitcher.webp', .5, .4, 1]]
+    area: [A('a0', .5, .4, 1), A('a1', .5, .4, 1), A('a2', .5, .4, 1), A('a3', .5, .4, 1), A('a4', .5, .4, 1), A('a5', .5, .4, 1), A('a6', .5, .4, 1), A('a7', .5, .4, 1)], // PackCore の AREA の順（北海道〜九州・沖縄）
+    n: [A('n-ground', .5, .4, 1)], r: [A('r-stand', .5, .4, 1), A('r-knock', .5, .4, 1)],
+    sr: [A('sr-runner', .5, .3, 1, 'l'), A('sr-catcher', .5, .345, 1, 'l'), A('sr-infield', .5, .4, 1, 'l'), A('sr-circle', .5, .37, 1, 'l')],
+    ur: [A('ur-pitcher', .5, .33, 1, 'l'), A('ur-batter', .5, .35, 1, 'r'), A('ur-win', .5, .38, 1, 'l'), A('ur-fire', .5, .4, 1, 'l')],
+    old: [A('old-school', .5, .4, 1), A('old-desk', .5, .4, 1)], oldsr: [A('old-desk', .5, .4, 1, 'l'), A('old-school', .5, .4, 1, 'l')], oldur: [A('old-pitcher', .5, .29, 1, 'l')]
   };
   // 地方ごとの色 [濃い, 薄い]
   const HUE = [['#3f8fbe', '#bfe0ef'], ['#4d9a4a', '#cfe8bd'], ['#c8453c', '#f5c9b8'], ['#4b69b8', '#c8d3f1'], ['#d08222', '#f8ddaa'], ['#8a4aa8', '#e2c8ec'], ['#1f9287', '#bce5dc'], ['#c43f78', '#f6c6d8']];
@@ -15,7 +18,8 @@
   const LIC = [['パブリックドメイン', ''], ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/deed.ja'], ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY ${v}`, `https://creativecommons.org/licenses/by/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ...['2.0', '2.1 JP', '2.5', '3.0', '4.0'].map(v => [`CC BY-SA ${v}`, `https://creativecommons.org/licenses/by-sa/${v.replace(' JP', '/jp')}/${v.includes('JP') ? '' : 'deed.ja'}`]), ['自由利用', '']];
   const photo = p => `images/pack/school/${p[0]}.webp`, imgs = {}, load = u => imgs[u] || (imgs[u] = new Promise(o => { const i = new Image(); i.onload = () => o(i); i.onerror = () => o(null); i.src = u; }));
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
-  const artOf = (c, rar) => { const L = c.st ? ART.old : ART.now[rar]; return L[hash(c.id) % L.length]; };
+  const artOf = (c, rar) => { const h = hash(c.id), up = ['sr', 'ur'][rar - 3], L = c.st ? ART[up ? 'old' + up : 'old'] : up ? ART[up] : h % 4 ? [ART.area[C.AREA[c.p]]] : rar === 2 ? ART.r : ART.n; return L[(h >>> 3) % L.length]; };
+  const pre = (c, d) => { if (d && d.ph) load(photo(d.ph)); for (const r of new Set([c.display, c.final])) if (r >= 3 || !(d && d.ph)) load(artOf(c, r)[0]); }; // めくる前に、使う絵を読んでおく
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const grad = (g, x0, y0, x1, y1, L) => { const q = g.createLinearGradient(x0, y0, x1, y1); L.forEach((c, i) => q.addColorStop(L.length > 1 ? i / (L.length - 1) : 0, c)); return q; };
@@ -56,17 +60,18 @@
   const PT = [0, 1, 4, 10, 24];
   // カードの表。o：{ rar（見せる段）, d（詳細）, com（県のひと言） }
   async function face(cv, c, o) {
-    const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, P = d.ph, im0 = P && await load(photo(P)), A = im0 ? ['', .5, .5, 1] : artOf(c, rar), im = im0 || await load(A[0]), hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
+    const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, P = d.ph, im0 = P && await load(photo(P)), A = im0 && !big ? ['', .5, .5, 1] : artOf(c, rar), im = big || !im0 ? await load(A[0]) : im0, hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
     cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, H, 34); g.clip(); foil(g, 0, 0, W, H, rar, old);
     const m = 22, bw = W - m * 2; g.save(); rr(g, m, m, bw, H - m * 2, 18); g.clip();
     // 下地：県の形を、うすく大きく
     g.fillStyle = dark ? grad(g, 0, 480, W, H, ['#241d16', '#0f0d0c']) : grad(g, 0, 440, W, H, [hue[1], '#fffdf6', hue[1]]); g.fillRect(m, m, bw, H); g.save(); g.globalAlpha = dark ? .16 : .2; drawPref(g, c.p, W * .72, 660, 330, hue[dark ? 1 : 0]); g.restore();
     // 絵
-    const ah = big ? 484 : 440, ay = big ? m : 92; g.save(); if (!big) { rr(g, 40, ay, W - 80, ah - 92 + 28, 8); g.clip(); } if (old) g.filter = rar >= 2 ? 'sepia(.75) contrast(1.12) brightness(.78)' : 'sepia(.85) brightness(1.02)'; cover(g, im, big ? m : 40, ay, big ? bw : W - 80, big ? ah : ah - 64, A[1], A[2], A[3]); g.filter = 'none';
+    const ah = big ? 484 : 440, ay = big ? m : 92; g.save(); if (!big) { rr(g, 40, ay, W - 80, ah - 92 + 28, 8); g.clip(); } const tone = rar >= 2 ? 'sepia(.75) contrast(1.12) brightness(.78)' : 'sepia(.85) brightness(1.02)'; if (old && im === im0) g.filter = tone; cover(g, im, big ? m : 40, ay, big ? bw : W - 80, big ? ah : ah - 64, A[1], A[2], A[3]); g.filter = 'none';
     if (big) { g.fillStyle = grad(g, 0, ay, 0, ay + 120, [dark || old ? 'rgba(12,9,6,.78)' : 'rgba(10,16,34,.72)', 'rgba(0,0,0,0)']); g.fillRect(m, ay, bw, 120); const q = g.createLinearGradient(0, ah - 130, 0, ah + m); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, dark ? '#1c1611' : old ? '#e6d4ae' : hue[1]); g.fillStyle = q; g.fillRect(m, ah - 130, bw, 160); } g.restore();
+    const inset = big && im0 ? () => { const w = 214, h = 154, x = A[4] === 'r' ? W - 40 - w : 42, y = 232; g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 14; g.shadowOffsetY = 4; g.fillStyle = old ? '#efe0b8' : '#fff'; rr(g, x, y, w, h, 7); g.fill(); g.restore(); g.save(); rr(g, x + 6, y + 6, w - 12, h - 12, 3); g.clip(); if (old) g.filter = 'sepia(.7) brightness(.95)'; cover(g, im0, x + 6, y + 6, w - 12, h - 12); g.restore(); } : null; // 学校の写真
     if (!big) { g.lineWidth = 4; g.strokeStyle = dark ? '#a9873e' : rar ? '#8b94a3' : '#a59f8e'; rr(g, 40, ay, W - 80, ah - 64, 8); g.stroke(); }
     // 県の印
-    g.restore(); if (big) ribbons(g, old, hash(c.id)); g.save(); const ex = big ? 98 : 92, ey = big ? 446 : 424; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0], dark ? '#1b1510' : '#fff', 11); g.restore(); drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0]);
+    g.restore(); if (big) ribbons(g, old, hash(c.id)); if (inset) inset(); g.save(); const ex = big ? 98 : 92, ey = big ? 446 : 424; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0], dark ? '#1b1510' : '#fff', 11); g.restore(); drawPref(g, c.p, ex, ey, big ? 104 : 88, old ? '#c79b46' : hue[0]);
     g.restore();
     // 上の段：区分・校名・出場数
     const lt = big ? '#fff' : ink, kd = KIND(c), num = String(c.kos), out = big ? (old ? '#1b1308' : '#14204a') : dark ? '#120d08' : '#fff';
@@ -107,10 +112,10 @@
   }
   // ---------- パックの包み（縦長の箔。上下は圧着のふち） ----------
   const PW = 640, PH = 1216, CR = 96; // CR：圧着のふちの高さ
-  const PACK = { now: { art: ['images/career/month-koshien-summer.webp', .5, .32, 1], c: ['#0f5fae', '#58b4ee', '#0b3f7c'], t: ['白球の', '夏'], s: '通常パック', ink: '#0a2a5a', hi: ['#ffffff', '#bfe4ff', '#4fa6ea'] }, old: { art: ['images/career/retire.webp', .5, .5, 1], c: ['#2a1d10', '#a98236', '#120c07'], t: ['よみがえる', '名門'], s: '復刻パック', ink: '#150d05', hi: ['#fff6d8', '#f0d182', '#b98a2c'] }, day: { art: ['images/career/paper-pitcher3.webp', .5, .45, 1], c: ['#a3261a', '#f0893c', '#5e120b'], t: ['今日の', '一番'], s: '今日の1パック', ink: '#3a0a05', hi: ['#ffffff', '#ffe2a8', '#f4a23c'] } };
+  const PACK = { now: { full: 1, art: A('pack-now', .5, .5, 1), c: ['#0f5fae', '#58b4ee', '#0b3f7c'], t: ['白球の', '夏'], s: '通常パック', ink: '#0a2a5a', hi: ['#ffffff', '#bfe4ff', '#4fa6ea'] }, old: { full: 1, art: A('pack-old', .5, .4, 1), c: ['#2a1d10', '#a98236', '#120c07'], t: ['よみがえる', '名門'], s: '復刻パック', ink: '#150d05', hi: ['#fff6d8', '#f0d182', '#b98a2c'] }, day: { full: 1, art: A('ur-fire', .5, .4, 1), c: ['#a3261a', '#f0893c', '#5e120b'], t: ['今日の', '一番'], s: '今日の1パック', ink: '#3a0a05', hi: ['#ffffff', '#ffe2a8', '#f4a23c'] } };
   async function pack(kind) {
     const K = PACK[kind], cv = mk(PW, PH), g = cv.getContext('2d'), im = await load(K.art[0]); g.fillStyle = grad(g, 0, 0, PW, PH, [K.c[0], K.c[1], K.c[0]]); g.fillRect(0, 0, PW, PH);
-    g.save(); g.beginPath(); g.rect(0, CR + 98, PW, PH - CR * 2 - 98); g.clip(); if (kind === 'old') g.filter = 'sepia(.8) contrast(1.15) brightness(.7)'; else g.filter = 'saturate(1.25) contrast(1.06)'; cover(g, im, 0, CR + 98, PW, PH - CR * 2 - 98, K.art[1], K.art[2], K.art[3]); g.filter = 'none';
+    g.save(); g.beginPath(); g.rect(0, CR + 98, PW, PH - CR * 2 - 98); g.clip(); if (kind === 'old') g.filter = 'brightness(1.25)'; else g.filter = 'saturate(1.12) contrast(1.04)'; cover(g, im, 0, CR + 98, PW, PH - CR * 2 - 98, K.art[1], K.art[2], K.art[3]); g.filter = 'none';
     if (!K.full) { // 仮の絵のときだけ、手前に飛んでくる白球を描く
       const r = C.rng(5); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 30; i++) { const a = r() * 6.28, q = g.createLinearGradient(PW * .5, 560, PW * .5 + Math.cos(a) * 700, 560 + Math.sin(a) * 700); q.addColorStop(0, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.strokeStyle = q; g.lineWidth = 2 + r() * 16; g.beginPath(); g.moveTo(PW * .5 + Math.cos(a) * 150, 560 + Math.sin(a) * 150); g.lineTo(PW * .5 + Math.cos(a) * 760, 560 + Math.sin(a) * 760); g.stroke(); } g.globalCompositeOperation = 'source-over'; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; ball(g, PW * .5, 560, 172, .6); g.restore();
     } g.fillStyle = grad(g, 0, 800, 0, PH - CR, ['rgba(0,0,0,0)', K.ink]); g.fillRect(0, 800, PW, PH - CR - 800); g.restore();
@@ -123,5 +128,5 @@
     logo(K.t[0], PW * .4, 918, 92, 460); logo(K.t[1], PW * .56, 1042, 146, 520); rr(g, PW / 2 - 150, 1058, 300, 46, 23); g.fillStyle = K.ink; g.fill(); g.lineWidth = 4; g.strokeStyle = K.hi[1]; g.stroke(); text(g, K.s, PW / 2, 1091, { size: 29, max: 270, a: 'center', c: '#fff' });
     return cv;
   }
-  root.PackCard = { W, H, PW, PH, CR, LIC, photo, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
+  root.PackCard = { W, H, PW, PH, CR, LIC, photo, pre, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
 })(window);
