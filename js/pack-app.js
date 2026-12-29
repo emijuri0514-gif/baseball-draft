@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '27';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '28';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -50,12 +50,14 @@
     const my = seq; ldp(12); ready[kind]().then(() => { if (my !== seq) return; ldp(40); PackPanels.fill(); return stage(); }).catch(() => { if (my === seq) $('#stage').innerHTML = '<div class="ld">学校の一覧を読み込めませんでした。時間をおいて、もう一度開いてください</div>'; });
   }
   function kill() { if (p3) { p3.dispose(); p3 = null; } }
-  async function stage() {
-    const host = $('#stage'), my = seq; if (!host) return; const clear = () => host.querySelectorAll('.sk3,.ldt,.flat').forEach(e => e.remove());
-    const flat = async () => { kill(); const cv = await K.pack(kind); if (my !== seq) return; clear(); cv.className = 'flat'; host.appendChild(cv); cv.onclick = () => act.pick(); };
+  let lost = 0; async function stage() {
+    const host = $('#stage'), my = seq; if (!host) return; const clear = x => host.querySelectorAll(`.sk3,.ldt,.flat${x || ''}`).forEach(e => e.remove());
+    const flat = async () => { if (my !== seq) return; kill(); const cv = await K.pack(kind); if (my !== seq) return; clear(',.pk3,.ar,.swp'); cv.className = 'flat'; host.appendChild(cv); cv.onclick = () => act.pick(); };
+    // 端末の都合で立体の表示が切れたら、作り直す。何度も切れる端末では、平らな絵にする
+    const again = () => { if (my !== seq) return; if (++lost > 3) { flat(); return; } kill(); seq++; host.classList.remove('sw'); host.innerHTML = SKEL; stage(); };
     if (!Pack3D.can() || reduced()) return flat();
     try {
-      const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: flat }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
+      const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: again }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
       if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join('') + '<p class="swp">左右になぞって、好きな1つを選べる</p>');
       // 手がすいたら、ほかの種類の絵も用意しておく（切り替えたときに待たせない）
       setTimeout(() => { if (my === seq && view === 'home') ready.old().then(() => Object.keys(SHORT).reduce((a, k) => a.then(() => (my === seq && p3 && view === 'home' ? p3.warm(k) : 0)), Promise.resolve())).catch(() => 0); }, 900);
