@@ -385,6 +385,7 @@
     if (s === 'finish') { const sec = document.createElement('section'), from = app.firstElementChild; sec.className = 'sg-screen'; while (from.children[1]) sec.appendChild(from.children[1]); rest.appendChild(sec); }
     if (!ads) return;
     new Set(Object.values(AD_OF)).forEach(k => ads[k === AD_OF[s] ? 'show' : 'hide'](`candidate_${k}`));
+    ads[s === 'setup1' || (AD_OF[s] && AD_OF[s] !== 'roll' && s !== 'rush') ? 'show' : 'hide']('candidate_side'); // 横の枠：抽選と会議の画面では出さない
   }
   // スマホの「戻る」：ページの外に出さず、1つ前の画面に戻す。戻れない画面（抽選・ドラフトの後など）では、その画面のまま
   let guarded = false;
