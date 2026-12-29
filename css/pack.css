@@ -130,3 +130,5 @@ body[data-kind="mei"] { background: linear-gradient(#dfe7f6, #fbf7ea 48%, #ecdfb
 /* 寸評 */
 .fx1 { margin: 10px 0 12px; padding: 0; list-style: none; text-align: left; } .fx1 li { padding: 7px 0 7px 16px; border-bottom: 1px solid rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; line-height: 1.5; background: radial-gradient(circle, #ffd24a 0 3px, transparent 3.5px) 1px 14px / 8px 8px no-repeat; }
 @media (min-width: 980px) { .fnd { margin-top: 10px; } }
+.obt th { white-space: nowrap; text-align: left; } .obt td { text-align: left; line-height: 1.5; } .obt td:last-child { white-space: nowrap; text-align: right; }
+.ci span { text-wrap: balance; }

@@ -3,7 +3,7 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '26';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '27';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
@@ -108,10 +108,10 @@
     tip(last ? lastTip() : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
-  const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
+  const CI = [0, 620, 760, 1000, 1250, 1700];
   // OBのカットイン。実績で色が変わる：青 → 緑 → 赤 → 金 → 虹
-  async function cutin(p, i, my) {
-    const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${CN[k]}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p[2], i)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
+  async function cutin(p, my) {
+    const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${C.obName(p)}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
     try { await pause(CI[k], my); } finally { e.remove(); rv.classList.remove('dim'); }
   }
   // とばす：調べるところだけを飛ばす。めくり終わりを待ってから、決まったカードをかならず見せ、「次へ」で進む
@@ -125,7 +125,7 @@
       } else if (R.hint[i] && !R.fast) { rv.classList.add('dim'); S.think(0); await pause(520, my); S.think(2); await pause(420, my); rv.classList.remove('dim'); }
       S.flip(); e.classList.add('open'); e.style.removeProperty('--z'); setHolo(e, c.display, c); const t0 = Date.now(); let at = c.display; if (last) tip('記録を調べている'); await pause(520, my); if (ob.length) tip(`プロに進んだOBが${(c.st ? c.d.m : c.d.n) || c.d.ob.length}人`);
       // 点の小さいOBから順に。出るたびに、カードの表に名前が入る
-      for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], q, my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
+      for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
       for (let r = c.display + 1; r <= c.final && !R.fast; r++) { // 1段ずつ：暗くなって、力をためて、変わる
         const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#c98ae0', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#b06bff', '#ff8a3c'])[r]); tip('レア度が上がる'); S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 640 : 560 + k * 130, my); if (R.fast) break;
         await paint(cv, c, r, r < c.final, 9); if (my !== seq) return; at = r; setHolo(e, r, c); pop(); cry(r); rv.classList.remove('dim'); await pause(r === c.final ? 520 : 380, my);
