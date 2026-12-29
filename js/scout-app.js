@@ -818,6 +818,7 @@
           ${pro ? `<p class="res" style="${teamCss(run.result.team)}"><b>${run.result.team}</b><span>${run.result.rankLabel}</span></p>` : '<p class="res none"><b>プロ入りならず</b></p>'}
           <ol class="sg-trail">${rows.map(x => x).join('')}</ol><p class="sg-note">総合は能力の平均。評価は、スカウトが守備位置に合わせて見る点${(run.log || []).some(x => x && x.pn) ? '。調査書の→は、記者会見で増えた数' : ''}</p>
           ${pro ? `<dl class="sg-life"><div><dt>はじめ</dt><dd>${esc(debutText(run.career, run.season))}</dd></div><div><dt>通算${run.career.tot.g ? '<button type="button" class="sg-recgo mini" data-act="toStats">くわしく</button>' : ''}</dt><dd>${esc(careerLine(run.career))}<small>${esc(careerHeadline(run.career))}</small></dd></div>${(run.career.used || []).filter(u => u.pay).map(u => `<div><dt>FA</dt><dd>${u.own ? `${u.team}に残留` : `${u.team}へ`}（${run.career.seasons[u.i].age}歳、${faText(u)}）</dd></div>`).join('')}${usRow(run.career.major)}<div><dt>生涯年俸</dt><dd>${SC.yen(run.career.totalManYen)}</dd></div></dl>` : ''}
+          <div id="gotBox"></div>
         </div>
         ${twoPro() && !run.savedSid ? `<div class="scout-paper sg-card sg-saveas"><div class="sg-label">AIドラフトには、どちらで連れていく？</div>${chips('saveSide', [['pitcher', '投手として'], ['batter', '野手として']], run.saveSide || run.mode, 'c2')}</div>` : ''}
         ${btn('save', run.savedSid ? '保存しました' : 'この選手を保存する', run.savedSid ? 'AIドラフトの最初の画面で選べます' : 'AIドラフトに連れていける', run.savedSid ? 'dark' : 'primary', run.savedSid ? 'disabled' : '')}
@@ -842,9 +843,9 @@
       const sb = loadScrap(), list = loadSaved();
       return `<div class="scout-paper sg-card">
           <div class="sg-label">ドラフト1位を出した球団<small>${NPB12.filter(n => sb.teams1st[n]).length}/12</small></div>
-          <div class="sg-stamps">${NPB12.map(n => `<span class="${sb.teams1st[n] ? 'on' : ''}">${n}</span>`).join('')}</div>
+          <div class="sg-stamps">${NPB12.map(n => `<span class="${sb.teams1st[n] ? 'on' : ''} ${n.length > 5 ? 'long' : ''}">${n}</span>`).join('')}</div>
           <div class="sg-label">実績<small>${BADGES.filter(b => sb.badges[b.id]).length}/${BADGES.length}</small></div>
-          <ul class="sg-badges">${BADGES.map(b => `<li class="${sb.badges[b.id] ? 'on' : ''}"><i>${sb.badges[b.id] ? '済' : ''}</i><div><b>${b.title}</b><small>${b.desc}</small></div></li>`).join('')}</ul>
+          <div id="badgeBox">${badgeList(sb)}</div>
           <button type="button" class="sg-link quiet" data-act="resetScrap">スクラップ帳の記録を消す</button>
         </div>
         ${loadRecent().length ? `<div class="scout-paper sg-card"><div class="sg-label">最近の候補生<small>新しい順・${RECENT_MAX}人まで</small></div><ul class="sg-recent">${loadRecent().map(e => `<li><b>${esc(e.n)}</b><span>${esc(e.pos)}・総合${e.avg}（${e.rar}）</span><em>${esc(e.res)}</em>${e.e ? `<button type="button" class="sg-mini" data-act="saveRecent" data-v="${esc(e.e.sid)}" ${loadSaved().some(x => x.sid === e.e.sid) ? 'disabled' : ''}>${loadSaved().some(x => x.sid === e.e.sid) ? '保存ずみ' : '保存'}</button>` : ''}</li>`).join('')}</ul></div>` : ''}
@@ -1352,7 +1353,7 @@
   const guessHit = () => !!(run.draft && run.draft.guess && run.draft.letters > 1 && !run.draft.noGuess && run.draft.guess === run.draft.team);
   let drNext = null, drSkip = null, drGuess = null;
   function settleDraft() {
-    const d = run.draft, r = d.finalRound, q = inquiry(); logStage();
+    const d = run.draft, r = d.finalRound, q = inquiry(); logStage(); if (r === 1) run.bidTop = Math.max(run.bidTop || 0, d.bidCount); // 断った年の競合も、実績では数える
     if (r === 8) {
       logNow().out = '指名漏れ';
       if (run.stage !== 'dokuritsu') { run.result = { kind: 'miss', letters: d.letters }; run.boost = true; run.revenge = true; run.seedNext = newSeed(); run.plan = null; }
@@ -1508,12 +1509,12 @@
     });
   }
   async function playCareer(tok) {
-    if (run.careerDone) { unlock(true); return; }
+    if (run.careerDone) { unlock(); return; }
     const box = $('years'), o = stopOf(run.career), from = shownYears(); box.scrollTop = box.scrollHeight; await wait(400);
     for (const x of yearRows().slice(from, o ? o.i + 1 : undefined)) { if (tok !== token) return; box.insertAdjacentHTML('beforeend', x.html); box.scrollTop = box.scrollHeight; if (x.big) sfx.stamp(true); else sfx.tick(); await wait(x.big ? 820 : 260); }
     if (tok !== token) return; await wait(300); if (tok !== token) return;
     if (o) { run.yearsShown = o.i + 1; save(); foot('careerFoot', careerNext()); sfx.fanfare(); return; }
-    unlock(true); run.careerDone = true; save(); $('careerSum').hidden = false; foot('careerFoot', careerNext()); $('careerSum').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    unlock(); run.careerDone = true; save(); $('careerSum').hidden = false; foot('careerFoot', careerNext()); $('careerSum').scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
     if (feats(run.career).any) { sfx.fanfare(); } else sfx.stamp(true);
   }
   // メジャーでの成績の決まり方。日本からメジャーに移った選手の、前と後の変化から計算している（数字は js/scout-core.js の TO_MLB）
@@ -1545,38 +1546,41 @@
   // ---------- スクラップ帳（この端末だけに置く） ----------
   const SCRAP_KEY = K('scrapbook_v1');
   const NPB12 = ['巨人', '阪神', 'DeNA', '広島', 'ヤクルト', '中日', 'ソフトバンク', '日本ハム', 'ロッテ', '楽天', 'オリックス', '西武'];
-  const BADGES = [ // id は保存済みの記録とそろえるため変えない
-    { id: 'bid_monster', title: '競合の怪物', desc: '3球団以上の1位指名が競合する' },
-    { id: 'full_inquiry', title: '全球団から調査書', desc: '12球団すべてから調査書が届いてプロ入り' },
-    { id: 'gekokujo', title: '下克上', desc: '4位以下・育成から、1年目にタイトル' },
-    { id: 'rank_bound_win', title: '強気の交渉', desc: '上位縛りで、3位以内の指名' },
-    { id: 'indie_revenge', title: '逆襲のプロ入り', desc: '指名漏れや入団拒否から、出直してプロ入り' },
-    { id: 'trend_rider', title: '時代の寵児', desc: 'その年の指名傾向が追い風で、1位指名' },
-    { id: 'meikyukai', title: '金字塔', desc: '2000安打・400本塁打・300盗塁・200勝・250セーブ・250ホールド・2000奪三振のどれか' },
-    { id: 'yomi', title: '読みどおり', desc: '予想した球団から指名される' },
-    { id: 'upset', title: '大逆転', desc: '調査書をもらっていない球団から指名される' },
-    { id: 'soushi', title: '相思相愛', desc: '記者会見で「行きたい」と話した球団から指名される' },
-    { id: 'one_heart', title: '一途', desc: 'ほかの球団を断って待ち、意中の球団から指名される' },
-    { id: 'major', title: '海を渡る', desc: 'メジャーの試合に出場する' },
-    { id: 'major_title', title: '世界が認めた', desc: 'メジャーでタイトルを獲るか、世界一になる' },
-    { id: 'two_pro', title: '二刀流', desc: '二刀流のまま入団して、一軍の試合に出る' },
-    { id: 'two_dd', title: '投げて、打って', desc: '同じ年に、二桁勝利と二桁本塁打' },
-    { id: 'legend_dna', title: '伝説のDNA', desc: 'Sランクの能力か、OBの能力を2つ以上' }
-  ];
+  const BD = window.ScoutBadges, BADGES = BD.LIST; // 実績の一覧と条件
   function loadScrap() {
     const r = store.get(SCRAP_KEY) || {}, o = x => (x && typeof x === 'object' ? x : {});
-    return { teams1st: o(r.teams1st), badges: o(r.badges) };
+    return { teams1st: o(r.teams1st), badges: o(r.badges), routes: o(r.routes), pos1st: o(r.pos1st), n: Number.isFinite(r.n) ? r.n : loadRecent().filter(x => x.res !== 'プロ入りならず').length }; // n：プロ入りした人数。数え始める前のぶんは「最近の候補生」から
   }
-  function unlock(withCareer) {
-    const sb = loadScrap(), r = run.result, got = [];
-    if (r.finalRound <= 1.5 && NPB12.includes(r.team) && !sb.teams1st[r.team]) { sb.teams1st[r.team] = run.name; got.push(`${r.team}のドラフト1位`); }
-    const add = (id, ok) => { if (ok && !sb.badges[id]) { sb.badges[id] = true; got.push(`「${BADGES.find(b => b.id === id).title}」`); } };
-    add('bid_monster', r.bidCount >= 3); add('full_inquiry', r.letters >= 12); add('gekokujo', r.finalRound >= 4 && run.season.titles.length > 0);
-    add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3); add('indie_revenge', run.revenge); add('yomi', guessHit()); add('upset', r.upset); add('soushi', r.love); add('one_heart', r.love && wishes().includes(r.team)); add('trend_rider', r.finalRound <= 1.5 && r.trendTone === 'good');
-    add('legend_dna', run.parts.some(p => p.val >= 90) || run.parts.filter(p => p.team && p.team.includes('OB')).length >= 2);
-    add('meikyukai', withCareer && feats(run.career).marks.length > 0);
-    const us = withCareer && run.career.major; add('two_pro', withCareer && run.career.way && run.career.seasons.some(x => x.way === 'two' && x.gp && x.gb)); add('two_dd', withCareer && run.career.seasons.some(SC.isDD)); add('major', us && us.tot.g > 0); add('major_title', us && (us.titles.length > 0 || us.ws > 0));
-    if (got.length) { store.set(SCRAP_KEY, sb); toast(`スクラップ帳に追加：${got.join('、')}`, 3600); }
+  // この候補生があてはまる実績の id
+  function badgesOf(sb) {
+    const r = run.result, c = r.kind === 'pro' ? run.career : null;
+    return BD.check({ r, run, bid: Math.max(run.bidTop || 0, c ? r.bidCount : 0), guess: guessHit(), wish: wishes().includes(r.team), c, first: c ? run.season.titles : [], feats: c ? feats(c) : null, sb });
+  }
+  function unlock() {
+    const sb = loadScrap(), r = run.result, got = [], pro = r.kind === 'pro';
+    if (pro && !run.tallied) { // 1人につき1回だけ数える
+      run.tallied = true; sb.n++; sb.routes[run.stage] = true;
+      if (r.finalRound <= 1.5) (twoPro() ? [run.position, run.two.position] : [run.position]).forEach(k => { sb.pos1st[k] = true; });
+    }
+    if (pro && r.finalRound <= 1.5 && NPB12.includes(r.team) && !sb.teams1st[r.team]) { sb.teams1st[r.team] = run.name; got.push(`${r.team}のドラフト1位`); }
+    const ids = BD.rare([...badgesOf(sb)].filter(id => !sb.badges[id])); ids.forEach(b => { sb.badges[b.id] = true; });
+    if (ids.length) run.got = (run.got || []).concat(ids.map(b => b.id));
+    store.set(SCRAP_KEY, sb); save();
+    const say = ids.map(b => `「${b.title}」`).concat(got); if (say.length) toast(`スクラップ帳に追加：${say.slice(0, 2).join('、')}${say.length > 2 ? `ほか${say.length - 2}つ` : ''}`, 3600);
+  }
+  // まとめに出す「はじめて取った実績」。出にくい順に6つまで
+  const GOT_MAX = 6;
+  function gotHTML() {
+    const l = BD.rare(run.got || []); if (!l.length) return '';
+    return `<div class="sg-got"><p>はじめて取った実績<small>${l.length}つ</small></p><div>${l.slice(0, GOT_MAX).map(b => `<span class="${b.one >= RARE ? 'rare' : ''}">${b.title}</span>`).join('')}${l.length > GOT_MAX ? `<i>ほか${l.length - GOT_MAX}つ</i>` : ''}</div></div>`;
+  }
+  const RARE = 100; // 100人に1人より出にくい実績は、金色の印にする
+  let badgeTab = 'draft';
+  function badgeList(sb) {
+    const l = BADGES.filter(b => b.g === badgeTab), tabs = BD.GROUPS.map(([k, t]) => { const a = BADGES.filter(b => b.g === k); return [k, `${t}<small>${a.filter(b => sb.badges[b.id]).length}/${a.length}</small>`]; });
+    const say = b => (b.id === 'pro_10' || b.id === 'pro_100' ? `いま${sb.n}人` : b.id === 'all_12' ? `いま${NPB12.filter(n => sb.teams1st[n]).length}球団` : b.id === 'route_4' ? `いま${BD.ROUTES.filter(k => sb.routes[k]).length}つ` : b.id === 'pos_12' ? `いま${BD.POS.filter(k => sb.pos1st[k]).length}か所` : '');
+    return `${chips('badgeTab', tabs, badgeTab, 'c3 sg-btabs')}<ul class="sg-badges">${l.map(b => { const on = sb.badges[b.id]; return `<li class="${on ? 'on' : ''} ${b.one >= RARE ? 'rare' : ''}"><i>${on ? '済' : ''}</i><div><b>${b.title}</b><small>${b.desc}</small></div><em>${b.one ? `${b.one.toLocaleString()}人に<br>1人` : on ? '' : say(b)}</em></li>`; }).join('')}</ul>
+          ${l.some(b => b.one) ? '<p class="sg-note">「◯人に1人」は、守備位置もタイプもばらばらに、4,500人を自動で育てて数えた目安</p>' : ''}`;
   }
 
   // ---------- 選手の保存（10人まで。AIドラフト〔index.html〕の「ガチャの選手も入れる」で読む。形を変えるときは index.html の読み込み側も直す） ----------
@@ -1741,7 +1745,7 @@
     course() { loadShow().catch(() => {}); new Image().src = PHOTO.meet; }, press() { loadShow().catch(() => {}); }, meet: playMeet, bound() { loadShow().catch(() => {}); }, roll: playRoll, letters: playLetters, draft: playDraft, paper(t) { showNews('draft', t); ScoutJersey.prepare(PHOTO.sign).catch(() => {}); }, legend: t => showNews('legend', t), spark: playSpark, roll2: playRoll, policy(t) { const q = run.result.nego; if (!q) return; setTimeout(() => { if (t !== token) return; if (q.st === 'said') sfx[q.d >= 8 ? 'hit' : q.d >= 3 ? 'read' : 'miss'](); else if (q.st === 'ok') sfx.fanfare(); else if (q.st === 'no') sfx.miss(); }, fastOn || reduced() ? 40 : q.st === 'ok' || q.st === 'no' ? 1500 : 500); }, async feat(t) { run.ddSeen = true; save(); await showNews('feat', t); if (t === token) await drawMoved(t, 'feat'); }, async moved(t) { await showNews('moved', t); if (t === token) await drawMoved(t); }, async fasign(t) { await showNews('fasign', t); if (t === token) await drawMoved(t, 'fasign'); },
     result(t) { if (run.result.kind === 'pro') ScoutJersey.draw($('jersey'), { src: PHOTO.sign, name: backOfRun(), no: run.result.jerseyNo, team: run.result.team }).then(() => setTimeout(() => { if (t === token) sfx.stamp(true); }, reduced() ? 0 : 640)); }, // 背番号が付いたら音
     career: playCareer,
-    finish() { if (run.career) unlock(true); addRecent(); renderShare(); }, share() { renderShare(); }, rush: playRush
+    finish() { unlock(); addRecent(); renderShare(); const g = $('gotBox'); if (g) g.innerHTML = gotHTML(); }, share() { renderShare(); }, rush: playRush
   };
 
   // ---------- 押したときの動き ----------
@@ -1830,7 +1834,8 @@
     save() { saveRun(); },
     saveRecent(el) { const x = loadRecent().find(q => q.e && q.e.sid === el.dataset.v), l = loadSaved(); if (!x || l.some(q => q.sid === x.e.sid)) return; if (l.length >= SAVE_MAX) { toast(`保存は${SAVE_MAX}人までです。下の「保存した選手」から1人消してください`, 3200); return; } l.push(x.e); if (!store.set(SAVE_KEY, l)) { toast('このブラウザでは保存できませんでした'); return; } track('scout_save'); if (run && run.recentSid === x.e.sid) { run.savedSid = x.e.sid; save(); } go('collection'); toast(`保存しました（${l.length}/${SAVE_MAX}）`); }, swapSaved(el) { saveRun(el.dataset.v); },
     delSaved(el) { const l = loadSaved(), e = l.find(x => x.sid === el.dataset.v); if (e && confirm(`${e.name} を消しますか？`)) { store.set(SAVE_KEY, l.filter(x => x !== e)); go('collection'); } },
-    resetScrap() { if (confirm('スクラップ帳の記録を消しますか？（保存した選手は消えません）')) { store.del(SCRAP_KEY); go('collection'); } },
+    resetScrap() { if (confirm('スクラップ帳の記録を消しますか？（保存した選手は消えません）')) { store.set(SCRAP_KEY, { teams1st: {}, badges: {}, routes: {}, pos1st: {}, n: 0 }); go('collection'); } },
+    badgeTab(el) { badgeTab = el.dataset.v; $('badgeBox').innerHTML = badgeList(loadScrap()); },
     format(el) { shareFormat = el.dataset.v; document.querySelectorAll('[data-act=format]').forEach(b => b.classList.toggle('on', b === el)); renderShare(); },
     saveImage() { track('scout_image_save'); saveImage(); },
     postX() { track('scout_share_x'); window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText())}`, '_blank', 'noopener,noreferrer'); },
