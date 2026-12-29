@@ -1,0 +1,12 @@
+/* ドラフト候補ガチャ：スクラップ帳の実績の並びと、まとめの「はじめて取った実績」 */
+.sg-chips.sg-btabs { gap: 5px; } .sg-btabs .sg-chip { min-height: 48px; padding: 5px 2px; font-size: 14px; line-height: 1.3; }
+.sg-badges li { align-items: center; } .sg-badges div { flex: 1; min-width: 0; } .sg-badges b { font-size: 15px; }
+.sg-badges em { flex: none; width: 66px; font-size: 13px; font-style: normal; font-weight: 800; line-height: 1.35; text-align: right; color: #57534e; }
+.sg-badges li { color: #78716c; } .sg-badges li.on b { color: #1c1917; }
+.sg-badges li.rare em { color: #92400e; } .sg-badges li.rare.on i { border-color: #b45309; background: #fef3c7; color: #92400e; }
+.sg-got { margin-top: 12px; } .sg-got p { margin: 0 0 6px; font-size: 15px; font-weight: 900; } .sg-got p small { margin-left: 8px; font-size: 13.5px; font-weight: 700; color: #57534e; }
+.sg-got div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sg-got span { padding: 4px 10px; border: 2px solid #b91c1c; border-radius: 999px; background: #fff; color: #b91c1c; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.sg-got .rare { border-color: #b45309; background: #fef3c7; color: #92400e; } .sg-got i { font-size: 14px; font-style: normal; font-weight: 800; color: #57534e; }
+.sg-stamps .long { font-size: 11.5px; letter-spacing: -.06em; }
+.sg-badges small { text-wrap: pretty; word-break: auto-phrase; }
