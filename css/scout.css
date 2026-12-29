@@ -416,3 +416,6 @@ body:has(.sg-omen, .sg-rush, .sg-mob, .dr-cut, .dr-phone, .sg-sheet:not([hidden]
 .sg-major .clubs span { padding: 4px 10px; border: 1.5px solid #1f5a3c; border-radius: 6px; color: #1f5a3c; font-size: 15px; font-weight: 900; }
 .sg-major .sg-option { padding: 9px 12px; margin-bottom: 6px; }
 .sg-major .sg-option.on { border-color: #1f5a3c; background: #1f5a3c; }
+/* 横の広告の枠：ゲーム（広い画面で幅532px）の右の空いている所。狭い画面では出さない（幅0なので広告も読み込まない） */
+.ad-break.sg-side { display: none; }
+@media (min-width: 1240px) { .ad-break.sg-side:not([hidden]) { display: block; position: absolute; top: 72px; left: calc(50% + 266px + clamp(44px, (50vw - 566px) / 2, 100px)); width: 300px; margin: 0 !important; } }
