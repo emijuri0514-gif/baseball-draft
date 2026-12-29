@@ -62,6 +62,13 @@
     { g: 'us', id: 'us_rookie', one: 80, title: 'メジャー新人王', desc: 'メジャー1年目に新人王' },
     { g: 'us', id: 'us_deal', one: 120, title: '総額300億円', desc: 'メジャーの球団と、総額300億円以上の契約を結ぶ' },
     { g: 'us', id: 'us_best', one: 500, title: 'メジャーの頂点', desc: 'メジャーで、MVPかサイ・ヤング賞' },
+    { g: 'us', id: 'us_direct', title: '直接、海の向こうへ', desc: '日本のプロ野球に入らず、メジャーの球団と契約する' },
+    { g: 'us', id: 'us_climb', title: '這い上がり', desc: '日本のプロ野球に入らず、マイナーからメジャーの試合に出る' },
+    { g: 'us', id: 'us_test', title: 'テスト生の星', desc: '入団テストから、メジャーの試合に出る' },
+    { g: 'us', id: 'us_climb_fa', title: '下からの大型契約', desc: 'マイナーから上がり、メジャーで6年働いてFAになる' },
+    { g: 'us', id: 'us_raid', title: '強行指名', desc: 'メジャー挑戦を表明したのに、ドラフトで指名される' },
+    { g: 'us', id: 'us_turn', title: '一転、入団', desc: '強行指名した球団と話し合って、入団する' },
+    { g: 'us', id: 'us_home', title: '逆輸入', desc: 'アメリカから帰って、ドラフトで指名される' },
 
     { g: 'two', id: 'two_pro', one: 60, title: '二刀流', desc: '二刀流のまま入団して、一軍の試合に出る' },
     { g: 'two', id: 'two_first', one: 150, title: '二刀流のドラ1', desc: '二刀流のまま、ドラフト1位でプロ入り' },
@@ -85,10 +92,12 @@
     add('bid_monster', bid >= 3); add('bid_5', bid >= 5); add('bid_8', bid >= 8); add('bid_12', bid >= 12);
     add('all_12', NPB12.every(n => sb.teams1st[n])); add('route_4', ROUTES.every(k => sb.routes[k])); add('pos_12', POS.every(k => sb.pos1st[k])); add('pro_10', sb.n >= 10); add('pro_100', sb.n >= 100);
     add('legend_dna', run.parts.some(p => p.val >= 90) || run.parts.filter(p => p.team && p.team.includes('OB')).length >= 2);
+    add('us_raid', !!run.usRaid); add('us_turn', !!r.raid); add('us_home', !!run.past && r.kind === 'pro');
     if (!c) return got;
+    if (c.direct) { add('us_direct', true); add('us_climb', !!(c.major && c.major.tot.g)); add('us_test', c.direct.test && !!(c.major && c.major.tot.g)); add('us_climb_fa', !!(c.major && c.major.deal)); }
     const top = r.finalRound <= 1.5; // 外れ1位も1位に数える
-    add('solo_first', r.finalRound === 1 && r.bidCount === 1); add('full_inquiry', r.letters >= 12); add('trend_rider', top && r.trendTone === 'good'); add('hs_first', top && run.stage === 'hs'); add('ind_first', top && run.stage === 'dokuritsu');
-    add('indie_revenge', run.revenge); add('revenge_first', run.revenge && top); add('upset', r.upset); add('yomi', guess); add('soushi', r.love); add('one_heart', r.love && wish); add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3);
+    add('solo_first', r.finalRound === 1 && r.bidCount === 1); add('full_inquiry', r.kind === 'pro' && r.letters >= 12); add('trend_rider', top && r.trendTone === 'good'); add('hs_first', top && run.stage === 'hs'); add('ind_first', top && run.stage === 'dokuritsu' && !run.past);
+    add('indie_revenge', run.revenge && r.kind === 'pro'); add('revenge_first', run.revenge && top); add('upset', r.upset); add('yomi', guess); add('soushi', r.love); add('one_heart', r.love && wish); add('rank_bound_win', run.bound === 'top3' && r.finalRound <= 3);
     const S = c.seasons, jp = S.filter(x => !x.us), us = S.filter(x => x.us), won = a => a.flatMap(x => x.won || []), jw = won(jp), uw = won(us), has = (a, w) => a.includes(w), cnt = (a, w) => a.filter(x => x === w).length;
     const all = k => S.reduce((n, x) => n + (x[k] || 0), 0), year = f => jp.some(f), era = x => (x.ip >= 143 ? x.er * 9 / x.ip : 99), t1 = S.find(x => (x.won || []).length), m = c.major, ik = r.finalRound === 7;
     add('gekokujo', r.finalRound >= 4 && S.slice(0, 3).some(x => (x.won || []).length > 0)); add('rookie_title', first.length > 0); add('teen_title', t1 && t1.age <= 19); add('mvp', has(jw, 'MVP')); add('triple_three', has(jw, 'トリプルスリー')); add('triple_crown', has(jw, '三冠王')); add('sawamura', has(jw, '沢村賞'));

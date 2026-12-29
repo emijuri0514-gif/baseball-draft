@@ -16,6 +16,8 @@
     // ドラフト前の記者会見：熱心さ（＝上の興味の点）がどれだけ動くか。all：「12球団OK」で全球団、love・rest：「意中の球団」を言ったときの、その球団とほかの球団
     //   loves：意中の球団を1〜3つ挙げたときの、1球団あたり。no・noRest：「この球団なら断る」と話したときの、その球団と、ほかの球団（挙げた数ごと）
     press: { all: 6, loves: [18, 13, 10], rest: -4, no: -14, noRest: [5, 4, 3], two: 9, twoRest: -4 }, pressMax: 3,
+    // メジャー挑戦を表明したとき：見送る球団の下がり方 drop、強行指名を狙う球団が残る割合（1位候補の球団・調査書の球団1つにつき）と、いちばん高いとき、2球団になる割合
+    pressUs: { drop: 34, hot: 0.07, letter: 0.04, max: 0.6, two: 0.25 },
     // ドラフト：上位マーク（🧧）の球団が1位入札する割合（AIドラフトを読み込めないときだけ使う）
     bidRate: 0.2,
     // 縛りが成功したときのごほうび
@@ -440,6 +442,13 @@
       if (press) { sc += press.kind === 'all' ? TUNE.press.all : press.kind === 'two' ? (way === 'two' ? TUNE.press.two : TUNE.press.twoRest) : press.kind === 'no' ? (no ? TUNE.press.no : TUNE.press.noRest[nth]) : love ? TUNE.press.loves[nth] : TUNE.press.rest; if (was >= TUNE.arrive) sc = Math.max(TUNE.arrive, sc); }
       return { ...t, ...(side2 ? { way, way0, low } : {}), interest: Math.round(sc * 10) / 10, heat: heatOf(sc), heat0: heatOf(was), love, no, waited: wish.includes(t.name), fresh: was < TUNE.arrive && sc >= TUNE.arrive, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: sc >= TUNE.near && sc < TUNE.arrive };
     });
+    // 会見で「メジャーに挑戦する」と話したとき：ほとんどの球団が指名を見送る。もともと熱心な球団が多いほど、引かずに強行指名を狙う球団が残りやすい
+    if (press && press.kind === 'us') {
+      const U = TUNE.pressUs, r = seeded((ctx.seed || 1) * 4447 + 9); for (let i = 0; i < 5; i++) r();
+      const L = teams.filter(t => t.arrived).sort((a, b) => b.interest - a.interest), p = ctx.sure ? 1 : clamp(L.filter(t => t.hot).length * U.hot + L.length * U.letter, 0, U.max), top = (L.length ? L : ctx.sure ? teams.slice().sort((a, b) => b.interest - a.interest) : []).slice(0, 4), n = r() < p ? (top.length > 1 && r() < U.two ? 2 : 1) : 0, keep = [];
+      while (keep.length < Math.min(n, top.length)) { const t = top[Math.floor(r() * r() * top.length)]; if (!keep.includes(t)) keep.push(t); }
+      teams.forEach(t => { const sc = keep.includes(t) ? Math.max(t.interest, TUNE.hot) : Math.min(t.interest - U.drop, TUNE.arrive - 8); Object.assign(t, { interest: sc, heat: heatOf(sc), brave: keep.includes(t), fresh: false, arrived: sc >= TUNE.arrive, hot: sc >= TUNE.hot, near: false }); });
+    }
     const sortedTeams = teams.slice().sort((a, b) => b.interest - a.interest), count = teams.filter(t => t.arrived).length, fresh = teams.filter(t => t.fresh).length;
     return {
       count, fore: count - fresh + Math.floor(fresh * 0.4), // fore：見込みに使う通数。会見で届いたばかりの調査書は、前からの調査書ほど指名につながらない（12球団AIで数えて、4割で合う）
@@ -567,7 +576,7 @@
     const jp = c.seasons.filter(x => !x.us), us = c.seasons.some(x => x.us && x.g), sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
     const japan = JAPAN[mode].map(([k, n, unit, who]) => { const v = sum(jp, k); return { v, n, tie: v === n, name: unit === '勝' ? '勝利' : unit, text: `${us ? '日本で' : '通算'}${v}${unit}`, old: `${who}の${n}${unit}` }; }).filter(x => x.v >= x.n).sort((a, b) => b.v / b.n - a.v / a.n);
     const year = YEAR_BEST[mode].map(([who, n, get, say, dir]) => jp.map(x => ({ v: get(x), age: x.age })).filter(x => x.v * dir >= n * dir).sort((a, b) => (b.v - a.v) * dir).slice(0, 1).map(x => ({ ...x, tie: x.v === n, text: say(x.v), head: `${x.v >= 10 ? '年間' : ''}${say(x.v)}`, old: `${who}の${say(n)}` }))).flat();
-    const marks = MARKS[mode].map(([k, n, top, step, unit]) => { const v = sum(c.seasons, k); return { v, n, legend: v >= top, rank: (v - n) / step, text: `${us ? '日米' : ''}通算${v}${unit}` }; }).filter(x => x.v >= x.n).sort((a, b) => b.legend - a.legend || b.rank - a.rank);
+    const marks = MARKS[mode].map(([k, n, top, step, unit]) => { const v = sum(c.seasons, k); return { v, n, legend: v >= top, rank: (v - n) / step, text: `${us ? (jp.some(x => x.g) ? '日米' : 'メジャー') : ''}通算${v}${unit}` }; }).filter(x => x.v >= x.n).sort((a, b) => b.legend - a.legend || b.rank - a.rank);
     return { japan, year, marks, any: japan.length + year.length + marks.length > 0 };
   }
   // 年齢ごとの能力の上がり下がり：25歳まで伸び、30歳を過ぎると落ちる。プロに入ってすぐは、プロの球に慣れるまで力を出し切れない
@@ -585,7 +594,7 @@
   function rookiePay(player) {
     const dr = player.draftResult || { finalRound: 6 }, hs = player.career === 'hs';
     const base = hs && dr.finalRound === 1 && dr.bidCount >= 3 ? 1500 : ROOKIE_PAY[hs ? 'hs' : 'other'][dr.finalRound];
-    return Math.min(ROOKIE_MAX, roundPay(base * boundMult(player)));
+    return Math.min(ROOKIE_MAX, roundPay(base * boundMult(player) * (player.cash ? 1.5 : 1)));
   }
   // 契約金（万円）。順位で決まり、上位縛りが成功すると上乗せ
   function contractOf(player) {
@@ -613,17 +622,23 @@
     if (role === '野手') { const avg = sum('h') / Math.max(1, sum('ab')), hr = sum('hr') / 2, sb = sum('sb') / 2; return avg >= 0.285 || hr >= 25 || (avg >= 0.27 && (hr >= 15 || sb >= 25)); }
     return sum('er') * 9 / Math.max(1, sum('ip')) <= (role === '先発' ? 2.7 : 2.4);
   }
-  function offerOf(x0, seasons, after = -1) {
+  // 届いた条件。z：直近2年の強さ。gap：球団の数をどれだけ足すか
+  function dealsOf(x0, s, z, own = '') {
     const { rnd, role } = x0, two = x0.sides;
-    for (let i = Math.max(after + 1, 1); i < seasons.length - 1; i++) {
-      const s = seasons[i], z = (s.z + seasons[i - 1].z) / 2, fa = seasons.slice(0, i + 1).filter(q => q.play >= 0.6).length >= MAJOR.faYears;
-      if (s.us || seasons[i + 1].us) return null;
-      if (s.age < MAJOR.age || s.age > MAJOR.maxAge || s.play < 0.6 || !(fa ? z >= MAJOR.zFa : after < 0 && i + 1 >= MAJOR.years && z >= MAJOR.z) || seasons[i - 1].play < 0.5 || !(two ? shines('野手', seasons[i - 1], s) || shines(two.pitcher.role, seasons[i - 1], s) : shines(role, seasons[i - 1], s))) continue;
-      const n = Math.round(clamp(1.6 + (z - 1.3) * 2.2 + gauss(rnd) * 0.9, 1, MAJOR.offers)), pay2 = two ? twoWorth(x0, s) : null, base = usWorth(z, role !== '先発' && role !== '野手'), pool = MLB30.slice(), long = clamp(34 - s.age, 3, 7);
-      // 条件は3通り：長い契約・高い年俸・出番の約束。オファーをくれた球団の全部から選べる。1球団だけなら長い契約、4球団目からは条件もくじで
+    const n = Math.round(clamp(1.6 + (z - 1.3) * 2.2 + gauss(rnd) * 0.9, 1, MAJOR.offers)), pay2 = two ? twoWorth(x0, s) : null, base = usWorth(z, role !== '先発' && role !== '野手'), pool = MLB30.filter(q => q !== own), long = clamp(34 - s.age, 3, 7);
+    // 条件は3通り：長い契約・高い年俸・出番の約束。オファーをくれた球団の全部から選べる。1球団だけなら長い契約、4球団目からは条件もくじで
       const KIND = { long: [long, 0.8], high: [2, 1.3], play: [3, 0.65] }, deals = Array.from({ length: n }, (_, q) => { const key = ['long', 'high', 'play'][q] || pick(['long', 'high', 'play'], rnd), [y, k] = KIND[key], years = key === 'long' ? Math.max(3, y - (q > 2 ? Math.floor(rnd() * 3) : 0)) : y;
         const way = pay2 ? (rnd() < pay2.rate ? 'two' : pay2.best) : null; // 二刀流の選手には、二刀流で使う球団と、片方だけで使う球団がある
         return { key, years, pay: round1000(clamp((pay2 ? pay2[way] : base) * k * (0.85 + rnd() * 0.3), MAJOR.payMin, MAJOR.payMax)), team: pool.splice(Math.floor(rnd() * pool.length), 1)[0], ...(way ? { way } : {}) }; });
+    return { n, deals };
+  }
+  function offerOf(x0, seasons, after = -1) {
+    const { rnd, role, player } = x0, two = x0.sides;
+    for (let i = Math.max(after + 1, 1); i < seasons.length - 1; i++) {
+      const s = seasons[i], z = (s.z + seasons[i - 1].z) / 2, fa = seasons.slice(0, i + 1).filter(q => q.play >= 0.6).length >= MAJOR.faYears;
+      if (s.us || seasons[i + 1].us) return null;
+      if (s.age < MAJOR.age || s.age > MAJOR.maxAge || s.play < 0.6 || !(fa ? z >= MAJOR.zFa : after < 0 && i + 1 >= (player.early ? 4 : MAJOR.years) && z >= (player.early ? MAJOR.zFa : MAJOR.z)) || seasons[i - 1].play < 0.5 || !(two ? shines('野手', seasons[i - 1], s) || shines(two.pitcher.role, seasons[i - 1], s) : shines(role, seasons[i - 1], s))) continue;
+      const { n, deals } = dealsOf(x0, s, z);
       return { i, age: s.age, year: i + 1, kind: fa ? 'fa' : 'posting', n, z, deals };
     }
     return null;
@@ -648,12 +663,17 @@
   // 抑え・中継ぎの、セーブ・ホールドの場面。sv・hld：1年にめぐってくる割合、wave：年ごとのばらつき、rookie：入って1〜2年目の割合、age・old：この年齢を過ぎると、1年にこれだけずつ減る、〜Title：タイトルに届く数
   const PEN = { sv: 0.73, hld: 0.77, wave: 0.18, rookie: [0.6, 0.85], age: 29, old: 0.08, svTitle: 33, hldTitle: 33 };
   // use：二刀流の片方として出る年の { k：出番, mod：能力の上下, fit：けがなどの離脱（投手と野手で同じ体なので、同じ値を使う） }
+  // その年の能力。plus：調子の波など。st.focus：アメリカで磨いた武器（{ key, up }。3年かけて伸びる）
+  function agedOf(x0, st, age, plus = 0) {
+    const { player, stage, entryAge } = x0, i = age - entryAge, mod = ageMod(stage, entryAge, age) + st.luck * Math.min(1, i / 4) + plus - (player.first ? ((ADAPT[stage] || ADAPT.univ)[i] || 0) * 0.35 : 0), own = p => mod + (st.focus && st.focus.key === p.key ? st.focus.up * Math.min(1, i / 3) : 0);
+    return player.finalParts.map(p => { const m = own(p); return { ...p, val: Math.round(clamp(p.val + m, 35, 96)), em: p.em === undefined ? undefined : clamp(p.em + m * 0.022, 0.2, 2.6), kmh: p.kmh ? Math.round(clamp(p.kmh + m * 0.45, 132, 166)) : undefined }; });
+  }
   function playYear(x0, st, age, pay, us, use) {
-    const { player, data, rnd, stage, mode, role, entryAge } = x0, i = age - entryAge;
-    const mod = ageMod(stage, entryAge, age) + st.luck * Math.min(1, i / 4) + (i ? gauss(rnd) * 1.2 : 0) + (use ? use.mod : 0); // 年ごとの調子の波
-    const aged = player.finalParts.map(p => ({ ...p, val: Math.round(clamp(p.val + mod, 35, 96)), em: p.em === undefined ? undefined : clamp(p.em + mod * 0.022, 0.2, 2.6), kmh: p.kmh ? Math.round(clamp(p.kmh + mod * 0.45, 132, 166)) : undefined }));
+    const { player, data, rnd, mode, role, entryAge } = x0, i = age - entryAge;
+    const aged = agedOf(x0, st, age, (i ? gauss(rnd) * 1.2 : 0) + (use ? use.mod : 0)); // 年ごとの調子の波
     const pro = proCompare(mode, data, aged, player.position), fit = use ? use.fit : rnd() < 0.12 ? 0.25 + rnd() * 0.5 : 1 - rnd() * 0.12;
-    const share = us ? Math.max(us.floor || 0, clamp((pro.z + us.fit - 0.4) / 1.2, 0, 1)) : pro.play, full = share < 0.08 ? 0 : share * fit, play = full * (use ? use.k(share) : 1); // 一軍（メジャー）でどれだけ出られるか × けがなどの離脱
+    const share = us ? Math.max(us.floor || 0, clamp((pro.z + us.fit - 0.4) / 1.2, 0, 1)) : pro.play, full = (share < 0.08 ? 0 : share * fit) * (us && us.part || 1), // us.part：シーズンの途中で昇格した年
+      play = full * (use ? use.k(share) : 1); // 一軍（メジャー）でどれだけ出られるか × けがなどの離脱
     // 成績の式は現役選手の成績から作ってあるので、プロにはいない低いミートのままだと打率が下がりすぎる。60より下は下がり方をゆるめる
     const soft = aged.map(p => (p.key === 'meet' && p.val < 60 ? { ...p, val: 60 - (60 - p.val) * 0.35 } : p));
     const sim = mode === 'batter' ? GC.simulateBatter(soft, rnd) : GC.simulatePitcher(aged, role, rnd), r = us ? toMlb(mode, role, sim.raw, us.conv, rnd) : sim.raw;
@@ -835,11 +855,11 @@
   const LUCK = { batter: 3.4, pitcher: 4.9 }; // プロで伸び悩むぶん（投手のほうが大きい）
   function simulateCareer(player, data, rnd = Math.random) {
     const x0 = careerBase(player, data, rnd), stay = player.finalParts.find(p => p.key === (x0.mode === 'batter' ? 'def' : 'sta')), seasons = [];
-    const maxAge = Math.min(43, Math.round(36.5 + Math.max(0, (stay.val - 66) * 0.12) + gauss(rnd) * 1.6)), base = gauss(rnd) * 2.2;
+    const maxAge = Math.min(43, Math.round(36.5 + Math.max(0, (stay.val - 66) * 0.12) + gauss(rnd) * 1.6)), base = player.past ? gauss(rnd) * 1.2 + LUCK[x0.mode] : gauss(rnd) * 2.2; // アメリカから帰った選手は、伸びるか伸び悩むかが、もう出ている
     const st = { maxAge, base, luck: base - LUCK[x0.mode] }; // プロで伸びる選手も、伸び悩む選手もいる（4年かけて出る）
     japanYears(x0, st, seasons, x0.entryAge, rookiePay(player), !!(player.draftResult && player.draftResult.finalRound === 7));
     st.first.salary = yen(seasons[0].salary); st.first.next = seasons[1] ? yen(seasons[1].salary) : '';
-    return sumUp(x0, { seasons, first: st.first, st: { maxAge: st.maxAge, base, luck: st.luck }, major: null, ...(x0.sides ? { way: 'two', turned: null, fork: forkOf(seasons) } : {}), offer: offerOf(x0, seasons), used: [], ...faSkip(x0, seasons, {}) });
+    return sumUp(x0, { seasons, first: st.first, ...(player.past ? { past: player.past.seasons, bonus: player.past.bonus } : {}), st: { maxAge: st.maxAge, base, luck: st.luck }, major: player.past ? player.past.major : null, ...(x0.sides ? { way: 'two', turned: null, fork: forkOf(seasons) } : {}), offer: offerOf(x0, seasons), used: [], ...faSkip(x0, seasons, {}) });
   }
   // 二刀流の分かれ道への返事。way：'two'（続ける）／'pitcher'・'batter'（その年のあとは、片方だけ）
   function answerFork(career, player, data, way, rnd = Math.random) {
@@ -869,16 +889,16 @@
       const z = seasons[seasons.length - 1].z, k = seasons.length;
       if (z > -0.3) { japanYears(x0, st, seasons, age, roundPay(clamp(9000 * Math.exp(z * 0.8), 3000, 60000)), false); if (seasons[k]) { m.back = age; seasons[k].back = 1; } }
     }
-    return sumUp(x0, { ...(x0.two ? { way, turned: career.turned || (way !== now ? { age: o.age, way, us: true, i: o.i } : null), fork: null } : {}), seasons: settle(seasons, (career.used || []).map(d => ({ ...d, years: Math.min(d.years || 0, o.i - d.i) }))), used: career.used || [], got: (career.got || []).filter(i => i <= o.i), fa: null, first: career.first, st, major: m, offer: null });
+    return sumUp(x0, { ...(career.past ? { past: career.past, bonus: career.bonus } : {}), ...(x0.two ? { way, turned: career.turned || (way !== now ? { age: o.age, way, us: true, i: o.i } : null), fork: null } : {}), seasons: settle(seasons, (career.used || []).map(d => ({ ...d, years: Math.min(d.years || 0, o.i - d.i) }))), used: career.used || [], got: (career.got || []).filter(i => i <= o.i), fa: null, first: career.first, st, major: m, offer: null });
   }
   // 通算・タイトル・大記録を数え直す
   function sumUp(x0, c) {
-    const { player } = x0, mode = x0.two ? 'two' : x0.mode, role = x0.two && player.pitch ? player.pitch : x0.role, { seasons, major } = c, KEYS = ['h', 'hr', 'rbi', 'sb', 'ab', 'bb', 'w', 'l', 'sv', 'hld', 'so', 'ip', 'er', 'g', 'd2', 'd3', 'run', 'ks', 'ph', 'pbb', 'phr'].concat(x0.two ? ['gp', 'gb'] : []), sum = a => { const t = {}; KEYS.forEach(k => { t[k] = a.reduce((s, x) => s + (x[k] || 0), 0); }); return t; };
-    const tot = sum(seasons), titleCounts = {}, contractMan = contractOf(player); let titles = 0, best = null;
-    seasons.forEach(x => { x.won.forEach(k => { titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; }); if (x.play >= 0.6 && (!best || x.sc > best.sc)) best = x; });
-    if (major) { const us = seasons.filter(x => x.us); Object.assign(major, { years: us.length, tot: sum(us), line: x0.two && !x0.sides ? lineTotal(x0.mode, x0.role, sum(us)) : lineTotal(mode, role, sum(us)), titles: us.reduce((a, x) => a.concat(x.won), []), payMan: us.reduce((s, x) => s + x.salary, 0) }); }
-    const rec = feats(mode, c), recs = rec.marks.map(x => x.text), legs = rec.marks.filter(x => x.legend).map(x => x.text);
-    return { ...c, entryAge: x0.entryAge, retireAge: seasons[seasons.length - 1].age, yearsCount: seasons.length, totalManYen: contractMan + seasons.reduce((s, x) => s + x.salary, 0), contractMan, tot, titles, titleCounts,
+    const { player } = x0, mode = x0.two ? 'two' : x0.mode, role = x0.two && player.pitch ? player.pitch : x0.role, { seasons, major } = c, all = (c.past || []).concat(seasons), KEYS = ['h', 'hr', 'rbi', 'sb', 'ab', 'bb', 'w', 'l', 'sv', 'hld', 'so', 'ip', 'er', 'g', 'd2', 'd3', 'run', 'ks', 'ph', 'pbb', 'phr'].concat(x0.two ? ['gp', 'gb'] : []), sum = a => { const t = {}; KEYS.forEach(k => { t[k] = a.reduce((s, x) => s + (x[k] || 0), 0); }); return t; };
+    const tot = sum(all), titleCounts = {}, contractMan = (c.bonus || 0) + (c.direct ? 0 : contractOf(player)); let titles = 0, best = null;
+    all.forEach(x => { x.won.forEach(k => { titleCounts[k] = (titleCounts[k] || 0) + 1; titles++; }); if (x.play >= 0.6 && (!best || x.sc > best.sc)) best = x; });
+    if (major) { const us = all.filter(x => x.us && (x.g || !c.direct && !c.past)); Object.assign(major, { years: us.length, tot: sum(us), line: x0.two && !x0.sides ? lineTotal(x0.mode, x0.role, sum(us)) : lineTotal(mode, role, sum(us)), titles: us.reduce((a, x) => a.concat(x.won), []), payMan: us.reduce((s, x) => s + x.salary, 0) }); }
+    const rec = feats(mode, { ...c, seasons: all }), recs = rec.marks.map(x => x.text), legs = rec.marks.filter(x => x.legend).map(x => x.text);
+    return { ...c, entryAge: x0.entryAge, retireAge: seasons[seasons.length - 1].age, yearsCount: all.length, totalManYen: contractMan + all.reduce((s, x) => s + x.salary, 0), contractMan, tot, titles, titleCounts,
       best: best ? { score: best.sc, age: best.age, us: !!best.us, summary: `${best.age}歳${best.us ? '・メジャー' : ''}（${best.line}）` } : { age: x0.entryAge, summary: '' }, records: recs, legends: legs, isRecord: rec.any, isLegend: rec.japan.length > 0 || legs.length > 0 || (recs.length > 0 && titles >= 8), boundOk: boundWon(player) };
   }
   const penOf = (role, x) => (role === '抑え' ? `${x.sv}セーブ` : role === '中継ぎ' ? `${x.hld}ホールド` : `${x.w}勝`); // 二刀流の短い書き方：先発は勝ち星、救援はセーブ・ホールド
@@ -914,7 +934,10 @@
   // 実在の選手の名前（空白・中黒を外して比べる）と同じなら使わない
   const normName = s => String(s || '').replace(/[\s　・･]/g, '');
 
+  // js/scout-usa.js（直接メジャーに挑む道）で使う部品
+  const part = { clamp, pick, gauss, careerBase, agedOf, yearOf, sumUp, convOf, usWorth, twoWorth, dealsOf, round1000, MLB30, LUCK, lineTotal };
   const api = {
+    part,
     TUNE, RARITY, RARITY_CUTS, FOCUS_WEAPONS, STAGE_META, TRENDS, TEAMS, MARKS, JAPAN, ROUND_BY_COUNT,
     ROLL, RUSH, GROW, ROOKIE_PAY, WEIGHTS, focusInfo, rarityOf, yen, parseSalaryManYen, seeded, rollStageParts, proCompare, proTable, draftStats, teamTastes, computeInquiry,
     forecastOf, trendSay, decideDraft, pressTeams, boundMult, boundMissed, roundLabel, scoutQuote, contractOf, rookiePay, simulateCareer, feats, answerMajor, answerFa, fa, answerFork, TWO, otherSide, findTwo, rollSecond, nego, isDD, MAJOR, TO_MLB, letterRank, swapParts, normName

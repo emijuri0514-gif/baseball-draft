@@ -37,8 +37,10 @@
   // 県の形
   const NAMES = '北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' '), PATH = {};
   function pref(p) { if (PATH[p]) return PATH[p]; const d = root.CareerMap && root.CareerMap.P[NAMES[p]]; if (!d) return null; const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); v.setAttribute('style', 'position:absolute;width:0;height:0'); v.appendChild(e); document.body.appendChild(v);
-    // 遠い離島まで入れると本土が小さくなるので、いちばん大きい島の6%より小さい島は描かない
-    const L = d.split('M').slice(1).map(s => { e.setAttribute('d', 'M' + s); const b = e.getBBox(); return { s: 'M' + s, a: b.width * b.height }; }), mx = Math.max(...L.map(x => x.a)), q = L.filter(x => x.a >= mx * .06).map(x => x.s).join(''); e.setAttribute('d', q); const b = e.getBBox(); v.remove(); return PATH[p] = { p: new Path2D(q), b }; }
+    // 遠い離島まで入れると本土が小さくなる。いちばん大きい島と、入れても本土が6割より小さくならない近くの島だけを描く（小さい島は描かない。沖縄は本島だけになる）
+    const L = d.split('M').slice(1).map(s => { e.setAttribute('d', 'M' + s); const b = e.getBBox(); return { s: 'M' + s, a: b.width * b.height, b }; }).sort((x, y) => y.a - x.a), M = L[0], far = x => Math.hypot(x.b.x + x.b.width / 2 - M.b.x - M.b.width / 2, x.b.y + x.b.height / 2 - M.b.y - M.b.height / 2), main = Math.max(M.b.width, M.b.height), box = [M.b.x, M.b.y, M.b.x + M.b.width, M.b.y + M.b.height]; let q = M.s;
+    L.slice(1).filter(x => x.a >= M.a * .06).sort((x, y) => far(x) - far(y)).forEach(x => { const n = [Math.min(box[0], x.b.x), Math.min(box[1], x.b.y), Math.max(box[2], x.b.x + x.b.width), Math.max(box[3], x.b.y + x.b.height)]; if (main / Math.max(n[2] - n[0], n[3] - n[1]) < .6) return; n.forEach((v, i) => { box[i] = v; }); q += x.s; });
+    e.setAttribute('d', q); const b = e.getBBox(); v.remove(); return PATH[p] = { p: new Path2D(q), b }; }
   function drawPref(g, p, x, y, size, fill, stroke, lw = 3) { const q = pref(p); if (!q) return; const s = size / Math.max(q.b.width, q.b.height); g.save(); g.translate(x - q.b.width * s / 2, y - q.b.height * s / 2); g.scale(s, s); g.translate(-q.b.x, -q.b.y); if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(q.p); } if (fill) { g.fillStyle = fill; g.fill(q.p); } g.restore(); }
   // 銀・金・虹の縁
   function foil(g, x, y, w, h, rar, old) {
@@ -63,7 +65,7 @@
     for (const s of [-1, 1]) { g.beginPath(); g.arc(s * r * 1.28, 0, r * .95, 0, 7); g.stroke(); for (let a = -1; a <= 1; a += .16) { const an = s < 0 ? a * .9 : Math.PI + a * .9, cx = s * r * 1.28 + Math.cos(an) * r * .95, cy = Math.sin(an) * r * .95; g.beginPath(); g.moveTo(cx - r * .075, cy - r * .05 * s * (a < 0 ? 1 : 1)); g.lineTo(cx + r * .075, cy + r * .05); g.stroke(); } } g.restore();
   }
   const KIND = c => (c.st ? { recessed: '休部', closed: '閉校', renamed: '旧校名' }[c.st] : c.joint ? '連合' : c.champ ? '優勝校' : c.kos >= 30 ? '常連' : c.kos ? '出場校' : '未出場');
-  const PT = [0, 1, 4, 10, 24];
+  const OBC = ['', '#2f6fcf', '#2f6fcf', '#1f8f55', '#d0392a', '#c07f0c', '']; // OBの区分の札の色。めくる時のカットインと同じ並び（青・緑・赤・金・虹）
   // カードの表。o：{ rar（見せる段）, d（詳細）, com（県のひと言） }
   async function face(cv, c, o) {
     const rar = o.rar, old = !!c.st, d = o.d || {}, big = rar >= 3, P = d.ph, im0 = P && await load(photo(P)), A = im0 ? ['', .5, .5, 1] : artOf(c, rar), im = im0 || await load(A[0]), hue = old ? (rar >= 2 ? ['#1b1714', '#4a3d27'] : ['#6d5636', '#e6d4ae']) : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c';
@@ -86,7 +88,7 @@
     // 県名と、夏・春
     const by = big ? 472 : 452; rr(g, 158, by, W - 158 - 34, 38, 6); g.fillStyle = dark ? '#8c6f33' : hue[0]; g.fill(); text(g, o.pref || NAMES[c.p], 174, by + 28, { size: 23, max: 110, c: '#fff' });
     text(g, c.kos ? `夏 ${d.s || 0}回　春 ${d.h || 0}回${c.st === 'renamed' && c.yr ? `（${c.yr}）` : ''}` : c.joint ? '部員を合わせて、1つのチームで出場' : '甲子園出場をめざす', W - 50, by + 27, { size: 21, min: 13, max: 310, a: 'right', c: '#fff', w: 700 });
-    // OB（技のように並べる）。人数が多いだけで強くならないよう、2人目から半分ずつ
+    // OB（技のように並べる）。左の札が区分、右がその区分の点（1人ずつ決まった点）
     let y = by + 46; const hid = !!o.hide && (d.ob || []).length, seen = hid ? o.seen || 0 : 9, obs = hid && !seen ? [] : d.ob || [], yb = H - 150; let ys = yb;
     if (c.title && rar === c.final && !hid) { const tw = 262; g.fillStyle = grad(g, W - tw - 34, 0, W - 34, 0, old ? ['#5b4315', '#d8b659', '#5b4315'] : ['#c8311f', '#e8782a', '#f0b12a']); const ty = by - 44; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 8; g.beginPath(); g.moveTo(W - tw - 18, ty); g.lineTo(W - 34, ty); g.lineTo(W - 34, ty + 38); g.lineTo(W - tw - 40, ty + 38); g.fill(); g.restore(); text(g, c.title, W - 48, ty + 28, { size: 23, max: tw - 26, a: 'right', c: '#fff' }); }
     // 寸評。プロに進んだOBがいる学校は、OBの下に2行まで
@@ -96,11 +98,11 @@
     if (hid && !seen) { const ym = (y + ys) / 2; text(g, `プロに進んだOBが、${(c.st ? d.m : d.n) || d.ob.length}人`, W / 2, ym - 2, { size: 32, max: W - 110, a: 'center', c: ink }); text(g, '記録を調べています…', W / 2, ym + 36, { size: 23, max: W - 110, a: 'center', w: 600, c: dark ? '#d8c594' : '#6a6558' }); }
     obs.slice(0, 3).forEach((p, i, A3) => {
       if (i < A3.length - seen) return;
-      const cy = y + row * i + row * .5, dr = slim ? 7.5 : 10, dg = slim ? 17 : 24, v = Math.round(PT[p[2]] * Math.pow(.5, i) * 10) / 10, vt = (i ? '+' : '') + v, sub = dark ? '#d8c594' : '#4c4a43';
-      for (let k = 0; k < p[2]; k++) { g.beginPath(); g.arc((slim ? 52 : 56) + (k % 2) * dg, cy + (p[2] < 3 ? 0 : dg * (Math.floor(k / 2) - .5)), dr, 0, 7); g.fillStyle = p[2] >= 4 ? '#e2a81c' : p[2] === 3 ? '#c8311f' : '#8c96a6'; g.fill(); g.lineWidth = 2; g.strokeStyle = dark ? '#000' : '#fff'; g.stroke(); }
+      const cy = y + row * i + row * .5, bw2 = slim ? 78 : 88, bh2 = slim ? 26 : 32, vt = `+${C.obPt(p)}`, sub = dark ? '#d8c594' : '#4c4a43';
+      rr(g, 42, cy - bh2 / 2, bw2, bh2, 7); g.fillStyle = OBC[p[2]] || grad(g, 42, 0, 42 + bw2, 0, ['#d0392a', '#d98a12', '#1f8f55', '#2f6fcf', '#7b3fb5']); g.fill(); g.lineWidth = 2; g.strokeStyle = dark ? 'rgba(0,0,0,.6)' : '#fff'; g.stroke(); text(g, C.obName(p), 42 + bw2 / 2, cy + (slim ? 6 : 7), { size: slim ? 17 : 19, min: 12, max: bw2 - 8, a: 'center', c: '#fff' });
       if (slim) { // 3人のときは、名前と実績を1行に並べる
-        text(g, vt, W - 44, cy + 11, { size: 31, max: 84, a: 'right', c: ink }); const vw = g.measureText(vt).width; text(g, p[0], 86, cy + 10, { size: 29, min: 17, max: 164, c: ink }); const nx = 86 + Math.min(164, g.measureText(p[0]).width) + 14; text(g, p[3], nx, cy + 8, { size: 20, min: 13, max: W - 44 - vw - 12 - nx, w: 600, c: sub });
-      } else { text(g, p[0], 114, cy + 1, { size: 31, min: 20, max: 330, c: ink }); text(g, p[3], 114, cy + 25, { size: 20, min: 14, max: 380, w: 600, c: sub }); text(g, vt, W - 44, cy + 13, { size: 37, max: 100, a: 'right', c: ink }); }
+        text(g, vt, W - 44, cy + 11, { size: 31, max: 84, a: 'right', c: ink }); const vw = g.measureText(vt).width; text(g, p[0], 130, cy + 10, { size: 29, min: 17, max: 150, c: ink }); const nx = 130 + Math.min(150, g.measureText(p[0]).width) + 14; text(g, p[3], nx, cy + 8, { size: 20, min: 13, max: W - 44 - vw - 12 - nx, w: 600, c: sub });
+      } else { text(g, p[0], 142, cy + 1, { size: 31, min: 20, max: 320, c: ink }); text(g, p[3], 142, cy + 25, { size: 20, min: 14, max: 356, w: 600, c: sub }); text(g, vt, W - 44, cy + 13, { size: 37, max: 100, a: 'right', c: ink }); }
       if (i) { g.strokeStyle = dark ? 'rgba(230,200,130,.35)' : 'rgba(60,50,30,.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(44, y + row * i); g.lineTo(W - 44, y + row * i); g.stroke(); }
     });
     if (!obs.length && !hid) { const t = c.joint ? c.joint.join('・') : c.st === 'renamed' ? `いまの${c.nn}。この名前で甲子園に出たのは、${c.yr}` : c.st === 'closed' ? `${d.f || c.n}${c.end ? `。${c.end}年に閉校` : '。いまはない学校'}` : o.say || o.com || ''; let z = 27, L; for (; z >= 22; z--) { g.font = `700 ${z}px ${SANS}`; L = two(g, t, W - 118); if (L) break; } if (!L) { z = 22; g.font = `700 22px ${SANS}`; L = wrap(g, t, W - 118).slice(0, 3); } const lh = Math.round(z * 1.34), bh = lh * L.length + 16; y += 6; rr(g, 38, y, W - 76, bh, 9); g.fillStyle = dark ? 'rgba(255,240,205,.13)' : 'rgba(255,255,255,.8)'; g.fill(); rr(g, 38, y, 7, bh, 3.5); g.fillStyle = dark ? '#caa24a' : hue[0]; g.fill(); L.forEach((l, i) => text(g, l, 58, y + 8 + lh * i + lh * .5 + z * .36, { size: z, max: W - 112, w: 700, c: ink }));

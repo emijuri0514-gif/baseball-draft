@@ -3,12 +3,12 @@
 // ・5枚と得点は、ふちを切った時に決めて保存する。演出を飛ばしても、読み直しても、結果は変わらない
 (function () {
   'use strict';
-  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '26';
+  const C = PackCore, K = PackCard, S = PackSound, $ = s => document.querySelector(s), KEY = 'dt9_pack_v1', SET = 'dt9_pack_set_v1', URL_ = 'https://dreamteam9.com/', V = '30';
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), wait = ms => new Promise(r => setTimeout(r, ms)), reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const track = n => { if (typeof gtag === 'function') gtag('event', n); }, buzz = p => { try { if (S.on && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 使えなくても続ける */ } };
   // 保存する物：got（引いた枚数）・n（開けたパック）・best（種類ごとの自己ベスト）・hist（新しい20パック）・day（今日の1パックを開けた日）
-  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', next: {}, ...store.get(KEY, {}) }; if (!D.next) D.next = {}; if (D.ver !== C.VER) { D.ver = C.VER; D.best = {}; D.hist = []; D.next = {}; } /* 出やすさの決まりが変わったら、図鑑だけを残す */ const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
+  let D = { v: 1, n: 0, got: {}, best: {}, hist: [], day: '', next: {}, sig: {}, reg: {}, sent: {}, ...store.get(KEY, {}) }; if (!D.next || !store.get(KEY, { sig: 1 }).sig) D.next = {}; if (D.ver !== C.VER) { D.ver = C.VER; D.best = {}; D.hist = []; D.next = {}; D.sig = {}; D.reg = {}; D.sent = {}; } /* 出やすさの決まりが変わったら、図鑑だけを残す */ const set = { on: true, nick: '', ...store.get(SET, {}) }; S.on = set.on;
   let kind = 'now', view = 'home', P = null, p3 = null, idx = null, busy = false, seq = 0; const files = {}, app = $('#app');
   const save = () => store.set(KEY, D), J = u => files[u] || (files[u] = fetch(u).then(r => { if (!r.ok) throw new Error('http-' + r.status); return r.json(); }).catch(e => { delete files[u]; throw e; }));
   const ready = { now: () => J(`data/pack/index.json?v=${V}`).then(d => { if (!C.size('now')) { idx = d; C.load('now', d); } }), old: () => ready.now().then(() => J(`data/pack/legacy.json?v=${V}`)).then(d => { if (!C.size('old')) C.load('old', d); }) }; ready.day = ready.mei = ready.now;
@@ -47,22 +47,24 @@
     kill(); const x = PackPanels.side();
     show('home', `${head('高校野球パック')}<div class="hm"><aside class="pn l">${x[0]}</aside><div class="mid"><div class="adf top" data-ad="top"></div><div class="stage" id="stage">${SKEL}</div><div id="low">${lower()}</div><div class="adf low" data-ad="home"></div></div><aside class="pn r">${x[1]}</aside><div class="adf side" data-ad="side"></div></div>
       <p class="ft">学校名・出場数・OBは、Wikipedia（日本語版）の記事をもとに作成。出場数は2025年夏（第107回）まで、OBの実績は2026年12月時点。学校・連盟とは関係ありません</p>`);
-    const my = seq; ldp(12); ready[kind]().then(() => { if (my !== seq) return; ldp(40); PackPanels.fill(); return stage(); }).catch(() => { if (my === seq) $('#stage').innerHTML = '<div class="ld">学校の一覧を読み込めませんでした。時間をおいて、もう一度開いてください</div>'; });
+    prep(kind); const my = seq; ldp(12); ready[kind]().then(() => { if (my !== seq) return; ldp(40); PackPanels.fill(); return stage(); }).catch(() => { if (my === seq) $('#stage').innerHTML = '<div class="ld">学校の一覧を読み込めませんでした。時間をおいて、もう一度開いてください</div>'; });
   }
   function kill() { if (p3) { p3.dispose(); p3 = null; } }
-  async function stage() {
-    const host = $('#stage'), my = seq; if (!host) return; const clear = () => host.querySelectorAll('.sk3,.ldt,.flat').forEach(e => e.remove());
-    const flat = async () => { kill(); const cv = await K.pack(kind); if (my !== seq) return; clear(); cv.className = 'flat'; host.appendChild(cv); cv.onclick = () => act.pick(); };
+  let lost = 0; async function stage() {
+    const host = $('#stage'), my = seq; if (!host) return; const clear = x => host.querySelectorAll(`.sk3,.ldt,.flat${x || ''}`).forEach(e => e.remove());
+    const flat = async () => { if (my !== seq) return; kill(); const cv = await K.pack(kind); if (my !== seq) return; clear(',.pk3,.ar,.swp'); cv.className = 'flat'; host.appendChild(cv); cv.onclick = () => act.pick(); };
+    // 端末の都合で立体の表示が切れたら、作り直す。何度も切れる端末では、平らな絵にする
+    const again = () => { if (my !== seq) return; if (++lost > 3) { flat(); return; } kill(); seq++; host.classList.remove('sw'); host.innerHTML = SKEL; stage(); };
     if (!Pack3D.can() || reduced()) return flat();
     try {
-      const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: flat }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
+      const art = K.pack(kind); art.then(() => { if (my === seq) ldp(66); }); const q = await Pack3D.open(host, { onPick: () => act.pick(), onCut, onOpen, onTap: () => hint(), onLost: again }); if (my !== seq) { q.dispose(); return; } p3 = q; ldp(86); const k = kind; await p3.setKind(k); if (my !== seq) return; if (k !== kind) await p3.setKind(kind); clear();
       if (!host.querySelector('.ar')) host.insertAdjacentHTML('beforeend', ['l', 'r'].map(d => `<button type="button" class="ar ${d}" data-a="turn" data-v="${d === 'l' ? 1 : -1}" aria-label="${d === 'l' ? '左' : '右'}のパックを見る"><svg viewBox="0 0 24 24"><path d="${d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`).join('') + '<p class="swp">左右になぞって、好きな1つを選べる</p>');
       // 手がすいたら、ほかの種類の絵も用意しておく（切り替えたときに待たせない）
       setTimeout(() => { if (my === seq && view === 'home') ready.old().then(() => Object.keys(SHORT).reduce((a, k) => a.then(() => (my === seq && p3 && view === 'home' ? p3.warm(k) : 0)), Promise.resolve())).catch(() => 0); }, 900);
     } catch (e) { flat(); }
   }
   async function change(v) {
-    kind = v; document.body.dataset.kind = v; $('#low').innerHTML = lower(); if (!p3) { home(); return; } const st = $('#stage'), my = seq; st.classList.add('sw'); try { await ready[v](); if (my !== seq || kind !== v) return; await p3.setKind(v); PackPanels.fill(); } catch (e) { toast('読み込めませんでした。もう一度押してください'); } if (my === seq && kind === v) st.classList.remove('sw');
+    prep(v); kind = v; document.body.dataset.kind = v; $('#low').innerHTML = lower(); if (!p3) { home(); return; } const st = $('#stage'), my = seq; st.classList.add('sw'); try { await ready[v](); if (my !== seq || kind !== v) return; await p3.setKind(v); PackPanels.fill(); } catch (e) { toast('読み込めませんでした。もう一度押してください'); } if (my === seq && kind === v) st.classList.remove('sw');
   }
   // ---------- 開ける ----------
   // 光の色は、切り進むほど上の色に変わる（白 → 青 → 金 → 虹）。どこで止まるかは中身しだい
@@ -73,17 +75,19 @@
   }
   function hint() { const h = $('#cut'); if (h) { h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); } }
   async function openView() {
-    if (busy) return; if (!W.left(kind)) { act.offer(); return; } busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await ready[kind](); } catch (e) { busy = false; return; }
+    if (busy) return; if (!W.left(kind)) { act.offer(); return; } busy = true; const my = ++seq; view = 'cut'; document.body.dataset.view = 'cut'; S.slide(); document.querySelectorAll('.ar,.swp').forEach(e => e.remove()); try { await Promise.all([ready[kind](), Promise.race([prep(kind), wait(1500)])]); } catch (e) { busy = false; return; }
     lit = C.light(C.draw(kind, seedOf())); now_ = -1; if (p3) { await p3.pickOne(); const q = p3.cutLine(); if (my === seq) p3.spread(); if (my === seq) $('#stage').insertAdjacentHTML('beforeend', `<div id="cut" class="cut" style="top:${q.y}px;--l:${q.l}px;--w:${q.w}px"><i></i><p>上のふちを、横になぞって切る</p></div>${btn('cutNow', '切って開ける', '', 'thin')}`); busy = false; } else { busy = false; onOpen(); }
   }
   // ここで5枚が決まる。先に保存してから、演出に入る
   // カードごとの寸評。中身を決めた後に、詳しいデータを読んでから選ぶ
   const tell = async (c, i) => { if (c.say === undefined) { await full(c); c.say = C.fact(c, P.seed, i); } return c.say; };
+  // 番号は、先にサーバーから受け取っておく。つながらないときは端末で決める（そのパックは、全国ランキングには登録できない）
+  function prep(k) { return k === 'day' || D.next[k] !== undefined ? Promise.resolve() : PackRank.ticket(k).then(t => { if (t && D.next[k] === undefined) { D.next[k] = t.seed; D.sig[k] = t.sig; save(); } }); }
   // 光の色を出すため、シードは手に取った時に決めて残しておく。途中でやめても、次に手に取るのは同じ中身（引き直しはできない）
   function seedOf() { if (kind === 'day') return C.daySeed(C.dayOf()); if (D.next[kind] === undefined) { D.next[kind] = crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296); save(); } return D.next[kind]; }
   function decide() {
-    const today = C.dayOf(), seed = seedOf(); delete D.next[kind]; P = C.draw(kind, seed); P.kind = kind; P.day = today; W.take(kind); P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
-    D.n++; P.cards.forEach(c => { D.got[c.id] = (D.got[c.id] || 0) + 1; }); const lite = { k: kind, s: P.seed, t: P.total, d: today }; if (P.total > P.old) { D.best[kind] = { total: P.total, seed: P.seed, day: today }; P.isBest = true; } D.hist.unshift(lite); D.hist.length = Math.min(20, D.hist.length); if (kind === 'day') D.day = today; save(); track(`pack_open_${kind}`); return P;
+    const today = C.dayOf(), seed = seedOf(), sig = D.sig[kind]; delete D.next[kind]; delete D.sig[kind]; P = C.draw(kind, seed); P.kind = kind; P.day = today; W.take(kind); P.fresh = P.cards.map(c => !D.got[c.id]); P.old = (D.best[kind] || {}).total || 0; P.gain = PackPanels.gain(P);
+    D.n++; P.cards.forEach(c => { D.got[c.id] = (D.got[c.id] || 0) + 1; }); const lite = { k: kind, s: P.seed, t: P.total, d: today }; if (P.total > P.old) { D.best[kind] = { total: P.total, seed: P.seed, day: today }; P.isBest = true; } if (sig && P.total > (D.reg[kind] || { total: 0 }).total) D.reg[kind] = { total: P.total, seed: P.seed, day: today, sig }; D.hist.unshift(lite); D.hist.length = Math.min(20, D.hist.length); if (kind === 'day') D.day = today; save(); prep(kind); track(`pack_open_${kind}`); return P;
   }
   async function onOpen() {
     if (busy) return; busy = true; const h = $('#cut'); if (h) h.classList.add('gone'); const q = $('.stage .bt.thin'); if (q) q.remove(); decide(); S.tear(); buzz(30); P.cards.forEach(c => full(c).then(() => { K.pre(c, c.d); }));
@@ -108,10 +112,10 @@
     tip(last ? lastTip() : R.left.length === 5 ? 'めくる順番は、<span class="sp">下</span><span class="pc">右</span>で選べる' : `あと${R.left.length}枚`); $('#rv').classList.toggle('last', last); go('めくる'); if (R.hint[i]) S.think(3); const c = P.cards[i]; R.pre = tell(c, i).then(() => paint(R.el.querySelector('.f canvas'), c, c.display, true)); // はじめの段だけを描いておく。確定の段は、まだ画面のどこにも置かない
   }
   const pause = async (ms, my) => { const t = Date.now(); while (Date.now() - t < ms) { if (my !== seq) throw 0; if (R.fast) return; await wait(Math.min(40, ms)); } if (my !== seq) throw 0; };
-  const CI = [0, 620, 760, 1000, 1250, 1700], CN = ['', 'プロ入り', '主力', '球宴', 'タイトル', 'レジェンド'];
+  const CI = [0, 620, 760, 1000, 1250, 1700];
   // OBのカットイン。実績で色が変わる：青 → 緑 → 赤 → 金 → 虹
-  async function cutin(p, i, my) {
-    const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${CN[k]}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p[2], i)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
+  async function cutin(p, my) {
+    const k = C.obRank(p), rv = $('#rv'), e = document.createElement('div'); e.className = `ci t${k}`; e.innerHTML = `<div><small>${C.obName(p)}</small><b>${esc(p[0])}</b><span>${esc(p[3])}</span></div><em>+${C.obPt(p)}</em>`; e.style.setProperty('--d', `${CI[k]}ms`); rv.classList.toggle('dim', k >= 4); rv.appendChild(e); S.cutin(k); buzz(k >= 4 ? [30, 30, 60] : 12); if (k === 5) S.crowd(.8);
     try { await pause(CI[k], my); } finally { e.remove(); rv.classList.remove('dim'); }
   }
   // とばす：調べるところだけを飛ばす。めくり終わりを待ってから、決まったカードをかならず見せ、「次へ」で進む
@@ -125,7 +129,7 @@
       } else if (R.hint[i] && !R.fast) { rv.classList.add('dim'); S.think(0); await pause(520, my); S.think(2); await pause(420, my); rv.classList.remove('dim'); }
       S.flip(); e.classList.add('open'); e.style.removeProperty('--z'); setHolo(e, c.display, c); const t0 = Date.now(); let at = c.display; if (last) tip('記録を調べている'); await pause(520, my); if (ob.length) tip(`プロに進んだOBが${(c.st ? c.d.m : c.d.n) || c.d.ob.length}人`);
       // 点の小さいOBから順に。出るたびに、カードの表に名前が入る
-      for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], q, my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
+      for (let q = ob.length - 1; q >= 0 && !R.fast; q--) { await cutin(ob[q], my); if (!R.fast) { await paint(cv, c, c.display, true, ob.length - q); await pause(60, my); } }
       for (let r = c.display + 1; r <= c.final && !R.fast; r++) { // 1段ずつ：暗くなって、力をためて、変わる
         const k = r - c.display; rv.classList.add('dim'); e.classList.add('charge'); e.style.setProperty('--c', (kind === 'old' ? ['', '#a8874f', '#b98a2c', '#e0a94a', '#c98ae0', '#f0c45a'] : ['', '#8fa9c4', '#4f86d8', '#f0a21c', '#b06bff', '#ff8a3c'])[r]); tip('レア度が上がる'); S.think(2 + k); buzz([12, 40, 18]); await pause(kind === 'old' ? 640 : 560 + k * 130, my); if (R.fast) break;
         await paint(cv, c, r, r < c.final, 9); if (my !== seq) return; at = r; setHolo(e, r, c); pop(); cry(r); rv.classList.remove('dim'); await pause(r === c.final ? 520 : 380, my);
@@ -176,7 +180,7 @@
     go() { step(); }, choose(v) { if (R && R.st === 'back' && R.left.includes(+v) && R.c !== +v) { S.slide(); front(+v); } },
     skip() { if (!P) return; seq++; S.tear(); const m = C.bestOf(P).final; if (m === 5) S.siren(.7); if (m >= 4) S.crowd(.8); result(); }, zoom(v) { S.tap(); PackPanels.zoom(P.cards[+v]); }, close
   };
-  const X = { C, K, S, $, D, set, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home, toHome(v) { kind = v; home(); } };
+  const X = { C, K, S, $, D, set, save, store, SET, esc, wait, reduced, track, toast, close, btn, head, show, sheet, paint, full, ready, J, kill, count, mine, act, NAME, SHORT, URL_, get kind() { return kind; }, set kind(v) { kind = v; }, get P() { return P; }, get view() { return view; }, get seq() { return seq; }, get idx() { return idx; }, home, toHome(v) { kind = v; home(); } };
   function sheet(t, h, c = '') { const o = document.createElement('div'); o.className = `sh ${c}`; o.innerHTML = `<div class="bg" data-a="close"></div><div class="bx" role="dialog" aria-modal="true" aria-label="${t}"><h2>${t}</h2>${h}<button type="button" class="bt thin" data-a="close"><b>閉じる</b></button></div>`; document.body.appendChild(o); return o; }
   Object.assign(act, PackPanels.init(X));
   document.addEventListener('click', e => { S.init(); const b = e.target.closest('[data-a]'); if (b) { if (b.classList.contains('zm') && e.target.closest('.cd')) return; act[b.dataset.a](b.dataset.v); return; } if (view === 'open' && R && e.target.closest('#deck')) { if (R.st === 'back') flip(); else { const q = $('#go'); q.classList.remove('see'); void q.offsetWidth; q.classList.add('see'); } } });
