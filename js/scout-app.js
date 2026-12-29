@@ -1151,7 +1151,8 @@
     el.innerHTML = `<div class="ph talk"><small>${who}</small><b>「${msg}」</b><p>…球団からでは、なかった</p></div>`; sfx.call(); await hold(2300, 1300); el.remove();
   }
   // 会場（js/scout-show.js）に渡す、選手の表示のしかた
-  const showGame = { pos: p => p.pos, belong: p => p.from || '', kind: p => (p.isMe ? '候補生' : '現役'), stats: p => p.st || [] };
+  const CALM = ['course', 'trend', 'press', 'bound', 'paper', 'result', 'policy']; // 会場と抽選の下準備を進めてよい画面（動く演出がなく、ボタンを待っている）。能力値の抽選中には進めない
+  const showGame = { pos: p => p.pos, belong: p => p.from || '', kind: p => (p.isMe ? '候補生' : '現役'), stats: p => p.st || [], calm: () => CALM.includes(screen) };
   const T12 = {}, TS = {}; // 球団名 → 会場に渡す球団。TS は、一覧の中で使う短い名前のもの
   const schoolOf = () => STAGE[run.stage].school;
   const myStats = () => (twoOn() ? topParts().slice(0, 4) : run.parts).filter(p => p.key !== 'eye').map(p => [p.key === 'sta' ? 'スタミナ' : p.label, p.kmh || p.val]);

@@ -13,25 +13,13 @@
 
   // 抽選の立体の、重さの見張り。始めの10コマを除いた40コマの平均が 55ms より遅ければ、次の抽選から簡易表示（2D の封筒）にする。1週間覚える
   const LK = 'dt9_scout_career_lot_v1', q3 = new URLSearchParams(location.search).get('3d'); let heavy = q3 === 'off' ? 1 : 0; if (!q3) try { heavy = Date.now() - (+localStorage.getItem(LK) || 0) < 7 * 864e5 ? 1 : 0; } catch (e) { /* 覚えられない端末 */ }
-  // 会場の絵の計算を省くかどうかは、本編（js/draft-show.js）が決める
   const weak = () => !!(root.DraftShow && root.DraftShow.lite('lot'));
   const plainLot = () => !!(heavy || weak() || (root.Career3D && root.Career3D.off)), say = t => { if (!sh || sh.root.querySelector('.cs-note')) return; const e = document.createElement('p'); e.className = 'cs-note'; e.setAttribute('role', 'status'); e.textContent = t; sh.root.appendChild(e); setTimeout(() => e.remove(), 3600); };
   function watch() { let last = 0, n = 0, sum = 0; const f = t => { if (heavy || !sh || !sh.lot) return; const g = last ? t - last : 0; last = t; if (g && g < 500 && ++n > 10) sum += g; if (n >= 50) { const m = sum / 40, D = root.DraftLot; if (m > 55 && (q3 !== 'on' || root.C3TEST) && (D.dpr <= 1 || m > 90)) { heavy = 1; try { localStorage.setItem(LK, String(Date.now())); } catch (e) { /* 覚えられない端末 */ } say('この端末では重いので、次の抽選から簡易表示にします'); return; } n = 0; sum = 0; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
-  // 会場の絵：本編と同じ計算（js/draft-hall.js）を、縦長と横長の画面で前もって済ませたもの。モニターの位置を合わせて置く。どの端末でも同じ会場が出て、その場の計算も要らない
-  const HALL = { p: { w: 640, h: 980, x: 148.5, y: 104.76, m: 343 }, w: { w: 1700, h: 980, x: 566, y: 122, m: 568 } }, hp = {}, hallPic = k => hp[k] || (hp[k] = Promise.all(['a', 'l'].map(n => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = `images/career/hall/${k}-${n}.webp`; }))).catch(e => { delete hp[k]; throw e; }));
-  function hallAt(I, q, o) { const s = o.mon.w / q.m, d = Math.min(root.devicePixelRatio || 1, 1.5), x = o.mon.x - q.x * s, y = o.mon.y - q.y * s, w = q.w * s, h = q.h * s, lay = i => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(o.w * d); c.height = Math.round(o.h * d); g.scale(d, d); g.imageSmoothingQuality = 'high'; const flip = X => { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(i, 0, y, w, h); g.restore(); }; if (x > 0) flip(x + .5); if (x + w < o.w) flip(x + w * 2 - .5); g.drawImage(i, x, y, w, h); if (y + h < o.h) g.drawImage(i, 0, i.naturalHeight - 2, i.naturalWidth, 1, x - w, y + h - 1, w * 3, o.h - y - h + 1); return c; }; const a = lay(I[0]); return { a, l: lay(I[1]), w: a.width, h: a.height }; }
   const make = Base => class CareerShow extends Base {
-    bake() {
-      const px = .04, W = this.W, H = this.H, o = { w: W * (1 + px * 2), h: H * (1 + px * 2), mon: { x: this.m.x + W * px, y: this.m.y + H * px, w: this.m.w, h: this.m.h } }, k = this.wide ? 'w' : 'p', key = W + 'x' + H; if (this.job) { this.job.cancel(); this.job = null; } this.hallReady = false; this.key = key; if (!this.hall) { this.hall = root.DraftHall.plain(o); this.paint(); }
-      hallPic(k).then(I => { if (this.key !== key) return; this.swap(hallAt(I, HALL[k], o)); this.hallReady = true; if (this.canLot()) this.bakeStage(); }, () => { if (this.key === key) super.bake(); });
-    }
-    // 抽選の後ろの絵も、前もって済ませたものを使う（読めなかったら、本編と同じ計算をする）
-    bakeStage() {
-      if (this.stageJob || !root.DraftCrew) return;
-      this.stageJob = hallPic('stage').then(([a, l]) => { this.stageBack().cv = this.mixed({ a, l }); this.stageReady = true; if (this.lot && !this.lot.dead) this.lot.crew.swap(this.back); root.DraftCrew.prepare(() => this.warm()); }, () => { this.stageJob = null; super.bakeStage(); });
-    }
-    canLot() { return !plainLot() && super.canLot(); }
+    bake() { const D = root.DraftHall; if (D) { D.dir = 'images/career/hall/'; Object.assign(D.pic.w, { w: 1700, x: 566 }); } super.bake(); } // この20年記の会場（灰色の壁と、半透明の抽選箱）
+    lotOk() { return !plainLot() && super.lotOk(); }
     note() { /* 知らせは、抽選のときに出す */ }
     constructor(game) { super({ short: n => n.replace(/[\s　]+/g, ''), mark: () => '', canSkip: () => !skip, skipAll: () => { skip = true; advance(); }, toList: () => {}, advance, ...game }); this.rate = 1; }
     at(ms, f) { super.at(ms / this.rate, f); }

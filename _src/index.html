@@ -2105,7 +2105,7 @@
         const state = lastShareCardState; state.format = 'draft';
         renderDraftCard(t);
         // 会場の絵の計算が途中なら、終わったところで描き直す
-        if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+        if (!draftShow.hallReady && draftShow.hallWait) draftShow.hallWait.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
         return;
       }
       // ストーリー用の描き方がまだなら、読んでから描く。読めないときは、今の画像のまま知らせる
@@ -4608,7 +4608,10 @@
       const idx = favoriteIds.indexOf(id);
       if(idx > -1) favoriteIds.splice(idx, 1);
       else favoriteIds.push(id);
-      renderSearchList();
+      // 押した★だけを塗り替える（一覧を作り直すと、スマホでは1回ごとに画面が止まる）。お気に入りの一覧では、外した選手を消すために作り直す
+      const star = e.currentTarget;
+      if (currentTab !== 'fav' && star && star.classList) star.classList.toggle('active', idx < 0);
+      else renderSearchList();
     };
 
     window.switchTab = function(tab) {
@@ -5050,6 +5053,17 @@
       el.classList.toggle('text-gray-400', active.length === 0);
     }
 
+    // 一覧は、見えている分から作る。続きは、下へ送ったときに足す（300人以上をまとめて作ると、指名のたびに画面が止まる）
+    const LIST_FIRST = 40, LIST_MORE = 40;
+    let listRest = [], listRow = null, listShown = 0, listKeyNow = '';
+    function addListRows() {
+      const listDiv = document.getElementById('player-list');
+      if (!listRest.length || listDiv.scrollTop + listDiv.clientHeight < listDiv.scrollHeight - 900) return;
+      const next = listRest.splice(0, LIST_MORE);
+      listShown += next.length;
+      listDiv.insertAdjacentHTML('beforeend', next.map(listRow).join(''));
+    }
+
     function renderSearchList() {
       updateListFiltersSummary();
       const keyword = document.getElementById('search-input').value.toLowerCase();
@@ -5117,8 +5131,8 @@
         //   投手の総合値は野手の4項目の平均より約6点高く出るため、そのまま並べると上位が投手ばかりになり、上から素直に選ぶ人が
         //   1〜3巡目で投手を3人取って打線が弱くなっていた（Xで「試合で1勝もできない」。12球団・1万回の試しで、ふつうに指名した人は平均10位・
         // プレーオフに出られるのは2割弱 → この並びで平均6位前後・約7割。決定 11/13）。表示する能力値・採点・試合の計算は変えない
-        const listKey = p => getBaseStat(p) - (p.pStats ? 6.3 : 0);
-        displayPlayers.sort((a, b) => listKey(b) - listKey(a));
+        const strength = p => getBaseStat(p) - (p.pStats ? 6.3 : 0);
+        displayPlayers.sort((a, b) => strength(b) - strength(a));
       }
 
       // ★ 対人戦・同時指名で自分はすでに指名を送信済みだが、相手（リモート）の指名が
@@ -5130,8 +5144,7 @@
         mpIsHost ? (!!user.currentPick && user.needsPick) : mpSubmittedThisCycle
       );
 
-      let html = '';
-      displayPlayers.forEach(p => {
+      listRow = p => {
         const isFav = favoriteIds.includes(p.id);
         const btnHtml = user.needsPick && !isMpWaitingForOpponent
           ? `<button onclick="window.handleDraftSubmit(${p.id})" class="btn-nominate text-white font-black py-2 px-3 text-xs rounded ml-1 flex-shrink-0 h-10">指名</button>`
@@ -5140,7 +5153,7 @@
         const statsHtml = generateStatsHtml(p);
         const bestPosDisplay = Array.isArray(p.bestPos) ? p.bestPos.join('・') : p.bestPos;
 
-        html += `
+        return `
           <div class="player-row-card p-2 rounded flex justify-between items-center">
             <div class="flex items-center gap-2">
               <div class="star-btn ${isFav ? 'active' : ''}" onclick="window.toggleFavorite(${p.id}, event)">★</div>
@@ -5156,7 +5169,13 @@
             ${btnHtml}
           </div>
         `;
-      });
+      };
+      // 同じ条件のまま作り直すとき（だれかが指名されたとき）は、送った位置がずれないように、出していた人数までは出す
+      const listKey = [keyword, teamFilter, posFilter, statFilter, sortFilter, currentTab].join('|');
+      listShown = Math.max(LIST_FIRST, listKey === listKeyNow ? listShown : 0);
+      listKeyNow = listKey;
+      listRest = displayPlayers.slice(listShown);
+      const html = displayPlayers.slice(0, listShown).map(listRow).join('');
       let note = '', bigNote = false;
       if (closedGroups.length && user.roster.length < TOTAL_ROUNDS) {
         const need = remainingNeedText(user.roster);
@@ -5180,6 +5199,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('search-input').addEventListener('input', renderSearchList);
+      document.getElementById('player-list').addEventListener('scroll', addListRows, { passive: true });
       document.getElementById('team-filter').addEventListener('change', renderSearchList);
       document.getElementById('pos-filter').addEventListener('change', () => { boardStrictPos = null; renderSearchList(); renderPositionBoard(); });
       document.getElementById('sort-filter').addEventListener('change', renderSearchList);
@@ -5221,7 +5241,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261224e';
+    const DRAFT_SHOW_VER = '20261229a';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
