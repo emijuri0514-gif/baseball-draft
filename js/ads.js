@@ -37,6 +37,7 @@
     gacha_about: '8649808210',  // ページ下の説明（能力と成績の出し方の後）
     // ドラフト候補ガチャ（draft-candidate.html）。会議の画面には出さない
     candidate_first: '8649808210',  // 最初の画面の「次へ」と、下の説明の間
+    candidate_side: '8649808210',   // パソコンの広い画面だけ、ゲームの右の空いている所（抽選と会議の画面では出さない）
     // 下の6つは、それぞれの画面のいちばん下（どの画面にどの枠を出すかは js/scout-app.js の AD_OF）
     candidate_menu: '8649808210',   // 設定・シェア・スクラップ帳
     candidate_roll: '2912451712',   // 能力値の抽選（二刀流のもう片方も）・入れ替え
@@ -158,7 +159,7 @@
       ph.style.display = 'flex'; ph.style.alignItems = 'center'; ph.style.justifyContent = 'center';
       ph.style.color = '#9ca3af'; ph.style.fontSize = '12px';
       ph.querySelector('ins').style.display = 'none';
-      ph.insertAdjacentText('afterbegin', '（確かめ用）ここに広告が入る（高さ280pxを先に取る）');
+      ph.insertAdjacentText('afterbegin', '（確かめ用）ここに広告が入る（高さ' + ph.querySelector('ins').style.height + 'を先に取る）');
       if (window.__adsDryUnfilled) setTimeout(function () { ph.querySelector('ins').setAttribute('data-ad-status', 'unfilled'); }, 300);
       watch(el);
       return;
@@ -211,7 +212,11 @@
     ins.setAttribute('data-ad-slot', SLOTS[place]);
     // ★ 2026-12-14 画面がずれないように：高さを 280px に決めて出す（Google の「レスポンシブ広告の高さを CSS で決める」書き方。
     //   data-ad-format・data-full-width-responsive を付けると高さを決められないので付けない）。届いた広告が枠より高くて、下の文が押し下がるのを防ぐ
-    ins.style.height = '280px';
+    //   data-ad-h がある枠（横の縦長の枠）は、その高さ。画面の高さが足りないときは 250px
+    var h = Number(el.getAttribute('data-ad-h')) || 280;
+    if (h > 280 && window.innerHeight < h + 110) h = 250;
+    ins.style.height = h + 'px';
+    if (h !== 280) box.style.minHeight = h + 'px';
     box.appendChild(ins);
     el.appendChild(label);
     el.appendChild(box);

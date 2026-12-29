@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/candidate/title.webp">
-  <link rel="stylesheet" href="css/scout.css?v=20261226e">
+  <link rel="stylesheet" href="css/scout.css?v=20261229a">
   <link rel="stylesheet" href="css/scout-two.css?v=20261228a">
   <link rel="stylesheet" href="css/scout-rec.css?v=20261228e">
   <link rel="stylesheet" href="css/scout-wish.css?v=20261228i">
@@ -65,6 +65,8 @@
   <!-- 広告の枠（まとめの画面。道のりと通算のカードと、保存のボタンの間。ボタンからは上下とも間を空ける）。まとめの続きは #app2 に出す -->
   <div class="ad-break" data-ad-place="candidate_finish" data-ad-quiet hidden style="width:calc(100% - 28px);margin-top:48px !important;margin-bottom:56px !important"></div>
   <div id="app2"></div>
+  <!-- 広告の枠（横。幅1240px以上の画面だけ、ゲームの右の空いている所。ゲームのボタンからは44px以上空ける。抽選と会議の画面では出さない） -->
+  <aside class="ad-break sg-side" data-ad-place="candidate_side" data-ad-h="600" data-ad-auto data-ad-quiet hidden></aside>
   <!-- 最初の画面の下だけに出す説明。遊んでいるあいだは隠す（css/scout.css の #about） -->
   <section id="about" class="sg-about">
     <!-- 広告の枠（「次へ」のボタンと説明の間。ボタンとリンクからは間を空ける） -->
@@ -94,6 +96,6 @@
   <script src="js/scout-jersey.js?v=20261223f"></script>
   <script src="js/show-load.js?v=4"></script>
   <script src="js/scout-show.js?v=20261224r"></script>
-  <script src="js/scout-app.js?v=20261228i"></script>
+  <script src="js/scout-app.js?v=20261229a"></script>
 </body>
 </html>
