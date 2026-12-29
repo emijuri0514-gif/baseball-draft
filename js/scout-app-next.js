@@ -502,7 +502,7 @@
   // 声をかけている球団は、その年に1回だけ決める（画面を戻っても変わらない）
   const usCtx = () => ({ mode: run.mode, data, parts: run.parts, position: run.position, stage: run.stage, seed: run.seed, two: twoOn() ? { mode: run.two.mode, parts: run.two.parts, position: run.two.position } : null });
   function usScouts() { const at = `${run.path.length}:${run.stage}:${run.mode}`; if (!run.us || run.us.at !== at) { const s = USA.scouts(usCtx()); run.us = { at, clubs: s.clubs, test: s.test }; } return run.us; }
-  function usOdds() { const u = usScouts(); if (u.odds === undefined) { u.odds = USA.odds({ ...playerOf(), past: null }, data, u.clubs.find(x => x.type === 'slow') || u.clubs[0] || { team: 'カブス', type: 'slow', lv: 0, bonus: 0, ...(twoOn() ? { way: 'two' } : {}) }, run.focus); save(); } return u.odds; }
+  function usOdds() { const u = usScouts(); if (u.odds === undefined) { u.odds = USA.odds({ ...playerOf(), past: null }, data, { team: 'カブス', type: 'money', lv: 0, bonus: 0, ...(twoOn() ? { way: 'two' } : {}) }, run.focus); save(); } return u.odds; }
   const usBtn = late => { if (run.past || (run.us && run.us.failed === run.path.length)) return ''; const n = usScouts().clubs.length; return btn(late ? 'toUsDeals' : 'toUsa', late ? 'アメリカへ渡る' : 'メジャーに直接挑戦する', n ? `メジャーの${n}球団が、声をかけている` : late ? 'メジャー球団の、入団テストを受ける' : 'ルーキーリーグから這い上がる', 'us'); };
   const raidCtx = () => { const r = run.result; return { round: r.finalRound, heat: r.heat, z: evSide(run).z, stage: run.stage, two: twoOn() && r.way !== 'two' }; };
   // 6段の階段。now：いまの段（-1 なら印なし）、top：いちばん上まで行った段
