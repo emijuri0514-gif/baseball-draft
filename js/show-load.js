@@ -5,7 +5,7 @@
 // ・それでも始められないときは、投げるエラーの why に、うまくいかなかったものの名前を入れる
 (function (root) {
   'use strict';
-  const VER = '20261224e'; // _src/index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編と使い回すため）
+  const VER = '20261229a'; // _src/index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編と使い回すため）
   const wait = ms => new Promise(r => setTimeout(r, ms)), GAP = [500, 1500, 3500], LIMIT = 20000;
   const once = (tag, o) => new Promise((ok, ng) => { const e = document.createElement(tag), end = f => () => { clearTimeout(t); f(); }, bad = end(() => { e.onload = e.onerror = null; e.remove(); ng(new Error('load')); }), t = setTimeout(bad, LIMIT); Object.assign(e, o); e.onload = end(ok); e.onerror = bad; document.head.appendChild(e); });
   const online = () => (navigator.onLine === false ? Promise.race([new Promise(r => root.addEventListener('online', r, { once: true })), wait(15000)]) : null);
@@ -21,7 +21,7 @@
   // メモリが足りないときも、画面を止めない形にする
   const safe = B => class extends B {
     constructor(...a) { super(...a); if (!this.meas) { const m = this.meas = { font: '', measureText: t => ({ width: [...String(t)].length * (parseFloat((/([\d.]+)px/.exec(m.font) || [])[1]) || 16) }) }; } }
-    bake() { try { super.bake(); } catch (e) { this.job = null; this.plainHall = true; this.scene.style.background = 'linear-gradient(180deg,#0d1118 0,#1a202c 58%,#3a2b25 100%)'; this.hallCv.style.display = 'none'; } }
+    bake() { try { super.bake(); } catch (e) { this.plainHall = true; this.scene.style.background = 'linear-gradient(180deg,#0d1118 0,#1a202c 58%,#3a2b25 100%)'; this.hallCv.style.display = 'none'; } }
     canLot() { return !this.plainHall && super.canLot(); }
   };
 

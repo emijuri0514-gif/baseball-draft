@@ -18,8 +18,8 @@
   const SCREEN = '#e2e8f6', chev = d => `<svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="${d < 0 ? 'M8.5 1.5 2 8l6.500 6.500' : 'M1.500 1.500 8 8l-6.500 6.500'}"/></svg>`;
 
   // ---------- 重さの見張り ----------
-  // 立体の苦手な端末（画像処理の部品を使えないブラウザと、前に重かった端末）では、会場の絵の計算と抽選の立体を省く（会場は面とぼかしの絵、抽選は封筒だけの画面）
-  // hall：会場の計算に長くかかりそうだった・lot：抽選の立体が、細かさを下げても遅かった。どちらも1週間覚える。?3d=on で省かない・?3d=off でいつも省く
+  // 立体の苦手な端末（画像処理の部品を使えないブラウザと、前に重かった端末）では、抽選の立体を省く（封筒だけの画面にする）
+  // lot：抽選の立体が、細かさを下げても遅かった。1週間覚える。?3d=on で省かない・?3d=off でいつも省く
   const LITE = 'dt9_draft_lite_v1', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d'); let mem = {}; try { mem = JSON.parse(localStorage.getItem(LITE)) || {}; } catch (e) { /* 覚えられない端末では、閉じるまで */ }
   const heavy = k => { mem[k] = Date.now(); try { localStorage.setItem(LITE, JSON.stringify(mem)); } catch (e) { /* 覚えられない端末 */ } };
   const soft = () => { if (soft.v === undefined) { soft.v = true; try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (g) { const d = g.getExtension('WEBGL_debug_renderer_info'), e = g.getExtension('WEBGL_lose_context'); soft.v = /swiftshader|llvmpipe|software|basic render/i.test(d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''); if (e) e.loseContext(); } } catch (e) { /* 使えない */ } } return soft.v; };
@@ -45,18 +45,24 @@
       this.u = m.w / this.B; this.root.style.setProperty('--u', this.u + 'px'); this.scene.style.setProperty('--ox', m.x + m.w / 2 + 'px'); this.scene.style.setProperty('--oy', m.y + m.h * .7 + 'px'); this.root.classList.toggle('wide', wide);
       const l = this.l3.style, c = this.ctl.style; l.top = 'auto'; if (wide) { l.left = '32px'; l.width = '420px'; l.bottom = '28px'; c.left = 'auto'; c.width = '380px'; } else { l.left = '12px'; l.width = W - 24 + 'px'; l.bottom = '68px'; c.left = '0'; c.width = 'auto'; }
     }
-    // 会場は画面より少し広く焼く（寄り引きで端が見えないように）
+    // 会場の絵を、画面より少し広く置く（寄り引きで端が見えないように）。絵が届くまでは、面とぼかしの絵
     bake() {
-      if (!window.DraftHall) return; const px = .04, W = this.W, H = this.H, o = { w: W * (1 + px * 2), h: H * (1 + px * 2), mon: { x: this.m.x + W * px, y: this.m.y + H * px, w: this.m.w, h: this.m.h }, scale: Math.min(window.devicePixelRatio || 1, 1.25) * (W * H > 9e5 ? .72 : 1), samples: 12, busy: () => this.open };
-      if (this.job) this.job.cancel(); this.hallReady = false; this.hall = DraftHall.plain(o); this.paint(); const key = this.key = W + 'x' + H;
-      if (lite('hall')) { if (this.canLot()) DraftCrew.prepare(() => this.warm()); return; }
-      try { this.job = DraftHall.bake(o); this.job.done.then(r => { if (this.key !== key) return; this.job = null; this.swap(r); this.hallReady = true; this.bakeStage(); }, e => { this.job = null; if (e && e.message === 'slow') { heavy('hall'); heavy('lot'); if (this.open) this.note(); } if (this.key === key) DraftCrew.prepare(() => this.warm()); }); } catch (e) { this.job = null; }
+      if (!window.DraftHall) return; const px = .04, W = this.W, H = this.H, o = { w: W * (1 + px * 2), h: H * (1 + px * 2), mon: { x: this.m.x + W * px, y: this.m.y + H * px, w: this.m.w, h: this.m.h } }, key = this.key = W + 'x' + H, plain = () => { this.hall = DraftHall.plain(o); this.paint(); };
+      this.hallReady = false; if (!this.hall) plain();
+      this.hallWait = DraftHall.photo(this.wide ? 'w' : 'p', o).then(r => { if (this.key !== key) return; this.swap(r); this.hallReady = true; }).catch(() => { if (this.key === key) try { plain(); } catch (e) { /* 前の絵のまま続ける */ } }).then(() => { if (this.key === key) this.bakeStage(); });
     }
     // 抽選のときに代表の後ろへ映す会場（ステージに寄った絵）。大きさは画面によらないので、焼くのは1回だけ
     stageBack() { if (!this.back) { const v = DraftCrew.view(); this.back = { cv: this.mixed(DraftHall.plain({ w: v.w, h: v.h, stage: v })), w: v.w, h: v.h, lens: v.lens, led: [-4.1, 4.1, 3.3176, 10.6156] }; } return this.back; }
-    bakeStage() { if (this.stageJob || !window.DraftCrew) return; const v = DraftCrew.view(); this.stageJob = DraftHall.bake({ w: v.w, h: v.h, stage: v, scale: 1.25, samples: 8, busy: () => this.open }); this.stageJob.done.then(r => { this.stageBack().cv = this.mixed(r); this.stageReady = true; if (this.lot && !this.lot.dead) this.lot.crew.swap(this.back); }, () => {}).then(() => DraftCrew.prepare(() => this.warm())); }
-    // 会場を映していないあいだに、抽選の描画を1回だけ空で動かして、準備の計算をすませておく
-    warm() { if (this.open || this.lot || !this.canLot()) return; try { const c = DraftLot.canvas(); c.style.cssText = 'position:fixed;left:0;top:0;width:220px;height:300px;visibility:hidden'; document.body.appendChild(c); const l = new DraftLot(c, { n: 2, wide: false, round: 1, top: 40, bottom: 0, teams: [{ color: '#888888' }, { color: '#888888' }], player: '', back: this.stageBack(), seed: 1 }); l.destroy(); c.remove(); c.style.cssText = ''; } catch (e) { /* 抽選のときに準備する */ } }
+    bakeStage() { if (this.stageJob || !this.lotOk()) return; this.stageJob = DraftHall.stagePhoto().then(r => { this.stageBack().cv = this.mixed(r); this.stageReady = true; if (this.lot && !this.lot.dead) this.lot.crew.swap(this.back); }).catch(() => {}).then(() => DraftCrew.prepare(() => this.warm(), () => this.calm())); }
+    // 抽選の下準備をしてよいとき：抽選を映していない。会場を閉じているあいだは、ページのほうで動く演出をしていないかも聞く（game.calm）
+    calm() { return !this.lot && (this.open || !this.g.calm || this.g.calm()); }
+    // 抽選の描画を、前もって1回だけ空で動かしておく。一度にやると画面が止まるので、8ミリ秒くらいずつに分け、静かな画面のときだけ進める
+    warm(n = 0) {
+      if (this.warmJob || this.warmed || !this.lotOk()) return; if (!window.THREE) { if (n < 60) setTimeout(() => this.warm(n + 1), 500); return; } // three.js が届くのを待つ
+      const it = this.warmJob = DraftLot.warm({ n: 2, wide: false, round: 1, top: 40, bottom: 0, teams: [{ color: '#888888' }, { color: '#888888' }], player: '', back: this.stageBack(), seed: 1 });
+      const go = () => { if (this.warmJob !== it) return; if (!this.calm()) { setTimeout(go, 400); return; } let end = false; try { const t = performance.now(); while (!end && performance.now() - t < 8) end = it.next().done; } catch (e) { end = true; /* 抽選のときに準備する */ } if (end) { this.warmJob = null; this.warmed = true; } else setTimeout(go, 40); }; go();
+    }
+    cool() { const it = this.warmJob; if (!it) return; this.warmJob = null; try { it.return(); } catch (e) { /* 片づけられなくても続ける */ } }
     resize() { if (window.innerWidth === this.W && Math.abs(window.innerHeight - this.H) < 90) return; this.size(); this.bake(); if (this.redraw) this.redraw(); if (this.lot) this.lot.resize(); }
     // 会場の照明の絵に、モニターの光を足す
     mixed(h, c = document.createElement('canvas')) { const w = h.a.width, e = h.a.height, t = document.createElement('canvas'), q = t.getContext('2d'); c.width = t.width = w; c.height = t.height = e; const g = c.getContext('2d'); q.drawImage(h.l, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = SCREEN; q.fillRect(0, 0, w, e); g.drawImage(h.a, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(t, 0, 0); return c; }
@@ -68,7 +74,7 @@
     // ---------- 開く・閉じる ----------
     show() { clearTimeout(this.closing); this.closing = 0; if (this.open) return; this.open = true; this.root.hidden = false; this.root.classList.remove('out', 'lot'); this.scene.classList.add('far'); void this.scene.offsetWidth; this.scene.classList.remove('far'); this.note(); }
     // 簡易表示にしていることを、1回だけ知らせる
-    note() { if (this.told || !(lite('hall') || lite('lot'))) return; this.told = true; const e = el('ds-note', '重い端末のため、簡易表示にしています', 'p'); e.setAttribute('role', 'status'); if (!this.wide) e.style.top = this.m.y + this.m.h + 12 + 'px'; this.root.appendChild(e); setTimeout(() => e.remove(), 4000); }
+    note() { if (this.told || !lite('lot')) return; this.told = true; const e = el('ds-note', '重い端末のため、簡易表示にしています', 'p'); e.setAttribute('role', 'status'); if (!this.wide) e.style.top = this.m.y + this.m.h + 12 + 'px'; this.root.appendChild(e); setTimeout(() => e.remove(), 4000); }
     // 同じ流れの中で次の表示が来たら、閉じずに続ける
     close(now) { if (!now && this.keep > performance.now()) return; this.keep = 0; clearTimeout(this.closing); if (!this.open) return; const f = () => { this.open = false; document.body.classList.remove('ds-end'); this.stop(); this.onTap = null; this.redraw = null; this.telopOff(); this.root.classList.add('out'); this.round = 0; this.closing = setTimeout(() => { this.root.hidden = true; this.root.classList.remove('lot'); this.ctl.style.bottom = ''; if (this.lot) this.lot.stop(); }, this.reduce ? 0 : 220); }; if (now) f(); else this.closing = setTimeout(f, 0); }
     at(ms, f) { this.timers.push(setTimeout(f, ms)); }
@@ -137,10 +143,11 @@
     waitAgain(o) { this.show(); this.stop(); this.telopOff(); this.onTap = null; this.keep = performance.now() + 1600; this.capHtml = `<b>第${o.round}巡</b>再指名`; this.head(`第${o.round}巡　再指名`, `${o.teams.length}球団`); this.buttons([]); this.page(el('ds-vs again', `<div class="ds-cap">${this.capHtml}</div>${this.slabs(o.teams, 28)}`)); }
 
     // ---------- 抽選（ステージに並ぶ代表と封筒。DraftLot が描く） ----------
-    canLot() { return !lite('lot') && !!(window.DraftLot && window.DraftCrew && window.THREE && DraftLot.supported()); }
+    lotOk() { return !lite('lot') && !!(window.DraftLot && window.DraftCrew && DraftLot.supported()); } // three.js が届けば、抽選の立体を出せる端末か
+    canLot() { return this.lotOk() && !!window.THREE; }
     lotteryOpen() { return this.open && this.root.classList.contains('lot') && !!this.lot; }
     lottery(o) { // {teams, player, round, user, names, onPick, onSkip}
-      this.show(); this.stop(); this.telopOff(true); this.onTap = null; const n = o.teams.length, q = cut(o.player.name); this.root.classList.add('lot'); this.blank(); this.lotN = (this.lotN || 0) + 1; this.head(`第${o.round}巡　抽選${this.lotAll > 1 && this.lotN <= this.lotAll ? ` ${this.lotN}／${this.lotAll}` : ''}`, `${o.player.name}　${n}球団競合`); this.speak(`${o.player.name} ${n}球団の抽選`); this.lotTeams = o.teams;
+      this.cool(); this.show(); this.stop(); this.telopOff(true); this.onTap = null; const n = o.teams.length, q = cut(o.player.name); this.root.classList.add('lot'); this.blank(); this.lotN = (this.lotN || 0) + 1; this.head(`第${o.round}巡　抽選${this.lotAll > 1 && this.lotN <= this.lotAll ? ` ${this.lotN}／${this.lotAll}` : ''}`, `${o.player.name}　${n}球団競合`); this.speak(`${o.player.name} ${n}球団の抽選`); this.lotTeams = o.teams;
       if (this.lot) this.lot.destroy(); this.lotBox.innerHTML = '<div class="ds-envs"></div><div class="ds-reps"></div><div class="ds-ask"><span></span></div>'; this.ask(o.user ? '封筒を1つ選んでください' : '');
       const cv = DraftLot.canvas(); this.lotBox.prepend(cv); this.lot = new DraftLot(cv, { n, wide: this.wide, round: o.round, top: 40, bottom: 68, user: o.user, reduce: this.reduce, teams: o.teams.map(t => ({ color: color(t), isUser: !!t.isUser })), player: q.join('　'), back: this.stageBack(), seed: o.round * 13 + o.teams.reduce((a, t) => a + t.id, 0) }); const box = this.lotBox.querySelector('.ds-envs'); this.labs = [];
       this.lot.rects().forEach((q, i) => { if (o.user) { const b = el('ds-env', '', 'button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}番目の封筒`); Object.assign(b.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); b.addEventListener('click', () => o.onPick(i)); b.addEventListener('pointerdown', () => this.lot.lift(i)); box.appendChild(b); } const l = el('ds-elab', ''); Object.assign(l.style, { left: q.x + q.w / 2 + 'px', top: q.y + q.h + 4 + 'px', opacity: 0 }); box.appendChild(l); this.labs.push(l); });
@@ -170,7 +177,7 @@
 
     // ---------- 締めくくり ----------
     ending(o) { // {team, teams, rounds, reserve, board, save}
-      if (this.lot) { this.lot.destroy(); this.lot = null; } if (window.DraftLot) DraftLot.free(); this.show(); this.stop(); this.telopOff(); document.body.classList.add('ds-end'); this.round = 0; this.callOf = null; this.head('指名終了', `${o.teams.length}球団　全${o.rounds}巡`); this.buttons([]); this.ctl.style.bottom = (o.reserve || 0) + 'px'; this.page(this.title('全巡終了', `${o.teams.length}球団 ${o.teams.length * o.rounds}人を指名`)); this.speak('全ての指名が終わりました');
+      this.cool(); if (this.lot) { this.lot.destroy(); this.lot = null; } if (window.DraftLot) DraftLot.free(); this.show(); this.stop(); this.telopOff(); document.body.classList.add('ds-end'); this.round = 0; this.callOf = null; this.head('指名終了', `${o.teams.length}球団　全${o.rounds}巡`); this.buttons([]); this.ctl.style.bottom = (o.reserve || 0) + 'px'; this.page(this.title('全巡終了', `${o.teams.length}球団 ${o.teams.length * o.rounds}人を指名`)); this.speak('全ての指名が終わりました');
       const go = () => { this.onTap = null; this.stop(); this.page(this.roster(o)); this.buttons([['全球団の指名を見る', () => o.board()], ['画像を保存', () => o.save(this.poster(o))]]); }; this.at(1500, go); this.onTap = go; this.redraw = go;
     }
     roster(o) { const ro = o.team.roster, rows = Math.ceil(ro.length / 2); return el('ds-roster', `<div class="ds-club"><i style="background:${color(o.team)}"></i><b>${esc(call(o.team))}</b><em>指名選手</em></div><ol style="grid-template-rows:repeat(${rows},minmax(0,1fr))">${ro.map((p, i) => { const n = this.disp(p), tr = o.team.picks && o.team.picks[i] !== p; return `<li${tr ? ' class="tr"' : ''}><small>${tr ? '⇄' : i + 1}</small><b style="font-size:${this.fitU(n, 96, 17, 9, 0)}px">${esc(n)}</b><span>${esc(this.pos1(p))}</span></li>`; }).join('')}</ol><div class="ds-mark">AIドラフト</div>`); }

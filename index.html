@@ -1721,7 +1721,7 @@ if (!t) return;
 if (format === 'draft') {
 const state = lastShareCardState; state.format = 'draft';
 renderDraftCard(t);
-if (draftShow.job) draftShow.job.done.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
+if (!draftShow.hallReady && draftShow.hallWait) draftShow.hallWait.then(() => { if (lastShareCardState === state && state.format === 'draft') renderDraftCard(t); }, () => {});
 return;
 }
 if (format === 'story' && !window.ShareStory) {
@@ -3789,7 +3789,9 @@ e.stopPropagation();
 const idx = favoriteIds.indexOf(id);
 if(idx > -1) favoriteIds.splice(idx, 1);
 else favoriteIds.push(id);
-renderSearchList();
+const star = e.currentTarget;
+if (currentTab !== 'fav' && star && star.classList) star.classList.toggle('active', idx < 0);
+else renderSearchList();
 };
 window.switchTab = function(tab) {
 currentTab = tab;
@@ -4155,6 +4157,15 @@ el.textContent = active.length ? `${active.join('・')}／${sortText}` : sortTex
 el.classList.toggle('text-yellow-300', active.length > 0);
 el.classList.toggle('text-gray-400', active.length === 0);
 }
+const LIST_FIRST = 40, LIST_MORE = 40;
+let listRest = [], listRow = null, listShown = 0, listKeyNow = '';
+function addListRows() {
+const listDiv = document.getElementById('player-list');
+if (!listRest.length || listDiv.scrollTop + listDiv.clientHeight < listDiv.scrollHeight - 900) return;
+const next = listRest.splice(0, LIST_MORE);
+listShown += next.length;
+listDiv.insertAdjacentHTML('beforeend', next.map(listRow).join(''));
+}
 function renderSearchList() {
 updateListFiltersSummary();
 const keyword = document.getElementById('search-input').value.toLowerCase();
@@ -4206,21 +4217,20 @@ displayPlayers.sort((a, b) => teamOrder.indexOf(a.team) - teamOrder.indexOf(b.te
 const posOrder = {"投手":1, "捕手":2, "内野手":3, "外野手":4};
 displayPlayers.sort((a, b) => posOrder[a.pos] - posOrder[b.pos]);
 } else {
-const listKey = p => getBaseStat(p) - (p.pStats ? 6.3 : 0);
-displayPlayers.sort((a, b) => listKey(b) - listKey(a));
+const strength = p => getBaseStat(p) - (p.pStats ? 6.3 : 0);
+displayPlayers.sort((a, b) => strength(b) - strength(a));
 }
 const isMpWaitingForOpponent = mpRoomId && (
 mpIsHost ? (!!user.currentPick && user.needsPick) : mpSubmittedThisCycle
 );
-let html = '';
-displayPlayers.forEach(p => {
+listRow = p => {
 const isFav = favoriteIds.includes(p.id);
 const btnHtml = user.needsPick && !isMpWaitingForOpponent
 ? `<button onclick="window.handleDraftSubmit(${p.id})" class="btn-nominate text-white font-black py-2 px-3 text-xs rounded ml-1 flex-shrink-0 h-10">指名</button>`
 : `<button class="bg-gray-400 text-white font-bold py-2 px-3 text-xs rounded shadow ml-1 flex-shrink-0 cursor-not-allowed h-10" disabled>${isMpWaitingForOpponent ? '送信済み' : '待機中'}</button>`;
 const statsHtml = generateStatsHtml(p);
 const bestPosDisplay = Array.isArray(p.bestPos) ? p.bestPos.join('・') : p.bestPos;
-html += `
+return `
           <div class="player-row-card p-2 rounded flex justify-between items-center">
             <div class="flex items-center gap-2">
               <div class="star-btn ${isFav ? 'active' : ''}" onclick="window.toggleFavorite(${p.id}, event)">★</div>
@@ -4236,7 +4246,12 @@ html += `
             ${btnHtml}
           </div>
         `;
-});
+};
+const listKey = [keyword, teamFilter, posFilter, statFilter, sortFilter, currentTab].join('|');
+listShown = Math.max(LIST_FIRST, listKey === listKeyNow ? listShown : 0);
+listKeyNow = listKey;
+listRest = displayPlayers.slice(listShown);
+const html = displayPlayers.slice(0, listShown).map(listRow).join('');
 let note = '', bigNote = false;
 if (closedGroups.length && user.roster.length < TOTAL_ROUNDS) {
 const need = remainingNeedText(user.roster);
@@ -4259,6 +4274,7 @@ listDiv.innerHTML = note + (html || (bigNote ? '' : '<p class="text-gray-500 tex
 }
 document.addEventListener('DOMContentLoaded', () => {
 document.getElementById('search-input').addEventListener('input', renderSearchList);
+document.getElementById('player-list').addEventListener('scroll', addListRows, { passive: true });
 document.getElementById('team-filter').addEventListener('change', renderSearchList);
 document.getElementById('pos-filter').addEventListener('change', () => { boardStrictPos = null; renderSearchList(); renderPositionBoard(); });
 document.getElementById('sort-filter').addEventListener('change', renderSearchList);
@@ -4286,7 +4302,7 @@ const n = mlbPlayersOn(mlbTodayJst()).length;
 mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。`;
 }
 });
-const DRAFT_SHOW_VER = '20261224e';
+const DRAFT_SHOW_VER = '20261229a';
 let draftShow = null, draftShowLoad = null, draftShowFresh = null;
 function loadDraftShow() {
 return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {

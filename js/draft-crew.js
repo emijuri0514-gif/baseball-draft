@@ -85,7 +85,8 @@
   const made = {}, KEYS = Object.keys(PARTS); let geo = null, cur = null, job = 0, ready = null;
   const step = () => { if (!cur) { const k = KEYS.find(q => !made[q]); if (!k) return false; cur = { k, g: PARTS[k]() }; } const q = cur.g.next(); if (q.done) { made[cur.k] = q.value; cur = null; } return true; };
   // 手の空いたときに、1回5ミリ秒ずつ作っておく。終わったら done を呼ぶ
-  function prepare(done) { if (done) ready = done; if (job) return; const f = () => { const t = performance.now(); let go = true; while (go && performance.now() - t < 5) go = step(); if (go) job = setTimeout(f, 24); else { job = 0; const d = ready; ready = null; if (d) d(); } }; job = setTimeout(f, 24); }
+  // calm：渡されたら、true のときだけ進める（動く演出のじゃまをしない）
+  function prepare(done, calm) { if (done) ready = done; if (job) return; const f = () => { if (calm && !calm()) { job = setTimeout(f, 300); return; } const t = performance.now(); let go = true; while (go && performance.now() - t < 5) go = step(); if (go) job = setTimeout(f, 24); else { job = 0; const d = ready; ready = null; if (d) d(); } }; job = setTimeout(f, 24); }
   function parts() { if (geo) return geo; while (step()); const T = THREE, g = geo = {}; KEYS.forEach(k => { const b = new T.BufferGeometry(), m = made[k]; b.setAttribute('position', new T.BufferAttribute(m.P, 3)); b.setAttribute('normal', new T.BufferAttribute(m.N, 3)); b.setAttribute('aM', new T.BufferAttribute(m.M, 1)); b.setIndex(new T.BufferAttribute(m.I, 1)); b.shared = true; g[k] = b; }); HAIR.forEach((f, i) => { const b = new T.BufferGeometry(); ['position', 'normal'].forEach(k => b.setAttribute(k, g.skull.attributes[k])); b.setAttribute('aM', new T.BufferAttribute(rim(made.skull, f), 1)); b.setIndex(g.skull.index); b.shared = true; g['face' + i] = b; }); return g; }
 
   // ---------- 服と顔の描き方（体の上の位置 p から決める） ----------
@@ -147,7 +148,7 @@ vec3 cloth(vec3 p,float s){ gR=.92; gH+=(ns(p*vec3(26.,9.,26.))-.5)*.006*s+(ns(p
 
   // ---------- ステージ ----------
   class DraftCrew {
-    static prepare(done) { prepare(done); }
+    static prepare(done, calm) { prepare(done, calm); }
     static free() { geo = null; } // 描画の道具ごと片づけたあと、次は作り直す
     constructor(r, o) { // {teams:[{color,isUser,label}], player, back:{a,l,w,h,lens}, seed}
       this.r = r; this.o = o; const T = THREE, n = o.teams.length, s = this.s = new T.Scene(), g = parts(); this.g = g; this.cam = new T.PerspectiveCamera(); this.cam.position.set(0, EYE, 0); this.cam.updateMatrixWorld(); this.t = 0;
