@@ -37,8 +37,10 @@
   // 県の形
   const NAMES = '北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' '), PATH = {};
   function pref(p) { if (PATH[p]) return PATH[p]; const d = root.CareerMap && root.CareerMap.P[NAMES[p]]; if (!d) return null; const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); v.setAttribute('style', 'position:absolute;width:0;height:0'); v.appendChild(e); document.body.appendChild(v);
-    // 遠い離島まで入れると本土が小さくなるので、いちばん大きい島の6%より小さい島は描かない
-    const L = d.split('M').slice(1).map(s => { e.setAttribute('d', 'M' + s); const b = e.getBBox(); return { s: 'M' + s, a: b.width * b.height }; }), mx = Math.max(...L.map(x => x.a)), q = L.filter(x => x.a >= mx * .06).map(x => x.s).join(''); e.setAttribute('d', q); const b = e.getBBox(); v.remove(); return PATH[p] = { p: new Path2D(q), b }; }
+    // 遠い離島まで入れると本土が小さくなる。いちばん大きい島と、入れても本土が6割より小さくならない近くの島だけを描く（小さい島は描かない。沖縄は本島だけになる）
+    const L = d.split('M').slice(1).map(s => { e.setAttribute('d', 'M' + s); const b = e.getBBox(); return { s: 'M' + s, a: b.width * b.height, b }; }).sort((x, y) => y.a - x.a), M = L[0], far = x => Math.hypot(x.b.x + x.b.width / 2 - M.b.x - M.b.width / 2, x.b.y + x.b.height / 2 - M.b.y - M.b.height / 2), main = Math.max(M.b.width, M.b.height), box = [M.b.x, M.b.y, M.b.x + M.b.width, M.b.y + M.b.height]; let q = M.s;
+    L.slice(1).filter(x => x.a >= M.a * .06).sort((x, y) => far(x) - far(y)).forEach(x => { const n = [Math.min(box[0], x.b.x), Math.min(box[1], x.b.y), Math.max(box[2], x.b.x + x.b.width), Math.max(box[3], x.b.y + x.b.height)]; if (main / Math.max(n[2] - n[0], n[3] - n[1]) < .6) return; n.forEach((v, i) => { box[i] = v; }); q += x.s; });
+    e.setAttribute('d', q); const b = e.getBBox(); v.remove(); return PATH[p] = { p: new Path2D(q), b }; }
   function drawPref(g, p, x, y, size, fill, stroke, lw = 3) { const q = pref(p); if (!q) return; const s = size / Math.max(q.b.width, q.b.height); g.save(); g.translate(x - q.b.width * s / 2, y - q.b.height * s / 2); g.scale(s, s); g.translate(-q.b.x, -q.b.y); if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(q.p); } if (fill) { g.fillStyle = fill; g.fill(q.p); } g.restore(); }
   // 銀・金・虹の縁
   function foil(g, x, y, w, h, rar, old) {
