@@ -1,5 +1,5 @@
 // ドラフト候補ガチャ：日本のドラフトに出ず、メジャーの球団とマイナー契約を結ぶ道。計算だけ（画面は js/scout-app の側）
-// ・だれでも、いちばん下のルーキーリーグから。1年ずつ、1A → ハイA → 2A → 3A → メジャー と上がる。上がれるかは、その年の力（日本のドラフトの目安を0とした強さ）と、向こうの野球に合うかで決まる
+// ・ふつうは、いちばん下のルーキーリーグから。球団との話し合いがまとまれば、上のクラスから始められる（SPOT）。1年ずつ、1A → ハイA → 2A → 3A → メジャー と上がる。上がれるかは、その年の力（日本のドラフトの目安を0とした強さ）と、向こうの野球に合うかで決まる
 // ・同じ段で2年続けて上がれないと「正念場」。もう一度行き詰まると契約が切れる。日本に戻るには、ドラフトで指名される必要がある
 // ・メジャーに上がったあとは、6年働くと FA になり、球団を自分で選べる（それまでの年俸は安い）
 // ・メジャーの年の成績は、ポスティングで渡った選手と同じ式（js/scout-core の playYear・toMlb）
@@ -42,6 +42,19 @@
     if (rnd() >= p) return null; const type = pick(Object.keys(TYPES), rnd);
     return { team: pick(P.MLB30, rnd), type, lv: 0, bonus: 100 + Math.floor(rnd() * 5) * 50, test: true, ...(ctx.two ? { way: rnd() < 0.5 ? 'two' : ctx.mode } : {}) };
   }
+
+  // ---------- どのクラスから始めるかの、話し合い ----------
+  // 球団は、はじめはルーキーリーグを示す。上のクラスを頼めるのは、全部の球団をあわせて3回まで。断られると、その球団の契約金が少し下がる
+  // 通りやすさ：海を渡るときの力が、そのクラスでどれだけ通用するか。昇格の早い球団と、ほかの球団の声が多いときは通りやすい
+  // 入団テストに受かった選手は、頼めない
+  const SPOT = {
+    max: 3, down: 0.9, top: { hs: 2, univ: 3, indie: 3, dokuritsu: 3 }, by: { slow: -0.1, money: 0, fast: 0.12 },
+    now(ctx) { const age = ctx.entryAge || SC.STAGE_META[ctx.stage].entryAge, one = x => SC.proCompare(x.mode, ctx.data, P.agedOf({ player: { finalParts: x.parts }, stage: ctx.stage, entryAge: age }, { luck: 0, focus: null }, age), x.position).z - (x.mode === 'batter' ? U.bat * 0.4 : 0); return ctx.two ? Math.max(one(ctx), one(ctx.two)) : one(ctx); },
+    p: (ctx, deal, lv, n) => clamp(0.5 + (SPOT.now(ctx) - U.need[lv] - 0.3) * 0.3 + SPOT.by[deal.type] + Math.min(0.15, (n - 1) * 0.04), 0.03, 0.9),
+    // 頼めるクラス。いまの約束より上で、その球団に断られたクラスより下
+    menu: (ctx, deal) => (deal.test ? [] : [1, 2, 3].filter(lv => lv <= SPOT.top[ctx.stage] && lv > deal.lv && lv < (deal.no || 9))),
+    ask(ctx, deal, lv, n, rnd = Math.random) { const ok = rnd() < SPOT.p(ctx, deal, lv, n), was = deal.bonus; if (ok) deal.lv = lv; else { deal.no = lv; const v = was * SPOT.down; deal.bonus = Math.max(100, v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 50) * 50); } deal.last = { lv, ok, was }; return ok; }
+  };
 
   // ---------- 1年ずつの計算 ----------
   // その年の強さ。二刀流は、強いほう
@@ -166,5 +179,5 @@
     ask(q, k, c, rnd = Math.random) { const p = clamp((c.round <= 1.5 ? 0.6 : c.round <= 3 ? 0.45 : 0.3) + (c.heat - 88) * 0.012 + RAID.ASK[k].p(c), 0.1, 0.92), ok = rnd() < p; q.used.push(k); if (ok) q.got.push(k); q.last = { k, ok }; q.n++; return q; }
   };
   const best = c => Math.max(...c.seasons.map(x => (x.us ? 5 : x.mi)));
-  SC.usa = { U, LV, SHORT, TYPES, scouts, test, start, wall, sign, end, homeParts, best, other, odds, RAID };
+  SC.usa = { U, LV, SHORT, TYPES, scouts, test, start, wall, sign, end, homeParts, best, other, odds, RAID, SPOT };
 })(typeof window !== 'undefined' ? window : globalThis);
