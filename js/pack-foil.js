@@ -42,14 +42,14 @@ void main(){
  c*=1.-dk*ar*(1.-fr)*tx;f*=ar*tx*mix(mix(.42,.12,smoothstep(462.,520.,p.y)*(1.-fr)),1.,smoothstep(.02,.6,l));f=mix(f,f/(1.+f*(abs(k-5.)<.5||abs(k-6.)<.5||abs(k-12.)<.5?1.3:.5)),ph);c=1.-(1.-c)*(1.-clamp(f,0.,1.));
  vec2 gl=(v-.5-m*vec2(.55,.5)-vec2(0.,-.12))*vec2(.72,1.);c+=exp(-dot(gl,gl)*7.)*.13;
  gl_FragColor=vec4(clamp(c,0.,1.)*c0.a,c0.a);}`;
-  let G = null, bad = false, now = null, raf = 0, idle = true, under = null; // under：大きく見る画面の下で、待っているカード
+  let G = null, bad = false, gone = 0, now = null, raf = 0, idle = true, under = null; // under：大きく見る画面の下で、待っているカード
   const still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function gl() {
     if (G || bad) return G; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!g) { bad = true; return null; }
     const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, VS)); g.attachShader(p, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) { bad = true; return null; }
     g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, 'a'); const a = g.getAttribLocation(p, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
     g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]].forEach(([k, v]) => g.texParameteri(g.TEXTURE_2D, k, v)); g.viewport(0, 0, W, H);
-    cv.addEventListener('webglcontextlost', () => { bad = true; G = null; if (now) now.off(); }); return G = { cv, g, u: n => g.getUniformLocation(p, n), src: null };
+    cv.addEventListener('webglcontextlost', () => { G = null; if (++gone > 3) bad = true; if (now) now.off(); }); return G = { cv, g, u: n => g.getUniformLocation(p, n), src: null };
   }
   const hash = s => { let h = 11; for (const c of String(s)) h = (h * 33 + c.codePointAt(0)) >>> 0; return h >>> 2; };
   // どの光り方か。優勝したことのある UR は、2校に1校が「黄金」
