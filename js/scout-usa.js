@@ -8,7 +8,8 @@
   const SC = root.ScoutCore, P = SC.part, { clamp, pick, gauss } = P;
   const LV = ['ルーキーリーグ', '1A', 'ハイA', '2A', '3A', 'メジャー'], SHORT = ['ルーキー', '1A', 'ハイA', '2A', '3A', 'メジャー'];
   const U = {
-    need: [-2.6, -1.1, 0.2, 1.3, 2.2, 3.2], // その段で通用する力。最後はメジャーに呼ばれる線
+    need: [-2.6, -1.0, 0.4, 1.6, 2.6, 3.6], // その段で通用する力。最後はメジャーに呼ばれる線
+    bat: 0.55,                                  // 野手は投手より伸び悩みにくいので、上の段ほど線を上げて、同じ強さなら同じくらいの割合にする
     pay: [300, 380, 400, 450, 540],               // マイナーの年俸（万円）
     min: 12000,                                   // メジャーの最低年俸（78万ドルほど）
     arb: [0.28, 0.42, 0.6], fa: 6,                // 4〜6年目の年俸は、FA になったときの値段の何割か
@@ -72,13 +73,13 @@
   // 次の分かれ道（正念場・契約切れ・メジャーのFA）か、引退まで進める
   function run(x0, c) {
     const { rnd } = x0, st = c.st, u = c.usa, S = c.seasons.slice(), m = { ...(c.major || { direct: 1, kind: 'direct', team: u.team, teams: [], ws: 0, back: 0, deal: null, n: 0, age: 0 }) }, out = { wall: null, cut: null, offer: null };
-    const stop = (k, more) => { out[k] = { i: S.length - 1, age: S[S.length - 1].age, year: S.length, ...more }; };
+    const need = i => U.need[i] + (x0.sides ? 0.3 : x0.mode === 'batter' ? U.bat : 0) * i / 5, stop = (k, more) => { out[k] = { i: S.length - 1, age: S[S.length - 1].age, year: S.length, ...more }; };
     for (;;) {
       const age = S.length ? S[S.length - 1].age + 1 : x0.entryAge; if (age > st.maxAge) break;
       const wave = gauss(rnd) * U.wave, z = power(x0, st, age, u.conv, 0) + wave, base = { age, z: Math.round(z * 100) / 100, team: u.team };
       if (!u.svc && !u.deal) { // まだメジャーに定着していない：マイナーで1年
-        const hurt = rnd() < 0.1, d = z - U.need[u.lv] - (hurt ? 0.7 : 0), k = hurt ? 0.25 + rnd() * 0.3 : 0.86 + rnd() * 0.14, x = { ...NIL(), ...base, salary: U.pay[u.lv], mi: u.lv, ml: minorLine(x0, st, age, u.lv, d, k), ...(hurt ? { hurt: 1 } : {}), ...(u.next ? { up: u.next } : {}), ...(u.moved ? { moved: 1 } : {}) }; u.next = u.moved = 0;
-        const line = U.need[5] + U.up[u.type] * 0.5, call = !hurt && u.lv >= 3 && z >= line + (u.lv === 3 ? 0.55 : 0) && rnd() < 0.85;
+        const hurt = rnd() < 0.1, d = z - need(u.lv) - (hurt ? 0.7 : 0), k = hurt ? 0.25 + rnd() * 0.3 : 0.86 + rnd() * 0.14, x = { ...NIL(), ...base, salary: U.pay[u.lv], mi: u.lv, ml: minorLine(x0, st, age, u.lv, d, k), ...(hurt ? { hurt: 1 } : {}), ...(u.next ? { up: u.next } : {}), ...(u.moved ? { moved: 1 } : {}) }; u.next = u.moved = 0;
+        const line = need(5) + U.up[u.type] * 0.5, call = !hurt && u.lv >= 3 && z >= line + (u.lv === 3 ? 0.55 : 0) && rnd() < 0.85;
         if (call) { // シーズンの途中で、メジャーに呼ばれる
           const part = 0.2 + rnd() * 0.45, y = P.yearOf(x0, st, age, 0, { conv: u.conv, fit: fitOf(u.conv), n: 2, part, floor: 0.6 }).x, k0 = 1 - part;
           Object.assign(y, { ...base, salary: Math.round((U.min * part + U.pay[u.lv] * k0) / 100) * 100, mi: u.lv, ml: minorLine(x0, st, age, u.lv, d + 0.4, k0), up: x.up, moved: x.moved, us: 1, debut: 1, ws: rnd() < 0.05 }); if (y.ws) m.ws++;
@@ -95,7 +96,7 @@
       const pay = u.deal ? u.deal.pay : u.svc <= 3 ? U.min + (u.svc - 1) * 800 : 0, y = P.yearOf(x0, st, age, pay, { conv: u.conv, fit: fitOf(u.conv), n: u.n, floor: u.deal ? (u.deal.key === 'play' && u.dn < 2 ? 0.8 : 0) : u.svc === 1 ? 0.35 : 0 }), x = y.x, big = x.play >= 0.12;
       const worth = Math.round((y.usPay ? P.twoWorth(x0, { zp: y.usPay.p, zb: y.usPay.b }).two : P.usWorth(y.pro.z + fitOf(u.conv) * 0.6, x0.mode === 'pitcher' && x0.role !== '先発')) / 1000) * 1000;
       if (!u.deal && u.svc > 3) x.salary = Math.max(U.min + 2400, Math.round(worth * U.arb[Math.min(2, u.svc - 4)] / 1000) * 1000);
-      Object.assign(x, base, big ? { us: (u.us = (u.us || 1) + 1), ws: x.play >= 0.3 && rnd() < 0.05, ...(u.sign ? { sign: u.sign } : {}) } : { ...NIL(), mi: 4, down: 1, salary: u.deal ? pay : 1500, ml: minorLine(x0, st, age, 4, z - U.need[4], 0.9) }); if (x.ws) m.ws++;
+      Object.assign(x, base, big ? { us: (u.us = (u.us || 1) + 1), ws: x.play >= 0.3 && rnd() < 0.05, ...(u.sign ? { sign: u.sign } : {}) } : { ...NIL(), mi: 4, down: 1, salary: u.deal ? pay : 1500, ml: minorLine(x0, st, age, 4, z - need(4), 0.9) }); if (x.ws) m.ws++;
       if (big && x.play >= 0.7) u.n = 2; u.sign = null; S.push(x); u.low = y.share < U.keep ? (u.low || 0) + 1 : 0;
       if (u.deal) { // FA で結んだ契約のあいだは、不振でも続く
         u.dn++; if (--u.left > 0) continue;
@@ -144,7 +145,7 @@
     return x.player.finalParts.map(p => { const m = grow + (f && f.key === p.key ? f.up * Math.min(1, i / 3) : 0); return { ...p, val: Math.round(clamp(p.val + m, 35, 96)), em: p.em === undefined ? undefined : clamp(p.em + m * 0.022, 0.2, 2.6), kmh: p.kmh ? Math.round(clamp(p.kmh + m * 0.45, 132, 166)) : undefined }; });
   }
   // その能力で直接渡ったとき、メジャーの試合に出られる割合（何十回か計算して数える）。正念場では、球団を移る → フォームを変える
-  function odds(player, data, deal, focus, n = 70) {
+  function odds(player, data, deal, focus, n = 110) {
     let ok = 0; for (let k = 0; k < n; k++) { let c = start(player, data, deal, focus); for (let g = 0; g < 4 && c.wall && !c.call; g++) c = wall(c, player, data, g ? 'form' : 'move'); if (c.call) ok++; }
     return ok / n;
   }
