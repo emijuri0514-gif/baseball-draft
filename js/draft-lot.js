@@ -39,7 +39,16 @@
       const s = this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(34, 1, .1, 60); s.background = new T.Color('#05080f'); s.fog = new T.Fog('#05080f', 11, 26);
       s.add(new T.HemisphereLight('#9fb2de', '#20222e', .34)); const k = this.key = new T.SpotLight('#fff0da', 1.02, 0, .50, .9, 0); k.position.set(-3.4, 8.6, 1.6); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -.0004; k.shadow.normalBias = .012; k.shadow.radius = 5; k.shadow.camera.near = 3; k.shadow.camera.far = 20; s.add(k, k.target); const f = new T.DirectionalLight('#6f8fd8', .34); f.position.set(5, 4, -4); s.add(f); const rl = new T.PointLight('#c8402e', .55, 12, 2); rl.position.set(3.8, 2.2, -5.2); s.add(rl);
       const dt = tex('desk'); dt.wrapS = dt.wrapT = T.RepeatWrapping; dt.repeat.set(9, 9); const desk = new T.Mesh(new T.PlaneGeometry(26, 26), new T.MeshStandardMaterial({ map: dt, roughness: .96, bumpMap: dt, bumpScale: .006 })); desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; s.add(desk);
-      this.crew = new DraftCrew(r, { teams: o.teams, player: o.player, back: o.back, seed: o.seed }); this.mats(); this.size(); this.grid(); this.hanko(); this.resize(); this.loop();
+      this.crew = new DraftCrew(r, { teams: o.teams, player: o.player, back: o.back, seed: o.seed }); this.mats(); this.size(); this.grid(); this.hanko(); if (o.dry) return; this.resize(); this.loop();
+    }
+    // 抽選の下準備（絵・形・描き方の用意）を、細かく分けて済ませる。next() を1回呼ぶごとに、1つずつ進む。途中でやめるときは return()
+    static *warm(o) {
+      const r = DraftLot.tool(); yield; for (const k of ['desk', 'back', 'pocket', 'flap', 'inner', 'slipBack', 'stamp', 'wood']) { tex(k); yield; } tex('slip', o.round); yield; for (const k in cache) { r.initTexture(cache[k]); yield; }
+      let l = null; try {
+        l = new DraftLot(DraftLot.canvas(), { ...o, dry: true }); yield; l.resize(true); yield;
+        for (const [s, cam] of [[l.crew.s, l.crew.cam], [l.s, l.cam]]) { const seen = new Set(), list = []; s.traverse(m => { if (m.material && ![].concat(m.material).every(q => seen.has(q))) { [].concat(m.material).forEach(q => seen.add(q)); list.push(m); } }); for (const m of list) { s.traverse = f => f(m); try { r.compile(s, cam); } finally { delete s.traverse; } yield; } } // 1つの部品だけの場面に見せて、描き方を1つずつ用意する
+        l.draw(); yield;
+      } finally { if (l) l.destroy(); }
     }
     mats() { Object.keys(cache).forEach(k => { if (k.startsWith('slip') && k !== 'slip' + this.o.round && k !== 'slipBack') { cache[k].dispose(); delete cache[k]; } }); const T = THREE, m = (k, x) => new T.MeshStandardMaterial({ map: k, roughness: .88, metalness: 0, side: T.DoubleSide, ...x }); this.M = { back: m(tex('back')), pocket: m(tex('pocket')), flap: m(tex('flap'), { side: T.FrontSide }), inner: m(tex('inner'), { side: T.BackSide }), slip: m(tex('slip', this.o.round)), slipB: m(tex('slipBack')), ink: new T.MeshStandardMaterial({ map: tex('stamp'), transparent: true, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }) }; }
     // 封筒の並べ方
@@ -59,13 +68,13 @@
     hanko() { const T = THREE, g = this.hk = new T.Group(), wood = new T.MeshStandardMaterial({ map: tex('wood'), roughness: .78 }), blk = new T.MeshStandardMaterial({ color: '#17181d', roughness: .6 }), red = new T.MeshStandardMaterial({ color: INK, roughness: .7 }); const b = new T.Mesh(new T.BoxGeometry(.86, .035, .86), red); b.position.y = .0175; const a = new T.Mesh(new T.BoxGeometry(.86, .10, .86), blk); a.position.y = .085; const pts = [[0, 0], [.27, 0], [.28, .03], [.24, .06], [.14, .12], [.105, .22], [.115, .32], [.155, .41], [.170, .48], [.150, .54], [.09, .575], [0, .585]].map(p => new T.Vector2(...p)), h = new T.Mesh(new T.LatheGeometry(new T.SplineCurve(pts).getPoints(48), 48), wood); h.position.y = .135; [b, a, h].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); }); g.visible = false; this.s.add(g); }
 
     // ---------- カメラ ----------
-    size() { this.W = this.cv.clientWidth || window.innerWidth; this.H = this.cv.clientHeight || window.innerHeight; this.r.setSize(this.W, this.H, false); }
+    size() { this.W = this.o.dry ? 220 : this.cv.clientWidth || window.innerWidth; this.H = this.o.dry ? 300 : this.cv.clientHeight || window.innerHeight; this.r.setSize(this.W, this.H, false); }
     // 画面の分け方。k：0＝封筒を選ぶ、1＝開ける（封筒を大きく）、2＝ステージだけ
     region(k) {
       const W = this.W, H = this.H, top = this.o.top, h = H - top, g = 3, f = k <= 1 ? lerp(this.o.wide ? .58 : .54, this.o.wide ? .50 : .37, k) : lerp(this.o.wide ? .50 : .37, 1, k - 1); const v = Math.round((this.o.wide ? W : h) * f), rest = (this.o.wide ? W : h) - v - g, d = Math.round((this.o.wide ? W : h) * (1 - (this.o.wide ? .50 : .37))) - g; // 縮むときは、封筒の画面を縮めずに外へ送る
       return this.o.wide ? { S: { x: 0, y: top, w: v, h }, D: { x: v + g, y: top, w: k > 1 ? d : Math.max(1, rest), h }, on: k < 1.999 } : { S: { x: 0, y: top, w: W, h: v }, D: { x: 0, y: top + v + g, w: W, h: k > 1 ? d : Math.max(1, rest) }, on: k < 1.999 };
     }
-    resize() { this.size(); const D = this.region(0).D; this.wideShot = this.frame(D, new THREE.Vector3(0, 0, 0), this.ext.w, this.ext.h, .98, { t: 14, b: this.o.user ? 58 : this.o.bottom + 8, s: 16 }); this.look(this.wideShot); if (this.p) this.shots(); this.dirty = true; this.draw(); }
+    resize(quiet) { this.size(); const D = this.region(0).D; this.wideShot = this.frame(D, new THREE.Vector3(0, 0, 0), this.ext.w, this.ext.h, .98, { t: 14, b: this.o.user ? 58 : this.o.bottom + 8, s: 16 }); this.look(this.wideShot); if (this.p) this.shots(); this.dirty = true; if (!quiet) this.draw(); }
     // 中心 c の、幅 w・奥行き h（机の上）が、上下左右の余白の中にちょうど収まるカメラ。el は見下ろす角度
     frame(D, c, w, h, el, pad) { const cam = this.cam, W = D.w, H = D.h, V = THREE.Vector3; cam.aspect = W / H; cam.updateProjectionMatrix(); const dir = new V(0, Math.sin(el), Math.cos(el)); let d = 4, off = 0; const cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new V(c.x + a * w / 2, .05, c.z + b * h / 2)); for (let k = 0; k < 40; k++) { const tg = new V(c.x, 0, c.z + off); cam.position.copy(tg).addScaledVector(dir, d); cam.lookAt(tg); cam.updateMatrixWorld(); const p = cs.map(q => { const v = q.clone().project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }), x0 = Math.min(...p.map(q => q[0])), x1 = Math.max(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), y1 = Math.max(...p.map(q => q[1])), s = Math.max((x1 - x0) / (W - pad.s * 2), (y1 - y0) / (H - pad.t - pad.b)), my = (y0 + y1) / 2 - (pad.t + H - pad.b) / 2; d *= lerp(1, s, .7); off += my / H * d * .55; } return { p: cam.position.clone(), t: new V(c.x, 0, c.z + off) }; }
     look(s) { this.cam.position.copy(s.p); this.cam.lookAt(s.t); this.now = s; }
