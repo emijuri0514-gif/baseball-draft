@@ -46,7 +46,11 @@
     candidate_result: '8649808210', // 号外・指名の結果
     candidate_career: '2912451712', // プロの歩み・引退の一面・一気に進む
     candidate_finish: '2912451712', // 引退したあとのまとめの画面の、カードと保存のボタンの間
-    candidate_about: '8649808210'   // 最初の画面の下、説明の後
+    candidate_about: '8649808210',  // 最初の画面の下、説明の後
+    // スカウト20年記（scout-career.html）。視察・会議・交渉・ドラフトの画面には出さない
+    scout20_title: '8649808210',  // 最初の画面の下、説明の文と文の間
+    scout20_review: '2912451712', // 1年の終わりの査定の画面の、ボタンの帯の下
+    scout20_end: '2912451712'     // 終わりの日のまとめの画面の、ボタンの帯の下
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
   // アンカー広告（画面の下に張りつく、Google の自動広告の形）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。
