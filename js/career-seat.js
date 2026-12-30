@@ -52,7 +52,9 @@
     }
 
     // ---------- 優勝の胴上げ ----------
-    // 選手10人と監督。細かい体で全員を描くので、この場面だけ別の入れ物を使う
+    // 選手10人と監督。細かい体で全員を描くので、この場面だけ別の入れ物（heroT）を使う
+    // ★ 入れ物は球場に置いたままになるので、ほかの場面を描くときは必ず隠す（隠さないと、次の年の視察にも胴上げの人たちが写る）
+    drawFigs(list) { if (this.heroT) this.heroT.mesh.visible = this.hero === this.heroT; super.drawFigs(list); }
     crowdFigs(list) { const keep = this.hero; if (!this.heroT) this.heroT = new root.GachaHero.Hero(this, { plain: true, rows: 12, cols: 4, tile: 512 }); this.hero = this.heroT; const S0 = Array.prototype.slice; const on = list.filter(f => f.near); on.slice = (a, b) => S0.call(on, a, b === 4 ? 12 : b); const L = list.slice(); L.filter = fn => { const r = Array.prototype.filter.call(L, fn); r.slice = (a, b) => { const q = S0.call(r, a, b); q.filter = g => { const z = Array.prototype.filter.call(q, g); z.slice = (c, d) => S0.call(z, c, d === 4 ? 12 : d); return z; }; return q; }; return r; }; if (keep && keep.mesh) keep.mesh.visible = false; this.drawFigs(L); this.hero = keep; }
     async toss(o) {
       const turn = this.turn; this.resize(); this.clearFX(); this.who = 't'; this.kits('def'); const M = this.F.MOVES, K = this.F.K, CZ = 18.4, ring = [[-1.95, .35], [-1.28, 1.05], [-.44, 1.35], [.46, 1.32], [1.30, 1.0], [1.95, .30], [-1.50, -.75], [1.52, -.78], [-.70, -1.18], [.72, -1.20]], men = ring.map(([x, y], i) => this.man(20 + i, 1, '投', x, CZ + y, Math.atan2(-x, y) + (i % 3 - 1) * .12, M.high(), { near: true, glove: null })), boss = this.man(40, 1, '投', 0, CZ, Math.PI / 2, null, { near: true, glove: null }); const lie = this.F.pose({ hip: [0, .95, 0], hr: [-1.40, 0, 0], sp: [-.16, 0, 0], hd: [-.15, 0], L: [.58, 1.30, -.40], R: [-.58, 1.34, -.38], fL: [.16, 1.08, .88, -.9, .15], fR: [-.16, 1.00, .86, -.9, -.15] }), n = this.w / this.h, pos = [3.2, 2.05, -7.2], aim = [0, 2.15, -CZ], t0 = clamp(.245 / Math.min(1, n * .62), .215, .34), v = this.ready(this.area('t', { pos, aim, tan: t0 * 1.1, asp: Math.max(1, n * 1.08), k: 1.1, N: 20, ap: .02, focus: 11.5 }), 8); this.cut = true; this.cheerTo = 1;

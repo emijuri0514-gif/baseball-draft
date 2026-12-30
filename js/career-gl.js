@@ -19,7 +19,7 @@
 
   // ---------- 読み込みと組み立て ----------
   let fj = null; const three = () => (root.THREE ? Promise.resolve() : js('js/vendor/three-r128.min.js')), faces = () => fj || (fj = (async () => { await three(); await Promise.all(['career-body', 'career-portrait'].map(f => js(`js/${f}.js?v=${VER}`))); await root.CareerPortrait.load(); return true; })().catch(e => { fj = null; throw e; }));
-  const load = () => job || (job = (async () => { await faces(); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), js('js/career-motion.js?v=1'), js(`js/career-seat.js?v=2`)]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
+  const load = () => job || (job = (async () => { await faces(); await Promise.all([...['match-director', 'match-stadium', ...(root.MatchFigure ? [] : ['match-figure']), 'match-view3d', 'gacha-hero', 'gacha-park'].filter(f => !document.querySelector(`script[src^="js/${f}.js"]`)).map(f => js(`js/${f}.js?v=${PV}`)), js('js/career-motion.js?v=1'), js(`js/career-seat.js?v=3`)]); await root.GachaHero.load(`data/gacha-hero.json?v=${PV}`); return true; })().catch(e => { job = null; throw e; }));
   // 球場は1つだけ作って、場面ごとに置き場所を移す
   function park() {
     if (pk && !pk.lost) return Promise.resolve(pk); if (state() !== 'ok') return Promise.resolve(null); if (pj) return pj; if (pk) drop();
