@@ -2118,7 +2118,7 @@ if (typeof gtag === 'function') gtag('event', 'setup_view', { has_last_setup: wi
 });
 document.getElementById('mlb-mode').addEventListener('change', function () {
 var el = document.getElementById('quick-start-summary');
-if (!el || !el.textContent || tsBox.checked) return;
+if (!el || !el.textContent || document.getElementById('ts-mode').checked) return;
 el.textContent = el.textContent.replace(/／MLB組あり$/, '') + (this.checked ? '／MLB組あり' : '');
 });
 window.openSetupFields = function () {
