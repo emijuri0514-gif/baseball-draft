@@ -15,8 +15,9 @@
     gtag("js", new Date());
     gtag("config", "G-N7NP62TTYB");
   </script>
-  <!-- 広告は、最初の画面の説明の間・1年の終わりの査定の下・終わりの日のまとめの下だけ（js/ads.js。出し入れは js/career-app.js の AD）。視察・会議・交渉・ドラフトの画面には出さない。計測には、押した回数だけを送り、名前や入力した文字は送らない -->
-  <script defer src="js/ads.js?v=20261230s"></script>
+  <!-- 広告は、自動広告（画面の下に張りつく小さい形）を試している。次の meta を外すと、自分で置く枠（最初の画面の説明の間・1年の終わりの査定の下・終わりの日のまとめの下）に戻る（js/ads.js・js/career-app.js の AUTO）。計測には、押した回数だけを送り、名前や入力した文字は送らない -->
+  <meta name="dt-ads-anchor" content="1">
+  <script defer src="js/ads.js?v=20261230t"></script>
   <script async src="js/error-tracking.js"></script>
   <!-- 端末やブラウザの「ダークテーマの自動変換」で、紙面が黒く塗りつぶされないようにする -->
   <meta name="color-scheme" content="only light">
@@ -43,7 +44,7 @@
   </script>
   <link rel="preload" href="data/gacha-players.json" as="fetch" crossorigin="anonymous">
   <link rel="preload" href="images/career/watch.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/scout-career.css?v=28">
+  <link rel="stylesheet" href="css/scout-career.css?v=29">
 </head>
 <body>
   <!-- 画面の中身は js/career-app.js が #app に出す -->
@@ -56,7 +57,7 @@
       <p>プロ野球の新人スカウトになって、全国の高校生・大学生・社会人・独立リーグの選手を見て回り、10月のドラフト会議で推薦する無料のゲームです。1年は7つの時期に分かれ、1つの時期に動ける回数は決まっています。評判の選手を追うか、まだ噂のない県へ行くかを、毎回選びます。</p>
     </div>
     <!-- 広告の枠（説明の文と文の間。はじめるのボタンと、ほかのゲームへのリンクからは離す） -->
-    <div class="ad-break" data-ad-place="scout20_title" data-ad-auto data-ad-quiet hidden style="margin-top:28px !important;margin-bottom:32px !important"></div>
+    <div class="ad-break" data-ad-place="scout20_title" data-ad-quiet hidden style="margin-top:28px !important;margin-bottom:32px !important"></div>
     <div class="ab">
       <h2>見立てと推薦で、契約が決まる</h2>
       <p>同じ選手を3回見ると、どこまで育つかの見立てが絞れてきます。編成会議では、見てきたことを自分の言葉で話して、監督や同僚を納得させます。推薦が通って入団した選手は「教え子」になり、プロでの成績が、来年の契約につながります。球団からの信頼がなくなると、20年の途中でも契約は終わります。</p>
@@ -66,7 +67,7 @@
     </div>
     <nav class="oth" aria-label="ほかのゲーム"><p>ほかのゲーム</p><a href="/"><b>AIドラフト</b><span>12球団で指名して、最強のチームを組む</span></a><a href="draft-candidate.html"><b>ドラフト候補ガチャ</b><span>1人のアマチュア選手を、ドラフト指名まで導く</span></a><a href="gacha.html"><b>能力値ガチャ</b><span>能力を1つずつ引いて、選手を作る</span></a></nav>
   </section>
-  <div id="bar" hidden></div>
+  <div id="bar" data-dt-anchor-lift hidden></div>
   <!-- 広告の枠（1年の終わりの査定と、終わりの日のまとめ。下のボタンの帯から間を空ける） -->
   <div class="ad-break" data-ad-place="scout20_review" data-ad-quiet hidden style="width:calc(100% - 24px);margin-top:48px !important;margin-bottom:48px !important"></div>
   <div class="ad-break" data-ad-place="scout20_end" data-ad-quiet hidden style="width:calc(100% - 24px);margin-top:48px !important;margin-bottom:48px !important"></div>
@@ -102,7 +103,7 @@
   <script src="js/match-figure.js?v=20261224a"></script>
   <script src="js/career-figure.js?v=1"></script>
   <script src="js/career-looks.js?v=1"></script>
-  <script src="js/career-gl.js?v=4"></script>
+  <script src="js/career-gl.js?v=5"></script>
   <script src="js/career-shot.js?v=4"></script>
   <script src="js/career-shot-map.js?v=1"></script>
   <script src="js/career-shot-still.js?v=1"></script>
@@ -112,7 +113,7 @@
   <script src="js/career-still-map.js?v=1"></script>
   <script src="js/career-still.js?v=3"></script>
   <script src="js/career-3d.js?v=7"></script>
-  <script src="js/career-app.js?v=32"></script>
+  <script src="js/career-app.js?v=33"></script>
   <script src="js/career-app2.js?v=13"></script>
   <script src="js/career-app3.js?v=4"></script>
   <script src="js/career-mag.js?v=3"></script>

@@ -47,14 +47,15 @@
     candidate_career: '2912451712', // プロの歩み・引退の一面・一気に進む
     candidate_finish: '2912451712', // 引退したあとのまとめの画面の、カードと保存のボタンの間
     candidate_about: '8649808210',  // 最初の画面の下、説明の後
-    // スカウト20年記（scout-career.html）。視察・会議・交渉・ドラフトの画面には出さない
+    // スカウト20年記（scout-career.html）。2026-12-30〜 自動広告を試している間は使わない（ページの dt-ads-anchor を外すと、この3つに戻る）。視察・会議・交渉・ドラフトの画面には出さない
     scout20_title: '8649808210',  // 最初の画面の下、説明の文と文の間
     scout20_review: '2912451712', // 1年の終わりの査定の画面の、ボタンの帯の下
     scout20_end: '2912451712'     // 終わりの日のまとめの画面の、ボタンの帯の下
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-  // アンカー広告（画面の下に張りつく、Google の自動広告の形）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。
+  // 自動広告（いまの管理画面の設定では、画面の下に張りつくアンカー広告だけ）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。
   // そのページでは adsbygoogle.js を ?client= 付きで読む（付けないと自動広告の形は動かない）。どの形を出すかは AdSense の管理画面の設定で決まる
+  // アンカーは、画面の下の小さい形だけにする（data-overlays。上に出る形は画面を押し下げ、大きく開く形はゲームを隠すため）
   var ANCHOR_PAGE = !!document.querySelector('meta[name="dt-ads-anchor"][content="1"]');
 
   var css = '' +
@@ -121,6 +122,7 @@
     var s = document.createElement('script');
     s.async = true;
     s.src = ANCHOR_PAGE ? SCRIPT_SRC + '?client=' + CLIENT : SCRIPT_SRC;
+    if (ANCHOR_PAGE) s.setAttribute('data-overlays', 'collapsed-bottom');
     s.crossOrigin = 'anonymous';
     s.onload = function () {
       scriptReady = true;

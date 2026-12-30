@@ -202,6 +202,9 @@ body.hall { background: #050608; } body.hall #top, body.hall #app, body.hall #ba
 /* 最初の画面の下の説明 */
 #app:has(> .load) { min-height: 770px; }
 #about { width: 100%; max-width: 644px; margin: 0 auto; padding: 0 12px 28px; } #about .ab { padding: 20px 18px; background: var(--paper); box-shadow: 0 2px 0 rgba(0,0,0,.35); } #about h2 { margin: 0 0 6px; font: 700 19px/1.5 var(--min); } #about p + h2 { margin-top: 18px; } #about .ab p { font-size: 14px; line-height: 1.8; } #about .ab a { color: var(--blue); } #about .links { margin-top: 14px; font-size: 13px; } #about .ad-break-label { color: #d5d1be; }
+#about .ab + .ad-break[hidden] + .ab { margin-top: 14px; }
+/* 画面の下に張りつく広告が出ている間は、その高さ（--dt-anchor-h。js/ads.js が入れる）の分だけ、下のボタンと、画面いっぱいに出るものを上げる。ボタンと広告の間は空ける */
+html[data-dt-anchor] :is(#sheet, .cut, .mon) { bottom: var(--dt-anchor-h, 0px); } html[data-dt-anchor] .ds { bottom: calc(14px + var(--dt-anchor-h, 0px)); box-shadow: 0 14px 0 #050608; } html[data-dt-anchor] #toast { bottom: calc(118px + var(--dt-anchor-h, 0px)); } html[data-dt-anchor] #bar { padding-bottom: 26px; } html[data-dt-anchor] footer { padding-bottom: calc(18px + var(--dt-anchor-h, 0px)); }
 /* 広告の枠が出る画面（査定・終わりの日）：帯を中身のすぐ下に置き、広告が出ても出なくても、ボタンの場所が動かないようにする */
 .adv #app { flex: 0 0 auto; } .adv footer { margin-top: auto; } .adv .ad-break-label { color: #d5d1be; }
 .load { margin-top: 18vh !important; padding: 26px 22px; background: var(--paper); text-align: center; } .load b { font: 800 26px/1.4 var(--min); } .load p { margin-top: 10px; } .load div { height: 10px; margin-top: 16px; border: 1px solid var(--ink); background: var(--paper2); } .load i { display: block; width: 12%; height: 100%; background: var(--red); transition: width .4s; }
