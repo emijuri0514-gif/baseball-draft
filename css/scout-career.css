@@ -3,7 +3,8 @@
 :root { color-scheme: only light; --ink: #16150f; --sub: #555248; --paper: #e9e6da; --paper2: #dbd7c8; --line: #b3afa0; --red: #b5201a; --gold: #c8961e; --blue: #1c4c78; --wood: #33403a; --wood2: #2f3b35; --min: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { min-height: 100vh; display: flex; flex-direction: column; background: var(--wood); background-attachment: fixed; background-color: #3b433f; color: var(--ink); font: 500 15px/1.65 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif; }
+#pg { min-height: 100vh; display: flex; flex-direction: column; }
+body { background: var(--wood); background-attachment: fixed; background-color: #3b433f; color: var(--ink); font: 500 15px/1.65 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic Medium", "YuGothic", "Meiryo", sans-serif; }
 body.lock { overflow: hidden; }
 button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; text-align: inherit; }
@@ -204,9 +205,9 @@ body.hall { background: #050608; } body.hall #top, body.hall #app, body.hall #ba
 #about { width: 100%; max-width: 644px; margin: 0 auto; padding: 0 12px 28px; } #about .ab { padding: 20px 18px; background: var(--paper); box-shadow: 0 2px 0 rgba(0,0,0,.35); } #about h2 { margin: 0 0 6px; font: 700 19px/1.5 var(--min); } #about p + h2 { margin-top: 18px; } #about .ab p { font-size: 14px; line-height: 1.8; } #about .ab a { color: var(--blue); } #about .links { margin-top: 14px; font-size: 13px; } #about .ad-break-label { color: #d5d1be; }
 #about .ab + .ad-break[hidden] + .ab { margin-top: 14px; }
 /* 画面の下に張りつく広告が出ている間は、その高さ（--dt-anchor-h。js/ads.js が入れる）の分だけ、下のボタンと、画面いっぱいに出るものを上げる。ボタンと広告の間は空ける */
-html[data-dt-anchor] :is(#sheet, .cut, .mon) { bottom: var(--dt-anchor-h, 0px); } html[data-dt-anchor] .ds { bottom: calc(14px + var(--dt-anchor-h, 0px)); box-shadow: 0 14px 0 #050608; } html[data-dt-anchor] #toast { bottom: calc(118px + var(--dt-anchor-h, 0px)); } html[data-dt-anchor] #bar { padding-bottom: 26px; } html[data-dt-anchor] footer { padding-bottom: calc(18px + var(--dt-anchor-h, 0px)); }
-/* 広告の枠が出る画面（査定・終わりの日）：帯を中身のすぐ下に置き、広告が出ても出なくても、ボタンの場所が動かないようにする */
-.adv #app { flex: 0 0 auto; } .adv footer { margin-top: auto; } .adv .ad-break-label { color: #d5d1be; }
+html[data-dt-anchor] :is(#sheet, .cut, .mon) { bottom: var(--dt-anchor-h, 0px); } html[data-dt-anchor] .ds { bottom: calc(14px + var(--dt-anchor-h, 0px)); box-shadow: 0 14px 0 #050608; } html[data-dt-anchor] #toast { bottom: calc(118px + var(--dt-anchor-h, 0px)); } html[data-dt-anchor] #bar { padding-bottom: 26px; } html[data-dt-anchor] #pg { min-height: calc(100vh - var(--dt-anchor-h, 0px)); }
+/* 画面のいちばん下の広告。幅は紙にそろえる */
+#ads { padding: 0 12px var(--dt-anchor-h, 0px); } #ads .ad-break-label { color: #d5d1be; }
 .load { margin-top: 18vh !important; padding: 26px 22px; background: var(--paper); text-align: center; } .load b { font: 800 26px/1.4 var(--min); } .load p { margin-top: 10px; } .load div { height: 10px; margin-top: 16px; border: 1px solid var(--ink); background: var(--paper2); } .load i { display: block; width: 12%; height: 100%; background: var(--red); transition: width .4s; }
 @media (min-width: 860px) { .mon { background: #2f3b35; } .mon::after { content: none; } .mon > i { inset: calc(50% - min(39vh, 330px)) auto auto calc(50% - 490px); width: 450px; height: min(78vh, 660px); animation: none; } .mon .tx { inset: 50% auto auto calc(50% + 10px); width: 490px; transform: translateY(-50%); text-align: left; } .cut em { top: auto; bottom: 14px; right: auto; left: 14px; } .cut .band { display: grid; grid-template-columns: 46% 1fr; width: min(88vw, 940px); } .cut .band > i { height: min(56vh, 430px); } .cut .tx { align-self: center; padding: 24px 34px; } .cut small { font-size: 20px; } .cut b { margin-top: 14px; font-size: min(calc(420px / var(--n)), 84px); } .cut span { margin-top: 12px; font-size: 18px; } #sheet .pp { bottom: auto; top: 50%; transform: translate(-50%, -50%); } @keyframes up { from { opacity: 0; } } .tm { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 350px) { .cover h1 { font-size: 40px; } .cd { grid-template-columns: 42px minmax(0, 1fr) auto; } }
