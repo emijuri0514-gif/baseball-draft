@@ -7,23 +7,72 @@
   <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!-- ★ 確認用（スカウト20年記）。検索に出さない・広告・GA4・canonical・サイトマップ・ほかのページからのリンクなし。本番にするときに外す -->
-  <meta name="robots" content="noindex, nofollow">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-N7NP62TTYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-N7NP62TTYB");
+  </script>
+  <!-- 広告は、最初の画面の説明の間・1年の終わりの査定の下・終わりの日のまとめの下だけ（js/ads.js。出し入れは js/career-app.js の AD）。視察・会議・交渉・ドラフトの画面には出さない。計測には、押した回数だけを送り、名前や入力した文字は送らない -->
+  <script defer src="js/ads.js?v=20261230s"></script>
+  <script async src="js/error-tracking.js"></script>
   <!-- 端末やブラウザの「ダークテーマの自動変換」で、紙面が黒く塗りつぶされないようにする -->
   <meta name="color-scheme" content="only light">
-  <title>プロ野球スカウト20年記（確認用）</title>
+  <title>プロ野球スカウト20年記｜47都道府県で無名の逸材を探す無料スカウトゲーム｜AIドラフト</title>
+  <meta name="description" content="プロ野球の新人スカウトになって、47都道府県を歩く無料のブラウザゲーム。視察と面談で見つけた選手を編成会議で推薦し、ドラフト会議で指名。教え子の活躍で契約が決まり、クビにならずに20年を勤め上げられるか。登録不要。">
+  <meta property="og:site_name" content="AIドラフト">
+  <meta property="og:title" content="プロ野球スカウト20年記｜無名の逸材を、見つけ出せ">
+  <meta property="og:description" content="47都道府県を歩いて、見つけて、会議で通して、ドラフトで指名する。教え子の活躍で、来年の契約が決まる。無料・登録不要。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dreamteam9.com/scout-career.html">
+  <link rel="canonical" href="https://dreamteam9.com/scout-career.html">
+  <meta property="og:image" content="https://dreamteam9.com/images/ogp-scout20.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://dreamteam9.com/images/ogp-scout20.jpg">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "VideoGame", "name": "プロ野球スカウト20年記", "url": "https://dreamteam9.com/scout-career.html", "image": "https://dreamteam9.com/images/ogp-scout20.jpg",
+   "description": "プロ野球の新人スカウトになって47都道府県を歩き、見つけた選手を編成会議とドラフト会議で獲得して、20年を勤め上げる無料のブラウザゲーム。",
+   "genre": ["スポーツ", "シミュレーション"], "gamePlatform": "Web Browser", "applicationCategory": "Game", "operatingSystem": "Any",
+   "isAccessibleForFree": true, "inLanguage": "ja", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+   "isPartOf": {"@type": "WebSite", "name": "AIドラフト", "url": "https://dreamteam9.com/"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "トップ", "item": "https://dreamteam9.com/"}, {"@type": "ListItem", "position": 2, "name": "プロ野球スカウト20年記", "item": "https://dreamteam9.com/scout-career.html"}]}
+  </script>
   <link rel="preload" href="data/gacha-players.json" as="fetch" crossorigin="anonymous">
   <link rel="preload" href="images/career/watch.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/scout-career.css?v=27">
+  <link rel="stylesheet" href="css/scout-career.css?v=28">
 </head>
 <body>
   <!-- 画面の中身は js/career-app.js が #app に出す -->
   <header id="top" hidden><button type="button" id="book" data-a="book">手帳</button><b id="ttl"></b><span id="rgt"></span></header>
   <main id="app"><section class="load" role="status"><b>スカウト20年記</b><p id="ldt">ゲームを読み込んでいます</p><div><i id="ldb"></i></div></section></main>
+  <!-- 最初の画面の下だけに出す説明。遊んでいる間は隠す（js/career-app.js の ads） -->
+  <section id="about">
+    <div class="ab">
+      <h2>スカウト20年記とは</h2>
+      <p>プロ野球の新人スカウトになって、全国の高校生・大学生・社会人・独立リーグの選手を見て回り、10月のドラフト会議で推薦する無料のゲームです。1年は7つの時期に分かれ、1つの時期に動ける回数は決まっています。評判の選手を追うか、まだ噂のない県へ行くかを、毎回選びます。</p>
+    </div>
+    <!-- 広告の枠（説明の文と文の間。はじめるのボタンと、ほかのゲームへのリンクからは離す） -->
+    <div class="ad-break" data-ad-place="scout20_title" data-ad-auto data-ad-quiet hidden style="margin-top:28px !important;margin-bottom:32px !important"></div>
+    <div class="ab">
+      <h2>見立てと推薦で、契約が決まる</h2>
+      <p>同じ選手を3回見ると、どこまで育つかの見立てが絞れてきます。編成会議では、見てきたことを自分の言葉で話して、監督や同僚を納得させます。推薦が通って入団した選手は「教え子」になり、プロでの成績が、来年の契約につながります。球団からの信頼がなくなると、20年の途中でも契約は終わります。</p>
+      <h2>20年の終わりに残るもの</h2>
+      <p>最後まで勤め上げると、スポーツ紙の号外と、教え子で組んだ歴代ベストナインが出ます。よく育った教え子は、<a href="/">AIドラフト</a>に連れていって指名することもできます。選手の名前と顔は、すべて架空のものです。球団の好みなどの設定は、このゲームの中だけのものです。</p>
+      <p class="links"><a href="scout-career-howto.html">くわしい遊び方</a>｜<a href="draft-system.html">ドラフト制度の解説</a>｜<a href="privacy.html">プライバシーポリシー</a>｜<a href="contact.html">お問い合わせ</a></p>
+    </div>
+    <nav class="oth" aria-label="ほかのゲーム"><p>ほかのゲーム</p><a href="/"><b>AIドラフト</b><span>12球団で指名して、最強のチームを組む</span></a><a href="draft-candidate.html"><b>ドラフト候補ガチャ</b><span>1人のアマチュア選手を、ドラフト指名まで導く</span></a><a href="gacha.html"><b>能力値ガチャ</b><span>能力を1つずつ引いて、選手を作る</span></a></nav>
+  </section>
   <div id="bar" hidden></div>
+  <!-- 広告の枠（1年の終わりの査定と、終わりの日のまとめ。下のボタンの帯から間を空ける） -->
+  <div class="ad-break" data-ad-place="scout20_review" data-ad-quiet hidden style="width:calc(100% - 24px);margin-top:48px !important;margin-bottom:48px !important"></div>
+  <div class="ad-break" data-ad-place="scout20_end" data-ad-quiet hidden style="width:calc(100% - 24px);margin-top:48px !important;margin-bottom:48px !important"></div>
   <div id="sheet" hidden></div>
   <div id="toast" role="status" hidden></div>
-  <footer><button type="button" id="fold" data-a="fold" aria-expanded="false" aria-controls="more">音・ほかのゲーム</button><div id="more"><button type="button" id="snd" data-a="sound">音 オン</button><a href="/">AIドラフト</a><a href="/gacha.html">能力値ガチャ</a></div></footer>
+  <footer><button type="button" id="fold" data-a="fold" aria-expanded="false" aria-controls="more">音・遊び方・ほかのゲーム</button><div id="more"><button type="button" id="snd" data-a="sound">音 オン</button><a href="scout-career-howto.html">遊び方</a><a href="/">AIドラフト</a></div></footer>
   <noscript><p style="padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
   <script>document.getElementById('ldb').style.width = '30%';</script>
   <script src="js/pick-card-safety.js"></script>
@@ -47,8 +96,8 @@
   <script src="js/scout-paper.js?v=3"></script>
   <script src="js/career-share.js?v=9"></script>
   <script src="js/show-load.js?v=5"></script>
-  <script src="js/career-crew.js?v=3"></script>
-  <script src="js/career-show.js?v=15"></script>
+  <script src="js/career-crew.js?v=4"></script>
+  <script src="js/career-show.js?v=16"></script>
   <script src="js/career-faces.js?v=4"></script>
   <script src="js/match-figure.js?v=20261224a"></script>
   <script src="js/career-figure.js?v=1"></script>
@@ -62,8 +111,8 @@
   <script src="js/career-art.js?v=2"></script>
   <script src="js/career-still-map.js?v=1"></script>
   <script src="js/career-still.js?v=3"></script>
-  <script src="js/career-3d.js?v=6"></script>
-  <script src="js/career-app.js?v=31"></script>
+  <script src="js/career-3d.js?v=7"></script>
+  <script src="js/career-app.js?v=32"></script>
   <script src="js/career-app2.js?v=13"></script>
   <script src="js/career-app3.js?v=4"></script>
   <script src="js/career-mag.js?v=3"></script>

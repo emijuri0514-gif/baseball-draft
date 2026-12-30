@@ -1,5 +1,6 @@
 // スカウト20年記の立体の場面の進行役：読み込み・出し入れ・重さの見張り・簡易表示。人物と部屋は js/career-cast.js
 // ・計算には触らない。立体を出せないとき・重いとき・用意ができる前は、前もって撮った写真（js/career-still.js）で、同じ呼び方のまま進む。写真も読めないときだけ、似顔絵になる
+// ・ふだんは写真で見せる。手帳で「立体で見る」を選んだ人だけ、立体にする（mem.on）
 // ・three.js は試合の立体表示と同じもの（js/vendor/three-r128.min.js）。ゲームを始めてから、手の空いたときに読む
 (function (root) {
   'use strict';
@@ -9,9 +10,9 @@
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* 覚えられない端末では、閉じるまで */ } };
   const js = f => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
 
-  // いまの状態。ok 使える・off 自分で切った・slow 重かった・none 立体を出せないブラウザ・lost 途中で止まった
+  // いまの状態。ok 使える・off 写真で見る（ふだん）・slow 重かった・none 立体を出せないブラウザ・lost 途中で止まった
   function state() {
-    if (q3 === 'off' || (mem.off && q3 !== 'on')) return 'off'; if (gone) return 'lost'; if (q3 !== 'on' && mem.slow && Date.now() - mem.slow < WEEK) return 'slow'; const v = root.CareerCast ? root.CareerCast.supported() : quick(); return v.ok && (!v.soft || q3 === 'on') ? 'ok' : 'none';
+    if (q3 === 'off' || (!mem.on && q3 !== 'on')) return 'off'; if (gone) return 'lost'; if (q3 !== 'on' && mem.slow && Date.now() - mem.slow < WEEK) return 'slow'; const v = root.CareerCast ? root.CareerCast.supported() : quick(); return v.ok && (!v.soft || q3 === 'on') ? 'ok' : 'none';
   }
   // 部品を読む前の、かんたんな見分け
   const quick = () => { if (quick.v === undefined) { quick.v = { ok: false }; try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); quick.v.ok = !!g; if (g) { const d = g.getExtension('WEBGL_debug_renderer_info'); quick.v.soft = /swiftshader|llvmpipe|software|basic render/i.test(d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''); const e = g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } } catch (e) { /* 使えない */ } } return quick.v; };
@@ -58,5 +59,5 @@
   // 人の下に、名前とひと言の札を置く。L：[{ id, n, w（ひと言）, lv }]
   function labels(L) { document.querySelectorAll('.c3l').forEach(e => e.remove()); const C = cc(); if (!box || !C || !C.room || !L.length) return; C.sync(); const w = box.clientWidth, d = document.createElement('div'); d.className = 'c3l'; const P = L.map(q => ({ ...q, x: (C.spot(q.id) || [0])[0] })).sort((a, b) => a.x - b.x); d.innerHTML = P.map(q => `<span class="l${q.lv === undefined ? 0 : q.lv}"><i>${q.n}</i>${q.w ? `<b>${q.w}</b>` : ''}</span>`).join(''); box.appendChild(d); const E = [...d.children]; let left = 4; P.forEach((q, i) => { const e = E[i], ew = e.offsetWidth; q.w0 = ew; q.l = Math.max(left, Math.min(w - 4 - ew, q.x - ew / 2)); left = q.l + ew + 3; }); let right = w - 4; for (let i = P.length - 1; i >= 0; i--) { P[i].l = Math.min(P[i].l, right - P[i].w0); right = P[i].l - 3; E[i].style.left = `${Math.max(0, P[i].l)}px`; } }
 
-  root.Career3D = { want, prep, ahead, load, live, real, get mode() { return mode; }, state, html, open, leave, play, finish, stop, labels, say, note: () => NOTE[state()] || '', get weak() { const v = quick(); return q3 !== 'on' && (!v.ok || !!v.soft); }, get key() { return key; }, get mean() { return mean; }, W, set off(v) { mem.off = v ? 1 : 0; if (!v) mem.slow = 0; keep(); if (!v) want(); }, get off() { return !!mem.off; } };
+  root.Career3D = { want, prep, ahead, load, live, real, get mode() { return mode; }, state, html, open, leave, play, finish, stop, labels, say, note: () => NOTE[state()] || '', get weak() { const v = quick(); return q3 !== 'on' && (!v.ok || !!v.soft); }, get key() { return key; }, get mean() { return mean; }, W, set off(v) { mem.on = v ? 0 : 1; delete mem.off; if (!v) mem.slow = 0; keep(); if (!v) want(); }, get off() { return !mem.on && q3 !== 'on'; } };
 })(window);

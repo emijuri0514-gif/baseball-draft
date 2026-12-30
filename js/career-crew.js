@@ -14,7 +14,7 @@
   const can = () => !!(root.CareerPerson && root.CareerPerson.ready && root.CareerLooks3D && root.DraftLot && root.THREE && !(root.Career3D && root.Career3D.off));
   // 使う人物を、手の空いたときに1人ずつ作る。最後に、描く準備（シェーダー）も済ませる
   async function plan(teams, seed) {
-    const id = ++live; for (let i = 0; i < 40 && !can(); i++) { await new Promise(r => setTimeout(r, 300)); if (id !== live) return; } if (!can()) return;
+    const id = ++live; if (root.Career3D && root.Career3D.off) return; for (let i = 0; i < 40 && !can(); i++) { await new Promise(r => setTimeout(r, 300)); if (id !== live) return; } if (!can()) return;
     for (const k in figs) if (figs[k].seed !== seed) { figs[k].f.dispose(); delete figs[k]; }
     for (const [i, t] of teams.entries()) { if (figs[t.name]) continue; await idle(); if (id !== live || !can()) return; try { figs[t.name] = { seed, f: new root.CareerPerson.Figure(look(t, i, seed)) }; } catch (e) { return; } }
     if (teams.length && (!warm || warm !== root.DraftLot.R)) { await idle(); if (id !== live) return; try { const T = root.THREE, r = root.DraftLot.tool(), s = new T.Scene(), f = figs[teams[0].name].f, c = new T.PerspectiveCamera(30, 1, .1, 20), k = new T.SpotLight('#fff', 1); k.castShadow = true; s.add(new T.HemisphereLight('#fff', '#444', .5), k, k.target, new T.DirectionalLight('#fff', .5), new T.DirectionalLight('#fff', 1), f.group); r.compile(s, c); s.remove(f.group); warm = r; } catch (e) { /* 準備ができなくても、最初の1コマで済む */ } }
@@ -33,7 +33,7 @@
     dress() {
       const A = root.CareerArt, T = root.THREE; if (!A || !T) return; const L = this.own = [], tex = c => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; L.push(t); return t; };
       try {
-        const lab = g => { const F = getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = .90; g.fillStyle = '#9c2119'; g.font = `900 74px ${F}`; g.fillText('AIドラフト', 256, 208, 430); g.fillStyle = '#262c38'; g.font = `800 46px ${F}`; g.fillText('2026', 256, 286); g.globalAlpha = 1; }, m = (t, side) => { const q = new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side, roughness: .32, emissive: '#8fa9b6', emissiveIntensity: .10 }); L.push(q); return q; };
+        const lab = g => { const F = getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = .90; g.fillStyle = '#9c2119'; g.font = `900 74px ${F}`; g.fillText('AIドラフト', 256, 244, 430); g.globalAlpha = 1; }, m = (t, side) => { const q = new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side, roughness: .32, emissive: '#8fa9b6', emissiveIntensity: .10 }); L.push(q); return q; };
         // 光は2色：壇の上のスポットの白と、客席のほうから回り込む暗い青
         this.s.traverse(e => { if (e.isHemisphereLight) { e.color.set('#a9b9d8'); e.groundColor.set('#4a2622'); e.intensity = .36; } else if (e.isSpotLight) { e.color.set('#fff6ea'); e.intensity = 1.72; } else if (e.isDirectionalLight && e.position.z > 0) { e.color.set('#8ea6d2'); e.intensity = .42; } });
         let box = null; this.s.traverse(e => { if (Array.isArray(e.material) && e.material.length === 6) box = e; });
@@ -61,6 +61,7 @@
   // 左右を入れ替える（向きも、鏡に映した形にする）
   const m3 = v => v && [-v[0], v[1], v[2]], one = q => ({ ...q, at: m3(q.at), n: m3(q.n), f: m3(q.f), e: m3(q.e) }), flip2 = p => ({ L: one(p.R), R: one(p.L) });
   // 抽選の部品が読めたあとに1回だけ、代表の体を差し替える形にする
+  root.DraftLotFoot = 'AIドラフト会議'; // 抽選票の下の文字。20年続くので、年は入れない
   function hook() { if (mine || !root.DraftCrew) return; mine = make(root.DraftCrew); root.DraftCrew = mine; }
   root.CareerCrew = { hook, plan, free, look, figs };
 })(window);
