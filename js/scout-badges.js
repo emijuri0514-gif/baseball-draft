@@ -6,14 +6,14 @@
   const ROUTES = ['hs', 'univ', 'indie', 'dokuritsu'], POS = ['先発', '中継ぎ', '抑え', '捕手', '一塁', '二塁', '三塁', '遊撃', '左翼', '中堅', '右翼', 'DH'];
   const GROUPS = [['draft', 'ドラフト'], ['year', '1年の成績'], ['life', '通算・歩み'], ['us', 'メジャー'], ['two', '二刀流'], ['book', '集める']];
   const LIST = [
-    { g: 'draft', id: 'bid_monster', one: 12, title: '競合の怪物', desc: '3球団以上の1位指名が競合する' },
-    { g: 'draft', id: 'bid_5', one: 20, title: '引く手あまた', desc: '5球団以上の1位指名が競合する' },
-    { g: 'draft', id: 'bid_8', one: 30, title: '伝説の8球団', desc: '8球団以上の1位指名が競合する（実際のドラフトの最多は8球団）' },
-    { g: 'draft', id: 'bid_12', one: 150, title: '12球団競合', desc: '12球団すべての1位指名が競合する' },
+    { g: 'draft', id: 'bid_monster', one: 9, title: '競合の怪物', desc: '3球団以上の1位指名が競合する' },
+    { g: 'draft', id: 'bid_5', one: 12, title: '引く手あまた', desc: '5球団以上の1位指名が競合する' },
+    { g: 'draft', id: 'bid_8', one: 23, title: '伝説の8球団', desc: '8球団以上の1位指名が競合する（実際のドラフトの最多は8球団）' },
+    { g: 'draft', id: 'bid_12', one: 120, title: '12球団競合', desc: '12球団すべての1位指名が競合する' },
     { g: 'draft', id: 'solo_first', one: 25, title: '一本釣り', desc: '競合なしの単独1位で指名される' },
     { g: 'draft', id: 'full_inquiry', one: 5, title: '全球団から調査書', desc: '12球団すべてから調査書が届いてプロ入り' },
-    { g: 'draft', id: 'trend_rider', one: 8, title: '時代の寵児', desc: 'その年の指名傾向が追い風で、1位指名' },
-    { g: 'draft', id: 'hs_first', one: 20, title: '高校生の目玉', desc: '高校から、ドラフト1位でプロ入り' },
+    { g: 'draft', id: 'trend_rider', one: 6, title: '時代の寵児', desc: 'その年の指名傾向が追い風で、1位指名' },
+    { g: 'draft', id: 'hs_first', one: 12, title: '高校生の目玉', desc: '高校から、ドラフト1位でプロ入り' },
     { g: 'draft', id: 'ind_first', one: 50, title: '独立リーグの星', desc: '独立リーグから、ドラフト1位でプロ入り' },
     { g: 'draft', id: 'indie_revenge', one: 10, title: '逆襲のプロ入り', desc: '指名漏れや入団拒否から、出直してプロ入り' },
     { g: 'draft', id: 'revenge_first', one: 40, title: '出直しの1位', desc: '指名漏れや入団拒否から、ドラフト1位でプロ入り' },

@@ -9,6 +9,13 @@
   // 実績のない作った選手には、同じくらいの能力の現役選手と同じくらいの巡で呼ばれるだけの点を足す（進路や調査書の数では変えない）。
   // 野手は、能力が高い選手ほど実績の点も大きいので、from を超えたぶんに比例して増やす。調査書を送っていない球団は NONE（ふつうは指名しない）
   const EVEN = { '野手': { a: 1, from: 72, k: 1.06, max: 10 }, '先発': { a: 3.8, from: 99, k: 0, max: 3.8 }, '救援': { a: 5.6, from: 99, k: 0, max: 5.6 } }, NONE = -40;
+  // 救援（中継ぎ・抑え）の1巡目：AIドラフトの1巡目は、評価の上位から選ぶ。先発には先発だけの上乗せがあるが、救援にはなく、能力値を上限の99にしても1巡目の上位に入れない。
+  // そこで1巡目だけ、AIドラフトが現役の選手に足している「一軍での実績」のぶんを、現役と比べた強さ z に応じて足す（from を超えたぶん×k、max まで）。野手と同じくらいの強さで、1位に呼ばれるようになる
+  const FIRST = { '救援': { from: 0.8, k: 12, max: 22 } };
+  function firstAid(me, pro) {
+    const f = FIRST[pro.role], up = f ? Math.max(0, Math.min(f.max, (pro.z - f.from) * f.k)) : 0; if (up <= 4) return () => {};
+    me.ts = 2026; me.ai = [(Math.min(18, up) - 6) / 2.4, Math.max(0, up - 18) / 0.4, 1, 0]; return () => { delete me.ts; delete me.ai; }; // [貢献度, スター度, 確実さ, 先発と救援の両方の経験]。index.html の getAIPick が読む形
+  }
   // 熱心さ（js/scout-core.js の interest）が高い球団ほど、作った選手を高く見る。mid を0として、1点につき k。上も下も max まで
   const HEAT = { mid: 72, k: 0.15, max: 3, ikusei: 0.006 };
   // 意中縛りで待っていた球団は、ほかの球団に先を越されないように、少し早めの順位で指名する（熱心さの上限とは別に足す）
@@ -108,7 +115,7 @@
     const out = { events, finalRound: 8, team: null, bidders: [], bidCount: 0, order: names };
 
     // 1巡目：入札 → 重複は抽選 → 外れた球団は再入札
-    let waiting = teams.slice(), lap = 0;
+    let waiting = teams.slice(), lap = 0; const firstEnd = firstAid(me, opts.inquiry.pro);
     while (waiting.length && lap < 12) {
       const bids = new Map();
       waiting.forEach(t => { const p = pickFor(t); if (!p) return; if (!bids.has(p.id)) bids.set(p.id, { p, ts: [] }); bids.get(p.id).ts.push(t); });
@@ -126,6 +133,7 @@
       if (out.team) return out;
       waiting = next; lap++;
     }
+    firstEnd();
     // 2〜6巡：ウェーバー（偶数巡は逆の順）
     for (let r = 2; r <= ROUNDS; r++) {
       const order = r % 2 === 0 ? teams.slice().reverse() : teams.slice();
@@ -147,5 +155,5 @@
     return out;
   }
 
-  root.ScoutDraftEngine = { load, free, simulate, EVEN, HEAT, WAITED, UPSET, ikuseiRate, ROUNDS };
+  root.ScoutDraftEngine = { load, free, simulate, EVEN, FIRST, HEAT, WAITED, UPSET, ikuseiRate, ROUNDS };
 })(typeof window !== 'undefined' ? window : globalThis);
