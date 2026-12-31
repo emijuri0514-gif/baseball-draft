@@ -17,7 +17,7 @@
   function story(r, park) {
     const T = []; T.push(`${park.home.name}対旅路クロウズの一戦は${r.how === 'end' ? '' : `${full(r.inn)}の時点で`}${full(r.us)}対${full(r.them)}${r.how === 'end' ? (r.win ? 'で地元の勝ち' : r.us === r.them ? 'の引き分け' : 'で地元の負け') : r.how === 'rush' ? '、そのまま打ち切り' : ''}。だが、帰り道で客が話していたのは点数ではない。`);
     T.push(r.moved > 0 ? `背中に「扇」と書いた1人の客が、手拍子と声で${vn(r.moved)}人を動かした。客席の${r.rate > 0.9 ? 'ほぼ全員' : r.rate > 0.66 ? '３人に２人' : r.rate > 0.45 ? '半分' : r.rate > 0.2 ? '４人に１人' : '一部'}にあたる。` : '背中に「扇」と書いた客は、終始おとなしく観戦していた。');
-    if (r.laps) T.push(`ウェーブは球場を${full(r.laps)}周し、外野の応援席まで巻き込んだ。`); else if (r.far > 0.15) T.push(`ウェーブは球場の${r.far > 0.7 ? '大半を回った' : r.far > 0.4 ? '半分ほどまで進んだ' : '一角を回った'}ところで力尽きた。`); if (r.stopSec > 90) T.push(`騒ぎで試合が止まった時間は、合わせて${full(Math.max(1, Math.round(r.stopSec / 60)))}分にのぼる。`); if (r.how === 'out') T.push('警備員に連れられて通路を上がる背中に、まばらな拍手が送られた。'); if (r.how === 'rush') T.push('審判団は打ち切りを宣言。選手はベンチ裏へ下がった。けが人はいなかった。'); return T.join('');
+    if (r.laps) T.push(`ウェーブは球場を${full(r.laps)}周し、外野の応援席まで巻き込んだ。`); else if (r.far > 0.15) T.push(`ウェーブは球場の${r.far > 0.7 ? '大半を回った' : r.far > 0.4 ? '半分ほどまで進んだ' : '一角を回った'}ところで力尽きた。`); if (r.stopSec > 90) T.push(`騒ぎで試合が止まった時間は、合わせて${full(Math.floor(r.stopSec / 60))}分にのぼる。`); if (r.how === 'out') T.push('警備員に連れられて通路を上がる背中に、まばらな拍手が送られた。'); if (r.how === 'rush') T.push('審判団は打ち切りを宣言。選手はベンチ裏へ下がった。けが人はいなかった。'); return T.join('');
   }
   const API = { head, W, H };
   API.draw = function (cv, r, park, img, date, cap) {
