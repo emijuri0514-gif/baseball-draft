@@ -45,7 +45,9 @@
     { g: 'life', id: 'title_10', one: 20, title: 'タイトルコレクター', desc: 'タイトルや賞を、通算10回獲る' },
     { g: 'life', id: 'mvp_3', one: 100, title: 'MVPの常連', desc: 'プロ野球のMVPに、3回選ばれる' },
     { g: 'life', id: 'late_title', one: 700, title: '遅咲き', desc: 'はじめてのタイトルや賞が、33歳以降' },
-    { g: 'life', id: 'iron', one: 150, title: '鉄人', desc: '41歳になっても、現役を続ける' },
+    { g: 'life', id: 'iron', one: 55, title: '鉄人', desc: '41歳になっても、現役を続ける' },
+    { g: 'life', id: 'leave', title: '引き際の美学', desc: 'まだ一軍で戦えるうちに、余力を残して引退する' },
+    { g: 'life', id: 'burn', one: 100, title: '燃え尽きるまで', desc: '燃え尽きるまで続けると決めてから、3年プレーする' },
     { g: 'life', id: 'meikyukai', one: 12, title: '金字塔', desc: '2000安打・400本塁打・300盗塁・200勝・250セーブ・250ホールド・2000奪三振のどれか' },
     { g: 'life', id: 'h_3000', one: 150, title: '3000安打', desc: '日米通算で3000安打' },
     { g: 'life', id: 'hr_500', one: 200, title: '500本塁打', desc: '日米通算で500本塁打' },
@@ -103,7 +105,7 @@
     add('gekokujo', r.finalRound >= 4 && S.slice(0, 3).some(x => (x.won || []).length > 0)); add('rookie_title', first.length > 0); add('teen_title', t1 && t1.age <= 19); add('mvp', has(jw, 'MVP')); add('triple_three', has(jw, 'トリプルスリー')); add('triple_crown', has(jw, '三冠王')); add('sawamura', has(jw, '沢村賞'));
     add('avg_350', year(x => x.ab + x.bb >= 443 && x.h / x.ab >= 0.35)); add('hr_50', year(x => x.hr >= 50)); add('sb_50', year(x => x.sb >= 50)); add('era_1', year(x => era(x) < 2)); add('era_0', year(x => era(x) < 1)); add('w_20', year(x => x.w >= 20)); add('relief_40', year(x => x.sv >= 40 || x.hld >= 40));
     add('ikusei_debut', ik && S.some(x => x.g > 0)); add('ikusei_title', ik && jw.length + uw.length > 0); add('fa_move', (c.used || []).some(u => u.pay && !u.own)); add('one_club', !us.length && jp.every(x => !x.club || x.club === r.team) && jp.filter(x => x.g > 0).length >= 18);
-    add('title_10', jw.length + uw.length >= 10); add('mvp_3', cnt(jw, 'MVP') >= 3); add('late_title', t1 && t1.age >= 33); add('iron', S.some(x => x.age >= 41)); add('meikyukai', feats.marks.length > 0);
+    add('title_10', jw.length + uw.length >= 10); add('mvp_3', cnt(jw, 'MVP') >= 3); add('late_title', t1 && t1.age >= 33); add('iron', S.some(x => x.age >= 41)); add('leave', c.ended === 'leave'); add('burn', c.ended === 'burn' && c.retireAge - c.lastAge >= 3); add('meikyukai', feats.marks.length > 0);
     add('h_3000', all('h') >= 3000); add('hr_500', all('hr') >= 500); add('w_200', all('w') >= 200); add('relief_300', all('sv') >= 300 || all('hld') >= 300); add('japan_rec', feats.japan.length + feats.year.length > 0); add('pay_100', c.totalManYen >= 1000000);
     if (m) {
       const on = m.tot.g > 0; add('major', on); add('us_back', on && m.back); add('us_10', us.filter(x => x.g > 0).length >= 10); add('major_title', m.titles.length > 0 || m.ws > 0); add('us_ws2', m.ws >= 2); add('us_rookie', has(uw, '新人王')); add('us_deal', m.deal && m.deal.pay * m.deal.years >= 3000000); add('us_best', has(uw, 'MVP') || has(uw, 'サイ・ヤング賞'));

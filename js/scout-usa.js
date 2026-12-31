@@ -88,7 +88,7 @@
     const { rnd } = x0, st = c.st, u = c.usa, S = c.seasons.slice(), m = { ...(c.major || { direct: 1, kind: 'direct', team: u.team, teams: [], ws: 0, back: 0, deal: null, n: 0, age: 0 }) }, out = { wall: null, cut: null, offer: null };
     const need = i => U.need[i] + (x0.sides ? 0.3 : x0.mode === 'batter' ? U.bat : 0) * i / 5, stop = (k, more) => { out[k] = { i: S.length - 1, age: S[S.length - 1].age, year: S.length, ...more }; };
     for (;;) {
-      const age = S.length ? S[S.length - 1].age + 1 : x0.entryAge; if (age > st.maxAge) break;
+      const age = S.length ? S[S.length - 1].age + 1 : x0.entryAge; if (age > SC.LAST.old || (age > st.maxAge && !u.able)) break; // able：メジャーで半分は出られる力がある
       const wave = gauss(rnd) * U.wave, z = power(x0, st, age, u.conv, 0) + wave, base = { age, z: Math.round(z * 100) / 100, team: u.team };
       if (!u.svc && !u.deal) { // まだメジャーに定着していない：マイナーで1年
         const hurt = rnd() < 0.1, d = z - need(u.lv) - (hurt ? 0.7 : 0), k = hurt ? 0.25 + rnd() * 0.3 : 0.86 + rnd() * 0.14, x = { ...NIL(), ...base, salary: U.pay[u.lv], mi: u.lv, ml: minorLine(x0, st, age, u.lv, d, k), ...(hurt ? { hurt: 1 } : {}), ...(u.next ? { up: u.next } : {}), ...(u.moved ? { moved: 1 } : {}) }; u.next = u.moved = 0;
@@ -98,7 +98,7 @@
           Object.assign(y, { ...base, salary: Math.round((U.min * part + U.pay[u.lv] * k0) / 100) * 100, mi: u.lv, ml: minorLine(x0, st, age, u.lv, d + 0.4, k0), up: x.up, moved: x.moved, us: 1, debut: 1, ws: rnd() < 0.05 }); if (y.ws) m.ws++;
           S.push(y); u.conv = meetBig(u.conv, rnd); u.svc = 1; u.full = 0; m.age = age; m.team = u.team; if (!m.teams.includes(u.team)) m.teams.push(u.team); u.n = 1; out.call = { i: S.length - 1 }; continue;
         }
-        S.push(x);
+        S.push(x); u.able = 0;
         const up = d >= 0.15 + U.up[u.type] ? (d >= 1.25 && u.lv < 3 ? 2 : 1) : 0;
         if (up && u.lv < 4) { u.lv = Math.min(4, u.lv + up); u.next = up; u.same = 0; } else u.same += hurt ? 0.5 : 1;
         if (age >= U.oldest && u.lv < 5) { stop('cut', { why: 'age', home: age < U.back }); break; }
@@ -110,10 +110,10 @@
       const worth = Math.round((y.usPay ? P.twoWorth(x0, { zp: y.usPay.p, zb: y.usPay.b }).two : P.usWorth(y.pro.z + fitOf(u.conv) * 0.6, x0.mode === 'pitcher' && x0.role !== '先発')) / 1000) * 1000;
       if (!u.deal && u.svc > 3) x.salary = Math.max(U.min + 2400, Math.round(worth * U.arb[Math.min(2, u.svc - 4)] / 1000) * 1000);
       Object.assign(x, base, big ? { us: (u.us = (u.us || 1) + 1), ws: x.play >= 0.3 && rnd() < 0.05, ...(u.sign ? { sign: u.sign } : {}) } : { ...NIL(), mi: 4, down: 1, salary: u.deal ? pay : 1500, ml: minorLine(x0, st, age, 4, z - need(4), 0.9) }); if (x.ws) m.ws++;
-      if (big && x.play >= 0.7) u.n = 2; u.sign = null; S.push(x); u.low = y.share < U.keep ? (u.low || 0) + 1 : 0;
+      if (big && x.play >= 0.7) u.n = 2; u.sign = null; S.push(x); u.able = big && y.share >= SC.LAST.play ? 1 : 0; u.low = y.share < U.keep ? (u.low || 0) + 1 : 0;
       if (u.deal) { // FA で結んだ契約のあいだは、不振でも続く
         u.dn++; if (--u.left > 0) continue;
-        if (y.share < 0.5 || age >= 39) { stop('cut', { why: 'end', home: age < U.back + 2 }); break; }
+        if (y.share < 0.5 || age >= SC.LAST.old) { stop('cut', { why: 'end', home: age < U.back + 2 }); break; }
         u.left = age >= 34 ? 1 : 2 + Math.floor(rnd() * 3); u.deal = { ...u.deal, key: '', years: u.left, pay: Math.max(U.min, Math.round(worth * (0.9 + rnd() * 0.2) / 1000) * 1000) }; u.sign = { years: u.left, pay: u.deal.pay };
         if (rnd() < 0.33) { u.team = pick(P.MLB30.filter(q => q !== u.team), rnd); m.teams.push(u.team); }
         continue;
