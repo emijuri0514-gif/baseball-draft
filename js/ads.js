@@ -47,16 +47,12 @@
     candidate_career: '2912451712', // プロの歩み・引退の一面・一気に進む
     candidate_finish: '2912451712', // 引退したあとのまとめの画面の、カードと保存のボタンの間
     candidate_about: '8649808210',  // 最初の画面の下、説明の後
-    // スカウト20年記（scout-career.html）。自動広告（画面の下に張りつく形）と一緒に出す。どの画面にどの枠を出すかは js/career-app.js の AD。会場の映像と、演出の途中には出さない
-    scout20_title: '8649808210',  // 最初の画面の下、説明の文と文の間
-    // 下の7つは、それぞれの画面のいちばん下
-    scout20_map: '2912451712',    // 朝刊・地図・候補の一覧
-    scout20_year: '8649808210',   // 年の初めの知らせ・人の動き・雑誌
-    scout20_meet: '2912451712',   // 根回し・編成会議
-    scout20_draft: '8649808210',  // ドラフトの指名の一覧・入団交渉
-    scout20_season: '2912451712', // 教え子の成績・順位・優勝
-    scout20_review: '8649808210', // 1年の終わりの査定
-    scout20_end: '2912451712'     // 終わりの日のまとめ・ベストナイン・年表
+    // スカウト20年記（scout-career.html）。自動広告（画面の下に張りつく形）と一緒に出す。いつ出すかは js/career-app.js の adAt
+    scout20_title: '8649808210', // 最初の画面の下、説明の文と文の間
+    scout20_news: '2912451712',  // 年の終わりの新聞（進行のボタンの下）
+    scout20_draft: '8649808210', // ドラフト翌日の朝刊（進行のボタンの下）
+    scout20_meet: '8649808210',  // 編成会議が終わった後の一覧（進行のボタンの下）
+    scout20_end: '2912451712'    // 終わりの日のまとめ（シェアのボタンの後）
   };
   var SCRIPT_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
   // 自動広告（いまの管理画面の設定では、画面の下に張りつくアンカー広告だけ）を出してよいページは <meta name="dt-ads-anchor" content="1"> を持つ。
@@ -316,7 +312,15 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.dtAds = { show: show, hide: hide, fillNow: fillNow, prepare: prepare };
+  // その枠に、いま広告を出せる見込みがあるか（出せないページ・読めなかったとき・届かなかったばかりの枠は false）。並びを変える前に聞く
+  function can(place) {
+    var el = find(place);
+    if (!el || !SLOTS[place] || !allowed() || scriptFailed) return false;
+    var at = Number(el.getAttribute('data-ad-empty'));
+    return !at || (el.hasAttribute('data-ad-quiet') && Date.now() - at >= (window.__adsRetryMs || 60000));
+  }
+
+  window.dtAds = { show: show, hide: hide, fillNow: fillNow, prepare: prepare, can: can };
 
   // トップの読み物の枠は、ページを開いたときに枠だけ作る（読み込みは近づいてから）
   // ★ 2026-12-17 開いてすぐ見える枠があるページでは、広告の通信の相手に先につないでおく（つなぐだけで、広告は読み込まない）。
