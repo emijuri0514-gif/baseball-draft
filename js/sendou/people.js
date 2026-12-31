@@ -19,6 +19,7 @@
   const CLIP = {
     idle: p => ({ ch: [0.10 + 0.008 * S(TAU * p), 0, 0], he: [-0.02, 0.10 * S(TAU * p), 0.02 * S(TAU * p + 1)], L: [0.16, 0.99, 0.30], R: [-0.16, 0.99, 0.30], po: [0.5, -0.5, -0.8] }),
     clap: p => { const c = beat(p), g = lerp(0.17, 0.028, c); return { ch: [0.04 + 0.03 * c, 0, 0.012 * S(TAU * p)], he: [0.02 - 0.05 * c, 0, 0.02 * S(TAU * p)], L: [g, 1.30 + 0.012 * c, 0.36], R: [-g, 1.30 - 0.012 * c, 0.36], po: [1, -0.9, -0.3], roll: 0.5 }; },
+    claph: p => { const c = beat(p), g = lerp(0.21, 0.030, c); return { ch: [-0.05 + 0.03 * c, 0, 0.02 * S(TAU * p)], he: [-0.10 - 0.04 * c, 0, 0], L: [g, 1.80 + 0.02 * c, 0.20], R: [-g, 1.80, 0.20], po: [1, -0.5, -0.2], roll: 0.5 }; },
     cheer: p => { const c = beat(p); return { ch: [-0.10 + 0.05 * c, 0.05 * S(TAU * p), 0], he: [-0.16 + 0.06 * c, 0, 0], L: [0.33 - 0.03 * c, 1.83 + 0.09 * c, 0.10], R: [-0.33 + 0.03 * c, 1.83 + 0.09 * c, 0.10], po: [0.9, -0.3, -0.35] }; },
     towel: p => { const a = TAU * p; return { ch: [-0.04, 0.10 * S(a), 0.05 * C(a)], he: [-0.08, 0.06 * S(a), 0.05 * C(a)], L: [0.21, 1.02, 0.22], R: [-0.24 + 0.06 * C(a), 1.85, 0.06 + 0.06 * S(a)], po: [-0.9, -0.3, -0.35] }; },
     fold: p => ({ ch: [0.03 + 0.007 * S(TAU * p), 0, 0], he: [0.05, 0.06 * S(TAU * p), 0], L: [-0.10, 1.17, 0.21], R: [0.11, 1.14, 0.25], po: [1, -0.8, 0.1] }),
@@ -113,7 +114,7 @@ void main(){
     if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; float a = texture(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.)).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
     if (uFine > .5) { float w = n2(vR.xy * 260.) * n2(vR.yz * 240. + 7.); alb *= .90 + .22 * w; } }
   else if (part == 1) alb = vD.w < -1.5 && vR.y > .845 ? shirt * .92 : SK[sd & 3];
-  else if (part == 2) { alb = SK[sd & 3]; float f = smoothstep(.02, .09, vR.z); alb *= mix(1., .80, f); ao *= mix(1., .72, f * smoothstep(1.68, 1.60, vR.y)); }
+  else if (part == 2) { alb = SK[sd & 3]; float f = smoothstep(.02, .09, vR.z); alb *= mix(1., .80, f); float ey = smoothstep(1.5, .55, length(vec2(abs(vR.x) - .031, (vR.y - 1.630) * 1.7) / .013)), bw = smoothstep(1.3, .5, length(vec2(abs(vR.x) - .032, (vR.y - 1.652 + abs(vR.x) * .12) * 3.6) / .017)), mo = smoothstep(1.4, .5, length(vec2(vR.x, (vR.y - 1.568) * 3.4) / .020)); alb = mix(alb, vec3(.05, .035, .03), max(ey * .80, bw * .62) * f); alb = mix(alb, alb * vec3(.62, .42, .42), mo * .7 * f); ao *= mix(1., .72, f * smoothstep(1.68, 1.60, vR.y)); }
   else if (part == 3) { alb = HR[hr]; float st = uFine > .5 ? n2(vec2(atan(vR.x, -vR.z) * 46., vR.y * 26.)) : .5; alb *= .55 + .9 * st; }
   else if (part == 4) { alb = sp == 2 ? vec3(.02, .03, .06) : shirt.r + shirt.g + shirt.b > 1.5 ? vec3(.05, .06, .10) : shirt * .85; if (vR.z > .075) alb *= .72; }
   else if (part == 5) alb = sp == 1 ? vec3(.50, .03, .02) : vec3(.70, .69, .66); else if (part == 6) alb = PT[int(vD.z)]; else if (part == 9) { alb = mix(shirt, vec3(.72), step(.40, abs(vR.y - .5))); if (!gl_FrontFacing) n = -n; } else alb = (sd & 1) == 0 ? vec3(.55) : vec3(.03);
