@@ -15,9 +15,9 @@
     gtag("js", new Date());
     gtag("config", "G-N7NP62TTYB");
   </script>
-  <!-- 広告は、自動広告（画面の下に張りつく小さい形。次の meta を外すと止まる）と、自分で置く枠（最初の画面の説明の間と、全部の画面のいちばん下）の両方（js/ads.js。出し入れは js/career-app.js の AD）。計測には、押した回数だけを送り、名前や入力した文字は送らない -->
+  <!-- 広告は、自動広告（画面の下に張りつく小さい形。次の meta を外すと止まる）と、自分で置く枠（最初の画面の説明の間・年の終わりの新聞・ドラフト翌日の朝刊・編成会議の後・終わりの日のまとめ）の両方（js/ads.js。いつ出すかは js/career-app.js の adAt）。計測には、押した回数だけを送り、名前や入力した文字は送らない -->
   <meta name="dt-ads-anchor" content="1">
-  <script defer src="js/ads.js?v=20261230v"></script>
+  <script defer src="js/ads.js?v=20261231a"></script>
   <script async src="js/error-tracking.js"></script>
   <!-- 端末やブラウザの「ダークテーマの自動変換」で、紙面が黒く塗りつぶされないようにする -->
   <meta name="color-scheme" content="only light">
@@ -44,14 +44,16 @@
   </script>
   <link rel="preload" href="data/gacha-players.json" as="fetch" crossorigin="anonymous">
   <link rel="preload" href="images/career/watch.webp" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="css/scout-career.css?v=30">
+  <link rel="stylesheet" href="css/scout-career.css?v=31">
 </head>
 <body>
   <!-- 画面の中身は js/career-app.js が #app に出す -->
-  <!-- #pg は1画面分（広告は、この下に置く。中身とボタンの場所が、広告で動かないようにするため） -->
   <div id="pg">
   <header id="top" hidden><button type="button" id="book" data-a="book">手帳</button><b id="ttl"></b><span id="rgt"></span></header>
   <main id="app"><section class="load" role="status"><b>スカウト20年記</b><p id="ldt">ゲームを読み込んでいます</p><div><i id="ldb"></i></div></section></main>
+  <!-- 広告の枠（終わりの日のまとめ。シェアのボタンと、いちばんの教え子の紙〔#app2〕の間） -->
+  <div class="ad-break" data-ad-place="scout20_end" data-ad-quiet hidden></div>
+  <div id="app2"></div>
   <!-- 最初の画面の下だけに出す説明。遊んでいる間は隠す（js/career-app.js の ads） -->
   <section id="about">
     <div class="ab">
@@ -70,19 +72,15 @@
     <nav class="oth" aria-label="ほかのゲーム"><p>ほかのゲーム</p><a href="/"><b>AIドラフト</b><span>12球団で指名して、最強のチームを組む</span></a><a href="draft-candidate.html"><b>ドラフト候補ガチャ</b><span>1人のアマチュア選手を、ドラフト指名まで導く</span></a><a href="gacha.html"><b>能力値ガチャ</b><span>能力を1つずつ引いて、選手を作る</span></a></nav>
   </section>
   <div id="bar" data-dt-anchor-lift hidden></div>
+  <!-- 広告の枠（進行のボタンの下。いつ出すかは js/career-app.js の adAt） -->
+  <div id="ads">
+    <div class="ad-break" data-ad-place="scout20_news" data-ad-quiet hidden></div>
+    <div class="ad-break" data-ad-place="scout20_draft" data-ad-quiet hidden></div>
+    <div class="ad-break" data-ad-place="scout20_meet" data-ad-quiet hidden></div>
+  </div>
   <div id="sheet" hidden></div>
   <div id="toast" role="status" hidden></div>
   <footer><button type="button" id="fold" data-a="fold" aria-expanded="false" aria-controls="more">音・遊び方・ほかのゲーム</button><div id="more"><button type="button" id="snd" data-a="sound">音 オン</button><a href="scout-career-howto.html">遊び方</a><a href="/">AIドラフト</a></div></footer>
-  </div>
-  <!-- 広告の枠（それぞれの画面のいちばん下。どの画面にどの枠を出すかは js/career-app.js の AD） -->
-  <div id="ads">
-    <div class="ad-break" data-ad-place="scout20_map" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_year" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_meet" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_draft" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_season" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_review" data-ad-quiet hidden></div>
-    <div class="ad-break" data-ad-place="scout20_end" data-ad-quiet hidden></div>
   </div>
   <noscript><p style="padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
   <script>document.getElementById('ldb').style.width = '30%';</script>
@@ -123,7 +121,7 @@
   <script src="js/career-still-map.js?v=1"></script>
   <script src="js/career-still.js?v=3"></script>
   <script src="js/career-3d.js?v=7"></script>
-  <script src="js/career-app.js?v=34"></script>
+  <script src="js/career-app.js?v=35"></script>
   <script src="js/career-app2.js?v=13"></script>
   <script src="js/career-app3.js?v=4"></script>
   <script src="js/career-mag.js?v=3"></script>
