@@ -73,7 +73,7 @@ float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); re
 `;
   const VERT = `precision highp float; precision highp int; precision highp sampler2D;
 in vec3 position, normal; in vec2 aPart, aBone; in float aAo, aW; in vec4 iA, iB, iC, iD, iE;
-uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform sampler2D uPose;
+uniform vec3 uTwH, uTwA; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform sampler2D uPose;
 out vec3 vN, vW, vR; out vec4 vC; flat out vec4 vD; flat out ivec2 vP; out float vAo, vNear; flat out float vFar;
 mat4 row3(int r, int k){ vec4 a = texelFetch(uPose, ivec2(k * 3, r), 0), b = texelFetch(uPose, ivec2(k * 3 + 1, r), 0), c = texelFetch(uPose, ivec2(k * 3 + 2, r), 0); return transpose(mat4(a, b, c, vec4(0, 0, 0, 1))); }
 mat4 boneOf(int b, int low, int up, int idle, float amt){
@@ -88,7 +88,7 @@ void main(){
   vec3 p = position / 16000.; vR = p;
   int fr = int(mod(iB.w, 1.) * 48.) % 48, low = iE.w < 0. ? int(clamp(iB.x, 0., 1.) * 47. + .5) : int(iE.w), up = ${UP0} + int(iB.z) * 48 + fr, idle = ${UP0} + int(iD.w) * 48 + int(mod(iB.w * .13 + iD.z, 1.) * 48.) % 48;
 #ifdef TOWEL
-  { mat4 hm = boneOf(6, low, up, idle, iB.y); vec3 hd = (hm * vec4(-.42, .87, 0., 1.)).xyz; float u = position.x, a = 6.2832 * fract(iB.w) - u * 1.5 + .5, r = u * .66; vec3 of = vec3(cos(a) * r, .05 + (position.y - .5) * .24 * (.35 + .65 * u) + .05 * sin(u * 7. + a * 2.), sin(a) * r), q = (hd + of) * iD.x; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 w = y * q + iA.xyz; vN = y * normalize(vec3(-sin(a), .25, cos(a))); vW = w; vR = vec3(u, position.y, 0.); vC = iC; vD = iE; vP = ivec2(9, int(iD.z * 997.)); vAo = 1.; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); return; }
+  { mat4 hm = boneOf(6, low, up, idle, iB.y); vec3 hd = (hm * vec4(-.42, .87, 0., 1.)).xyz; float u = position.x, a = 6.2832 * fract(iB.w) - u * 1.5 + .5, r = u * .66; vec3 of = vec3(cos(a) * r, (position.y - .5) * .17 * (.30 + .70 * smoothstep(0., .25, u)) + .05 * sin(u * 7. + a * 2.), sin(a) * r), q = (hd + of) * iD.x; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 w = y * q + iA.xyz; vN = y * normalize(vec3(-sin(a), .25, cos(a))); vW = w; vR = vec3(u, position.y, 0.); { float sd = atan(iA.x, iA.z + 52.) * 57.29578; bool aw = sd > -163.6 && sd < -114.4; float k = fract(iD.z * 13.7); vC = vec4(k < .22 ? vec3(.66, .65, .61) : aw ? uTwA : uTwH, 1.); } vD = iE; vP = ivec2(9, int(iD.z * 997.)); vAo = 1.; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); return; }
 #endif
   // 体つき：肩幅と太さ（近くの人どうしが同じ形に見えないように）
   float wd = iD.y; if (part == 0 || part == 6) { p.x *= mix(1., wd, .8); p.z *= wd; } else if (part == 1) p.x += sign(p.x) * (wd - 1.) * .14;
@@ -111,7 +111,7 @@ void main(){
     if (uni) { float slv = ax * .407 + (1.405 - vR.y) * .913; alb = mix(alb, lum > .3 ? vec3(.10, .10, .12) : vec3(.66), smoothstep(.172, .178, slv) * step(.20, ax) * (1. - smoothstep(.188, .193, slv)) * .8); }
     if (sp == 2) { float vst = step(ax, .150) * step(vR.y, 1.40) ; alb = mix(alb, vec3(.42, .62, .05), vst); alb = mix(alb, vec3(.72), vst * step(abs(vR.y - 1.02), .022)); }
     if (sp == 1) { alb = mix(alb, vec3(.42, .022, .018), step(vR.y, .885)); alb = mix(alb, vec3(.42, .022, .018), step(ax, .040) * step(.02, vR.z)); }
-    if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; float a = texture(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.)).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
+    if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; if (sp != 1 && sp != 2 && uv.y < .73) t = (sd / 16 + sd * 5) % 16; float a = texture(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.)).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
     if (uFine > .5) { float w = n2(vR.xy * 260.) * n2(vR.yz * 240. + 7.); alb *= .90 + .22 * w; } }
   else if (part == 1) alb = vD.w < -1.5 && vR.y > .845 ? shirt * .92 : SK[sd & 3];
   else if (part == 2) { alb = SK[sd & 3]; float f = smoothstep(.02, .09, vR.z); alb *= mix(1., .80, f); float ey = smoothstep(1.5, .55, length(vec2(abs(vR.x) - .031, (vR.y - 1.630) * 1.7) / .013)), bw = smoothstep(1.3, .5, length(vec2(abs(vR.x) - .032, (vR.y - 1.652 + abs(vR.x) * .12) * 3.6) / .017)), mo = smoothstep(1.4, .5, length(vec2(vR.x, (vR.y - 1.568) * 3.4) / .020)); alb = mix(alb, vec3(.05, .035, .03), max(ey * .80, bw * .62) * f); alb = mix(alb, alb * vec3(.62, .42, .42), mo * .7 * f); ao *= mix(1., .72, f * smoothstep(1.68, 1.60, vR.y)); }
@@ -133,13 +133,13 @@ void main(){
   // 作る：L は光の uniform（全部品で共有）
   API.create = async function (url, L) {
     const lods = parse(await (await fetch(url)).arrayBuffer()), pose = poseTexture(), num = numbers();
-    const mat = (fine, tw, frag) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, defines: tw ? { TOWEL: 1 } : {}, side: tw ? THREE.DoubleSide : THREE.FrontSide, vertexShader: VERT, fragmentShader: frag || FRAG, uniforms: { uPose: { value: pose }, uNum: { value: num }, uNearCut: { value: 0.75 }, uFine: { value: fine ? 1 : 0 }, uRad: { value: 0 }, ...L } });
+    const tw1 = { value: new THREE.Color(0.6, 0.1, 0.1) }, tw2 = { value: new THREE.Color(0.1, 0.2, 0.6) }; const mat = (fine, tw, frag) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, defines: tw ? { TOWEL: 1 } : {}, side: tw ? THREE.DoubleSide : THREE.FrontSide, vertexShader: VERT, fragmentShader: frag || FRAG, uniforms: { uPose: { value: pose }, uNum: { value: num }, uNearCut: { value: 0.75 }, uFine: { value: fine ? 1 : 0 }, uRad: { value: 0 }, uTwH: tw1, uTwA: tw2, ...L } });
     const strip = (() => { const p = [], ix = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) p.push(i / 7, j, 0); for (let i = 0; i < 7; i++) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); return { p, ix }; })();
     // 1つの入れ物に max 人まで。rows へ書いて commit する
     function batch(lod, max, fine, frag) { const g = geometry(lods[lod]), A = {}; for (const k of ['iA', 'iB', 'iC', 'iD', 'iE']) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); A[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; const m = new THREE.Mesh(g, mat(fine, 0, frag)); m.frustumCulled = false; m.tris = lods[lod].ib.length / 3;
       const tg = new THREE.InstancedBufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(strip.p, 3)); for (const [k, n] of [['normal', 3], ['aPart', 2], ['aBone', 2], ['aAo', 1], ['aW', 1]]) tg.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(16 * n), n)); tg.setIndex(strip.ix); for (const k in A) tg.setAttribute(k, A[k]); const tm = new THREE.Mesh(tg, mat(0, 1, frag)); tm.frustumCulled = false; m.add(tm);
       return { mesh: m, towel: tm, max, n: 0, A, begin() { this.n = 0; }, add(x, y, z, yaw, s, amt, act, fr, r, gg, b, vr, h, w, seed, idle, skin, hair, pants, low) { if (this.n >= max) return; const o = this.n++ * 4, q = A; let a = q.iA.array; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = yaw; a = q.iB.array; a[o] = s; a[o + 1] = amt; a[o + 2] = act; a[o + 3] = fr; a = q.iC.array; a[o] = r; a[o + 1] = gg; a[o + 2] = b; a[o + 3] = vr; a = q.iD.array; a[o] = h; a[o + 1] = w; a[o + 2] = seed; a[o + 3] = idle; a = q.iE.array; a[o] = skin; a[o + 1] = hair; a[o + 2] = pants; a[o + 3] = low; }, commit() { g.instanceCount = tg.instanceCount = this.n; m.visible = this.n > 0; for (const k in A) { A[k].updateRange.offset = 0; A[k].updateRange.count = this.n * 4; A[k].needsUpdate = true; } } }; }
-    return { batch, pose, num, lods, mat };
+    return { batch, pose, num, lods, mat, tw1, tw2 };
   };
   API.pose = { CLIP, rise, step, ik, armMat, SH, UA, FA, UP0 }; root.SendouPeople = API;
 })(window);
