@@ -8,6 +8,7 @@
     A.on = v === undefined ? !A.on : v; if (A.on && !ac) { const C = root.AudioContext || root.webkitAudioContext; if (!C) { A.on = false; return false; } ac = new C(); const cp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = 0; out.connect(cp).connect(ac.destination); nb = noise(4); [hum, humF] = loop(320, 0.6); [roar, roarF] = loop(850, 0.7); [hiss] = loop(2600, 0.5); }
     if (ac) { if (A.on) ac.resume(); out.gain.setTargetAtTime(A.on ? 0.8 : 0, ac.currentTime, 0.12); if (!A.on) setTimeout(() => { if (!A.on) ac.suspend(); }, 500); } return A.on;
   };
+  A.pause = h => { if (!ac || !A.on) return; if (h) ac.suspend(); else ac.resume(); };
   const ok = () => A.on && ac && ac.state === 'running';
   A.crowd = function (h, boo) { if (!ok()) return; const t = ac.currentTime, k = h / 100; hum.gain.setTargetAtTime(0.05 + k * 0.12, t, 0.4); humF.frequency.setTargetAtTime(boo > 0.15 ? 190 : 300 + k * 120, t, 0.5); roar.gain.setTargetAtTime(k * k * 0.42, t, 0.3); roarF.frequency.setTargetAtTime(boo > 0.15 ? 420 : 700 + k * 500, t, 0.5); hiss.gain.setTargetAtTime(k * k * 0.10, t, 0.3); };
   function burst(t, f, q, g, d, type) { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = nb; fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(fl).connect(v).connect(out); s.start(t, Math.random() * 3); s.stop(t + d + 0.02); }
