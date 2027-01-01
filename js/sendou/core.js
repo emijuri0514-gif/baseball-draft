@@ -37,16 +37,17 @@
     balloon: { name: '風船', say: '1回だけ。いっせいに飛ばす' }, mic: { name: 'マイク', say: '1回だけ。球場じゅうに声が届く' }
   };
   // k：まわりから伝わる強さ（熱いほど強い）、tire：乗り続けたときの疲れ（1秒あたり）
-  const TUNE = { k: 1.9, kh: -0.011, lv: 0.02, tire: 0.034, tk: 0.62, rest: 0.05, hr: 0.21, brawl: 0.19, call: 0.16, loc: 0.3, wn: 0.34, wg: 0.012, wd: 0.0012, mood: 0.007, gu: 0.0056, gd: 0.0045, gp: 0.11, gt: 0.36 }; // g*：拍がそろい続けるほど、球場ぜんたいが乗りやすくなる;
+  const KIND = ['', 'clap', 'voice', 'tool'];
+  const TUNE = { k: 1.9, kh: -0.011, lv: 0.02, tire: 0.034, tk: 0.62, rest: 0.05, hr: 0.21, brawl: 0.19, call: 0.16, loc: 0.3, wn: 0.34, wg: 0.012, wd: 0.0012, mood: 0.007, gu: 0.0056, gd: 0.0045, gp: 0.11, gt: 0.36, rw: 0.5, vr: 12 }; // g*：拍がそろい続けるほど、球場ぜんたいが乗りやすくなる;
   const LV = [0, 12, 28, 46, 66, 84]; // 熱量で増える：1 静める／2 ウェーブ／3 タオル／4 大合唱／5 なだれ込み
   const GAME = 240, HALF = 40; // 7回表から9回裏まで、40秒ずつ
 
   function create(opt = {}) {
     const seed = opt.seed === undefined ? 1 : opt.seed, rnd = rng(seed * 7919 + 3);
     const OF = opt.of || ROWS, rowsAt = c => { const k = secOf(c); return k >= 6 && k <= 15 ? OF : ROWS; };
-    const g = { seed, t: 0, over: null, heat: 0, peak: 0, alert: 0, tension: 0, groove: 0, cap: 0.35, level: 0, mood: 0, boo: 0, moved: 0, laps: 0, stopT: 0, cues: [], waves: [], beat: 0, bpm: 118, streak: 0, best: 0, item: null, used: {}, stand: 0, charge: -1, cool: { voice: 0, hush: 0, wave: 0, item: 0 }, loud: 0, hidden: 0 };
+    const g = { seed, t: 0, over: null, heat: 0, peak: 0, alert: 0, tension: 0, groove: 0, cap: 0.35, level: 0, mood: 0, boo: 0, moved: 0, laps: 0, stopT: 0, cues: [], waves: [], beat: 0, bpm: 118, streak: 0, best: 0, item: null, used: {}, stand: 0, charge: -1, fresh: [], by: { clap: 0, voice: 0, tool: 0, wave: 0, near: 0 }, off: 0, cool: { voice: 0, hush: 0, wave: 0, item: 0 }, loud: 0, hidden: 0 };
     const type = g.type = new Uint8Array(N), team = g.team = new Uint8Array(N), on = g.on = new Uint8Array(N); // team：0 ホーム・1 ビジター・2 どちらでもない
-    const e = g.e = new Float32Array(N), s = g.s = new Float32Array(N), amt = g.amt = new Float32Array(N), act = g.act = new Uint8Array(N), tire = new Float32Array(N), imp = new Float32Array(N), mine = g.mine = new Float32Array(N), once = new Uint8Array(N), wv = new Float32Array(N), hushT = new Float32Array(N), low = new Float32Array(N), RS = new Float32Array(N), joy = new Float32Array(N), EM = TYPES.map(t => t.emit);
+    const e = g.e = new Float32Array(N), s = g.s = new Float32Array(N), amt = g.amt = new Float32Array(N), act = g.act = new Uint8Array(N), tire = new Float32Array(N), imp = new Float32Array(N), mine = g.mine = new Float32Array(N), once = g.own = new Uint8Array(N), how = new Uint8Array(N), wv = new Float32Array(N), hushT = new Float32Array(N), low = new Float32Array(N), RS = new Float32Array(N), joy = new Float32Array(N), EM = TYPES.map(t => t.emit);
     const near = new Uint8Array(COLS), src = new Float32Array(N), blur = new Float32Array(N), tmp = new Float32Array(N), srcM = new Float32Array(N), blurM = new Float32Array(N), ths = new Float32Array(N), lag = new Float32Array(N);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const i = r * COLS + c, k = secOf(c), u = rnd();
@@ -68,9 +69,9 @@
 
     const cue = (k, o = {}) => g.cues.push({ k, t: g.t, ...o });
     // まわりへ働きかける。R は席の数
-    function push(c, r, p, R, own = 1) {
+    function push(c, r, p, R, own = 1, kind = 0) {
       const R2 = R * 1.9, k0 = Math.ceil(R2), rr = Math.ceil(R2 * 0.6); let n = 0;
-      for (let dr = -rr; dr <= rr; dr++) { const y = Math.round(r) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -k0; dc <= k0; dc++) { const d2 = (dc * dc + dr * dr * 2.6) / (R * R), w = Math.exp(-d2) * p; if (w < 0.02) continue; const i = y * COLS + mod(Math.round(c) + dc, COLS); if (!on[i]) continue; const tk = team[i] === 1 ? 0.25 : 1; imp[i] = Math.min(1.5, imp[i] + w * tk * (own ? 1 : 1)); if (own) mine[i] = Math.max(mine[i], Math.min(1, w * 2.2)); n++; } }
+      for (let dr = -rr; dr <= rr; dr++) { const y = Math.round(r) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -k0; dc <= k0; dc++) { const d2 = (dc * dc + dr * dr * 2.6) / (R * R), w = Math.exp(-d2) * p; if (w < 0.02) continue; const i = y * COLS + mod(Math.round(c) + dc, COLS); if (!on[i]) continue; const tk = team[i] === 1 ? 0.25 : 1; imp[i] = Math.min(1.5, imp[i] + w * tk * (own ? 1 : 1)); if (own) { mine[i] = Math.max(mine[i], Math.min(1, w * 2.2)); if (kind) how[i] = kind; } n++; } }
       return n;
     }
     const around = (c, r, R) => { let a = 0, n = 0, hot = 0; const rr = Math.ceil(R * 0.6); for (let dr = -rr; dr <= rr; dr++) { const y = Math.round(r) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -R; dc <= R; dc++) { const i = y * COLS + mod(Math.round(c) + dc, COLS); if (!on[i]) continue; n++; a += e[i]; if (e[i] > 0.5) hot++; } } return { e: n ? a / n : 0, hot, n }; };
@@ -82,18 +83,21 @@
     g.can = k => { if (g.over || g.frozen) return false; const near = around(me.col, me.row, 12); return k === 'clap' || k === 'stand' || k === 'voice' ? (k === 'voice' ? g.cool.voice <= 0 : true) : k === 'hush' ? g.level >= 2 && g.cool.hush <= 0 : k === 'wave' ? g.level >= 1 && g.cool.wave <= 0 && near.hot >= 25 && near.e > 0.36 : k === 'rush' ? g.level >= 5 : k === 'item' ? !!g.item && g.cool.item <= 0 : false; };
     g.why = k => { const near = around(me.col, me.row, 12); return k === 'wave' ? (g.level < 1 ? '熱量が足りない' : g.cool.wave > 0 ? 'ウェーブが回っている' : near.hot < 25 || near.e <= 0.36 ? 'まわりの25人を乗せてから' : '') : k === 'hush' ? (g.level < 2 ? '熱量が足りない' : '') : ''; };
     g.now = () => g.beat + g.k / 20 * g.bpm / 60; const phase = () => { const b = g.now(), f = b - Math.floor(b); return Math.min(f, 1 - f); }; // 0：拍ちょうど
+    // 手拍子が届く広さ（席の数）。続けるほど広がる。16回までは早く、その先はゆっくり。76回で頭打ち
+    g.reach = n => 3.6 + Math.min(16, n) * 0.46 + clamp(n - 16, 0, 60) * TUNE.rw;
     g.clap = () => {
-      if (g.over) return null; const sec = phase() * 60 / g.bpm, hit = sec < 0.075 ? 2 : sec < 0.15 ? 1 : 0;
+      if (g.over) return null; const sec = phase() * 60 / g.bpm, hit = sec < 0.075 ? 2 : sec < 0.15 ? 1 : 0, fr = g.now() % 1; g.off = fr < 0.5 ? 1 : -1; // off：＋は遅い、−は早い
       if (hit) { g.streak++; g.best = Math.max(g.best, g.streak); } else g.streak = Math.floor(g.streak * 0.4); g.groove = clamp(g.groove + (g.groove > g.cap && hit ? 0 : hit === 2 ? TUNE.gu : hit ? TUNE.gu * 0.45 : -0.02));
-      const drum = g.item === 'drum' ? 1.7 : g.item === 'mega' ? 1.2 : 1, k = g.tension > 0.12 ? boost() : 1, R = (3.6 + Math.min(16, g.streak) * 0.46) * Math.sqrt(drum) * k;
-      push(me.col, me.row, (hit === 2 ? 0.5 : hit ? 0.36 : 0.10) * Math.min(1.5, drum) * k, R); raise(g.item === 'drum' ? 0.5 : 0.16, 0.35); me.did = { k: g.item === 'drum' ? 'drum' : 'clap', t: g.t }; cue('clap', { hit, n: g.streak, R }); return hit;
+      const drum = g.item === 'drum' ? 1.7 : g.item === 'mega' ? 1.2 : 1, k = g.tension > 0.12 ? boost() : 1, R = g.reach(g.streak) * Math.sqrt(drum) * k;
+      push(me.col, me.row, (hit === 2 ? 0.5 : hit ? 0.36 : 0.10) * Math.min(1.5, drum) * k, R, 1, 1); raise(g.item === 'drum' ? 0.5 : 0.16, 0.35); me.did = { k: g.item === 'drum' ? 'drum' : 'clap', t: g.t }; cue('clap', { hit, n: g.streak, R }); return hit;
     };
     g.voiceStart = () => { if (g.can('voice')) g.charge = 0; };
     g.voiceEnd = () => {
       if (g.charge < 0) return 0; const c = clamp(g.charge / 1.1), k = g.tension > 0.12 ? boost() : 1, mega = g.item === 'mega' ? 1.65 : 1; g.charge = -1; g.cool.voice = 1.7;
-      const p = (0.42 + c * 0.62) * (mega > 1 ? 1.15 : 1) * k, R = (3.6 + c * 5.4) * mega * k; push(me.col, me.row, p, R); raise((1.8 + c * 3.8) * (mega > 1 ? 1.35 : 1)); if (c > 0.5) g.cap = Math.min(0.65, g.cap + 0.045); if (g.play.kind === 'call' || g.play.kind === 'brawl') { g.boo = clamp(g.boo + 0.25 + c * 0.3); g.play.fed += 0.6 + c; } me.did = { k: 'shout', t: g.t }; cue('voice', { c, R, boo: g.play.kind === 'call' }); return R;
+      const p = (0.42 + c * 0.62) * (mega > 1 ? 1.15 : 1) * k, R = (4.6 + c * TUNE.vr) * mega * k; push(me.col, me.row, p, R, 1, 2); raise((1.8 + c * 3.8) * (mega > 1 ? 1.35 : 1)); if (c > 0.5) g.cap = Math.min(0.65, g.cap + 0.045); if (g.play.kind === 'call' || g.play.kind === 'brawl') { g.boo = clamp(g.boo + 0.25 + c * 0.3); g.play.fed += 0.6 + c; } me.did = { k: 'shout', t: g.t }; cue('voice', { c, R, boo: g.play.kind === 'call' }); return R;
     };
     g.standUp = v => { if (g.over) return; me.stand = v === undefined ? !me.stand : !!v; cue(me.stand ? 'stand' : 'sit'); if (me.stand) push(me.col, me.row, 0.3 + around(me.col, me.row, 5).e * 0.4, 4); };
+    g.hide = v => { if (g.over) return; me.hide = !!v; if (v) { me.stand = false; g.charge = -1; cue('hide'); } };
     g.hush = () => {
       if (!g.can('hush')) return false; const R = 26; let sum = 0; for (let dr = -12; dr <= 12; dr++) { const y = Math.round(me.row) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -R; dc <= R; dc++) { const w = Math.exp(-(dc * dc + dr * dr * 4) / 330), i = y * COLS + mod(Math.round(me.col) + dc, COLS); if (!on[i]) continue; sum += e[i] * w; e[i] *= 1 - 0.8 * w; imp[i] = 0; hushT[i] = Math.max(hushT[i], 2.6 * w); tire[i] *= 1 - 0.75 * w; } }
       g.tension = clamp(g.tension + sum / 260, 0, 1); g.alert = clamp(g.alert - 16, 0, 100); g.cool.hush = 7; me.stand = false; me.did = { k: 'hush', t: g.t }; cue('hush', { v: g.tension }); return true;
@@ -101,9 +105,9 @@
     g.wave = dir => { if (!g.can('wave')) return false; const d = dir < 0 ? -1 : 1; g.waves.push({ c0: me.col, a: 0, d, w: 1, v: 26 + g.heat * 0.1, laps: 0, n: 0, own: 1 }); g.cool.wave = 6; raise(3); me.did = { k: 'wave', t: g.t }; me.stand = true; cue('wave', { d }); return true; };
     g.useItem = () => {
       if (!g.can('item')) return false; const k = g.item;
-      if (k === 'balloon') { g.item = null; g.used.balloon = 1; push(me.col, me.row, 1.15, 62); g.mood += 0.12; g.play.wait += 7; g.hold = 6; cue('balloon', { col: me.col }); raise(9); }
-      else if (k === 'mic') { g.item = null; g.used.mic = 1; for (let i = 0; i < N; i++) if (on[i] && team[i] !== 1) { imp[i] = Math.min(1.5, imp[i] + 0.55 + lag[i] * 0.25); mine[i] = 1; } raise(46); cue('mic'); }
-      else if (k === 'flag') { me.stand = true; push(me.col, me.row, 0.62, 13); raise(3.4); g.cool.item = 2.2; me.did = { k: 'flag', t: g.t }; cue('flag'); }
+      if (k === 'balloon') { g.item = null; g.used.balloon = 1; push(me.col, me.row, 1.15, 62, 1, 3); g.mood += 0.12; g.play.wait += 7; g.hold = 6; cue('balloon', { col: me.col }); raise(9); }
+      else if (k === 'mic') { g.item = null; g.used.mic = 1; for (let i = 0; i < N; i++) if (on[i] && team[i] !== 1) { imp[i] = Math.min(1.5, imp[i] + 0.55 + lag[i] * 0.25); mine[i] = 1; how[i] = 3; } raise(46); cue('mic'); }
+      else if (k === 'flag') { me.stand = true; push(me.col, me.row, 0.62, 13, 1, 3); raise(3.4); g.cool.item = 2.2; me.did = { k: 'flag', t: g.t }; cue('flag'); }
       else return false; return true;
     };
     g.rush = () => { if (!g.can('rush')) return false; g.frozen = 1; g.rushT = 0; cue('rush', { col: me.col }); return true; };
@@ -157,15 +161,16 @@
     // ---------- 係員 ----------
     function guard(dt) {
       const act2 = g.alert > 82 ? 5 : g.alert > 58 ? 4 : g.alert > 38 ? 3 : 2; guards.forEach((q, i) => { if (i < act2) q.on = 1; });
-      const h = around(me.col, me.row, 6); g.hidden = h.e > 0.36 && g.loud <= 0 && !me.stand && me.moving < 0.3 ? 1 : 0; let near = 999;
+      // ひそんでいる間は、どこでも見つからない。乗っている人の中（cover）なら、早く忘れてもらえる
+      const h = around(me.col, me.row, 6); g.cover = h.e > 0.3 ? 1 : 0; g.hidden = g.loud <= 0 && !me.stand && me.moving < 0.3 && (me.hide || h.e > 0.36) ? 1 : 0; let near = 999;
       guards.forEach(q => { if (!q.on) return; const d = Math.hypot(dcol(me.col, q.col) * 0.52, (me.row - q.row) * DEPTH); near = Math.min(near, d); const chase = g.alert > 30 && !g.hidden && (d < 34 || g.alert > 60); if (chase) { q.gc = me.col; q.gr = me.row; q.chase = 1; } else if (q.chase && g.hidden) { q.chase = 0; q.wait = 3; }
         if (q.gc === undefined || (!q.chase && Math.abs(dcol(q.gc, q.col)) < 1 && Math.abs(q.gr - q.row) < 0.6)) { q.wait -= dt; q.vx = q.vy = 0; if (q.wait <= 0) { q.gc = mod(q.col + (rnd() - 0.5) * SEC * 3, COLS); if (BOARD.includes(secOf(q.gc))) q.gc = q.col; q.gr = WALK; q.wait = 1 + rnd() * 3; } if (!q.chase) return; }
         const dc = dcol(q.gc, q.col), dr = q.gr - q.row, ai = Math.round((q.gc) / SEC) * SEC + 0.5, da = dcol(ai, q.col), sp = q.chase ? 1.25 : 0.7; let vx = 0, vy = 0;
         if (Math.abs(q.row - WALK) < 0.4 && Math.abs(dr) > 0.6 && Math.abs(da) > 1) vx = Math.sign(da) * 9; else if (Math.abs(dr) > 0.6 && Math.abs(da) > SEC * 0.6) vy = Math.sign(WALK - q.row) * 2.6; else if (Math.abs(dr) > 0.6 && Math.abs(da) <= 1.2) vy = Math.sign(dr) * 2.6; else if (Math.abs(dr) > 0.6) vx = Math.sign(da) * 4; else if (Math.abs(dc) > 0.6) vx = Math.sign(dc) * (Math.abs(q.row - WALK) < 0.4 ? 9 : 3.2);
         q.vx = vx * sp; q.vy = vy * sp; q.col = mod(q.col + q.vx * dt, COLS); q.row = clamp(q.row + q.vy * dt, 0, ROWS - 1); });
-      g.near = near; g.loud = Math.max(0, g.loud - dt);
-      const calm = g.loud <= 0 ? 1 : 0.15; g.alert = clamp(g.alert - dt * (g.hidden ? 4.2 : 1.5) * calm + (near < 2.6 ? 26 * dt : near < 6 && g.loud > 0 ? 5 * dt : 0) + (me.stand && h.e < 0.22 ? 0.9 * dt : 0), 0, 100);
-      if (near < 2.6 && !g.caught) { g.caught = 1; cue('guard'); } if (near > 5) g.caught = 0;
+      g.near = near; g.loud = Math.max(0, g.loud - dt * (me.hide ? 4 : 1)); if (me.stand && !(g.waves.length) && g.t - (me.did ? me.did.t : 0) > 3) me.stand = false; // 声やウェーブで立った後は、3秒で座る
+      const calm = g.loud <= 0 ? 1 : 0.15; g.alert = clamp(g.alert - dt * (g.hidden ? (me.hide ? (g.cover ? 9 : 5) : 4.2) : 1.5) * calm + (near < 2.6 && !(me.hide && g.hidden) ? (g.loud > 0 || g.alert > 30 ? 26 : 5) * dt : near < 6 && g.loud > 0 ? 5 * dt : 0) + (me.stand && h.e < 0.22 ? 0.9 * dt : 0), 0, 100);
+      if (near < 2.6 && !(me.hide && g.hidden) && !g.caught) { g.caught = 1; cue('guard'); } if (near > 5) g.caught = 0;
       if (g.alert >= 100) finish('out');
     }
 
@@ -180,7 +185,7 @@
         if (hushT[i] > 0) hushT[i] -= dt;
         const need = ths[i] + tire[i] * 0.85 + g.chill[(c / SEC) | 0] + (away ? 0.35 : 0) + (hushT[i] > 0 ? 0.8 : 0), pull = E * K + imp[i] + g.mood + lvBoost + g.groove * TUNE.gp, tgt = clamp((pull - need) / 0.30), was = e[i];
         let v = was + (tgt > was ? (tgt - was) * up * (0.6 + lag[i] * 0.8) : (tgt - was) * CD[type[i]]); if (v < 0.001) v = 0; e[i] = v;
-        if (v > 0.5 && was <= 0.5) { const share = imp[i] > 0.12 ? mine[i] : blur[i] > 0.02 ? blurM[i] / blur[i] : 0; mine[i] = Math.max(mine[i], share > 0.6 ? 1 : share); if (mine[i] >= 0.6 && !once[i]) { once[i] = 1; g.moved++; } } else if (v < 0.12) mine[i] *= 1 - dt * 0.5;
+        if (v > 0.5 && was <= 0.5) { const own = (blur[i] > 0.02 ? E * K * Math.min(1, blurM[i] / blur[i]) : 0) + imp[i] * mine[i] + g.groove * TUNE.gp + lvBoost, share = pull > 0.01 ? Math.min(1, own / pull) : 0; mine[i] = Math.max(mine[i], share > 0.5 ? 1 : share); if (mine[i] >= 0.5 && !once[i]) { once[i] = 1; g.moved++; g.by[how[i] && imp[i] * mine[i] > 0.05 ? KIND[how[i]] : 'near']++; if (g.fresh.length < 400) g.fresh.push(i); } } else if (v < 0.12) mine[i] *= 1 - dt * 0.5;
         tire[i] = clamp(tire[i] + dt * (v > 0.45 ? tk * v : -TUNE.rest), 0, 0.75); imp[i] *= im; if (wv[i] > 0) wv[i] -= dt; if (low[i] > 0) low[i] -= dt; if (joy[i] > 0) joy[i] -= dt;
         // 見た目：立つ割合 s、腕の大きさ amt、動きの種類 act
         const w = wv[i] > 0 ? Math.min(1, Math.sin(Math.PI * clamp(1 - wv[i] / 0.72)) * 1.8) : 0, st = joy[i] > 0 ? 1 : low[i] > 0 ? w : Math.max(w, v > 0.62 + lag[i] * 0.16 ? 1 : v < 0.42 ? 0 : s[i] > 0.5 ? 1 : 0); s[i] += (st - s[i]) * (w || low[i] > 0 ? HL : RS[i]);
@@ -200,14 +205,16 @@
       for (const w of g.waves) { const a0 = w.a; w.a += w.v * dt; const n0 = Math.floor(a0), n1 = Math.floor(w.a);
         for (let k = n0; k < n1; k++) { const c = mod(Math.round(w.c0) + w.d * k, COLS), sec = secOf(c); if (BOARD.includes(sec)) continue; let q = 0, n = 0; for (let r = 0; r < ROWS; r++) { const i = r * COLS + c; if (!on[i]) continue; n++; q += e[i] + (team[i] === 1 ? -0.12 : 0.08); }
           if (!n) continue; const ready = q / n; w.w = clamp(w.w + (ready - TUNE.wn) * TUNE.wg - TUNE.wd, 0, 1.15); if (w.w <= 0.05) { w.dead = 1; break; }
-          for (let r = 0; r < ROWS; r++) { const i = r * COLS + c; if (on[i] && lag[i] < 0.42 + w.w * 0.62 + (type[i] === T.cold ? -0.3 : 0)) { wv[i] = 0.72 + lag[i] * 0.10; low[i] = 2.1 + lag[i]; imp[i] = Math.min(1.5, imp[i] + 0.20 * w.w); mine[i] = Math.max(mine[i], 0.8); if (!once[i]) { once[i] = 1; g.moved++; } w.n++; } } }
+          for (let r = 0; r < ROWS; r++) { const i = r * COLS + c; if (on[i] && lag[i] < 0.42 + w.w * 0.62 + (type[i] === T.cold ? -0.3 : 0)) { wv[i] = 0.72 + lag[i] * 0.10; low[i] = 2.1 + lag[i]; imp[i] = Math.min(1.5, imp[i] + 0.20 * w.w); mine[i] = Math.max(mine[i], 0.8); if (!once[i]) { once[i] = 1; g.moved++; g.by.wave++; w.m = (w.m || 0) + 1; if (g.fresh.length < 400) g.fresh.push(i); } w.n++; } } }
         if (!w.dead) for (let k = 3; k < 40; k++) { const c = mod(Math.round(w.c0) + w.d * (Math.floor(w.a) + k), COLS); for (let r = 0; r < ROWS; r++) { const i = r * COLS + c; if (wv[i] <= 0) low[i] = 0.4; } }
         const laps = Math.floor(w.a / COLS); if (laps > w.laps) { w.laps = laps; g.laps = Math.max(g.laps, laps); cue('lap', { n: laps }); g.mood += 0.07; g.cap = 1; w.w = Math.min(1.15, w.w + 0.08); } }
-      const dead = g.waves.filter(w => w.dead); if (dead.length) { g.waves = g.waves.filter(w => !w.dead); dead.forEach(w => cue('wavedie', { a: w.a / COLS, n: w.n })); }
+      const dead = g.waves.filter(w => w.dead); if (dead.length) { g.waves = g.waves.filter(w => !w.dead); dead.forEach(w => cue('wavedie', { a: w.a / COLS, n: w.n, m: w.m || 0 })); }
       g.frac = g.waves.reduce((m, w) => Math.max(m, w.a / COLS), 0); g.far = Math.max(g.far || 0, g.frac); if (g.far > 0.3) g.cap = Math.max(g.cap, 0.5 + g.far * 0.4);
     }
     function finish(how) { if (g.over) return; g.over = how; cue('end', { how }); }
 
+    // 区画（通路と通路の間）ごとの様子。hot：いま乗っている割合、own：自分が動かした人の割合
+    g.blocks = () => { const B = Array.from({ length: COLS / SEC }, (_, k) => ({ k, n: 0, hot: 0, own: 0 })); for (let r = 0, i = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, i++) { if (!on[i]) continue; const b = B[(c / SEC) | 0]; b.n++; if (e[i] > 0.45) b.hot++; if (once[i]) b.own++; } B.forEach(b => { if (b.n) { b.hot /= b.n; b.own /= b.n; } }); return B; };
     // ---------- 1歩 ----------
     let acc = 0; const DT = 1 / 20; g.k = 0; // k：前の歩と次の歩のあいだ（描くときの補間に使う）
     g.tick = 0;
@@ -223,7 +230,7 @@
     g.step = dt => { if (g.over && g.after === undefined) g.after = 0; if (g.over) { g.after += dt; acc += dt; while (acc >= DT) { acc -= DT; g.tick++; g.beat += DT * g.bpm / 60; spread(DT); } g.k = acc / DT; return 0; } acc += Math.min(0.2, dt); let n = 0; while (acc >= DT && !g.over) { acc -= DT; one(DT); n++; } g.k = acc / DT; return n; };
     g.stopMin = () => Math.round(g.stopT * 12 / 60); // 画面の1秒は、試合の12秒
     // 結末。号外の見出しを、いちばん目立つことで決める
-    g.result = () => { const min = g.stopMin(), win = play.us > play.them; return { how: g.over, moved: g.moved, rate: g.moved / g.total, laps: g.laps, far: g.far || 0, stop: min, stopSec: Math.round(g.stopT * 12), peak: Math.round(g.peak), best: g.best, us: play.us, them: play.them, win, inn: inning(), items: Object.keys(g.used), t: g.t }; };
+    g.result = () => { const min = g.stopMin(), win = play.us > play.them; return { how: g.over, moved: g.moved, by: { ...g.by }, total: g.total, rate: g.moved / g.total, laps: g.laps, far: g.far || 0, stop: min, stopSec: Math.round(g.stopT * 12), peak: Math.round(g.peak), best: g.best, us: play.us, them: play.them, win, inn: inning(), items: Object.keys(g.used), t: g.t }; };
     for (let i = 0; i < N; i++) if (on[i]) { e[i] = rnd() * 0.08; } g.finish = finish; g.dcol = dcol; g.push = push; return g;
   }
   const api = { COLS, ROWS, SEC, WALK, N, CZ, R0, DEPTH, RISE, TYPES, T, TUNE, ACT, ITEMS, LV, GAME, HALF, BOARD, VISIT, CHEER, wallH, thetaOf, radiusOf, seatPos, isAisle, secOf, clamp, lerp, mod, rng, create };

@@ -13,7 +13,7 @@ void main(){ vec3 n = normalize(vN); if (vP.x == 9 && !gl_FrontFacing) n = -n; f
 in vec2 position; in vec4 iP, iC, iL; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform sampler2D uS0, uS1; uniform float uK, uBeat, uTime, uRad, uKeyH;
 out vec2 vU; out vec3 vC, vL; flat out float vLod, vD, vS; uniform vec3 uKeyACol, uKeyBCol, uSkyCol, uGndCol; uniform float uPulse;
 void main(){
-  ivec2 q = ivec2(int(iL.x), int(iL.y)); vec4 a = texelFetch(uS0, q, 0), b = texelFetch(uS1, q, 0); float s = mix(a.x, b.x, uK), am = mix(a.y, b.y, uK), lag = iL.z; int act = int(b.z * 255. + .5);
+  ivec2 q = ivec2(int(iL.x), int(iL.y)); vec4 a = texelFetch(uS0, q, 0), b = texelFetch(uS1, q, 0); float s = mix(a.x, b.x, uK), am = mix(a.y, b.y, uK), lag = iL.z; int act = int(b.z * 255. + .5); float own = mix(a.w, b.w, uK);
   if (act == 255) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec3 c = iP.xyz + vec3(0., 1.02 * iL.w, 0.), v = cameraPosition - c; float d = length(v); vD = d;
   if (uRad > 0. && distance(iP.xyz + vec3(0., 1., 0.), cameraPosition) < uRad) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -29,7 +29,7 @@ void main(){
   vU = (vec2(float(p), float(row)) + vec2(position.x * mir, position.y) * .5 + .5) / vec2(${NX}., ${NY}.);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); vLod = clamp(d / 90., 0., 1.); vS = lag; float gl = act == 6 && am > .3 ? 1.42 : .80 + .32 * fract(lag * 37.);
   vec3 face = vec3(sin(iP.w), 0., cos(iP.w)), nn = normalize(face * .25 + vd * .75 + vec3(0., .55, 0.)), kd = normalize(vec3(0., uKeyH, -52.) - c); vec2 rr = c.xz - vec2(0., -52.); vec3 bd = normalize(vec3(rr.x, length(rr) * 1.1, rr.y));
-  vL = (uKeyACol * max(0., dot(nn, kd)) + uKeyBCol * max(0., dot(nn, bd))) * uPulse + mix(uGndCol, uSkyCol, .75) * .9; vC = iC.rgb; vL *= gl; }`;
+  vL = (uKeyACol * max(0., dot(nn, kd)) + uKeyBCol * max(0., dot(nn, bd))) * uPulse + mix(uGndCol, uSkyCol, .75) * .9; vC = mix(vec3(dot(iC.rgb, vec3(.3, .6, .1)) * .50 + .012) * vec3(.94, 1., 1.10), iC.rgb * 1.12, own); vL *= gl; }`;
   const FS = `precision highp float; precision highp int; in vec2 vU; in vec3 vC, vL; flat in float vLod, vD, vS; uniform sampler2D uAt; uniform float uRad; out vec4 o; ${P.LIGHT}
 void main(){ vec4 t = texture(uAt, vU); float a = t.a; if (a < mix(.45, .10, vLod)) discard;
   vec3 sk = mix(vec3(.62, .42, .30), vec3(.50, .33, .23), vS), dk = vS < .3 ? vec3(.05, .055, .085) : vec3(.022, .020, .022); vec3 c = (vC * t.r + sk * t.g + dk * t.b) / a * 1.25;
@@ -68,10 +68,10 @@ void main(){ vec4 t = texture(uAt, vU); float a = t.a; if (a < mix(.45, .10, vLo
     // ---------- 近くの人 ----------
     const nA = G.nA = people.batch(0, 40, true), nB = G.nB = people.batch(1, 460, false); grp.add(nA.mesh, nB.mesh);
     const ACT = K.ACT, CL = []; CL[ACT.idle] = P.ID.idle; CL[ACT.clap] = P.ID.clap; CL[ACT.cheer] = P.ID.cheer; CL[ACT.towel] = P.ID.towel; CL[ACT.fold] = P.ID.fold; CL[ACT.shout] = P.ID.shout; CL[ACT.wave] = P.ID.wave; CL[ACT.boo] = P.ID.boo;
-    const s0 = new Float32Array(N), s1 = new Float32Array(N), a0 = new Float32Array(N), a1 = new Float32Array(N); let tick = -1;
+    const s0 = new Float32Array(N), s1 = new Float32Array(N), a0 = new Float32Array(N), a1 = new Float32Array(N), ow = new Float32Array(N); let tick = -1; // ow：自分が動かした人（1）。まだの人（0）は、服の色をうすくする
     G.radB = 15; G.radA = 4.2; G.maxA = 26; const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sp = new THREE.Sphere(new THREE.Vector3(), 1.3), IDL = [P.ID.idle, P.ID.idle, P.ID.lean, P.ID.cup, P.ID.idle, P.ID.fold, P.ID.cup, P.ID.lean];
     G.sync = function (g, match) { // 計算が1歩進むたびに、前の歩と今の歩を入れかえる
-      if (g.tick === tick) return; tick = g.tick; s0.set(s1); a0.set(a1); s1.set(g.s); a1.set(g.amt); const t = tA; tA = tB; tB = t; const d = tB.image.data; for (let i = 0, o = 0; i < N; i++, o += 4) { d[o] = s1[i] * 255; d[o + 1] = a1[i] < 0 ? 0 : a1[i] * 255; d[o + 2] = g.act[i]; if (match && match.rushT !== undefined && match.isGone(i, g)) d[o + 2] = 255; } tB.needsUpdate = true; U.uS0.value = tA; U.uS1.value = tB;
+      if (g.tick === tick) return; tick = g.tick; s0.set(s1); a0.set(a1); s1.set(g.s); a1.set(g.amt); const first = g.tick < 2, all = g.demo; const t = tA; tA = tB; tB = t; const d = tB.image.data; for (let i = 0, o = 0; i < N; i++, o += 4) { d[o] = s1[i] * 255; d[o + 1] = a1[i] < 0 ? 0 : a1[i] * 255; d[o + 2] = g.act[i]; const w = all || g.own[i] ? 1 : 0; ow[i] = first ? w : ow[i] + clamp(w - ow[i], -0.2, 0.14); d[o + 3] = ow[i] * 255; if (match && match.rushT !== undefined && match.isGone(i, g)) d[o + 2] = 255; } tB.needsUpdate = true; U.uS0.value = tA; U.uS1.value = tB;
     };
     const cand = [];
     // cam：カメラ、me：自分の足もと（その席の人は描かない）。eye：カメラから自分までをふさぐ人は、すかす
@@ -86,7 +86,7 @@ void main(){ vec4 t = texture(uAt, vU); float a = t.a; if (a < mix(.45, .10, vLo
         // 近い順に、いちばん近い人だけ細かい体で
         let lim = G.radA; if (cand.length > G.maxA * 2) { const ds = []; for (let j = 0; j < cand.length; j += 2) if (cand[j] < lim) ds.push(cand[j]); if (ds.length > G.maxA) { ds.sort((a, b) => a - b); lim = ds[G.maxA]; } }
         for (let j = 0; j < cand.length; j += 2) { const d = cand[j], i = cand[j + 1], o = i * 3, dk = 1 - duck[i] * duck[i] * (3 - 2 * duck[i]), s = lerp(s0[i], s1[i], k) * dk, am = clamp(lerp(a0[i], a1[i], k)) * (g.act[i] === 1 ? 1 : dk), ac = g.act[i], lg = lag[i], jump = s > 0.8 && am > 0.6 && (ac === 2 || ac === 3) && lg * 7 % 1 > 0.45 ? Math.abs(Math.sin((g.beat * 0.5 + lg * 0.3) * Math.PI)) * 0.10 : 0;
-          const ph = ac === 1 ? g.beat + (lg - 0.5) * 0.24 + 8 : ac === 7 ? g.beat * 0.5 + lg * 0.4 : ac === 2 || ac === 3 ? g.beat * 0.5 + lg : time * 0.11 + lg; (d < lim ? nA : nB).add(pos[o], pos[o + 1] + jump, pos[o + 2], yaw[i] + (lg - 0.5) * 0.5 + Math.sin(time * 0.21 + lg * 40) * 0.10, s, am, ac === 1 && lg * 23 % 1 < 0.35 && g.e[i] > 0.4 ? P.ID.claph : CL[ac], ph, col[o], col[o + 1], col[o + 2], vr[i], hh[i], ww[i], seed[i], IDL[(lg * 8) | 0], 0, hair[i] + 8 * Math.round(veil[i] * 15), pants[i], -1); }
+          const w = ow[i], gr = (col[o] * 0.3 + col[o + 1] * 0.6 + col[o + 2] * 0.1) * 0.5 + 0.012, ph = ac === 1 ? g.beat + (lg - 0.5) * 0.24 + 8 : ac === 7 ? g.beat * 0.5 + lg * 0.4 : ac === 2 || ac === 3 ? g.beat * 0.5 + lg : time * 0.11 + lg; (d < lim ? nA : nB).add(pos[o], pos[o + 1] + jump, pos[o + 2], yaw[i] + (lg - 0.5) * 0.5 + Math.sin(time * 0.21 + lg * 40) * 0.10, s, am, ac === 1 && lg * 23 % 1 < 0.35 && g.e[i] > 0.4 ? P.ID.claph : CL[ac], ph, lerp(gr * 0.94, col[o] * 1.12, w), lerp(gr, col[o + 1] * 1.12, w), lerp(gr * 1.10, col[o + 2] * 1.12, w), vr[i], hh[i], ww[i], seed[i], IDL[(lg * 8) | 0], 0, hair[i] + 8 * Math.round(veil[i] * 15), pants[i], -1); }
         G.count = cand.length / 2; if (G.count > nB.max - 20) G.radB = Math.max(8, G.radB - 0.5);
       }
     };
