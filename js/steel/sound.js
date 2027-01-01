@@ -34,6 +34,8 @@
     const s = step % 16, root0 = [55, 55, 49, 58.3][(step >> 4) % 4]; if (S === 3) { if (s % 4 === 0) SFX.drum(t, 0.7, 64); if (s === 14 || s === 15) SFX.drum(t, 0.4 + 0.3 * hot, 84); if (s === 0) [1, 1.5, 2].forEach((k, i) => tone(root0 * k, 0.045, 1.7, { w: 'sawtooth', lp: 420 + 700 * hot, t, a: 0.25, bus: mus })); if (hot > 0.5 && s % 2 === 0) noise(0.045, 0.03, 6000, { t, bus: mus }); return; }
     if (s % 4 === 0 || (hot > 0.55 && s % 4 === 2)) SFX.drum(t, s === 0 ? 0.85 : 0.6); if (s === 6 || s === 14 || (hot > 0.3 && s === 11)) SFX.drum(t, 0.42, 108); if (s % 2 === 1 || hot > 0.7) noise(0.03 + 0.02 * hot, 0.03, 7200, { t, bus: mus }); if ([0, 3, 6, 8, 11, 14].includes(s)) tone(root0 * (s === 11 ? 1.5 : s === 6 ? 2 : 1), 0.11, 0.17, { w: 'sawtooth', lp: 380 + 900 * hot, t, bus: mus }); if (S === 1 && s % 8 === 4) metal(880, 0.018, 0.2, t);
   }
+  // 電話などで止められた音は、次に画面へ触れた時に戻す
+  root.addEventListener('pointerdown', () => { if (X && on && X.state !== 'running') X.resume(); }, true);
   const API = {
     get on() { return on; }, get ok() { return !!(root.AudioContext || root.webkitAudioContext); },
     toggle(v) { on = v === undefined ? !on : v; if (on && !X && !init()) { on = false; return false; } if (X) { if (on) { X.resume(); loopT = X.currentTime + 0.1; } else X.suspend(); } return on; }, pause(h) { if (X && on) h ? X.suspend() : X.resume(); },

@@ -207,7 +207,7 @@
   // 0.15秒の決断は、指が触れた瞬間で決める（押して離すまでの遅れを入れない）
   document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b && !b.disabled && decide) { e.preventDefault(); decide(b.dataset.d); } else if (e.target.closest('[data-a=release]') && decide) { e.preventDefault(); decide('rel'); } });
   document.addEventListener('keydown', e => { if (scr !== 'battle' || e.repeat || !$('sheet').hidden) return; const k = { ' ': 'go', g: 'go', c: 'cut', h: 'hold' }[e.key]; if (decide && k) { e.preventDefault(); decide(k); } });
-  window.addEventListener('resize', () => { if (stage) stage.size(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { S0.beat(0); S0.crowd(0); } });
+  window.addEventListener('resize', () => { if (stage) stage.size(); }); document.addEventListener('visibilitychange', () => S0.hold(document.hidden));
   document.addEventListener('DOMContentLoaded', () => { fetch('data/gacha-players.json').then(r => r.json()).then(d => { real = Safety.buildRealNameSet(d.realNames || []); window.MomentShare.data = d; }).catch(() => {}); A.load(); go('title'); if (reduced()) document.documentElement.classList.add('still'); });
   window.MomentApp = { get G() { return G; }, get scr() { return scr; }, get stage() { return stage; }, go, set, get decide() { return decide; } };
 })();
