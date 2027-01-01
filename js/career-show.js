@@ -69,12 +69,15 @@
   const draw2 = n => new Promise(ok => { const e = document.createElement('div'); e.className = 'cs-lot2'; e.innerHTML = `<p>封筒を1つ選んでください</p><div>${Array.from({ length: n }, (_, i) => `<button type="button" aria-label="${i + 1}つ目の封筒"><i></i>${i + 1}</button>`).join('')}</div>`; e.addEventListener('click', x => { x.stopPropagation(); const b = x.target.closest('button'); if (!b || e.dataset.d) return; e.dataset.d = 1; b.classList.add('on'); setTimeout(() => { e.remove(); sh.ctl.style.visibility = ''; ok(); }, 650); }); sh.ctl.style.visibility = 'hidden'; /* 封筒を選ぶ間は、下のボタンを隠す */ sh.root.appendChild(e); });
   function lot(l, sound) {
     return new Promise(next => {
-      const n = l.teams.length, w = l.teams.indexOf(l.win), end = () => { sound(l.me && l.win.isUser ? 'good' : l.me ? 'bad' : 'page'); next(); };
-      if (!sh.canLot()) { sh.versus({ player: l.player, teams: l.teams }); sh.buttons([['次へ進む', () => sh.onTap && sh.onTap()]]); sh.onTap = advance; /* 押すと、すぐ次へ進む */ if (plainLot() && !lot.told) { lot.told = 1; say('抽選は、封筒を選ぶ簡易表示にしています'); } (l.me ? draw2(n) : beat(1100)).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); return; }
-      let done = false; const go = q => { if (done) return; done = true; setTimeout(() => sound('stamp'), 900); sh.openEnv({ winner: l.win, player: l.player, ...q }, end); };
+      const n = l.teams.length, w = l.teams.indexOf(l.win); let over = false, guard = 0; const end = () => { if (over) return; over = true; clearTimeout(guard); sound(l.me && l.win.isUser ? 'good' : l.me ? 'bad' : 'page'); next(); };
+      // 封筒を選んだあとは、何があっても先へ進む（ふつうは6秒ほどで終わる）
+      const sure = f => { guard = setTimeout(out, 16000); try { f(); } catch (e) { out(); setTimeout(() => { throw e; }); } }, out = () => { if (over) return; sh.stop(); sh.onTap = null; sh.telopOff(true); sh.root.classList.remove('lot'); end(); };
+      const plain = () => { sh.versus({ player: l.player, teams: l.teams }); sh.buttons([['次へ進む', () => sh.onTap && sh.onTap()]]); sh.onTap = advance; /* 押すと、すぐ次へ進む */ if (plainLot() && !lot.told) { lot.told = 1; say('抽選は、封筒を選ぶ簡易表示にしています'); } (l.me ? draw2(n) : beat(1100)).then(() => { sh.telopWin(l.win, l.player); return beat(1500); }).then(() => { sh.telopOff(true); end(); }); };
+      if (!sh.canLot()) { plain(); return; }
+      let done = false; const go = q => { if (done) return; done = true; setTimeout(() => sound('stamp'), 900); sure(() => sh.openEnv({ winner: l.win, player: l.player, ...q }, end)); };
       // 封筒を選ぶ前に当たりは決まっている。選んだ封筒に合わせて、だれがどれを持つかを並べる
       const pick = i => { const others = l.teams.filter(t => !t.isUser && t !== l.win), seat = Array(n).fill(null); seat[i] = l.teams.find(t => t.isUser); let win = i; if (!l.win.isUser) { win = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; seat[win] = l.win; } for (let k = 0; k < n; k++) if (!seat[k]) seat[k] = others.pop(); go({ assigned: seat, selected: i, win }); };
-      sh.lottery({ teams: l.teams, player: l.player, round: 1, user: !!l.me, names: l.me ? null : l.teams, onPick: pick, onSkip: () => { if (done) return; done = true; sh.quick({ winner: l.win, player: l.player }, end); } }); sh.quicken(); watch(); if (!l.me) sh.at(1000, () => go({ assigned: l.teams, selected: w, win: w }));
+      const on = sh.lottery({ teams: l.teams, player: l.player, round: 1, user: !!l.me, names: l.me ? null : l.teams, onPick: pick, onSkip: () => { if (done) return; done = true; sure(() => sh.quick({ winner: l.win, player: l.player }, end)); } }); if (!on) { plain(); return; } sh.quicken(); watch(); if (!l.me) sh.at(1000, () => go({ assigned: l.teams, selected: w, win: w }));
     });
   }
 

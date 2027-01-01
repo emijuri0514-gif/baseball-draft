@@ -5296,7 +5296,7 @@
     // ・指名・抽選の計算は変えず、「だれがだれを」を渡して見せるだけ
     // ・読み込めない・動かないときは、今までの画面のまま進む
     // ==========================================
-    const DRAFT_SHOW_VER = '20261229a';
+    const DRAFT_SHOW_VER = '20270101a';
     let draftShow = null, draftShowLoad = null, draftShowFresh = null;
     function loadDraftShow() {
       return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -6164,10 +6164,12 @@
 
       if (draftShow && draftShow.canLot()) {
         showScreen('screen-lottery');
-        draftShow.lottery({ teams: cTeams, player, round: currentRound, user: isUserInvolved, names: isUserInvolved ? null : currentLotteryContext.shuffledTeams, onPick: i => window.drawLottery(i), onSkip: () => window.skipAILottery() });
-        document.getElementById('lottery-envelopes').innerHTML = '';
-        if (!isUserInvolved) autoLotteryTimer = setTimeout(() => { if (!isDrawingLottery) window.drawLottery(0); }, 1000);
-        return;
+        // 抽選の立体を作れなかったら（端末が描画を止めたとき）、下の封筒の画面で続ける
+        if (draftShow.lottery({ teams: cTeams, player, round: currentRound, user: isUserInvolved, names: isUserInvolved ? null : currentLotteryContext.shuffledTeams, onPick: i => window.drawLottery(i), onSkip: () => window.skipAILottery() })) {
+          document.getElementById('lottery-envelopes').innerHTML = '';
+          if (!isUserInvolved) autoLotteryTimer = setTimeout(() => { if (!isDrawingLottery) window.drawLottery(0); }, 1000);
+          return;
+        }
       }
       if (draftShow) draftShow.close(true);
       const skipBtn = document.getElementById('lottery-skip-btn');

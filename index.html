@@ -4303,7 +4303,7 @@ const n = mlbPlayersOn(mlbTodayJst()).length;
 mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。`;
 }
 });
-const DRAFT_SHOW_VER = '20261229a';
+const DRAFT_SHOW_VER = '20270101a';
 let draftShow = null, draftShowLoad = null, draftShowFresh = null;
 function loadDraftShow() {
 return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -4957,10 +4957,11 @@ updatedAt: window.MP.serverTimestamp()
 }
 if (draftShow && draftShow.canLot()) {
 showScreen('screen-lottery');
-draftShow.lottery({ teams: cTeams, player, round: currentRound, user: isUserInvolved, names: isUserInvolved ? null : currentLotteryContext.shuffledTeams, onPick: i => window.drawLottery(i), onSkip: () => window.skipAILottery() });
+if (draftShow.lottery({ teams: cTeams, player, round: currentRound, user: isUserInvolved, names: isUserInvolved ? null : currentLotteryContext.shuffledTeams, onPick: i => window.drawLottery(i), onSkip: () => window.skipAILottery() })) {
 document.getElementById('lottery-envelopes').innerHTML = '';
 if (!isUserInvolved) autoLotteryTimer = setTimeout(() => { if (!isDrawingLottery) window.drawLottery(0); }, 1000);
 return;
+}
 }
 if (draftShow) draftShow.close(true);
 const skipBtn = document.getElementById('lottery-skip-btn');

@@ -30,9 +30,12 @@
     static supported() { if (DraftLot.ok === undefined) { try { const g = document.createElement('canvas').getContext('webgl2'); DraftLot.ok = !!g; const e = g && g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (e) { DraftLot.ok = false; } } return DraftLot.ok; }
     // 描画の道具は1つだけ作り、抽選のたびに使い回す（2回目からは準備の計算がいらない）
     static tool() {
-      if (DraftLot.R && !DraftLot.R.getContext().isContextLost()) return DraftLot.R; const T = THREE, r = DraftLot.R = new T.WebGLRenderer({ canvas: DraftLot.canvas(), antialias: true, alpha: false, powerPreference: 'high-performance' }); r.debug.checkShaderErrors = false; DraftLot.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(DraftLot.dpr); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor('#0a1122'); return r;
+      if (DraftLot.R && !DraftLot.lost()) return DraftLot.R; const T = THREE, cv = DraftLot.canvas(); let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { DraftLot.cv = null; DraftLot.ok = false; throw e; } /* 作れない端末では、このあと立体を出さない */ DraftLot.R = r; r.debug.checkShaderErrors = false; DraftLot.dpr = Math.min(window.devicePixelRatio || 1, 2); r.setPixelRatio(DraftLot.dpr); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor('#0a1122'); return r;
     }
-    static canvas() { return DraftLot.cv || (DraftLot.cv = document.createElement('canvas')); }
+    // 描画が端末に止められていないか（別のアプリに切り替えた後や、メモリが足りないときに起こる）
+    static lost() { return !!DraftLot.R && DraftLot.R.getContext().isContextLost(); }
+    // 止められた canvas からは、道具を作り直せない。道具ごと捨てて、新しい canvas にする（絵と形は、次の道具でもそのまま使える）
+    static canvas() { if (DraftLot.lost()) { const r = DraftLot.R; DraftLot.R = DraftLot.cv = null; try { r.dispose(); } catch (e) { /* すでに失われている */ } } return DraftLot.cv || (DraftLot.cv = document.createElement('canvas')); }
     static free() { const r = DraftLot.R; if (!r) return; DraftLot.R = DraftLot.cv = null; Object.keys(cache).forEach(k => { cache[k].dispose(); delete cache[k]; }); DraftCrew.free(); r.dispose(); r.forceContextLoss(); }
     constructor(cv, o) {
       this.cv = cv; this.o = o; this.t = -1; this.k = 0; this.dead = false; const T = THREE, r = this.r = DraftLot.tool(); this.slow = 0;
@@ -102,13 +105,15 @@
     }
     loop() { cancelAnimationFrame(this.raf); let last = -99; const f = now => { if (this.dead || this.off) return; this.raf = requestAnimationFrame(f); const play = this.p || this.only; if (!play && now - last < 32) return; const gap = now - last; last = now; if (play && gap < 400) { this.slow = gap > 42 ? this.slow + 1 : Math.max(0, this.slow - .5); if (this.slow > 7 && DraftLot.dpr > 1) { this.slow = 0; DraftLot.dpr = Math.max(1, DraftLot.dpr - .5); this.r.setPixelRatio(DraftLot.dpr); this.size(); } else if (this.slow > 24 && DraftLot.dpr <= 1 && window.DraftShow && DraftShow.heavy) { this.slow = -1e9; DraftShow.heavy('lot'); } } // 重い端末では、細かさを下げて動きを保つ
         // 待っているあいだは、描く回数を半分にする
-        if (this.t0 === undefined) this.t0 = now; const t = (now - this.t0) * (this.sp || 1); this.t = t; if (this.p) this.set(Math.min(this.end, t)); this.draw(t); if (this.onmove) this.onmove(t); if (play && t > (this.end || 0) + 6000) cancelAnimationFrame(this.raf); }; this.raf = requestAnimationFrame(f); }
+        if (this.t0 === undefined) this.t0 = now; const t = (now - this.t0) * (this.sp || 1); this.t = t; if (this.p) this.set(Math.min(this.end, t)); if (!this.r.getContext().isContextLost() || this.heal()) this.draw(t); if (this.onmove) this.onmove(t); if (play && t > (this.end || 0) + 6000) cancelAnimationFrame(this.raf); }; this.raf = requestAnimationFrame(f); }
     // ステージと封筒を、決めた分け方で描く
     draw(t = this.t < 0 ? 0 : this.t) {
       if (this.dead) return; const r = this.r, c = this.crew, pr = this.press, done = this.cut || this.only; let k = 0, z = 0; if (done) { k = 2; z = 1; } else if (this.p) { k = io(seg(t, 0, 520)) + io(seg(t, pr + 820, pr + 1180)); z = io(seg(t, pr + 780, pr + 1340)); } this.k = k; const { S, D, on } = this.region(k); c.update(t, performance.now());
       const wd = c.wide(S.w, S.h, [2, 0, 4, 0], Math.min(1, k)); let L = wd; if (z > 0) { const f = this.region(2).S, q = c.tight(f.w, f.h, c.win, this.o.wide ? [18, 0, 40, 0] : [10, 0, this.o.bottom + 92, 0]), e = 1 + .035 * seg(t, pr || 0, (pr || 0) + 5000); L = c.mix(wd, { ppm: q.ppm * e, x: f.w / 2 + (q.x - f.w / 2) * e, y: f.h / 2 + (q.y - f.h / 2) * e }, z); } c.lens(L, S.w, S.h);
       const put = (q, s, cam, sh) => { r.shadowMap.needsUpdate = sh; const y = this.H - q.y - q.h; r.setViewport(q.x, y, q.w, q.h); r.setScissor(q.x, y, q.w, q.h); r.setScissorTest(true); r.render(s, cam); }; r.setScissorTest(false); r.setClearColor('#0a1122'); r.clear(); put(S, c.s, c.cam, true); if (on) { this.cam.aspect = D.w / D.h; this.cam.updateProjectionMatrix(); put(D, this.s, this.cam, !!this.p || this.dirty !== false); this.dirty = false; if (this.wipe > 0) { const a = this.now; this.look(this.B.slip); const w = Math.round(D.w * this.wipe); r.shadowMap.needsUpdate = false; r.setScissor(D.x, this.H - D.y - D.h, w, D.h); r.render(this.s, this.cam); this.look(a); } }
     }
+    // 抽選の途中で描画が止められたら、新しい canvas に差し替えて同じ場面から続ける。何度も続くときと作れないときは、立体なしで進める（flat：封筒は、ボタンの側の絵で見せる）
+    heal() { if (this.flat) return false; try { if ((DraftLot.heals = (DraftLot.heals || 0) + 1) > 3) throw new Error('lost'); const old = this.cv; this.r = this.crew.r = DraftLot.tool(); this.cv = DraftLot.cv; if (old !== this.cv) old.replaceWith(this.cv); this.size(); this.dirty = true; return true; } catch (e) { this.flat = true; DraftLot.ok = false; if (this.onflat) this.onflat(); return false; } }
     stop() { this.off = true; cancelAnimationFrame(this.raf); }
     destroy() { if (this.dead) return; this.dead = true; cancelAnimationFrame(this.raf); this.s.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (this.key.shadow.map) this.key.shadow.map.dispose(); this.crew.destroy(); }
   }

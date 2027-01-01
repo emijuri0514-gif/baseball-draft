@@ -1387,7 +1387,7 @@
         let rest = st.lots.slice(); S.lower(''); S.telopOff(); S.status('');
         if (!fast && S.canLot()) {
           S.capHtml = '<b>第1巡</b>抽選'; S.head('第1巡　抽選', `${rest.length}件`); S.page(S.title('第1巡 抽選', `${rest.length}人の指名が競合した`)); await pause(1100); if (tok !== token) return; S.lotAll = rest.length; S.lotN = 0;
-          while (rest.length) { const l = rest[0], r = await new Promise(res => S.other({ teams: l.teams.map(t => T12[t]), win: l.teams.indexOf(l.win), player: showP(l), rest: rest.length > 1, sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(false); else sfx.call(); } }, res)); if (tok !== token) return; if (r === 'all') break; rest.shift(); }
+          while (rest.length) { const l = rest[0], r = await new Promise(res => S.other({ teams: l.teams.map(t => T12[t]), win: l.teams.indexOf(l.win), player: showP(l), rest: rest.length > 1, sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(false); else sfx.call(); } }, res)); if (tok !== token) return; if (r === 'all' || r === 'none') break; rest.shift(); }
           S.lotAll = 0; drCtl();
         }
         if (rest.length) {
@@ -1402,8 +1402,8 @@
           await new Promise(res => { drGuess = v => { drGuess = null; d.hope = v || '-'; save(); res(); }; }); if (tok !== token) return; S.lower(''); S.ctlHtml('');
         }
         S.status('');
-        if (S.canLot()) await new Promise(res => S.mine({ teams: ts, win: w, player: me, hope: st.ev.teams.indexOf(d.hope), sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(true); else { sfx.fanfare(); } } }, res));
-        else { sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); await wait(1900); S.telopOff(); }
+        const shown = S.canLot() && await new Promise(res => S.mine({ teams: ts, win: w, player: me, hope: st.ev.teams.indexOf(d.hope), sound: k => { if (k === 'drum') sfx.drum(); else if (k === 'stamp') sfx.stamp(true); else { sfx.fanfare(); } } }, r => res(r !== 'none'))); if (tok !== token) return;
+        if (!shown) { S.versus({ player: me, teams: ts }); sfx.drum(); await wait(1700); if (tok !== token) return; S.cur.querySelectorAll('.ds-slab').forEach((x, n) => { if (n !== w) x.classList.add('off'); }); S.telopWin(ts[w], me); sfx.stamp(true); await wait(1900); S.telopOff(); }
         if (tok !== token) return;
       } else if (st.k === 'pick') {
         const e = st.ev, mine = letters.has(e.team), aim = (d.guess === e.team && letters.size > 1) || (mine && !!heart(e.team)), t = tmap[e.team] || {}, dice = Math.random(), slow = mine && slowSet.has(e.team); cur = e.team;

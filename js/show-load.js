@@ -5,7 +5,7 @@
 // ・それでも始められないときは、投げるエラーの why に、うまくいかなかったものの名前を入れる
 (function (root) {
   'use strict';
-  const VER = '20261229a'; // _src/index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編と使い回すため）
+  const VER = '20270101a'; // _src/index.html の DRAFT_SHOW_VER と同じ値にする（読み込んだファイルを、本編と使い回すため）
   const wait = ms => new Promise(r => setTimeout(r, ms)), GAP = [500, 1500, 3500], LIMIT = 20000;
   const once = (tag, o) => new Promise((ok, ng) => { const e = document.createElement(tag), end = f => () => { clearTimeout(t); f(); }, bad = end(() => { e.onload = e.onerror = null; e.remove(); ng(new Error('load')); }), t = setTimeout(bad, LIMIT); Object.assign(e, o); e.onload = end(ok); e.onerror = bad; document.head.appendChild(e); });
   const online = () => (navigator.onLine === false ? Promise.race([new Promise(r => root.addEventListener('online', r, { once: true })), wait(15000)]) : null);

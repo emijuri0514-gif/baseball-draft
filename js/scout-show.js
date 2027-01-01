@@ -47,11 +47,11 @@
 
     // 作った選手の抽選：代表が並んで封筒を開け、当てた球団がガッツポーズ。画面を押しても飛ばない（飛ばすのは右下のボタンだけ）。終わったら next
     mine(o, next) { this.draw({ ...o, lead: 1600, speed: 1 }, next); } // {teams, win（番号）, hope（行きたい球団の番号。なければ -1）, player, sound}
-    // ほかの選手の抽選：同じ場面を、少し速く。終わると自動で次へ進む。「残りはまとめて見る」を押すと next('all')
+    // ほかの選手の抽選：同じ場面を、少し速く。終わると自動で次へ進む。「残りはまとめて見る」を押すと next('all')。どちらも、立体を出せなかったら next('none')
     other(o, next) { this.draw({ ...o, hope: -1, lead: 1000, speed: 1.25, auto: 1150 }, next); }
     draw(o, next) {
       let over = false, all = false; const w = o.teams[o.win], n = o.teams.length, fade = () => this.labs.forEach(l => { l.style.opacity = 0; }), done = () => { this.ctl.classList.remove('slim'); this.stop(); this.onTap = null; this.telopOff(true); this.leaveLot(); this.shownLot = false; next(all ? 'all' : ''); };
-      this.lottery({ teams: o.teams, player: o.player, round: 1, user: false, names: o.teams, onSkip: () => {} }); this.onTap = null; if (!o.rest) this.ctl.classList.add('slim');
+      if (!this.lottery({ teams: o.teams, player: o.player, round: 1, user: false, names: o.teams, onSkip: () => {} })) { this.ctl.classList.remove('slim'); next('none'); return; } this.onTap = null; if (!o.rest) this.ctl.classList.add('slim');
       if (n > 3 && !this.wide) { this.lot.o.bottom = 100; this.lot.resize(); this.lot.rects().forEach((q, i) => { this.labs[i].style.left = q.x + q.w / 2 + 'px'; this.labs[i].style.top = q.y + q.h + 4 + 'px'; }); } // 封筒の札が、下のボタンに隠れないように
       if (o.hope >= 0) { this.tags[o.hope].classList.add('hope'); this.tags[o.hope].insertAdjacentHTML('beforeend', '<u>希望</u>'); this.tagW = []; }
       const result = () => { if (over) return; over = true; this.stop(); fade(); this.lot.finish(); this.telopWin(w, o.player); if (o.hope >= 0) this.l3.querySelector('.win').insertAdjacentHTML('beforeend', `<i>${o.hope === o.win ? '希望どおり' : '希望とは別の球団'}</i>`); this.speak(`交渉権確定 ${w.name} ${o.player.name}`); o.sound('win'); this.ctl.classList.remove('slim'); this.buttons([['次へ進む', done, true]]); if (o.auto) { this.onTap = done; this.at(o.auto, done); } };
