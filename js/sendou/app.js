@@ -43,7 +43,7 @@
   addEventListener('resize', resize); document.addEventListener('visibilitychange', () => SND.pause(document.hidden));
   // 重さに合わせて、細かさを4段で落とす [解像度の上限, 近い人の範囲 m, 細かい体の人数]
   const QL = [[1.75, 15, 26], [1.4, 13, 18], [1.1, 11, 10], [0.85, 9, 6]]; let ql = clamp(+(q.get('q') || 0), 0, 3), slow = 0, fast = 0, wasAv = 0, fixQ = false;
-  const setQ = v => { ql = clamp(v, 0, 3); crowd.radB = QL[ql][1]; crowd.maxA = QL[ql][2]; resize(); };
+  const setQ = v => { ql = clamp(v, 0, 3); crowd.radB = QL[ql][1]; crowd.maxA = QL[ql][2]; stage.near.value = [17, 17, 11, 0][ql]; resize(); };
 
   let dressed = '';
   function build(seed) { g = K.create({ seed, of: park.of }); if (dressed !== park.id) { stage.set(park); dressed = park.id; } crowd.dress(g, park); crowd.sync({ ...g, tick: -5 }); match.flags(park); match.setup(park, false); match.rushers = null; match.rushT = undefined; props.setCloth(park.home.color, 0); board = newBoard(); drawBoard(); view = 'seat'; manual = false; airBy = ''; Object.assign(C, { col: g.me.col, row: g.me.row, up: 0, fov: 60, foc: 0, fT: 0, out: 0, ch: 0, gp: null }); me3.reset(); crowd.radB = QL[ql][1]; crowd.maxA = QL[ql][2]; }

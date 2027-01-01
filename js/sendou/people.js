@@ -95,7 +95,8 @@ void main(){
   // 体つき：肩幅と太さ（近くの人どうしが同じ形に見えないように）
   float wd = iD.y; if (part == 0 || part == 6) { p.x *= mix(1., wd, .8); p.z *= wd; } else if (part == 1) p.x += sign(p.x) * (wd - 1.) * .14;
   mat4 m = boneOf(int(aBone.x), low, up, idle, iB.y) * aW + boneOf(int(aBone.y), low, up, idle, iB.y) * (1. - aW);
-  vec3 q = (m * vec4(p, 1.)).xyz * iD.x, n = mat3(m) * normal; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
+  vec3 q = (m * vec4(p, 1.)).xyz * iD.x, n = mat3(m) * normal; if (iE.w < 0. && (part == 0 || part == 4)) q.z = max(q.z, -.265 - .075 * clamp((q.y - .40) / .45, 0., 1.) - 3. * max(0., q.y - .86) - 1.2 * clamp(iB.x, 0., 1.)); // 座っている人の服が、背もたれを突き抜けないように
+  float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
   vec3 w = y * q + iA.xyz; vN = y * n; vW = w; vC = iC; vD = iE; vP = ivec2(part, int(iD.z * 997.)); vAo = aAo; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
   const FRAG = `precision highp float; precision highp int; ${SM} precision highp sampler2D;
