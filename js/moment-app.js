@@ -20,7 +20,8 @@
   const whole = (v, d, c, p) => { if (v === undefined) return undefined; const n = c.bad.length, s = CAREER(v, d, c, p); if (!s) return undefined; const ball = v => Array.isArray(v) && v.length > 0 && v.every(t => C.TYPES[t]), pit = s.player.role === 'pit'; if (!s.rivals.length || !(pit ? [s.player] : s.rivals).every(v => ball(v.types)) || KEYS[s.player.role].some(k => typeof s.player.base[k] !== 'number')) { if (c.bad.length === n) c.bad.push(p); return undefined; } return s; };
   const RULE = g.obj({ v: g.one([1]), scr: g.str(10, 'brief'), S: whole, sit: part(SIT), ab: part(AB), out: any, adv: any }, ['S']), SRULE = g.obj({ sound: g.bool(true), fast: g.bool() });
   // 読めた時だけ返す。何か残っていたのに読めなければ、lost
-  let lost = false; const saved = () => { const r = g.read(KEY, RULE), o = r.v; lost = !r.none && !o; if (!o) return null; if (o.sit && !o.S.rivals[o.sit.rival]) o.sit = null; if (o.ab && (!o.sit || o.ab.role !== o.S.player.role || o.ab.sit.rival !== o.sit.rival)) o.ab = null; return o; };
+  const okDone = ab => { try { return typeof ab.done.k === 'string' && typeof X.said(ab.role, ab.done) === 'string'; } catch (e) { return false; } };
+  let lost = false; const saved = () => { const r = g.read(KEY, RULE), o = r.v; lost = !r.none && !o; if (!o) return null; if (o.sit && !o.S.rivals[o.sit.rival]) o.sit = null; if (o.ab && o.ab.done !== undefined && o.ab.done !== null && !okDone(o.ab)) o.ab = null; if (o.ab && (!o.sit || o.ab.role !== o.S.player.role || o.ab.sit.rival !== o.sit.rival)) o.ab = null; return o; };
   const set = g.read(SET, SRULE).v, rnd = Math.random; S0.set(set.sound);
   const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let G = null, real = null, scr = 'title', tok = 0, stage = null, hurry = null, form = { role: 'bat', name: '', hand: '右', pos: '遊撃手', weapon: 'pow', team: '', src: null };
