@@ -27,6 +27,7 @@
     crowd: play((v = 1) => { hiss(950, .5, .16 * v, .3, 1.7, 0, 1300); hiss(520, .6, .12 * v, .4, 1.9); }), bat: play(() => { tone(2100, 1500, 'square', .09, .001, .05); hiss(3600, 1.5, .3, .001, .07); }), count: play(() => tone(1250, 1250, 'square', .018, .002, .02)), done: play(() => { tone(523, 523, 'triangle', .1, .005, .25); tone(784, 784, 'triangle', .1, .005, .4, .1); })
   });
   // 電話などで止められた音は、次に画面へ触れた時に戻す
-  root.addEventListener('pointerdown', () => { if (ctx && S.on && ctx.state !== 'running') init(); }, true);
+  // （指を離した時・押した時にも試す。端末によっては、触れた瞬間だけでは鳴らせない）
+  ['pointerdown', 'touchend', 'click'].forEach(k => root.addEventListener(k, () => { if (ctx && S.on && ctx.state !== 'running') init(); }, true));
   root.PackSound = S;
 })(window);

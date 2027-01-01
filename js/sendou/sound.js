@@ -10,7 +10,8 @@
   };
   A.pause = h => { if (!ac || !A.on) return; if (h) ac.suspend(); else ac.resume(); };
   // 電話などで止められた音は、次に画面へ触れた時に戻す
-  root.addEventListener('pointerdown', () => { if (ac && A.on && ac.state !== 'running') ac.resume(); }, true);
+  // （指を離した時・押した時にも試す。端末によっては、触れた瞬間だけでは鳴らせない）
+  ['pointerdown', 'touchend', 'click'].forEach(k => root.addEventListener(k, () => { if (ac && A.on && ac.state !== 'running') ac.resume(); }, true));
   const ok = () => A.on && ac && ac.state === 'running';
   A.crowd = function (h, boo) { if (!ok()) return; const t = ac.currentTime, k = h / 100; hum.gain.setTargetAtTime(0.05 + k * 0.12, t, 0.4); humF.frequency.setTargetAtTime(boo > 0.15 ? 190 : 300 + k * 120, t, 0.5); roar.gain.setTargetAtTime(k * k * 0.42, t, 0.3); roarF.frequency.setTargetAtTime(boo > 0.15 ? 420 : 700 + k * 500, t, 0.5); hiss.gain.setTargetAtTime(k * k * 0.10, t, 0.3); };
   function burst(t, f, q, g, d, type) { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = nb; fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(fl).connect(v).connect(out); s.start(t, Math.random() * 3); s.stop(t + d + 0.02); }
