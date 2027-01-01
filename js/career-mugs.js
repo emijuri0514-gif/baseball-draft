@@ -9,7 +9,9 @@
   // 1つの周回の中で、いまいる候補と教え子の顔が重ならないように決め、決めた番号は最後まで変えない（0〜95。足りないときだけ、左右を反した96〜191）
   const run = S => S.run || (S.run = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36)), num = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 90001; };
   function faceNo(S, id) {
-    const M = S.fm || (S.fm = {}); if (M[id] !== undefined) return M[id]; const live = new Set([...S.C, ...S.al, ...S.other].map(c => c.id0 || c.id)); live.add(id); for (const k in M) if (!live.has(+k)) delete M[k];
+    const M = S.fm || (S.fm = {}); if (M[id] !== undefined) return M[id]; if (S.endless) { const a = S.al.find(x => x.fc !== undefined && (x.id0 || x.id) === id); if (a) return a.fc; } const live = new Set([...S.C, ...S.al, ...S.other].map(c => c.id0 || c.id)); live.add(id); for (const k in M) if (!live.has(+k)) delete M[k];
+    // 永年契約：引退して10年たった教え子の顔は、その人の記録に移し、新しい選手が使えるようにする（本人の顔は変わらない）
+    if (S.endless) S.al.forEach(a => { const k = a.id0 || a.id; if (a.fc !== undefined || M[k] === undefined || a.st === 'act' || S.year - (a.end || a.y) < 10) return; a.fc = M[k]; delete M[k]; });
     const used = new Set(Object.values(M)), at = (num(run(S)) + id * 29) % N; for (const add of [0, N]) for (let i = 0; i < N; i++) { const n = (at + i) % N + add; if (!used.has(n)) return (M[id] = n); } return (M[id] = at);
   }
   // 学校・会社の色（帽子と襟）と、写真の後ろの色

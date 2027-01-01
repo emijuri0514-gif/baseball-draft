@@ -22,7 +22,7 @@
   // ---------- 順位 ----------
   const rankHead = (q, t) => `<div class="rk0 c${q.c}${q.r === 1 ? ' v' : ''}" style="--c:${team(t).color}"><p><small>${esc(t)}</small><b>${q.r}<i>位</i></b></p><span>${q.w}勝${q.l}敗${q.d}分${q.c ? `<em>${q.c === 3 ? '日本一' : PN.END[q.c]}</em>` : ''}${q.up && q.r > 1 ? '<em>Aクラスに浮上</em>' : ''}</span></div>`;
   const gain = q => `<div class="gn"><p><small>スタメン・主力投手の中の<br>あなたの発掘選手</small><b>${q.n}<i>人</i></b><span>${q.n ? `野手${q.nb}人・投手${q.np}人` : 'まだ、主力はいない'}</span></p><p><small>チームの勝ちへの貢献<br>（WAR）</small><b>+${q.v.toFixed(1)}</b><span>今年1年の、教え子の合計</span></p></div>`;
-  const chart = () => { const s = S(), L = PN.lines(s); return `<figure class="pgf"><figcaption>20年の順位${L.length > 1 ? L.sort((a, b) => b.now - a.now).map(x => `<i style="--c:${x.c}" class="${x.now ? 'on' : ''}">${esc(x.t)}${x.now ? '' : '（古巣）'}</i>`).join('') : ''}</figcaption>${PN.graph(s)}<p>旗は優勝の年。金の旗は日本一${L.length > 1 ? '。塗った点は、担当した年' : ''}</p></figure>`; };
+  const chart = () => { const s = S(), L = PN.lines(s); return `<figure class="pgf"><figcaption>${s.endless && s.pn && s.pn.h.length > 20 ? '直近20年の順位' : '20年の順位'}${L.length > 1 ? L.sort((a, b) => b.now - a.now).map(x => `<i style="--c:${x.c}" class="${x.now ? 'on' : ''}">${esc(x.t)}${x.now ? '' : '（古巣）'}</i>`).join('') : ''}</figcaption>${PN.graph(s)}<p>旗は優勝の年。金の旗は日本一${L.length > 1 ? '。塗った点は、担当した年' : ''}</p></figure>`; };
   V.pennant = () => { const s = S(), q = s.R.pn; put(`${s.R.y}年目の順位`, `<section class="pnt">${rankHead(q, s.team)}${chart()}${gain(q)}</section>`, { bar: btn('offNext', nextOf('pennant')[1], { main: 1, v: 'pennant' }) }); };
   // 祝勝会：教え子たちが監督を胴上げする
   V.champ = () => {
