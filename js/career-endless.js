@@ -37,7 +37,7 @@
 
   // ---------- 二世・三世 ----------
   // 二世の次の代：3年から6年に一度。14年以上前に見つけて、長く働いた教え子が親になる
-  const kinAt = S => S.year + 3 + Math.floor(C.rnd(S) * 4), parent = (S, a) => S.year - a.y >= 14 && a.war >= 8, KAN = '〇一二三四五六七八九';
+  const kinAt = S => S.year + 3 + Math.floor(C.rnd(S) * 4), parent = (S, a) => S.year - a.y >= 14 && a.war >= 8 && (gen(a) < 2 || a.age + S.year - a.y >= 39) /* 息子は、自分の子が高校生になる年まで待つ（親子三代） */, KAN = '〇一二三四五六七八九';
   const gen = a => (a.kin && a.kin.k === 'son' ? a.kin.g || 2 : 1), genWord = g => `親子${KAN[g] || g}代`;
 
   // ---------- 保存を軽くする ----------
