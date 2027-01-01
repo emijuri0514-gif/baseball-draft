@@ -134,7 +134,8 @@
       if (b.way === 'foot') { const a = 1.15 * w; F = frame(o, v(-0.35 * w, C(a), -S(a)), v(1, 0.1 * w, 0)); P = F.P; P.sp = [0.20 * w, 0.3 * w, 0.35 * w]; P.hd = [-0.15, 0, 0.35 * w]; P.hL = F.L(0.50, 0.66 + 0.10 * k, 0.16); P.hR = F.L(-0.56, 0.30 - 0.10 * k, 0.20); P.uL = F.D(0.8, 0.6, 0.2); P.uR = F.D(-1, 0, 0.3); P.eL = F.D(0.3, -1, -0.3); P.eR = F.D(-0.2, -1, -0.3); P.fL = F.L(0.34 * w + 0.1, -0.62, 0.36 * w); P.fR = F.L(-0.10, -0.56, -0.38 * w); P.tL = F.foot(0.3); P.tR = F.foot(0.9); return P; }
       const a = 1.05 * w; F = frame(o, v(-S(a), C(a), 0), v(C(a), S(a), 0)); P = F.P; P.sp = [0.34 * w, 0.12 * k * w, 0]; P.hd = [0.40 * w, 0, 0]; P.hL = F.L(0.24 + 0.06 * w, lerp(1.02, 0.80, w), 0.16 + 0.30 * w + 0.05 * k); P.hR = F.L(-0.24 - 0.10 * w, lerp(1.02, 0.72, w), 0.12 + 0.34 * w - 0.05 * k); P.uL = F.D(0.15, 0.7, 0.8); P.uR = F.D(-0.15, 0.7, 0.8); P.oL = F.D(-1, 0, 0); P.oR = F.D(-1, 0, 0); P.eL = F.D(1, -0.3, -0.3); P.eR = F.D(-1, -0.3, -0.3); P.fL = F.L(0.13, lerp(-0.80, -0.52, w), 0.52 * w + 0.05 * k); P.fR = F.L(-0.12, lerp(-0.82, -0.66, w), 0.34 * w - 0.05 * k); P.tL = F.foot(0.6); P.tR = F.foot(0.8); return P; }
   };
-  const AWAYS = { ledge: 1, leap: 1, edge: 1 };
+  Object.assign(K, root.SteelMoreLook.pose({ base, loc, dirv, gait, hang, frame, wrap, sm, lerp, clamp, RIGHT, AWAY }));
+  const AWAYS = { ledge: 1, leap: 1, edge: 1, scale: 1 };
   function pose(b, t, held) { const f = K[b.k] || K.stand; if (b.k === 'fall') b.yaw = held; return f(b, t); }
   // 姿勢のつなぎ：前のコマから、速さ k で近づける
   const KEYS = ['pel', 'rot', 'sp', 'hd', 'hL', 'hR', 'uL', 'uR', 'oL', 'oR', 'eL', 'eR', 'fL', 'fR', 'kL', 'kR'], qOf = a => (a.isQuaternion ? a.clone() : quat(a[1] || 0, a[0] || 0, a[2] || 0));

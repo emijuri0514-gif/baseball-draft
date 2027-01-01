@@ -72,7 +72,7 @@
   }
   const top = T => T.runs.filter(r => r.out.clear).length, left = (T, st) => T.runs.filter(r => r.out.stage > st || r.out.clear).length;
   // 積み上げた得点で届く、新しい仕掛け
-  const OPEN = ['plate', 'log', 'arms', 'wall', 'cling', 'rung', 'door', 'cradle', 'ledge', 'pipe'], GIFT = [[3000, 'chain'], [8000, 'belt'], [15000, 'pillar'], [24000, 'span'], [35000, 'edge']], opened = total => OPEN.concat(GIFT.filter(g => total >= g[0]).map(g => g[1]));
+  const OPEN = ['plate', 'log', 'arms', 'wall', 'cling', 'rung', 'door', 'cradle', 'ledge', 'pipe', 'beam', 'tramp', 'tip', 'net', 'haul', 'ring', 'steps', 'scale'], GIFT = [[3000, 'chain'], [5500, 'vine'], [8000, 'belt'], [11000, 'ball'], [15000, 'pillar'], [19000, 'disc'], [24000, 'span'], [29000, 'kick'], [35000, 'edge'], [42000, 'wheel'], [50000, 'mill'], [60000, 'pole']], opened = total => OPEN.concat(GIFT.filter(g => total >= g[0]).map(g => g[1]));
 
   // ---------- 見飽き ----------
   // hist：これまでのコース（新しい順、4回ぶん）。同じステージに、そのうち2回出ていれば半分、3回以上で全部、見飽きられる。きつさを変えていれば半分で済む
@@ -82,7 +82,7 @@
   // ---------- 直す手がかり ----------
   // 損をした順に。act は、同じことをコースに当てる時の動き（検査用）
   function advice(T) {
-    const N = ['1st', '2nd', '3rd', 'FINAL'], A = [], jo = L => L.map(x => `「${x}」`).join('と'); T.rate.tip.forEach(q => { const st = q.st, ar = T.stages[st] ? T.stages[st].areas : [], n = ar.map((a, i) => T.runs.filter(r => r.out.stage === st && !r.out.clear && r.out.area === i).length), two = Math.abs(T.rate.ds[st] || 0) > 0.4 ? 2 : 1, ix = ar.map((a, i) => i), dn = ix.filter(i => ar[i].lv > 1 && n[i]).sort((a, b) => n[b] - n[a]).slice(0, two), up = ix.filter(i => ar[i].id !== 'door' && ar[i].lv < 3).sort((a, b) => n[a] - n[b]).slice(0, two), hi = n.indexOf(Math.max(...n));
+    const N = ['1st', '2nd', '3rd', 'FINAL'], A = [], jo = L => L.map(x => `「${x}」`).join('と'); T.rate.tip.forEach(q => { const st = q.st, ar = T.stages[st] ? T.stages[st].areas : [], n = ar.map((a, i) => T.runs.filter(r => r.out.stage === st && !r.out.clear && r.out.area === i).length), two = Math.abs(T.rate.ds[st] || 0) > 0.4 ? 2 : 1, ix = ar.map((a, i) => i), dn = ix.filter(i => ar[i].lv > 1 && n[i]).sort((a, b) => n[b] - n[a]).slice(0, two), up = ix.filter(i => ar[i].id !== 'door' && !ar[i].safe && ar[i].lv < 3).sort((a, b) => n[a] - n[b]).slice(0, two), hi = n.indexOf(Math.max(...n));
       if (q.k === 'hard') A.push(st === 3 ? { v: q.v, t: '塔が難しすぎた。きつさを1段下げるか、時間を延ばす', act: [['tower', -1]] } : dn.length ? { v: q.v, t: `${N[st]}が難しすぎた。${jo(dn.map(i => ar[i].s))}を1段やさしくする`, act: dn.map(i => ['lv', st, i, -1]) } : { v: q.v, t: `${N[st]}が難しすぎた。「${ar[hi].s}」を外すか、別の仕掛けに替える`, act: [['del', st, hi]] });
       if (q.k === 'easy') A.push(st === 3 ? { v: q.v, t: '塔が簡単すぎた。きつさを1段上げるか、時間を縮める', act: [['tower', 1]] } : up.length ? { v: q.v, t: `${N[st]}が簡単すぎた。${jo(up.map(i => ar[i].s))}を1段きつくする`, act: up.map(i => ['lv', st, i, 1]) } : { v: q.v, t: `${N[st]}が簡単すぎた。仕掛けを1つ足すか、時間を縮める`, act: [['add', st]] });
       if (q.k === 'same') A.push({ v: q.v, t: `${N[st]}の「${ar[q.ar].name}」だけで${q.n}人。落ちる場所が散らばるように、ほかを少しきつくする`, act: null }); if (q.k === 'arm') A.push({ v: q.v, t: `${N[st]}に腕の仕掛けがなく、今回の視聴者が離れた`, act: null }); if (q.k === 'leg') A.push({ v: q.v, t: `${N[st]}がぶら下がってばかりで、今回の視聴者が離れた`, act: null });
@@ -122,8 +122,9 @@
 
   // ---------- コースの控え ----------
   const LIM = [[0, 14, 90], [0, 14, 90], [0, 14, 120], [14, 14, 40]];
-  const enc = c => c.s.map((q, i) => q.lim.toString(36).padStart(2, '0') + (i === 3 ? q.lv : q.a.map(([id, lv]) => String.fromCharCode(97 + C.PARTS.indexOf(id)) + lv).join(''))).join('-');
-  function dec(t) { try { const p = String(t).split('-'); if (p.length !== 4) return null; const s = p.map((x, i) => { const lim = parseInt(x.slice(0, 2), 36), r = x.slice(2); if (!(lim === 0 && i < 3) && !(lim >= LIM[i][1] && lim <= LIM[i][2])) throw 0; if (i === 3) { if (!/^[123]$/.test(r)) throw 0; return { lim, lv: +r }; } if (!/^([a-o][123]){1,5}$/.test(r)) throw 0; const a = r.match(/../g).map(k => [C.PARTS[k.charCodeAt(0) - 97], +k[1]]); if (new Set(a.map(k => k[0])).size !== a.length) throw 0; return { lim, a }; }); return { s }; } catch (e) { return null; } }
+  const ABC = 'abcdefghijklmnopqrstuvwxyzABCD'; // 仕掛け30種類の記号
+  const enc = c => c.s.map((q, i) => q.lim.toString(36).padStart(2, '0') + (i === 3 ? q.lv : q.a.map(([id, lv]) => ABC[C.PARTS.indexOf(id)] + lv).join(''))).join('-');
+  function dec(t) { try { const p = String(t).split('-'); if (p.length !== 4) return null; const s = p.map((x, i) => { const lim = parseInt(x.slice(0, 2), 36), r = x.slice(2); if (!(lim === 0 && i < 3) && !(lim >= LIM[i][1] && lim <= LIM[i][2])) throw 0; if (i === 3) { if (!/^[123]$/.test(r)) throw 0; return { lim, lv: +r }; } if (!/^([a-zA-D][123]){1,5}$/.test(r)) throw 0; const a = r.match(/../g).map(k => [C.PARTS[ABC.indexOf(k[0])], +k[1]]); if (new Set(a.map(k => k[0])).size !== a.length) throw 0; return { lim, a }; }); return { s }; } catch (e) { return null; } }
   // ふつうの挑戦者が、時間制限なしでそのステージを抜ける秒（まんなかの値）
   function pace(c, st) { const q = JSON.parse(JSON.stringify(c)); q.s.forEach((x, i) => { if (i < 3) x.lim = 0; else x.lim = 40; }); const stages = C.course(q), t = []; for (let i = 0; i < 16; i++) { const r = runner({ type: ['speed', 'power', 'all'][i % 3], q: st === 3 ? 0.80 : 0.62, k: 1, seed: 50 + i }, stages, { stage: st }); let k = 0; while (r.S.ph !== 'clear' && k++ < 60 * 150 && r.step()); if (r.S.ph === 'clear' || (r.S.out && r.S.out.clear)) t.push(r.S.t); } t.sort((a, b) => a - b); return t.length > 2 ? t[t.length >> 1] : 0; }
   root.SteelTour = { STAR, AUD, audOf, SPAN, nextAud, GIFT, opened, advice, score, dev, fit, tired, staleOf, settle, odds, field, runner, run, rating, scenes, hold, all, grow, enc, dec, pace, LIM, skill, body, left, top, rate };
