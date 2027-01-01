@@ -71,8 +71,9 @@
     function dull() { try { const t = document.createElement('canvas'); t.width = t.height = 24; const q = t.getContext('2d', { willReadFrequently: true }); q.drawImage(cv, 0, 0, 24, 24); const d = q.getImageData(6, 4, 12, 16).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120 && d[i] + d[i + 1] + d[i + 2] > 60) n++; return n < d.length / 4 * .12; } catch (e) { return false; } }
     function frame(now) {
       if (dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(50, now - last); last = now; if (document.hidden) return; weigh(dt); if (full) { const b = host.getBoundingClientRect(); if (Math.abs(b.top - fy) + Math.abs(b.left - fx) > .5) size(); } const wide = host.clientWidth > 500, far = cam.aspect < .8 ? 1 : Math.max(.82, (1.66 / (cam.aspect * .268) - .86) / 5.35), hand = wide ? .98 : cam.aspect < .8 ? 1 : .82; // 広い画面では、両どなりのパックが切れない所まで引く
-      tilt.x += (tilt.tx - tilt.x) * .14; tilt.y += (tilt.ty - tilt.y) * .14;
-      if (mode === 'ring' && ring) { const step = Math.PI * 2 / N; if (!drag) { spin += vel; vel *= .94; if (Math.abs(vel) < .004) { const to = Math.round(spin / step) * step; spin += (to - spin) * .12; } } ring.rotation.y = spin; ring.visible = true; cam.position.set(0, .18, RAD + 5.35 * far); cam.lookAt(0, -.1, RAD - 1); }
+      // 近づく速さは、1秒に描く枚数が違っても同じにする
+      const fr = dt / 16.667, ease = k => 1 - Math.pow(1 - k, fr); tilt.x += (tilt.tx - tilt.x) * ease(.14); tilt.y += (tilt.ty - tilt.y) * ease(.14);
+      if (mode === 'ring' && ring) { const step = Math.PI * 2 / N; if (!drag) { spin += vel * fr; vel *= Math.pow(.94, fr); if (Math.abs(vel) < .004) { const to = Math.round(spin / step) * step; spin += (to - spin) * ease(.12); } } ring.rotation.y = spin; ring.visible = true; cam.position.set(0, .18, RAD + 5.35 * far); cam.lookAt(0, -.1, RAD - 1); }
       if (solo) {
         const t = ease(clamp((now - t0) * sp / 600, 0, 1)); if (mode === 'pick') { solo.g.position.set(0, 0, RAD + t * .55); if (ring) { ring.position.z = -t * 3; ring.children.forEach(c => { c.visible = t < .6; }); } cam.position.set(0, .18 * (1 - t), RAD + 5.35 * (far + (hand - far) * t)); cam.lookAt(0, -.1 * (1 - t), RAD - 1); if (t >= 1 && ring) ring.visible = false; }
         solo.g.rotation.y = tilt.x * .62 + Math.sin(now / 1500) * .035; solo.g.rotation.x = tilt.y * .42 + Math.sin(now / 1900) * .02;

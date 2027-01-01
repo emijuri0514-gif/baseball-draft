@@ -21,6 +21,7 @@
     cheer(k = 1) { noise(2.2, 760, .6, .34 * k, 0, .35, 1100); noise(1.7, 1500, .7, .15 * k, .1, .3); }, sigh() { noise(1.3, 700, .7, .2, 0, .25, 260); }, stamp() { tone(170, 48, .15, 'triangle', .3); noise(.05, 500, .7, .22); }, good() { [523, 659, 784].forEach((f, i) => tone(f, null, .32, 'triangle', .13, i * .07)); }, up() { [392, 523, 659, 784].forEach((f, i) => tone(f, null, .4, 'triangle', .15, i * .09)); }, down() { [330, 277, 220].forEach((f, i) => tone(f, null, .36, 'triangle', .14, i * .13)); }, tick() { tone(1100, 900, .018, 'square', .025); }
   };
   // 電話などで止められた音は、次に画面へ触れた時に戻す
-  root.addEventListener('pointerdown', () => { if (ctx && on && ctx.state !== 'running') init(); }, true);
+  // （指を離した時・押した時にも試す。端末によっては、触れた瞬間だけでは鳴らせない）
+  ['pointerdown', 'touchend', 'click'].forEach(k => root.addEventListener(k, () => { if (ctx && on && ctx.state !== 'running') init(); }, true));
   root.MomentSound = S;
 })(window);
