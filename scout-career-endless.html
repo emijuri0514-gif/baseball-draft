@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" href="/icon-96.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- 確認用のページ。検索に載せない・広告なし・アクセス解析なし -->
+  <meta name="robots" content="noindex, nofollow">
+  <!-- 端末やブラウザの「ダークテーマの自動変換」で、紙面が黒く塗りつぶされないようにする -->
+  <meta name="color-scheme" content="only light">
+  <title>確認用｜スカウト20年記 永年契約</title>
+  <script>
+  // 確認用：保存は本番と別の場所に置く。初めて開いたときだけ、本番の記録を読み取って写す
+  (function () { try { var K = ['dt9_scout_career_save_v1', 'dt9_scout_career_lot_v1', 'dt9_scout_career_tenure_v1', 'dt9_scout_dna_dex_v1', 'dt9_scout_holo_art_v1', 'dt9_scout_holo_cards_v1', 'dt9_gacha_saved_v1', 'dt9_gacha_pick_v1', 'dt9_gacha_mode_v1'], P = 'pv_endless_', A = Storage.prototype, g = A.getItem, s = A.setItem, r = A.removeItem, L = window.localStorage, at = function (k) { return K.indexOf(String(k)) >= 0 ? P + k : k; }; window.pvCopy = function (all) { K.forEach(function (k) { var v = g.call(L, k); if (v !== null && (all || g.call(L, P + k) === null)) s.call(L, P + k, v); }); }; window.pvCopy(false); A.getItem = function (k) { return g.call(this, at(k)); }; A.setItem = function (k, v) { return s.call(this, at(k), v); }; A.removeItem = function (k) { return r.call(this, at(k)); }; } catch (e) { /* 保存できない端末では、そのまま遊ぶ */ } })();
+  </script>
+  <link rel="preload" href="data/gacha-players.json" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="images/career/watch.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="css/scout-career.css?v=31">
+  <style>
+/* 永年契約：契約書・10年ごとの号外・引退の確認 */
+.tn .job li span { flex: 1; } .tn .job li small { display: block; color: var(--sub); font-size: 14px; line-height: 1.6; } .tn .seal { margin: 6px 0 10px; text-align: center; }
+.tot { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; margin: 12px 2px 4px; text-align: left; } .tot div, .doc .tot div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); } .tot dt, .doc .tot dt { width: auto; min-width: 0; color: var(--sub); font-size: 14px; white-space: nowrap; } .tot dd, .doc .tot dd { font: 800 17px/1.3 var(--min); white-space: nowrap; }
+.ct .bye { display: block; min-height: 44px; margin: 10px auto 0; padding: 0 14px; color: var(--sub); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.yr.ln { gap: 1px; overflow: hidden; } .yr.ln span { min-width: 0; } .yr.ln span:nth-child(even) small { visibility: hidden; }
+  #about .pv p { margin: 0 0 10px; } #about .pv button { display: block; width: 100%; min-height: 52px; margin-top: 10px; padding: 8px 12px; border: 1px solid #1a1712; background: #efece0; font: inherit; font-weight: 700; color: #1a1712; }
+  </style>
+</head>
+<body>
+  <!-- 画面の中身は js/career-app.js が #app に出す -->
+  <div id="pg">
+  <header id="top" hidden><button type="button" id="book" data-a="book">手帳</button><b id="ttl"></b><span id="rgt"></span></header>
+  <main id="app"><section class="load" role="status"><b>スカウト20年記</b><p id="ldt">ゲームを読み込んでいます</p><div><i id="ldb"></i></div></section></main>
+  <!-- 広告の枠（終わりの日のまとめ。シェアのボタンと、いちばんの教え子の紙〔#app2〕の間） -->
+  <div class="ad-break" data-ad-place="scout20_end" data-ad-quiet hidden></div>
+  <div id="app2"></div>
+  <!-- 最初の画面の下だけに出す説明。遊んでいる間は隠す（js/career-app.js の ads） -->
+  <section id="about">
+    <div class="ab pv">
+      <h2>確認用のページ</h2>
+      <p>20年を終えた記録がこの端末にあれば、上の「21年目へ進む」から続けられます。記録は写しを使うので、本番の記録は変わりません。</p>
+      <p>20年を終えた記録がないときは、見本を使ってください。</p>
+      <button type="button" data-pv="20">見本：20年を終えたところ</button>
+      <button type="button" data-pv="50">見本：50年目のオフ</button>
+      <button type="button" data-pv="copy">本番の記録を写し直す</button>
+    </div>
+    <script>
+      document.addEventListener('click', function (e) { var b = e.target.closest('[data-pv]'); if (!b) return; var k = b.getAttribute('data-pv'); if (k === 'copy') { window.pvCopy && window.pvCopy(true); return location.reload(); } b.disabled = true; fetch('data/scout-endless/' + k + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { localStorage.setItem('dt9_scout_career_save_v1', t); location.reload(); }).catch(function () { b.disabled = false; b.textContent = '見本を読み込めませんでした。もう一度押してください'; }); });
+    </script>
+  </section>
+  <div id="bar" data-dt-anchor-lift hidden></div>
+  <!-- 広告の枠（進行のボタンの下。いつ出すかは js/career-app.js の adAt） -->
+  <div id="ads">
+    <div class="ad-break" data-ad-place="scout20_news" data-ad-quiet hidden></div>
+    <div class="ad-break" data-ad-place="scout20_draft" data-ad-quiet hidden></div>
+    <div class="ad-break" data-ad-place="scout20_meet" data-ad-quiet hidden></div>
+  </div>
+  <div id="sheet" hidden></div>
+  <div id="toast" role="status" hidden></div>
+  <footer><button type="button" id="fold" data-a="fold" aria-expanded="false" aria-controls="more">音・遊び方・ほかのゲーム</button><div id="more"><button type="button" id="snd" data-a="sound">音 オン</button><a href="scout-career-howto.html">遊び方</a><a href="/">AIドラフト</a></div></footer>
+  </div>
+  <noscript><p style="padding:16px">このゲームは JavaScript を使います。ブラウザの設定でオンにしてください。</p></noscript>
+  <script>document.getElementById('ldb').style.width = '30%';</script>
+  <script src="js/pick-card-safety.js"></script>
+  <script src="js/gacha-core.js?v=20261226"></script>
+  <script src="js/amateur-names.js?v=1"></script>
+  <script src="js/career-data.js?v=11"></script>
+  <script src="js/career-map.js?v=1"></script>
+  <script src="js/endless/career-core.js?v=15"></script>
+  <script src="js/endless/career-era.js?v=3"></script>
+  <script src="js/endless/career-plus.js?v=9"></script>
+  <script src="js/career-sea.js?v=1"></script>
+  <script src="js/career-eye.js?v=1"></script>
+  <script src="js/career-dex.js?v=1"></script>
+  <script src="js/career-press.js?v=1"></script>
+  <script src="js/endless/career-pennant.js?v=2"></script>
+  <script src="js/endless/career-endless.js?v=1"></script>
+  <script src="js/endless/career-draft.js?v=16"></script>
+  <script src="js/career-meeting.js?v=13"></script>
+  <script src="js/endless/career-season.js?v=17"></script>
+  <script src="js/career-auto.js?v=4"></script>
+  <script src="js/career-dream.js?v=1"></script>
+  <script src="js/scout-paper.js?v=3"></script>
+  <script src="js/endless/career-share.js?v=10"></script>
+  <script src="js/show-load.js?v=6"></script>
+  <script src="js/career-crew.js?v=5"></script>
+  <script src="js/career-show.js?v=17"></script>
+  <script src="js/career-faces.js?v=4"></script>
+  <script src="js/match-figure.js?v=20261224a"></script>
+  <script src="js/career-figure.js?v=1"></script>
+  <script src="js/career-looks.js?v=1"></script>
+  <script src="js/career-gl.js?v=5"></script>
+  <script src="js/career-shot.js?v=4"></script>
+  <script src="js/career-shot-map.js?v=1"></script>
+  <script src="js/career-shot-still.js?v=1"></script>
+  <script src="js/endless/career-mugs.js?v=6"></script>
+  <script src="js/career-cards.js?v=4"></script>
+  <script src="js/career-art.js?v=2"></script>
+  <script src="js/career-still-map.js?v=1"></script>
+  <script src="js/career-still.js?v=3"></script>
+  <script src="js/career-3d.js?v=7"></script>
+  <script src="js/endless/career-app.js?v=37"></script>
+  <script src="js/endless/career-app2.js?v=14"></script>
+  <script src="js/endless/career-app3.js?v=5"></script>
+  <script src="js/endless/career-app4.js?v=1"></script>
+  <script src="js/career-mag.js?v=4"></script>
+</body>
+</html>
