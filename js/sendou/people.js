@@ -113,7 +113,7 @@ void main(){
     if (uni) { float slv = ax * .407 + (1.405 - vR.y) * .913; alb = mix(alb, lum > .3 ? vec3(.10, .10, .12) : vec3(.66), sstep(.172, .178, slv) * step(.20, ax) * (1. - sstep(.188, .193, slv)) * .8); }
     if (sp == 2) { float vst = step(ax, .150) * step(vR.y, 1.40) ; alb = mix(alb, vec3(.42, .62, .05), vst); alb = mix(alb, vec3(.72), vst * step(abs(vR.y - 1.02), .022)); }
     if (sp == 1) { alb = mix(alb, vec3(.42, .022, .018), step(vR.y, .885)); alb = mix(alb, vec3(.42, .022, .018), step(ax, .040) * step(.02, vR.z)); }
-    if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; if (sp != 1 && sp != 2 && uv.y < .73) t = (sd / 16 + sd * 5) % 16; float a = texture(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.)).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
+    vec2 nU = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37) / vec2(8., 4.), nX = dFdx(nU), nY = dFdy(nU); if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = nU * vec2(8., 4.); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; if (sp != 1 && sp != 2 && uv.y < .73) t = (sd / 16 + sd * 5) % 16; float a = textureGrad(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.), nX, nY).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
     if (uFine > .5) { float w = n2(vR.xy * 260.) * n2(vR.yz * 240. + 7.); alb *= .90 + .22 * w; } }
   else if (part == 1) alb = vD.w < -1.5 && vR.y > .845 ? shirt * .92 : SK[sd & 3];
   else if (part == 2) { alb = SK[sd & 3]; float f = sstep(.02, .09, vR.z); alb *= mix(1., .80, f); float ey = sstep(1.5, .55, length(vec2(abs(vR.x) - .031, (vR.y - 1.630) * 1.7) / .013)), bw = sstep(1.3, .5, length(vec2(abs(vR.x) - .032, (vR.y - 1.652 + abs(vR.x) * .12) * 3.6) / .017)), mo = sstep(1.4, .5, length(vec2(vR.x, (vR.y - 1.568) * 3.4) / .020)); alb = mix(alb, vec3(.05, .035, .03), max(ey * .80, bw * .62) * f); alb = mix(alb, alb * vec3(.62, .42, .42), mo * .7 * f); ao *= mix(1., .72, f * sstep(1.68, 1.60, vR.y)); }
@@ -121,8 +121,8 @@ void main(){
   else if (part == 4) { alb = sp == 2 ? vec3(.02, .03, .06) : shirt.r + shirt.g + shirt.b > 1.5 ? vec3(.05, .06, .10) : shirt * .85; if (vR.z > .075) alb *= .72; }
   else if (part == 5) alb = sp == 1 ? vec3(.50, .03, .02) : vec3(.70, .69, .66); else if (part == 6) alb = PT[int(vD.z)]; else if (part == 9) { alb = mix(shirt, vec3(.72), step(.40, abs(vR.y - .5))); if (!gl_FrontFacing) n = -n; } else alb = (sd & 1) == 0 ? vec3(.55) : vec3(.03);
   if (uFine > .5 && part == 0) { vec3 g = vec3(n2(vR.yz * 34. + 3.) - .5, n2(vR.xy * vec2(26., 40.)) - .5, n2(vR.zx * 30.) - .5); n = normalize(n + g * .30); }
-  vec3 K = kdir(vW); float rim = pow(1. - max(0., dot(n, v)), 2.6), bk = max(0., -dot(v, K) * .6 + .4); vec3 L = lit(n, ao, vW), h = normalize(K + v); float sg = pow(max(0., dot(n, h)), part == 3 ? 24. : 14.) * (part == 3 ? .10 : part == 1 || part == 2 ? .06 : .02);
-  vec3 c = alb * L + uKeyACol * rim * bk * max(0., dot(n, K) * .8 + .35) * ao * (.05 + alb * .55) * (sp == 1 ? 2.2 : 1.) + uKeyACol * sg * ao; if (sp == 1) c += alb * .10;
+  vec3 K = kdir(vW); float rim = pow(1. - max(0., dot(n, v)), 2.2), bk = max(0., -dot(v, K) * .6 + .4); vec3 L = lit(n, ao, vW), h = normalize(K + v); float sg = pow(max(0., dot(n, h)), part == 3 ? 24. : 14.) * (part == 3 ? .10 : part == 1 || part == 2 ? .06 : .02);
+  vec3 c = alb * L + uKeyACol * rim * bk * max(0., dot(n, K) * .8 + .35) * ao * (.22 + alb * 1.9) * (sp == 1 ? 1.3 : 1.) + uKeyACol * sg * ao; if (sp == 1) c += alb * .10;
   c = haze(c, vNear); o = vec4(tone(c), 1.); }`;
   // 背番号（名前は架空）
   function numbers() {
