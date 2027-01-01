@@ -17,7 +17,7 @@
     const id = ++live; if (root.Career3D && root.Career3D.off) return; for (let i = 0; i < 40 && !can(); i++) { await new Promise(r => setTimeout(r, 300)); if (id !== live) return; } if (!can()) return;
     for (const k in figs) if (figs[k].seed !== seed) { figs[k].f.dispose(); delete figs[k]; }
     for (const [i, t] of teams.entries()) { if (figs[t.name]) continue; await idle(); if (id !== live || !can()) return; try { figs[t.name] = { seed, f: new root.CareerPerson.Figure(look(t, i, seed)) }; } catch (e) { return; } }
-    if (teams.length && (!warm || warm !== root.DraftLot.R)) { await idle(); if (id !== live) return; try { const T = root.THREE, r = root.DraftLot.tool(), s = new T.Scene(), f = figs[teams[0].name].f, c = new T.PerspectiveCamera(30, 1, .1, 20), k = new T.SpotLight('#fff', 1); k.castShadow = true; s.add(new T.HemisphereLight('#fff', '#444', .5), k, k.target, new T.DirectionalLight('#fff', .5), new T.DirectionalLight('#fff', 1), f.group); r.compile(s, c); s.remove(f.group); warm = r; } catch (e) { /* 準備ができなくても、最初の1コマで済む */ } }
+    if (teams.length && (!warm || warm !== root.DraftLot.R || root.DraftLot.lost())) { await idle(); if (id !== live) return; try { const T = root.THREE, r = root.DraftLot.tool(), s = new T.Scene(), f = figs[teams[0].name].f, c = new T.PerspectiveCamera(30, 1, .1, 20), k = new T.SpotLight('#fff', 1); k.castShadow = true; s.add(new T.HemisphereLight('#fff', '#444', .5), k, k.target, new T.DirectionalLight('#fff', .5), new T.DirectionalLight('#fff', 1), f.group); r.compile(s, c); s.remove(f.group); warm = r; } catch (e) { /* 準備ができなくても、最初の1コマで済む */ } }
   }
   const free = () => { live++; for (const k in figs) { figs[k].f.dispose(); delete figs[k]; } };
 
