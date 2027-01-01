@@ -38,7 +38,7 @@
   let mk0 = null; const market = () => { const s = S(), k = `${s.team}${s.year}`; if (!mk0 || mk0.k !== k) mk0 = { k, m: DR.market(s) }; return mk0.m; };
   const aim = c => { const g = mag(), o = { a: [], b: [] }; if (g) D.TEAMS.forEach(t => { if (t.name === S().team) return; if (g.T[t.name] === c.id) o.a.push(t); else if (g.A && g.A[t.name].includes(c.id)) o.b.push(t); }); return o; };
   // hot：2位以降で推すと、ほぼ消えている
-  function fate(c) { if (!mag() || !c || c.f || c.sea === 2) return null; if (early()) { const a = aim(c).a; return a.length ? { hot: 1, t: a.length > 1 ? `${a.length}球団が1位候補に挙げる` : `${a[0].name}が1位候補に挙げる` } : null; } const n = aim(c).a.length, r = market()[c.id], out = [1, 2, 3, 4].find(i => DR.remain(r, i) < 0.5); if (n > 1) return { hot: 1, t: `1位で${n}球団が競合しそう` }; if (n) return { hot: 1, t: `1位で${aim(c).a[0].name}が狙いそう` }; return out ? { hot: out === 1 ? 1 : 0, t: `${out}位${out > 1 ? 'までに' : 'で'}消えそう` } : { hot: 0, t: '5位でも残りそう' }; }
+  function fate(c) { if (!mag() || !c || c.f || c.sea === 2) return null; if (early()) { const a = aim(c).a; return a.length ? { hot: 1, t: a.length > 1 ? `${a.length}球団が1位候補に挙げる` : `${a[0].name}が1位候補に挙げる` } : null; } const n = aim(c).a.length, r = market()[c.id], out = [1, 2, 3, 4].find(i => DR.remain(r, i) < 0.5); if (n > 1) return { hot: 1, t: `${n}球団が1位候補に挙げる` }; if (n) return { hot: 1, t: `1位で${aim(c).a[0].name}が狙いそう` }; return out ? { hot: out === 1 ? 1 : 0, t: `${out}位${out > 1 ? 'までに' : 'で'}消えそう` } : { hot: 0, t: '5位でも残りそう' }; }
   const LINE = {
     p: { pow: ['空振りを奪う球の力', '高めの球で押し込める', '力でねじ伏せる投球'], con: ['四球で崩れない制球', '外角低めに集められる', '狙った所へ投げ分ける'], sta: ['最後まで球威が落ちない', '球数が増えても乱れない', '投げ込んできた体の強さ'], vel: ['最速{k}km/hの{h}腕', '{k}km/hまで出る{h}腕', '球速は{k}km/h。まず速さで目を引く'] },
     b: { meet: ['どんな球にも合わせる打撃', '追い込まれてからも粘れる', '左右に打ち分けられる'], pow: ['当たれば柵を越える長打', '打球の速さが目を引く', '長打で流れを変えられる'], run: ['塁に出れば走る足', '内野ゴロを安打にする足', '次の塁を狙い続ける'], def: ['試合を変える守り', '守りから計算できる', '送球まで隙がない'], eye: ['ボール球を振らない目', '四球を選んで塁に出る', '球を長く見られる'] }
@@ -101,7 +101,9 @@
   // 順位を決める画面の上：狙っている球団
   const aimBox = c => { const f = fate(c), o = aim(c); return f ? `<p class="mzw${f.hot ? ' hot' : ''}"><b>${f.t}</b>${o.a.length > 1 ? names(o.a) : o.b.length ? `2位以降で狙う球団　${names(o.b)}` : ''}</p>` : ''; };
   // 会議の下書き：自分が推した選手が、その順位まで残らなそうなとき
-  const stay = (c, i) => (i && i < 5 && fate(c) && DR.remain(market()[c.id], i) < 0.35 ? `<i class="mzg">${M.SLOT[i]}では残らなそう</i>` : tag(c));
+  // 1位で指名したら、何球団が競合しそうか。t は一覧の短い形、say は文の形（単独になりそうなときは空）
+  const clash = c => { const r = DR.rivals(S(), c.id), n = Math.round(r.n); return { ...r, ...(r.solo >= 0.7 ? { t: '単独になりそう', say: '' } : r.solo >= 0.35 ? { t: '競合するかも', say: '競合するかも' } : { t: `約${n}球団が競合`, say: `約${n}球団が競合しそう` }) }; };
+  const stay = (c, i) => { const r = i ? null : clash(c); return r && r.say ? `<i class="mzg">${r.say}</i>` : i && i < 5 && fate(c) && DR.remain(market()[c.id], i) < 0.35 ? `<i class="mzg">${M.SLOT[i]}では残らなそう</i>` : tag(c); };
   const lines = (c, line) => { const g = of(c); if (!g || S().phase === 'scout') return ''; const b = S().board.find(b => b.id === c.id && b.by !== 'me'); return line('画報', `<b>${g.n ? `注目の${g.n}位` : '載っていない'}</b>${marks(g)}<small class="nx">${g.n ? word(c) : '印は、編集部に聞いた見立て'}</small>`) + (c.lv ? '' : aimRow(c, line)) + (b ? line(C.mateOf(S(), b.by).name, why(b, c)) : ''); };
-  root.CareerMag = { NAME, MID, half, listed, btnMid, make, of, rank, pt, tag, lines, btnMag, mag, aim, fate, fateTag, aimRow, aimBox, stay };
+  root.CareerMag = { NAME, MID, half, listed, btnMid, make, of, rank, pt, tag, lines, btnMag, mag, aim, fate, fateTag, aimRow, aimBox, stay, clash };
 })(typeof window !== 'undefined' ? window : globalThis);
