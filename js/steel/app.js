@@ -6,8 +6,13 @@
 
   // ---------- 保存 ----------
   // n 大会の数、best 自己最高、total 積み上げた得点、aud 見る人・left その人たちがあと何回見るか、hist 直近4回のコース、last 前回落ちた人数
-  let sv = { v: 3, n: 0, course: copy(C.BASIC), regs: copy(T.STAR), best: null, total: 0, tops: 0, aud: 'home', left: T.SPAN, was: ['home'], abest: {}, hist: [], last: null, snd: false }; try { const q = JSON.parse(localStorage.getItem(KEY)); if (q && q.v === 3 && q.course && q.regs && q.regs.length === 10 && T.dec(T.enc(q.course))) sv = Object.assign(sv, q); } catch (e) { /* 使えない端末では、その場かぎり */ }
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* 同上 */ } }, num = v => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
+  const g = window.SaveGuard, AU = T.AUD.map(a => a.id), IDS = new RegExp(`^(${C.PARTS.join('|')}|[a-z]{2,8})$`), many = g.int(0, 1e6), okCourse = c => !!T.dec(T.enc(c)), star = T.STAR.map(copy);
+  const REG = g.obj({ name: g.str(20), age: g.int(10, 120, 25), job: g.str(20, '会社員'), type: g.one(Object.keys(C.TYPES)), q: g.num(0.1, 1, 0.7), apps: many, best: g.nil(g.obj({ sc: g.int(0, 999), st: g.int(0, 3), ar: g.int(0, 9), n: g.int(-99, 1e6) }, ['sc', 'st', 'ar', 'n'])), vest: g.tuple(g.str(7, '', /^#[0-9a-f]{6}$/i), 2, ['#56607a', '#f0ece0']), head: g.one(['short', 'light', 'tail', 'buzz', 'cloth']), say: g.str(80), memo: g.map(g.obj({ n: g.num(0, 5) }, ['n']), IDS) }, ['name']);
+  // 常連10人は、壊れた人だけを最初の10人に戻す
+  const regsOf = (v, d, c, p) => { if (!Array.isArray(v) || v.length !== 10) { if (v !== undefined) c.bad.push(p); return copy(d || star); } return v.map((x, i) => REG(x === undefined ? null : x, d && d[i], c, `${p}[${i}]`) || copy((d && d[i]) || star[i])); };
+  const RULE = g.obj({ v: g.one([3]), n: many, course: g.test(okCourse, () => copy(C.BASIC)), regs: regsOf, best: g.nil(g.obj({ score: g.int(0, 1e7), avg: g.num(0, 100), n: many }, ['score', 'avg', 'n'])), total: g.int(0, 1e10), tops: many, aud: g.one(AU), left: g.int(1, T.SPAN, T.SPAN), was: g.list(g.one(AU), 4, () => ['home']), abest: g.map(g.int(0, 1e7), new RegExp(`^(${AU.join('|')})$`)), hist: g.list(g.test(h => !!T.dec(h)), 4), last: g.nil(g.list(g.map(g.int(0, 100), IDS), 3)), snd: g.bool() });
+  const got = g.read(KEY, (v, d, c, p) => RULE(v && v.v !== 3 ? undefined : v, d, c, p)); let sv = got.v;
+  const keep = () => { g.write(KEY, RULE, sv); }, num = v => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
   const gift = (() => { try { const c = T.dec(new URLSearchParams(location.search).get('c')); return c; } catch (e) { return null; } })(); // 届いたコース
 
   // ---------- 読み込み ----------
