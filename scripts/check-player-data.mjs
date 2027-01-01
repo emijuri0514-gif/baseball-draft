@@ -10,7 +10,7 @@ if (end === -1) { console.error('index.html から initialDatabase を見つけ�
 const players = new Function(html.slice(start, end + 2) + '; return initialDatabase;')();
 
 const TEAMS = ['巨人', '阪神', 'DeNA', '中日', 'ヤクルト', '広島', 'オリックス', 'ロッテ', 'ソフトバンク', '楽天', '日本ハム', '西武'];
-const FIELD_POS = ['捕', '一', '二', '三', '遊', '左', '中', '右'];
+const FIELD_POS = ['捕', '一', '二', '三', '遊', '左', '中', '右', '外']; // 外：左・中・右のどこでも同じ選手（ゲームの expandBestPos が3つに開く）
 const PITCH_POS = ['先発', '中継', '抑え'];
 const POS_OF_EVAL = { '先発': '投手', '中継ぎ': '投手', '抑え': '投手', '捕手': '捕手', '内野手': '内野手', '外野手': '外野手' };
 const KEYS = ['id', 'name', 'team', 'pos', 'bestPos', 'eval', 'fStats', 'pStats'];

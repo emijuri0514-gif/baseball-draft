@@ -5,6 +5,8 @@
 #   開発用のファイル（scripts・tests・設定ファイル）も、サイトでは使わないので出さない。
 exclude:
   - CLAUDE.md
+  - PRINCIPLES.md
+  - verify-out/
   - docs/
   - _src/
   - scripts/

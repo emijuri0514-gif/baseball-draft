@@ -6,3 +6,6 @@ lottery-serviceAccountKey.json
 # 答え合わせ機能のリハーサル用データ（本番のdata/draft-2026-results.jsonとは別物）。
 # 誤って公開・コミットされないよう常に除外する。作り方はbaseball-draft-internalのdocs/DRAFT_DAY_RUNBOOK.md参照。
 data/draft-2026-results.test.json
+
+# npm run verify の結果（写真と集計）
+verify-out/
