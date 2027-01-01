@@ -51,6 +51,8 @@
   }
   // 手帳と節目の号外に出す、これまでの合計
   function total(S) { const PN = root.CareerPennant, al = S.al, c = PN ? PN.count(S) : { v: 0, j: 0 }; return { y: S.year, al: al.length, reg: al.filter(a => a.war >= 5).length, club: al.filter(a => a.club).length, T: S.sumT || 0, v: c.v, j: c.j, boss: S.cnt.boss || 0, kin: al.filter(a => a.kin).length, down: S.cnt.down || 0 }; }
-  root.CareerEndless = { on, sign, retire, back, need, usual, demote, pay, mile, manager, kinAt, parent, gen, genWord, slim, gone, grade, nextGrade, name, total, MILE, GRADE };
+  // 1億円を超えたら、億で書く
+  const yen = n => (n < 10000 ? `${n}万円` : `${Math.floor(n / 10000)}億${n % 10000 ? `${n % 10000}万` : ''}円`);
+  root.CareerEndless = { yen, on, sign, retire, back, need, usual, demote, pay, mile, manager, kinAt, parent, gen, genWord, slim, gone, grade, nextGrade, name, total, MILE, GRADE };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CareerEndless;
 })(typeof window !== 'undefined' ? window : globalThis);
