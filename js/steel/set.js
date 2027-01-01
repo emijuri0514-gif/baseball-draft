@@ -152,5 +152,6 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
   function gateSign(B, x, y, s) { const WY = WY0; for (const k of [-0.45, 0.45]) { B.truss([x + k, WY - 0.6, -2.5], [x + k, y + 3.7, -2.5], 0.30); B.truss([x + k, y + 3.5, -2.7], [x + k, y + 3.5, 1.9], 0.26); } B.pipe([x - 0.45, y + 2.2, -2.5], [x - 0.45, y + 3.4, -1.3], 0.04, 'steel', { seg: 6 }); B.pipe([x + 0.45, y + 2.2, -2.5], [x + 0.45, y + 3.4, -1.3], 0.04, 'steel', { seg: 6 }); for (const z of [-1.2, 1.2]) B.pipe([x - 0.45, y + 3.36, z], [x - 0.45, y + 3.2, z], 0.02, 'steel', { seg: 4 }); B.box(x - 0.45, y + 2.95, 0, 0.10, 0.50, 2.8, 'sign', { sign: s, face: 'x' }); B.lamp(x, y + 3.26, -0.9, [0.4, -1, 0]); B.lamp(x, y + 3.26, 0.9, [0.4, -1, 0]); }
   // ゴールの台とボタン
   function goal(B, x, y) { B.box(x, y + 0.48, 0, 0.34, 0.96, 0.44, 'steel'); B.box(x, y + 0.985, 0, 0.44, 0.05, 0.54, 'red'); B.dyn.button = { p: [x - 0.02, y + 1.03, 0] }; }
+  Object.assign(PART, root.SteelMoreLook.set({ top, at, past, near, lerp, uprights }));
   root.SteelSet = { WY: WY0, build, rng };
 })(window);
