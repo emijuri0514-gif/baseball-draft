@@ -11,7 +11,9 @@
   // 常連10人は、壊れた人だけを最初の10人に戻す
   const regsOf = (v, d, c, p) => { if (!Array.isArray(v) || v.length !== 10) { if (v !== undefined) c.bad.push(p); return copy(d || star); } return v.map((x, i) => REG(x === undefined ? null : x, d && d[i], c, `${p}[${i}]`) || copy((d && d[i]) || star[i])); };
   const RULE = g.obj({ v: g.one([3]), n: many, course: g.test(okCourse, () => copy(C.BASIC)), regs: regsOf, best: g.nil(g.obj({ score: g.int(0, 1e7), avg: g.num(0, 100), n: many }, ['score', 'avg', 'n'])), total: g.int(0, 1e10), tops: many, aud: g.one(AU), left: g.int(1, T.SPAN, T.SPAN), was: g.list(g.one(AU), 4, () => ['home']), abest: g.map(g.int(0, 1e7), new RegExp(`^(${AU.join('|')})$`)), hist: g.list(g.test(h => !!T.dec(h)), 4), last: g.nil(g.list(g.map(g.int(0, 100), IDS), 3)), snd: g.bool() });
-  const got = g.read(KEY, (v, d, c, p) => RULE(v && v.v !== 3 ? undefined : v, d, c, p)); let sv = got.v;
+  const got = g.read(KEY, (v, d, c, p) => { if (v && v.v !== 3) { c.bad.push('v'); v = undefined; } return RULE(v, d, c, p); }); let sv = got.v;
+  // 別のタブで大会を開いていたら、得点や常連はそちらに合わせる（作っている途中のコースと音は、この画面のまま）
+  const sync = () => { const r = g.read(KEY, RULE); if (!r.none && !r.bad.length) Object.assign(sv, r.v, { course: sv.course, snd: sv.snd }); }; addEventListener('storage', e => { if (e.key === KEY) sync(); }); addEventListener('pageshow', e => { if (e.persisted) sync(); });
   const keep = () => { g.write(KEY, RULE, sv); }, num = v => String(v).replace(/\B(?=(\d{3})+$)/g, ',');
   const gift = (() => { try { const c = T.dec(new URLSearchParams(location.search).get('c')); return c; } catch (e) { return null; } })(); // 届いたコース
 
