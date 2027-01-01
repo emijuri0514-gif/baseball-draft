@@ -118,6 +118,18 @@
     if (rar === c.final && !hid) { rr(g, W - 146, H - 97, 108, 44, 10); g.fillStyle = dark ? '#caa24a' : '#1d2433'; g.fill(); text(g, String(c.pts), W - 92, H - 64, { size: 31, max: 92, a: 'center', c: dark ? '#1b1510' : '#fff' }); }
     g.restore(); g.save(); rr(g, 3, 3, W - 6, H - 6, 32); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
   }
+  // シェアの画像にのせる、字の大きいカード。写真・校名・県・甲子園の回数・段・点だけ
+  const MH = 980;
+  async function mini(cv, c, o) {
+    const rar = c.final, old = !!c.st, d = o.d || {}, P = d.ph, im0 = P && await load(photo(P)), A = im0 ? ['', .5, .5, 1] : artOf(c, rar), im = im0 || await load(A[0]), hue = old ? ['#6d5636', '#e6d4ae'] : HUE[C.AREA[c.p]], dark = old && rar >= 2, ink = dark ? '#f6e9c9' : '#17181c', m = 24, RC = ['#7d8796', '#5b7089', '#3f66ad', '#a4701a', '#7b3fb5', '#c8311f'];
+    cv.width = W; cv.height = MH; const g = cv.getContext('2d'); g.save(); rr(g, 0, 0, W, MH, 36); g.clip(); foil(g, 0, 0, W, MH, rar, old); rr(g, m, m, W - m * 2, MH - m * 2, 18); g.clip();
+    g.fillStyle = dark ? grad(g, 0, 480, W, MH, ['#241d16', '#0f0d0c']) : grad(g, 0, 440, W, MH, [hue[1], '#fffdf6', hue[1]]); g.fillRect(0, 0, W, MH); g.save(); g.globalAlpha = dark ? .16 : .2; drawPref(g, c.p, W * .74, 800, 300, hue[dark ? 1 : 0]); g.restore();
+    text(g, c.n, 46, 122, { size: 90, min: 40, max: W - 92, c: ink }); g.save(); if (old && im === im0) g.filter = rar >= 2 ? 'sepia(.75) contrast(1.12) brightness(.78)' : 'sepia(.85) brightness(1.02)'; g.beginPath(); g.rect(m, 158, W - m * 2, 430); g.clip(); cover(g, im, m, 158, W - m * 2, 430, A[1], A[2], A[3]); g.restore();
+    g.fillStyle = dark ? '#8c6f33' : hue[0]; g.fillRect(m, 588, W - m * 2, 96); text(g, o.pref || NAMES[c.p], 46, 656, { size: 58, max: 190, c: '#fff' }); text(g, c.kos ? `甲子園${c.kos}回` : c.joint ? '連合チーム' : '甲子園は未出場', W - 46, 655, { size: 54, min: 34, max: 340, a: 'right', c: '#fff' });
+    const ob = (d.ob || [])[0], t = c.champ ? '甲子園で優勝' : ob ? `OB ${ob[0]}` : c.title || ''; if (t) text(g, t, 46, 770, { size: 60, min: 38, max: W - 92, c: ink });
+    rr(g, 46, 818, 196, 116, 20); g.fillStyle = RC[rar]; g.fill(); text(g, C.RAR[rar], 144, 903, { size: 78, max: 172, a: 'center', c: '#fff' }); if (c.pts > 0) { text(g, '点', W - 46, 912, { size: 44, max: 60, a: 'right', c: ink }); text(g, String(c.pts), W - 98, 914, { size: 76, max: 220, a: 'right', c: ink }); } // 0点は書かない（学校の写真の横に出すため）
+    g.restore(); g.save(); rr(g, 3, 3, W - 6, MH - 6, 34); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.22)'; g.stroke(); g.restore(); return cv;
+  }
   function star(g, x, y, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.fill(); }
   // まだ引いていない学校（検索で出す）。名前と県の形だけを見せ、写真・段・得点は伏せる
   function secret(cv, x, o = {}) {
@@ -151,5 +163,5 @@
     logo(K.t[0], PW * .4, 918, 92, 460); logo(K.t[1], PW * .56, 1042, 146, 520); rr(g, PW / 2 - 150, 1058, 300, 46, 23); g.fillStyle = K.ink; g.fill(); g.lineWidth = 4; g.strokeStyle = K.hi[1]; g.stroke(); text(g, K.s, PW / 2, 1091, { size: 29, max: 270, a: 'center', c: '#fff' });
     return cv;
   }
-  root.PackCard = { secret, W, H, PW, PH, CR, LIC, photo, pre, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
+  root.PackCard = { mini, MH, secret, W, H, PW, PH, CR, LIC, photo, pre, ART, PACK, NAMES, KIND, HUE, face, back, pack, load, text, rr, grad, cover, drawPref, foil, ball, star, mk, SANS, SERIF, hash };
 })(window);
