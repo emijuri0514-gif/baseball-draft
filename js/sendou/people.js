@@ -61,17 +61,19 @@
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(pos, 3, 0, false)); g.setAttribute('aPart', new THREE.InterleavedBufferAttribute(by, 2, 6, false)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(sb, 3, 8, true)); g.setAttribute('aAo', new THREE.InterleavedBufferAttribute(by, 1, 11, true)); g.setAttribute('aBone', new THREE.InterleavedBufferAttribute(by, 2, 12, false)); g.setAttribute('aW', new THREE.InterleavedBufferAttribute(by, 1, 14, true)); g.setIndex(new THREE.BufferAttribute(m.ib, 1)); return g;
   }
   // ---------- 光（どの部品も同じ式を使う） ----------
+  // 立ち上がりの曲線。a が b より大きい向きでも使うので、組み込みの smoothstep は使わない（その向きの答えは決められておらず、機種によって黒い面になる）
+  const SM = 'float sstep(float a, float b, float x){ float d = b - a, t = clamp((x - a) / (abs(d) < 1e-6 ? 1e-6 : d), 0., 1.); return t * t * (3. - 2. * t); } vec2 sstep(float a, float b, vec2 x){ return vec2(sstep(a, b, x.x), sstep(a, b, x.y)); } vec3 sstep(float a, float b, vec3 x){ return vec3(sstep(a, b, x.x), sstep(a, b, x.y), sstep(a, b, x.z)); }\n';
   const LIGHT = `
 uniform vec3 uKeyACol, uKeyBCol, uSkyCol, uGndCol, uHaze; uniform float uKeyH, uExp, uPulse, uHazeK;
 vec3 kdir(vec3 p){ return normalize(vec3(0., uKeyH, -52.) - p); }
 vec3 bdir(vec3 p){ vec2 r = p.xz - vec2(0., -52.); return normalize(vec3(r.x, length(r) * 1.1, r.y)); }
 vec3 lit(vec3 n, float ao, vec3 p){ float a = max(0., dot(n, kdir(p))), b = max(0., dot(n, bdir(p))); return (uKeyACol * a + uKeyBCol * b) * (.35 + .65 * ao) * uPulse + mix(uGndCol, uSkyCol, n.y * .5 + .5) * ao; }
-vec3 tone(vec3 c){ c *= uExp; c = c * (c * 2.51 + .03) / (c * (c * 2.43 + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+vec3 tone(vec3 c){ c = max(c, 0.) * uExp; c = c * (c * 2.51 + .03) / (c * (c * 2.43 + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
 vec3 haze(vec3 c, float d){ return mix(c, uHaze, 1. - exp(-d * uHazeK)); }
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 `;
-  const VERT = `precision highp float; precision highp int; precision highp sampler2D;
+  const VERT = `precision highp float; precision highp int; ${SM} precision highp sampler2D;
 in vec3 position, normal; in vec2 aPart, aBone; in float aAo, aW; in vec4 iA, iB, iC, iD, iE;
 uniform vec3 uTwH, uTwA; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform sampler2D uPose;
 out vec3 vN, vW, vR; out vec4 vC; flat out vec4 vD; flat out ivec2 vP; out float vAo, vNear; flat out float vFar;
@@ -88,7 +90,7 @@ void main(){
   vec3 p = position / 16000.; vR = p;
   int fr = int(mod(iB.w, 1.) * 48.) % 48, low = iE.w < 0. ? int(clamp(iB.x, 0., 1.) * 47. + .5) : int(iE.w), up = ${UP0} + int(iB.z) * 48 + fr, idle = ${UP0} + int(iD.w) * 48 + int(mod(iB.w * .13 + iD.z, 1.) * 48.) % 48;
 #ifdef TOWEL
-  { mat4 hm = boneOf(6, low, up, idle, iB.y); vec3 hd = (hm * vec4(-.42, .87, 0., 1.)).xyz; float u = position.x, a = 6.2832 * fract(iB.w) - u * 1.5 + .5, r = u * .66; vec3 of = vec3(cos(a) * r, (position.y - .5) * .17 * (.30 + .70 * smoothstep(0., .25, u)) + .05 * sin(u * 7. + a * 2.), sin(a) * r), q = (hd + of) * iD.x; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 w = y * q + iA.xyz; vN = y * normalize(vec3(-sin(a), .25, cos(a))); vW = w; vR = vec3(u, position.y, 0.); { float sd = atan(iA.x, iA.z + 52.) * 57.29578; bool aw = sd > -163.6 && sd < -114.4; float k = fract(iD.z * 13.7); vC = vec4(k < .22 ? vec3(.66, .65, .61) : aw ? uTwA : uTwH, 1.); } vD = iE; vP = ivec2(9, int(iD.z * 997.)); vAo = 1.; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); return; }
+  { mat4 hm = boneOf(6, low, up, idle, iB.y); vec3 hd = (hm * vec4(-.42, .87, 0., 1.)).xyz; float u = position.x, a = 6.2832 * fract(iB.w) - u * 1.5 + .5, r = u * .66; vec3 of = vec3(cos(a) * r, (position.y - .5) * .17 * (.30 + .70 * sstep(0., .25, u)) + .05 * sin(u * 7. + a * 2.), sin(a) * r), q = (hd + of) * iD.x; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 w = y * q + iA.xyz; vN = y * normalize(vec3(-sin(a), .25, cos(a))); vW = w; vR = vec3(u, position.y, 0.); { float sd = atan(iA.x, iA.z + 52.) * 57.29578; bool aw = sd > -163.6 && sd < -114.4; float k = fract(iD.z * 13.7); vC = vec4(k < .22 ? vec3(.66, .65, .61) : aw ? uTwA : uTwH, 1.); } vD = iE; vP = ivec2(9, int(iD.z * 997.)); vAo = 1.; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); return; }
 #endif
   // 体つき：肩幅と太さ（近くの人どうしが同じ形に見えないように）
   float wd = iD.y; if (part == 0 || part == 6) { p.x *= mix(1., wd, .8); p.z *= wd; } else if (part == 1) p.x += sign(p.x) * (wd - 1.) * .14;
@@ -96,7 +98,7 @@ void main(){
   vec3 q = (m * vec4(p, 1.)).xyz * iD.x, n = mat3(m) * normal; float c = cos(iA.w), s = sin(iA.w); mat3 y = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
   vec3 w = y * q + iA.xyz; vN = y * n; vW = w; vC = iC; vD = iE; vP = ivec2(part, int(iD.z * 997.)); vAo = aAo; vNear = distance(w, cameraPosition); vFar = distance(iA.xyz + vec3(0., 1., 0.), cameraPosition);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-  const FRAG = `precision highp float; precision highp int; precision highp sampler2D;
+  const FRAG = `precision highp float; precision highp int; ${SM} precision highp sampler2D;
 in vec3 vN, vW, vR; in vec4 vC; flat in vec4 vD; flat in ivec2 vP; in float vAo, vNear; flat in float vFar; out vec4 o;
 uniform vec3 cameraPosition; uniform sampler2D uNum; uniform float uNearCut, uFine, uRad; ${LIGHT}
 const vec3 SK[4] = vec3[4](vec3(.62, .42, .30), vec3(.55, .36, .25), vec3(.68, .48, .36), vec3(.46, .29, .20));
@@ -108,13 +110,13 @@ void main(){
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), alb; int part = vP.x, sd = vP.y; float ao = vAo;
   vec3 shirt = vC.rgb; bool uni = (sd % 3) != 0 || sp > 0;
   if (part == 0) { alb = shirt; float ax = abs(vR.x), lum = dot(shirt, vec3(.3, .6, .1)); bool top = vR.y > 1.;
-    if (uni) { float slv = ax * .407 + (1.405 - vR.y) * .913; alb = mix(alb, lum > .3 ? vec3(.10, .10, .12) : vec3(.66), smoothstep(.172, .178, slv) * step(.20, ax) * (1. - smoothstep(.188, .193, slv)) * .8); }
+    if (uni) { float slv = ax * .407 + (1.405 - vR.y) * .913; alb = mix(alb, lum > .3 ? vec3(.10, .10, .12) : vec3(.66), sstep(.172, .178, slv) * step(.20, ax) * (1. - sstep(.188, .193, slv)) * .8); }
     if (sp == 2) { float vst = step(ax, .150) * step(vR.y, 1.40) ; alb = mix(alb, vec3(.42, .62, .05), vst); alb = mix(alb, vec3(.72), vst * step(abs(vR.y - 1.02), .022)); }
     if (sp == 1) { alb = mix(alb, vec3(.42, .022, .018), step(vR.y, .885)); alb = mix(alb, vec3(.42, .022, .018), step(ax, .040) * step(.02, vR.z)); }
     if (uni && vR.z < -.02 && ax < .135 && vR.y > 1.00 && vR.y < 1.37) { vec2 uv = vec2(.5 - vR.x / .27, (vR.y - 1.00) / .37); int t = sp == 1 ? 16 : sp == 2 ? 17 : sd % 16; if (sp != 1 && sp != 2 && uv.y < .73) t = (sd / 16 + sd * 5) % 16; float a = texture(uNum, (vec2(float(t % 8), float(3 - t / 8)) + clamp(uv, .02, .98)) / vec2(8., 4.)).r; vec3 ink = sp == 1 ? vec3(.42, .022, .018) : sp == 2 ? vec3(.02, .03, .06) : lum > .3 ? vec3(.07, .07, .08) : vec3(.74, .73, .70); alb = mix(alb, ink, a * .96); }
     if (uFine > .5) { float w = n2(vR.xy * 260.) * n2(vR.yz * 240. + 7.); alb *= .90 + .22 * w; } }
   else if (part == 1) alb = vD.w < -1.5 && vR.y > .845 ? shirt * .92 : SK[sd & 3];
-  else if (part == 2) { alb = SK[sd & 3]; float f = smoothstep(.02, .09, vR.z); alb *= mix(1., .80, f); float ey = smoothstep(1.5, .55, length(vec2(abs(vR.x) - .031, (vR.y - 1.630) * 1.7) / .013)), bw = smoothstep(1.3, .5, length(vec2(abs(vR.x) - .032, (vR.y - 1.652 + abs(vR.x) * .12) * 3.6) / .017)), mo = smoothstep(1.4, .5, length(vec2(vR.x, (vR.y - 1.568) * 3.4) / .020)); alb = mix(alb, vec3(.05, .035, .03), max(ey * .80, bw * .62) * f); alb = mix(alb, alb * vec3(.62, .42, .42), mo * .7 * f); ao *= mix(1., .72, f * smoothstep(1.68, 1.60, vR.y)); }
+  else if (part == 2) { alb = SK[sd & 3]; float f = sstep(.02, .09, vR.z); alb *= mix(1., .80, f); float ey = sstep(1.5, .55, length(vec2(abs(vR.x) - .031, (vR.y - 1.630) * 1.7) / .013)), bw = sstep(1.3, .5, length(vec2(abs(vR.x) - .032, (vR.y - 1.652 + abs(vR.x) * .12) * 3.6) / .017)), mo = sstep(1.4, .5, length(vec2(vR.x, (vR.y - 1.568) * 3.4) / .020)); alb = mix(alb, vec3(.05, .035, .03), max(ey * .80, bw * .62) * f); alb = mix(alb, alb * vec3(.62, .42, .42), mo * .7 * f); ao *= mix(1., .72, f * sstep(1.68, 1.60, vR.y)); }
   else if (part == 3) { alb = HR[hr]; float st = uFine > .5 ? n2(vec2(atan(vR.x, -vR.z) * 46., vR.y * 26.)) : .5; alb *= .55 + .9 * st; }
   else if (part == 4) { alb = sp == 2 ? vec3(.02, .03, .06) : shirt.r + shirt.g + shirt.b > 1.5 ? vec3(.05, .06, .10) : shirt * .85; if (vR.z > .075) alb *= .72; }
   else if (part == 5) alb = sp == 1 ? vec3(.50, .03, .02) : vec3(.70, .69, .66); else if (part == 6) alb = PT[int(vD.z)]; else if (part == 9) { alb = mix(shirt, vec3(.72), step(.40, abs(vR.y - .5))); if (!gl_FrontFacing) n = -n; } else alb = (sd & 1) == 0 ? vec3(.55) : vec3(.03);
@@ -129,7 +131,7 @@ void main(){
     x.font = '900 104px "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif'; x.fillText('扇', 64, 256 + 102, 120); x.font = '900 52px "Hiragino Sans","Noto Sans CJK JP",sans-serif'; x.fillText('警備', 192, 256 + 70, 116);
     const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
   }
-  const API = { ID, NAMES, F, ROWL, LIGHT };
+  const API = { ID, NAMES, F, ROWL, LIGHT, SM };
   // 作る：L は光の uniform（全部品で共有）
   API.create = async function (url, L) {
     const lods = parse(await (await fetch(url)).arrayBuffer()), pose = poseTexture(), num = numbers();

@@ -38,14 +38,14 @@
   };
   // k：まわりから伝わる強さ（熱いほど強い）、tire：乗り続けたときの疲れ（1秒あたり）
   const KIND = ['', 'clap', 'voice', 'tool'];
-  const TUNE = { k: 1.9, kh: -0.011, lv: 0.02, tire: 0.034, tk: 0.62, rest: 0.05, hr: 0.21, brawl: 0.19, call: 0.16, loc: 0.3, wn: 0.34, wg: 0.012, wd: 0.0012, mood: 0.007, gu: 0.0056, gd: 0.0045, gp: 0.11, gt: 0.36, rw: 0.5, vr: 12 }; // g*：拍がそろい続けるほど、球場ぜんたいが乗りやすくなる;
+  const TUNE = { k: 1.9, kh: -0.011, lv: 0.02, tire: 0.034, tk: 0.62, rest: 0.05, hr: 0.21, brawl: 0.19, call: 0.16, loc: 0.3, wn: 0.34, wg: 0.012, wd: 0.0012, mood: 0.007, gu: 0.0056, gd: 0.0045, gp: 0.11, gt: 0.36, rw: 0.5, vr: 12, ah: 0.72, av: 1 }; // g*：拍がそろい続けるほど、球場ぜんたいが乗りやすくなる;
   const LV = [0, 12, 28, 46, 66, 84]; // 熱量で増える：1 静める／2 ウェーブ／3 タオル／4 大合唱／5 なだれ込み
-  const GAME = 240, HALF = 40; // 7回表から9回裏まで、40秒ずつ
+  const GAME = 240, HALF = 40, WARN = 5; // 7回表から9回裏まで、40秒ずつ
 
   function create(opt = {}) {
     const seed = opt.seed === undefined ? 1 : opt.seed, rnd = rng(seed * 7919 + 3);
     const OF = opt.of || ROWS, rowsAt = c => { const k = secOf(c); return k >= 6 && k <= 15 ? OF : ROWS; };
-    const g = { seed, t: 0, over: null, heat: 0, peak: 0, alert: 0, tension: 0, groove: 0, cap: 0.35, level: 0, mood: 0, boo: 0, moved: 0, laps: 0, stopT: 0, cues: [], waves: [], beat: 0, bpm: 118, streak: 0, best: 0, item: null, used: {}, stand: 0, charge: -1, fresh: [], by: { clap: 0, voice: 0, tool: 0, wave: 0, near: 0 }, off: 0, cool: { voice: 0, hush: 0, wave: 0, item: 0 }, loud: 0, hidden: 0 };
+    const g = { seed, t: 0, over: null, heat: 0, peak: 0, alert: 0, tension: 0, groove: 0, cap: 0.35, level: 0, mood: 0, boo: 0, moved: 0, laps: 0, stopT: 0, cues: [], waves: [], beat: 0, bpm: 118, streak: 0, best: 0, item: null, used: {}, stand: 0, charge: -1, fresh: [], by: { clap: 0, voice: 0, tool: 0, wave: 0, near: 0 }, off: 0, cool: { voice: 0, hush: 0, wave: 0, item: 0 }, loud: 0, hidden: 0, warn: 0, warnT: 0, aw: null, near: 999 };
     const type = g.type = new Uint8Array(N), team = g.team = new Uint8Array(N), on = g.on = new Uint8Array(N); // team：0 ホーム・1 ビジター・2 どちらでもない
     const e = g.e = new Float32Array(N), s = g.s = new Float32Array(N), amt = g.amt = new Float32Array(N), act = g.act = new Uint8Array(N), tire = new Float32Array(N), imp = new Float32Array(N), mine = g.mine = new Float32Array(N), once = g.own = new Uint8Array(N), how = new Uint8Array(N), wv = new Float32Array(N), hushT = new Float32Array(N), low = new Float32Array(N), RS = new Float32Array(N), joy = new Float32Array(N), EM = TYPES.map(t => t.emit);
     const near = new Uint8Array(COLS), src = new Float32Array(N), blur = new Float32Array(N), tmp = new Float32Array(N), srcM = new Float32Array(N), blurM = new Float32Array(N), ths = new Float32Array(N), lag = new Float32Array(N);
@@ -65,7 +65,7 @@
     const cell = (c, r) => clamp(Math.round(r), 0, ROWS - 1) * COLS + mod(Math.round(c), COLS);
     const dcol = (a, b) => { const d = mod(a - b, COLS); return d > COLS / 2 ? d - COLS : d; };
     const guards = g.guards = Array.from({ length: 5 }, (_, i) => ({ col: mod(SEC * [3, 20, 6, 17, 9][i], COLS) + 0.5, row: WALK, on: i < 2 ? 1 : 0, goal: null, wait: rnd() * 4, seen: 0 }));
-    const items = g.items = [['mega', 1, 4], ['flag', 3, 11], ['balloon', 21, WALK], ['drum', 5, 3], ['mic', 0, 32]].map(([k, sec, row]) => ({ k, col: sec * SEC + (row === WALK ? 21 : 0.5), row, taken: 0 }));
+    const items = g.items = [['mega', 1, 4], ['flag', 3, 11], ['balloon', 21, WALK], ['drum', 5, 3], ['mic', 0, 29]].map(([k, sec, row]) => ({ k, col: sec * SEC + (row === WALK ? 21 : 0.5), row, taken: 0 }));
 
     const cue = (k, o = {}) => g.cues.push({ k, t: g.t, ...o });
     // まわりへ働きかける。R は席の数
@@ -77,7 +77,8 @@
     const around = (c, r, R) => { let a = 0, n = 0, hot = 0; const rr = Math.ceil(R * 0.6); for (let dr = -rr; dr <= rr; dr++) { const y = Math.round(r) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -R; dc <= R; dc++) { const i = y * COLS + mod(Math.round(c) + dc, COLS); if (!on[i]) continue; n++; a += e[i]; if (e[i] > 0.5) hot++; } } return { e: n ? a / n : 0, hot, n }; };
     g.around = R => around(me.col, me.row, R || 8);
     const boost = () => { const k = 1 + g.tension * 1.5; if (g.tension > 0.12) cue('burst', { v: g.tension }); g.tension = 0; return k; };
-    const raise = (v, hold = 1.6) => { const h = around(me.col, me.row, 8).e; g.alert = clamp(g.alert + v * (1 - 0.72 * h) * (g.alert > 60 ? 0.85 : 1), 0, 100); g.loud = Math.max(g.loud, hold); };
+    // 警戒が上がるのは、まわりより目立ったとき。まわりが乗っているほど、目立たない
+    const raise = (v, hold = 1.6, k = '') => { const h = around(me.col, me.row, 8).e, u = v * (1 - TUNE.ah * h) * (g.alert > 60 ? 0.85 : 1); g.alert = clamp(g.alert + u, 0, 100); g.loud = Math.max(g.loud, hold); if (k && u > 0.5) g.reason(1, k === 'voice' && h < 0.25 ? 'alone' : k, 1.6); };
 
     // ---------- できること ----------
     g.can = k => { if (g.over || g.frozen) return false; const near = around(me.col, me.row, 12); return k === 'clap' || k === 'stand' || k === 'voice' ? (k === 'voice' ? g.cool.voice <= 0 : true) : k === 'hush' ? g.level >= 2 && g.cool.hush <= 0 : k === 'wave' ? g.level >= 1 && g.cool.wave <= 0 && near.hot >= 25 && near.e > 0.36 : k === 'rush' ? g.level >= 5 : k === 'item' ? !!g.item && g.cool.item <= 0 : false; };
@@ -86,41 +87,43 @@
     // 手拍子が届く広さ（席の数）。続けるほど広がる。16回までは早く、その先はゆっくり。76回で頭打ち
     g.reach = n => 3.6 + Math.min(16, n) * 0.46 + clamp(n - 16, 0, 60) * TUNE.rw;
     g.clap = () => {
-      if (g.over) return null; const sec = phase() * 60 / g.bpm, hit = sec < 0.075 ? 2 : sec < 0.15 ? 1 : 0, fr = g.now() % 1; g.off = fr < 0.5 ? 1 : -1; // off：＋は遅い、−は早い
+      if (g.over) return null; const gap = g.t - (g.lastClap === undefined ? -9 : g.lastClap); g.lastClap = g.t; if (gap < 0.26) { g.off = 0; cue('clap', { hit: 0, n: g.streak, R: 0, mash: 1 }); return -1; } // 連打は数えない。輪に合わせて1回ずつ
+      const sec = phase() * 60 / g.bpm, hit = sec < 0.075 ? 2 : sec < 0.15 ? 1 : 0, fr = g.now() % 1; g.off = fr < 0.5 ? 1 : -1; // off：＋は遅い、−は早い
       if (hit) { g.streak++; g.best = Math.max(g.best, g.streak); } else g.streak = Math.floor(g.streak * 0.4); g.groove = clamp(g.groove + (g.groove > g.cap && hit ? 0 : hit === 2 ? TUNE.gu : hit ? TUNE.gu * 0.45 : -0.02));
       const drum = g.item === 'drum' ? 1.7 : g.item === 'mega' ? 1.2 : 1, k = g.tension > 0.12 ? boost() : 1, R = g.reach(g.streak) * Math.sqrt(drum) * k;
-      push(me.col, me.row, (hit === 2 ? 0.5 : hit ? 0.36 : 0.10) * Math.min(1.5, drum) * k, R, 1, 1); raise(g.item === 'drum' ? 0.5 : 0.16, 0.35); me.did = { k: g.item === 'drum' ? 'drum' : 'clap', t: g.t }; cue('clap', { hit, n: g.streak, R }); return hit;
+      push(me.col, me.row, (hit === 2 ? 0.5 : hit ? 0.36 : 0.10) * Math.min(1.5, drum) * k, R, 1, 1); raise(g.item === 'drum' ? 0.5 : 0.16, 0.35, 'clap'); me.did = { k: g.item === 'drum' ? 'drum' : 'clap', t: g.t }; cue('clap', { hit, n: g.streak, R }); return hit;
     };
     g.voiceStart = () => { if (g.can('voice')) g.charge = 0; };
     g.voiceEnd = () => {
       if (g.charge < 0) return 0; const c = clamp(g.charge / 1.1), k = g.tension > 0.12 ? boost() : 1, mega = g.item === 'mega' ? 1.65 : 1; g.charge = -1; g.cool.voice = 1.7;
-      const p = (0.42 + c * 0.62) * (mega > 1 ? 1.15 : 1) * k, R = (4.6 + c * TUNE.vr) * mega * k; push(me.col, me.row, p, R, 1, 2); raise((1.8 + c * 3.8) * (mega > 1 ? 1.35 : 1)); if (c > 0.5) g.cap = Math.min(0.65, g.cap + 0.045); if (g.play.kind === 'call' || g.play.kind === 'brawl') { g.boo = clamp(g.boo + 0.25 + c * 0.3); g.play.fed += 0.6 + c; } me.did = { k: 'shout', t: g.t }; cue('voice', { c, R, boo: g.play.kind === 'call' }); return R;
+      const p = (0.42 + c * 0.62) * (mega > 1 ? 1.15 : 1) * k, R = (4.6 + c * TUNE.vr) * mega * k; push(me.col, me.row, p, R, 1, 2); raise((1.8 + c * 3.8) * TUNE.av * (mega > 1 ? 1.35 : 1), 1.6, 'voice'); if (c > 0.5) g.cap = Math.min(0.65, g.cap + 0.045); if (g.play.kind === 'call' || g.play.kind === 'brawl') { g.boo = clamp(g.boo + 0.25 + c * 0.3); g.play.fed += 0.6 + c; } me.did = { k: 'shout', t: g.t }; cue('voice', { c, R, boo: g.play.kind === 'call' }); return R;
     };
     g.standUp = v => { if (g.over) return; me.stand = v === undefined ? !me.stand : !!v; cue(me.stand ? 'stand' : 'sit'); if (me.stand) push(me.col, me.row, 0.3 + around(me.col, me.row, 5).e * 0.4, 4); };
     g.hide = v => { if (g.over) return; me.hide = !!v; if (v) { me.stand = false; g.charge = -1; cue('hide'); } };
     g.hush = () => {
       if (!g.can('hush')) return false; const R = 26; let sum = 0; for (let dr = -12; dr <= 12; dr++) { const y = Math.round(me.row) + dr; if (y < 0 || y >= ROWS) continue; for (let dc = -R; dc <= R; dc++) { const w = Math.exp(-(dc * dc + dr * dr * 4) / 330), i = y * COLS + mod(Math.round(me.col) + dc, COLS); if (!on[i]) continue; sum += e[i] * w; e[i] *= 1 - 0.8 * w; imp[i] = 0; hushT[i] = Math.max(hushT[i], 2.6 * w); tire[i] *= 1 - 0.75 * w; } }
-      g.tension = clamp(g.tension + sum / 260, 0, 1); g.alert = clamp(g.alert - 16, 0, 100); g.cool.hush = 7; me.stand = false; me.did = { k: 'hush', t: g.t }; cue('hush', { v: g.tension }); return true;
+      g.tension = clamp(g.tension + sum / 260, 0, 1); g.alert = clamp(g.alert - 16, 0, 100); g.reason(-1, 'hush', 1.6); g.cool.hush = 7; me.stand = false; me.did = { k: 'hush', t: g.t }; cue('hush', { v: g.tension }); return true;
     };
-    g.wave = dir => { if (!g.can('wave')) return false; const d = dir < 0 ? -1 : 1; g.waves.push({ c0: me.col, a: 0, d, w: 1, v: 26 + g.heat * 0.1, laps: 0, n: 0, own: 1 }); g.cool.wave = 6; raise(3); me.did = { k: 'wave', t: g.t }; me.stand = true; cue('wave', { d }); return true; };
+    g.wave = dir => { if (!g.can('wave')) return false; const d = dir < 0 ? -1 : 1; g.waves.push({ c0: me.col, a: 0, d, w: 1, v: 26 + g.heat * 0.1, laps: 0, n: 0, own: 1 }); g.cool.wave = 6; raise(3, 1.6, 'wave'); me.did = { k: 'wave', t: g.t }; me.stand = true; cue('wave', { d }); return true; };
     g.useItem = () => {
       if (!g.can('item')) return false; const k = g.item;
-      if (k === 'balloon') { g.item = null; g.used.balloon = 1; push(me.col, me.row, 1.15, 62, 1, 3); g.mood += 0.12; g.play.wait += 7; g.hold = 6; cue('balloon', { col: me.col }); raise(9); }
-      else if (k === 'mic') { g.item = null; g.used.mic = 1; for (let i = 0; i < N; i++) if (on[i] && team[i] !== 1) { imp[i] = Math.min(1.5, imp[i] + 0.55 + lag[i] * 0.25); mine[i] = 1; how[i] = 3; } raise(46); cue('mic'); }
-      else if (k === 'flag') { me.stand = true; push(me.col, me.row, 0.62, 13, 1, 3); raise(3.4); g.cool.item = 2.2; me.did = { k: 'flag', t: g.t }; cue('flag'); }
+      if (k === 'balloon') { g.item = null; g.used.balloon = 1; push(me.col, me.row, 1.15, 62, 1, 3); g.mood += 0.12; g.play.wait += 7; g.hold = 6; cue('balloon', { col: me.col }); raise(9, 1.6, 'tool'); }
+      else if (k === 'mic') { g.item = null; g.used.mic = 1; for (let i = 0; i < N; i++) if (on[i] && team[i] !== 1) { imp[i] = Math.min(1.5, imp[i] + 0.55 + lag[i] * 0.25); mine[i] = 1; how[i] = 3; } raise(46, 1.6, 'tool'); cue('mic'); }
+      else if (k === 'flag') { me.stand = true; push(me.col, me.row, 0.62, 13, 1, 3); raise(3.4, 1.6, 'tool'); g.cool.item = 2.2; me.did = { k: 'flag', t: g.t }; cue('flag'); }
       else return false; return true;
     };
     g.rush = () => { if (!g.can('rush')) return false; g.frozen = 1; g.rushT = 0; cue('rush', { col: me.col }); return true; };
 
     // ---------- 移動。steer：-1〜1 の左右（席の並び）と上下（段） ----------
+    const aisle = (c, r) => { const k = Math.round(c / SEC); for (const d of [0, 1, -1]) { const s = (d && c / SEC < k ? -d : d) + k, a = mod(s * SEC + 0.5, COLS); if (rowsAt(a) > r) return a; } return mod(k * SEC + 0.5, COLS); };
     g.steer = (x, y) => { me.dir = clamp(x, -1, 1); me.up = clamp(y, -1, 1); };
     function move(dt) {
-      const near = Math.round(me.col / SEC) * SEC + 0.5, onA = Math.abs(dcol(me.col, near)) < 1.2; let vx = 0, vy = 0;
+      const near = aisle(me.col, Math.min(rowsAt(me.col) - 1, Math.round(me.row) + (me.up > 0.3 ? 1 : 0))), onA = Math.abs(dcol(me.col, near)) < 1.2; let vx = 0, vy = 0;
       if (Math.abs(me.up) > 0.3 && Math.abs(me.up) >= Math.abs(me.dir)) { const wantUp = me.up > 0; if (Math.abs(me.row - WALK) < 0.6 && !onA) { vx = Math.sign(dcol(near, me.col)) * 24; } else if (!onA) vx = clamp(dcol(near, me.col) * 3, -8, 8); else { vy = wantUp ? 5.2 : -5.2; vx = clamp(dcol(near, me.col) * 5, -3, 3); } }
       else if (Math.abs(me.dir) > 0.2) vx = me.dir * (Math.abs(me.row - WALK) < 0.6 ? 26 : 7.5);
       if (!vy) vy = clamp((Math.round(me.row) - me.row) * 6, -4, 4); // 段の途中では止まらない
       const go = Math.abs(vx) > 0.4 || Math.abs(vy) > 0.4; me.vx = lerp(me.vx || 0, vx, 1 - Math.exp(-dt * 8)); me.vy = lerp(me.vy || 0, vy, 1 - Math.exp(-dt * 8));
-      me.col = mod(me.col + me.vx * dt, COLS); me.row = clamp(me.row + me.vy * dt, 0, rowsAt(me.col) - 1);
+      const nc = mod(me.col + me.vx * dt, COLS), top = rowsAt(nc) - 1; if (me.row > top + 0.01) { me.vx = 0; me.row = Math.max(top, me.row - 5.2 * dt); } else { me.col = nc; me.row = clamp(me.row + me.vy * dt, 0, top); } // 段の少ない外野へ入る手前では、先に下りる
       const k = secOf(me.col); if (BOARD.includes(k)) me.col = k === 10 ? 10 * SEC - 0.6 : 12 * SEC + 0.6;
       if (go) me.stand = me.stand && false; me.moving = lerp(me.moving, go ? 1 : 0, 1 - Math.exp(-dt * 7));
       if (!g.item || true) for (const it of items) if (!it.taken && Math.abs(dcol(it.col, me.col)) < 2.4 && Math.abs(it.row - me.row) < 1.4 && !g.used[it.k] && g.item !== it.k) { if (g.item && g.pickWait > 0) continue; if (g.item) { const o = items.find(x => x.k === g.item); if (o && !g.used[o.k]) { o.taken = 0; o.col = mod(me.col + (me.dir < 0 ? 5 : -5), COLS); o.row = me.row; } } it.taken = 1; g.item = it.k; g.pickWait = 3; cue('item', { v: it.k }); }
@@ -133,7 +136,7 @@
     const inning = () => `${7 + Math.floor(play.inn / 2)}回${play.inn % 2 ? '裏' : '表'}`; g.inning = inning;
     const shock = (v, who = 0, sec = null) => { for (let i = 0; i < N; i++) if (on[i] && (who < 0 || (who === 0 ? team[i] !== 1 : team[i] === 1))) imp[i] = Math.min(1.5, imp[i] + v * (0.55 + lag[i] * 0.7)); };
     const cheer = (who, part, sec) => { for (let i = 0; i < N; i++) if (on[i] && team[i] === who && lag[i] < part) joy[i] = sec * (0.6 + lag[i]); }; // 見た目だけ。熱量にも、動かした人数にも入れない
-    function stop(kind, len, o) { play.kind = kind; play.wait = len; play.fed = 0; play.len = 0; cue(kind, o); }
+    function stop(kind, len, o) { play.kind = kind; play.wait = len; play.fed = 0; play.len = 0; play.base0 = len; cue(kind, o); }
     const pend = []; const later = (s, f) => pend.push([g.t + s, f]);
     function pitch() {
       const home = play.inn % 2 === 1, hot = g.heat / 100; play.n++; play.last = '';
@@ -146,12 +149,12 @@
       else if (u < 0.56) { cue('pitch', { home, res: 'ball', dir: rnd() }); later(1.75, () => cue('ball', { home })); } else { const so = !dbl && rnd() < 0.45; cue('pitch', { home, res: so ? 'so' : 'ground', dir: rnd() }); later(so ? 1.75 : 3.6, () => { play.out += dbl ? 2 : 1; if (dbl) play.base = Math.max(0, play.base - 1); cue('out', { home, so, dbl }); shock(home ? 0 : 0.16); if (play.out >= 3) { play.out = 0; play.base = 0; cue('change'); } }); }
       play.wait = 6.6 + rnd() * 1.4;
     }
-    function homer(n) { const r = 1 + play.base; later(5, () => { play.base = 0; play.us += r; }); play.kind = 'pitch'; play.wait = 14; cue('pitch', { home: 1, res: 'homer', r, dir: rnd() }); later(1.8, () => { cue('crack'); shock(TUNE.hr * 0.5); }); later(5.0, () => { cue('homer', { r }); shock(TUNE.hr); cheer(0, 0.72, 3.4); g.mood += 0.04; }); }
+    function homer(n) { const r = 1 + play.base; later(5, () => { play.base = 0; play.us += r; }); play.kind = 'pitch'; play.wait = 14; cue('pitch', { home: 1, res: 'homer', r, dir: rnd() }); later(1.8, () => { cue('crack'); shock(TUNE.hr * 0.5); }); later(5.0, () => { g.hrT = g.t; cue('homer', { r }); shock(TUNE.hr); cheer(0, 0.72, 3.4); g.mood += 0.04; }); }
     function game(dt) {
       if (g.hold > 0) { g.hold -= dt; g.stopT += dt; }
       play.wait -= dt; const inn = Math.min(5, Math.floor(g.t / HALF)); if (inn !== play.inn && play.kind === 'pitch') { play.inn = inn; play.out = play.base = 0; play.wait = Math.max(play.wait, 3.4); cue('inning', { say: inning(), n: inn }); if (inn === 1) later(1.6, () => { cue('seven'); shock(0.05); }); }
       if (play.kind === 'call' || play.kind === 'brawl') { // 騒ぎが続くほど、試合は再開できない
-        g.stopT += dt; play.len += dt; const keep = g.boo * 0.55 + (g.heat / 100) * 0.35; play.wait += dt * clamp(keep, 0, 0.82) * (play.len > 34 ? 0 : 1); g.boo = Math.max(0, g.boo - dt * 0.055);
+        play.len += dt; if (play.len > play.base0) g.stopT += dt; const keep = g.boo * 0.55 + (g.heat / 100) * 0.35; play.wait += dt * clamp(keep, 0, 0.82) * (play.len > 34 ? 0 : 1); g.boo = Math.max(0, g.boo - dt * 0.055);
         if (play.wait <= 0) { cue('resume', { was: play.kind, len: play.len }); play.kind = 'pitch'; play.wait = 3; g.boo = 0; } return;
       }
       for (let i = pend.length - 1; i >= 0; i--) if (g.t >= pend[i][0]) { const f = pend.splice(i, 1)[0][1]; f(); }
@@ -159,19 +162,36 @@
     }
 
     // ---------- 係員 ----------
+    // 流れ：巡回（通路から見に来る）→ 気づく（警戒30で、まっすぐ来る）→ 警告（そばに立つ）→ 警告中も騒ぐか、3回目で退場
+    const LOOK = 4.6, TOUCH = 1.62, free = q => q.on && !q.pat && !q.chase && !q.warn && !q.back;
+    const pats = [60, 128].map(t => t + rnd() * 12);
+    // 係員を1人、前の通路の先から向かわせる。うしろの席にいるときは、中段の通路から
+    function send(kind) {
+      const q = guards.filter(free).sort((a, b) => Math.abs(dcol(a.col, me.col)) - Math.abs(dcol(b.col, me.col)))[0]; if (!q) return null; q.lane = me.row > WALK + 2 ? WALK : 0; let d = rnd() < 0.5 ? -1 : 1; if (BOARD.includes(secOf(me.col + d * 30))) d = -d;
+      q.col = mod(me.col + d * 30, COLS); q.row = q.lane; q.vx = q.vy = 0; q.pc = q.col; q.pr = q.row; q[kind] = 1; q.seen = q.lost = q.seek = q.still = 0; return q;
+    }
+    const leave = q => { q.pat = q.chase = q.warn = q.seek = 0; q.back = 1; q.gc = mod(q.col + (dcol(q.col, me.col) < 0 ? -34 : 34), COLS); q.gr = q.lane; };
+    const why = (d, k, sec = 0) => { const a = g.aw; if (a && a.d !== d && g.t < a.t) return; if (a && a.k === k) { a.t = Math.max(a.t, g.t + sec); return; } g.aw = { d, k, t: g.t + sec }; }; g.reason = why;
     function guard(dt) {
       const act2 = g.alert > 82 ? 5 : g.alert > 58 ? 4 : g.alert > 38 ? 3 : 2; guards.forEach((q, i) => { if (i < act2) q.on = 1; });
       // ひそんでいる間は、どこでも見つからない。乗っている人の中（cover）なら、早く忘れてもらえる
-      const h = around(me.col, me.row, 6); g.cover = h.e > 0.3 ? 1 : 0; g.hidden = g.loud <= 0 && !me.stand && me.moving < 0.3 && (me.hide || h.e > 0.36) ? 1 : 0; let near = 999;
-      guards.forEach(q => { if (!q.on) return; const d = Math.hypot(dcol(me.col, q.col) * 0.52, (me.row - q.row) * DEPTH); near = Math.min(near, d); const chase = g.alert > 30 && !g.hidden && (d < 34 || g.alert > 60); if (chase) { q.gc = me.col; q.gr = me.row; q.chase = 1; } else if (q.chase && g.hidden) { q.chase = 0; q.wait = 3; }
-        if (q.gc === undefined || (!q.chase && Math.abs(dcol(q.gc, q.col)) < 1 && Math.abs(q.gr - q.row) < 0.6)) { q.wait -= dt; q.vx = q.vy = 0; if (q.wait <= 0) { q.gc = mod(q.col + (rnd() - 0.5) * SEC * 3, COLS); if (BOARD.includes(secOf(q.gc))) q.gc = q.col; q.gr = WALK; q.wait = 1 + rnd() * 3; } if (!q.chase) return; }
-        const dc = dcol(q.gc, q.col), dr = q.gr - q.row, ai = Math.round((q.gc) / SEC) * SEC + 0.5, da = dcol(ai, q.col), sp = q.chase ? 1.25 : 0.7; let vx = 0, vy = 0;
-        if (Math.abs(q.row - WALK) < 0.4 && Math.abs(dr) > 0.6 && Math.abs(da) > 1) vx = Math.sign(da) * 9; else if (Math.abs(dr) > 0.6 && Math.abs(da) > SEC * 0.6) vy = Math.sign(WALK - q.row) * 2.6; else if (Math.abs(dr) > 0.6 && Math.abs(da) <= 1.2) vy = Math.sign(dr) * 2.6; else if (Math.abs(dr) > 0.6) vx = Math.sign(da) * 4; else if (Math.abs(dc) > 0.6) vx = Math.sign(dc) * (Math.abs(q.row - WALK) < 0.4 ? 9 : 3.2);
+      const h = around(me.col, me.row, 6), quiet = g.loud <= 0 && !me.stand && me.moving < 0.3; g.cover = h.e > 0.3 ? 1 : 0; g.hidden = quiet && (me.hide || h.e > 0.36) ? 1 : 0; let near = 999, came = null, rate = 0, k = '';
+      if (pats.length && g.t > pats[0] && g.alert < 30 && play.kind === 'pitch' && !guards.some(q => q.chase || q.pat || q.warn) && g.t < GAME - 20) { if (g.waves.length || pend.length || g.t - (g.hrT || -99) < 8 || g.t % HALF > HALF - 4 || g.t % HALF < 4) pats[0] = g.t + 2; else if (send('pat')) { pats.shift(); cue('patrol'); } }
+      const busy = guards.filter(q => q.chase || q.warn).length; if (g.alert > 30 && !g.hidden && busy < (g.alert > 72 ? 2 : 1) && g.t > (g.next || 0)) { const p = guards.find(q => q.pat); if (p) { p.pat = p.seek = 0; p.chase = 1; p.lost = 0; cue('spot'); } else if (send('chase')) cue('spot'); g.next = g.t + 5; }
+      guards.forEach(q => { if (!q.on) return; const d = Math.hypot(dcol(me.col, q.col) * 0.52, (me.row - q.row) * DEPTH), lane = q.lane === undefined ? WALK : q.lane; if (d < near) { near = d; came = q; } q.d = d;
+        if (q.warn) { q.vx = q.vy = 0; if (d > 4.5 && g.loud > 0) { q.warn = 0; q.chase = 1; q.lost = 0; g.next = g.t + 5; return; } q.warn -= dt; if (g.loud > 0 && q.warn < WARN - 1.7) { rate += 12; k = 'warn'; q.noisy += dt; } if (q.warn <= 0 && q.noisy > 1.5) { g.warn++; g.warns = (g.warns || 0) + 1; g.warnAt = g.t; if (g.warn > 2) { finish('out'); return; } q.warn = WARN; q.noisy = 0; cue('warn', { n: g.warn, col: q.col, row: q.row, more: 1 }); } else if (q.warn <= 0) { q.warn = 0; guards.forEach(p => { if (p === q || p.chase) leave(p); }); g.alert = Math.min(g.alert, 8); g.next = g.t + 12; cue('warnend'); } return; }
+        if (q.chase) { const sd = dcol(q.col, me.col) < 0 ? -1 : 1, r = Math.round(me.row); q.gr = Math.max(0, r - 1); q.gc = mod(me.col + sd * (r ? 1.9 : 2.6), COLS); q.still = g.loud <= 0 && !me.hide ? (q.still || 0) + dt : 0; if (g.alert < 24 && q.still > 3) { leave(q); cue('give'); return; } if (g.hidden && me.hide) { q.lost += dt; if (q.lost > (d > 10 ? 1.3 : d > 5 ? 2.2 : 3.2)) { q.chase = 0; q.pat = q.seek = 1; q.seen = q.lost = 0; cue('lost'); } } else { q.lost = 0; if (d < TOUCH || Math.abs(dcol(q.gc, q.col)) < 0.8 && Math.abs(q.gr - q.row) < 0.8) { if (guards.some(p => p.warn)) { q.vx = q.vy = 0; return; } g.warn++; g.warns = (g.warns || 0) + 1; g.warnAt = g.t; if (g.warn > 2 || g.warns > 1 && g.alert > 88) { finish('out'); return; } q.chase = 0; q.warn = WARN; q.noisy = 0; if (g.alert < 40) why(1, 'told', 1.6); g.alert = clamp(g.alert, 40, 70); cue('warn', { n: g.warn, col: q.col, row: q.row }); return; } } }
+        else if (q.pat) { const ai = aisle(me.col, Math.round(me.row)); q.gc = BOARD.includes(secOf(ai)) ? me.col : ai; q.gr = clamp(Math.round(me.row), 0, ROWS - 1); const at = Math.abs(dcol(q.gc, q.col)) < 1.3 && Math.abs(q.gr - q.row) < 1.2 || d < LOOK; if (at) { q.vx = q.vy = 0; q.seen += dt; if (quiet) { q.lost += dt * (me.hide ? 1.5 : 1); if (q.lost > 2.4) { const s = q.seek; leave(q); cue('pass', { seek: s }); } } else { rate += 13; k = 'look'; } if (q.seen > 9) { const s = q.seek; leave(q); cue('pass', { seek: s }); } return; } }
+        else if (q.gc === undefined || (Math.abs(dcol(q.gc, q.col)) < 1 && Math.abs(q.gr - q.row) < 0.6)) { if (q.back) { q.back = 0; q.lane = WALK; if (Math.abs(dcol(q.col, me.col)) > 20) q.row = WALK; } q.wait -= dt; q.vx = q.vy = 0; if (q.wait <= 0) { q.gc = mod(q.col + (rnd() - 0.5) * SEC * 3, COLS); if (BOARD.includes(secOf(q.gc))) q.gc = q.col; q.gr = WALK; q.wait = 1 + rnd() * 3; } return; }
+        const dc = dcol(q.gc, q.col), dr = q.gr - q.row, ai = aisle(q.gc, q.gr), da = dcol(ai, q.col), sp = q.chase ? 1.35 : q.pat ? 0.95 : q.back ? 1 : 0.7; let vx = 0, vy = 0; const onL = Math.abs(q.row - lane) < 0.4;
+        if (onL && Math.abs(dr) > 0.6 && Math.abs(da) > 1) vx = Math.sign(da) * 9; else if (Math.abs(dr) > 0.6 && Math.abs(da) > SEC * 0.6) vy = Math.sign(lane - q.row) * 2.6; else if (Math.abs(dr) > 0.6 && Math.abs(da) <= 1.2) vy = Math.sign(dr) * 2.6; else if (Math.abs(dr) > 0.6) vx = Math.sign(da) * 4; else if (Math.abs(dc) > 0.6) vx = Math.sign(dc) * (onL ? 9 : 4);
         q.vx = vx * sp; q.vy = vy * sp; q.col = mod(q.col + q.vx * dt, COLS); q.row = clamp(q.row + q.vy * dt, 0, ROWS - 1); });
-      g.near = near; g.loud = Math.max(0, g.loud - dt * (me.hide ? 4 : 1)); if (me.stand && !(g.waves.length) && g.t - (me.did ? me.did.t : 0) > 3) me.stand = false; // 声やウェーブで立った後は、3秒で座る
-      const calm = g.loud <= 0 ? 1 : 0.15; g.alert = clamp(g.alert - dt * (g.hidden ? (me.hide ? (g.cover ? 9 : 5) : 4.2) : 1.5) * calm + (near < 2.6 && !(me.hide && g.hidden) ? (g.loud > 0 || g.alert > 30 ? 26 : 5) * dt : near < 6 && g.loud > 0 ? 5 * dt : 0) + (me.stand && h.e < 0.22 ? 0.9 * dt : 0), 0, 100);
-      if (near < 2.6 && !(me.hide && g.hidden) && !g.caught) { g.caught = 1; cue('guard'); } if (near > 5) g.caught = 0;
-      if (g.alert >= 100) finish('out');
+      if (g.over) return; if (g.warn > 0 && g.t - g.warnAt > 50) { g.warn--; g.warnAt = g.t; } // 50秒おとなしくしていれば、1回ぶん忘れてもらえる
+      g.near = near; g.came = came; g.warnT = guards.reduce((m, q) => Math.max(m, q.warn || 0), 0); g.loud = Math.max(0, g.loud - dt * (me.hide ? 4 : 1)); if (me.stand && !(g.waves.length) && g.t - (me.did ? me.did.t : 0) > 3) me.stand = false; // 声やウェーブで立った後は、3秒で座る
+      if (!k && near < 6 && g.loud > 0 && !(came && came.back)) { rate += 4; k = 'near'; } if (!k && me.stand && h.e < 0.22) { rate += 0.9; k = 'stand'; }
+      const dn = (g.hidden ? (me.hide ? (g.cover ? 9 : 5) * (guards.some(q => q.chase || q.seek) ? 0.5 : 1) : 4.2) : 1.5) * (g.loud <= 0 ? 1 : 0.15), a0 = g.alert; g.alert = clamp(g.alert + (rate - dn) * dt, 0, 100);
+      if (rate > dn) why(1, k, 0.7); else if (a0 > 0.5) why(-1, me.hide && quiet ? (g.cover ? 'hidec' : 'hide') : g.hidden ? 'cover' : g.loud > 0 ? 'loud' : 'time');
+      if (g.alert >= 100 && g.warn > 1 && guards.some(q => q.warn && q.warn < WARN - 1.7)) finish('out'); // 退場は、警備員が目の前にいて、警告したあとだけ
     }
 
     // ---------- 伝染 ----------
@@ -228,9 +248,8 @@
       if (g.t >= GAME && play.kind === 'pitch') finish('end');
     }
     g.step = dt => { if (g.over && g.after === undefined) g.after = 0; if (g.over) { g.after += dt; acc += dt; while (acc >= DT) { acc -= DT; g.tick++; g.beat += DT * g.bpm / 60; spread(DT); } g.k = acc / DT; return 0; } acc += Math.min(0.2, dt); let n = 0; while (acc >= DT && !g.over) { acc -= DT; one(DT); n++; } g.k = acc / DT; return n; };
-    g.stopMin = () => Math.round(g.stopT * 12 / 60); // 画面の1秒は、試合の12秒
     // 結末。号外の見出しを、いちばん目立つことで決める
-    g.result = () => { const min = g.stopMin(), win = play.us > play.them; return { how: g.over, moved: g.moved, by: { ...g.by }, total: g.total, rate: g.moved / g.total, laps: g.laps, far: g.far || 0, stop: min, stopSec: Math.round(g.stopT * 12), peak: Math.round(g.peak), best: g.best, us: play.us, them: play.them, win, inn: inning(), items: Object.keys(g.used), t: g.t }; };
+    g.result = () => { const win = play.us > play.them; return { how: g.over, moved: g.moved, by: { ...g.by }, total: g.total, rate: g.moved / g.total, laps: g.laps, far: g.far || 0, stopSec: g.stopT < 3 ? 0 : Math.round(g.stopT), warn: g.warns || 0, peak: Math.round(g.peak), best: g.best, us: play.us, them: play.them, win, inn: inning(), items: Object.keys(g.used), t: g.t }; };
     for (let i = 0; i < N; i++) if (on[i]) { e[i] = rnd() * 0.08; } g.finish = finish; g.dcol = dcol; g.push = push; return g;
   }
   const api = { COLS, ROWS, SEC, WALK, N, CZ, R0, DEPTH, RISE, TYPES, T, TUNE, ACT, ITEMS, LV, GAME, HALF, BOARD, VISIT, CHEER, wallH, thetaOf, radiusOf, seatPos, isAisle, secOf, clamp, lerp, mod, rng, create };
