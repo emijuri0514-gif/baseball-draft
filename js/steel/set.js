@@ -140,7 +140,7 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
   function part(id, lv, dy) { const k = id + lv + '/' + dy.toFixed(2); if (made[k]) return made[k]; const WY = WY0 - dy, B = builder(WY), G = root.SteelCore.geo({ [id]: lv }); PART[id](B, G, WY); return (made[k] = { key: k, id, B }); }
   function build(st, i) {
     if (st.tower) { const B = tower(st.geo); return { tower: B.tower, x0: B.x0, x1: B.x1, crowd: B.crowd, base: null, parts: [{ key: 'tower' + st.lv, id: 'tower', dx: 0, dy: 0, B }] }; }
-    const B = builder(), E = st.end + 1.6, last = st.decks[st.decks.length - 1]; banks(B, -7, E + 5); st.decks.forEach(([a, b, y], n) => B.deck(a, b, y, 1.28)); B.rail(-3.0, 1.6, st.y, -1.25); gateSign(B, 0.2, st.y, st.name); B.rail(Math.max(last[0] + 0.2, st.goal.x - 1.4), last[1] - 0.1, st.goal.y, -1.25); goal(B, st.goal.x, st.goal.y); B.gate(st.goal.x + 1.5, st.goal.y + 4.9, 2.6, { lamps: [-1.5, 0, 1.5], dir: [-0.8, -1, 0], red: 1 });
+    const B = builder(), E = st.end + 1.6, last = st.decks[st.decks.length - 1]; banks(B, -7, E + 5); st.decks.forEach(([a, b, y], n) => B.deck(a, b, y, 1.28)); B.rail(-3.0, 1.6, st.y, -1.25); gateSign(B, 0.2, st.y + (st.areas[0].id === 'span' ? 1.9 : 0), st.name); B.rail(Math.max(last[0] + 0.2, st.goal.x - 1.4), last[1] - 0.1, st.goal.y, -1.25); goal(B, st.goal.x, st.goal.y); B.gate(st.goal.x + 1.5, st.goal.y + 4.9, 2.6, { lamps: [-1.5, 0, 1.5], dir: [-0.8, -1, 0], red: 1 });
     return { x0: B.x0, x1: B.x1, crowd: B.crowd, base: B, parts: st.areas.map((a, n) => ({ ...part(a.id, a.lv, a.dy), dx: a.dx, dy: a.dy, n })) };
   }
   // ぶら下がる仕掛けの、上の梁と両端の柱
@@ -148,7 +148,7 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
   const lerp = (a, b, t) => a + (b - a) * t;
   // 手で跳ね上げる鉄棒。ax：棒の向き。使う前は最初の場所、使い終わったら最後の場所に残る
   function bar(B, ax, x0, y0) { const z = ax === 'z', len = z ? 0.80 : 0.86; B.group('bar', (sim, b, now, m, dt) => { const use = b.k === 'bar' || (b.k === 'fall' && m.p); if (b.k === 'bar') { m.p = [b.x, b.y]; m.q = (b.tilt || 0) * 0.055 / 0.24; } else if (!use && sim.S.ph === 'intro') m.p = null; const p = m.p || [x0, y0], q = near(m, m.p ? Math.atan(m.q || 0) : 0, dt * 30), c = b.k === 'bar' ? 0.018 * (b.c || 0) : 0; return z ? [p[0], p[1] - c * 0.2, 0, 0, 0, -q] : [p[0], p[1] - 0.005, 0, q, 0, 0]; }, g => { g.pipe(z ? [-len, 0, 0] : [0, 0, -len], z ? [len, 0, 0] : [0, 0, len], 0.021, 'steel', { seg: 10, cap: 'steel' }); for (const s of [-1, 1]) g.pipe(z ? [s * len * 0.93, 0, 0] : [0, 0, s * len * 0.93], z ? [s * len, 0, 0] : [0, 0, s * len], 0.027, 'red', { seg: 10, cap: 'red' }); }); }
-  // ステージ名の門。奥の2本の塔から、梁を前へ張り出す（手前に柱を立てると、挑戦者が隠れる）
+  // ステージ名の門。奥の2本の塔から、梁を前へ張り出す（手前に柱を立てると、挑戦者が隠れる）。2枚の壁は真後ろの高い所から写すので、最初に置いた時だけ門を高くする
   function gateSign(B, x, y, s) { const WY = WY0; for (const k of [-0.45, 0.45]) { B.truss([x + k, WY - 0.6, -2.5], [x + k, y + 3.7, -2.5], 0.30); B.truss([x + k, y + 3.5, -2.7], [x + k, y + 3.5, 1.9], 0.26); } B.pipe([x - 0.45, y + 2.2, -2.5], [x - 0.45, y + 3.4, -1.3], 0.04, 'steel', { seg: 6 }); B.pipe([x + 0.45, y + 2.2, -2.5], [x + 0.45, y + 3.4, -1.3], 0.04, 'steel', { seg: 6 }); for (const z of [-1.2, 1.2]) B.pipe([x - 0.45, y + 3.36, z], [x - 0.45, y + 3.2, z], 0.02, 'steel', { seg: 4 }); B.box(x - 0.45, y + 2.95, 0, 0.10, 0.50, 2.8, 'sign', { sign: s, face: 'x' }); B.lamp(x, y + 3.26, -0.9, [0.4, -1, 0]); B.lamp(x, y + 3.26, 0.9, [0.4, -1, 0]); }
   // ゴールの台とボタン
   function goal(B, x, y) { B.box(x, y + 0.48, 0, 0.34, 0.96, 0.44, 'steel'); B.box(x, y + 0.985, 0, 0.44, 0.05, 0.54, 'red'); B.dyn.button = { p: [x - 0.02, y + 1.03, 0] }; }

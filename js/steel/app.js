@@ -1,7 +1,7 @@
 // STEEL STAGE（試作）：画面の流れ（表紙 → コースを作る → 密着を選ぶ → 中継 → 号外）・保存・シェア
 (function () {
   'use strict';
-  const C = window.SteelCore, B = window.SteelBot, T = window.SteelTour, F = window.SteelFlat, VER = '20270102b', $ = s => document.querySelector(s), app = $('#app'), host = $('#view'), KEY = 'dt9_steel_v3', SITE = 'https://dreamteam9.com/', clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+  const C = window.SteelCore, B = window.SteelBot, T = window.SteelTour, F = window.SteelFlat, VER = '20270102c', $ = s => document.querySelector(s), app = $('#app'), host = $('#view'), KEY = 'dt9_steel_v3', SITE = 'https://dreamteam9.com/', clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
   const SHORT = ['1st', '2nd', '3rd', 'FINAL'], LVN = ['やさしい', 'ふつう', 'きびしい'], el = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), copy = o => JSON.parse(JSON.stringify(o)), mmss = t => (t >= 60 ? `${Math.floor(t / 60)}分${(t % 60).toFixed(1).padStart(4, '0')}秒` : `${t.toFixed(1)}秒`), pct = v => v.toFixed(1) + '%';
 
   // ---------- 保存 ----------
