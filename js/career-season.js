@@ -8,6 +8,7 @@
   const share = (a, v) => { const o = C.ovr(a.m, a.pos, v); return a.m === 'b' ? clamp((o - 61.5) / 7, 0, 1) : clamp((o - (a.pos === '先発' ? 62 : 62.5)) / 6.5, 0, 1); };
   const partsOf = (m, v) => (m === 'b' ? ['meet', 'pow', 'run', 'def', 'eye'] : ['pow', 'con', 'sta', 'vel']).map(k => ({ key: k, val: v[k], em: k === 'eye' ? v.em : undefined, kmh: k === 'vel' ? v.kmh : undefined }));
   const SUM = { b: ['g', 'h', 'hr', 'rbi', 'sb', 'ab'], p: ['g', 'w', 'l', 'sv', 'hld', 'so'] };
+  const lineP = (pos, x) => `${x.g}登板 防御率${x.era.toFixed(2)} ${pos === '先発' ? `${x.w}勝${x.l}敗` : pos === '抑え' ? (x.hld ? `${x.sv ? `${x.sv}セーブ ` : ''}${x.hld}ホールド` : `${x.sv}セーブ`) : `${x.hld}ホールド`}`;
   // 1人の1年。a：教え子（または、ほかの球団へ行った選手）
   function play(S, a) {
     const t = S.year - a.y, rnd = () => C.rnd(S), form = (a.jump === S.year ? 2.5 : clamp(C.gauss(S) * 1.4, -4, 4)) + (a.glad && t < 2 ? 0.8 : 0), v = C.at(a, t, form), o = C.ovr(a.m, a.pos, v), age = a.age + t, x = { yr: S.year, t, age, v, o: Math.round(o * 10) / 10, war: 0, titles: [], line: '', ev: [] };
@@ -17,7 +18,7 @@
     if (s) {
       const soft = partsOf(a.m, v).map(p => (a.m === 'b' && p.key === 'meet' && p.val < 60 ? { ...p, val: 60 - (60 - p.val) * 0.4 } : p)), q = a.m === 'b' ? GC.simulateBatter(soft, rnd) : GC.simulatePitcher(soft, a.pos, rnd, true), r = q.raw, n = k => Math.round((r[k] || 0) * s), lev = a.pos === '先発' ? 1 : clamp((o - 65) / 6, 0, 1);
       if (a.m === 'b') { Object.assign(x, { g: Math.round(143 * s), ab: n('ab'), h: n('h'), hr: n('hr'), rbi: n('rbi'), sb: n('sb'), ops: r.ops }); x.avg = x.ab ? x.h / x.ab : 0; x.war = s * ((r.ops - 0.63) * 21 + (v.def - 60) * 0.05 + (v.run - 66) * 0.02 + (a.pos === '捕手' || a.pos === '遊撃' ? 0.7 : 0)); x.line = `${x.g}試合 打率${f3(x.avg)} ${x.hr}本 ${x.rbi}打点${x.sb >= 15 ? ` ${x.sb}盗塁` : ''}`; }
-      else { Object.assign(x, { g: Math.round(r.g * s), w: n('w'), l: n('l'), sv: Math.round(r.sv * s * lev), hld: Math.round(r.hld * s * lev), so: n('so'), ip: Math.round(r.ip * s), era: r.era }); x.war = a.pos === '先発' ? s * ((3.75 - r.era) * r.ip / 85 + r.ip / 210) : s * ((3.4 - r.era) * r.ip / 42 + (r.sv + r.hld) * lev * 0.022); x.line = `${x.g}登板 防御率${r.era.toFixed(2)}${a.pos === '先発' ? ` ${x.w}勝${x.l}敗` : a.pos === '抑え' ? ` ${x.sv}セーブ` : ` ${x.hld}ホールド`}`; }
+      else { Object.assign(x, { g: Math.round(r.g * s), w: n('w'), l: n('l'), sv: Math.round(r.sv * s * lev), hld: Math.round(r.hld * s * lev), so: n('so'), ip: Math.round(r.ip * s), era: r.era }); x.war = a.pos === '先発' ? s * ((3.75 - r.era) * r.ip / 85 + r.ip / 210) : s * ((3.4 - r.era) * r.ip / 42 + (r.sv + r.hld) * lev * 0.022); x.line = lineP(a.pos, x); }
       x.war = Math.round(clamp(x.war, -0.6, 9) * 10) / 10; if (s >= 0.86) x.titles = q.titles.map(k => k.replace(/^\S+\s/, '')).filter(k => !(a.pos !== '先発' && lev < 1 && /セーブ|中継ぎ/.test(k)) && (/三冠|沢村|トリプル/.test(k) || rnd() < 0.62)); // ほかの球団の選手と争うぶん、条件を満たしても取れない年がある
       SUM[a.m].forEach(k => { a.tot[k] = (a.tot[k] || 0) + (x[k] || 0); });
       // 新人王：初めて一軍の主力になった年（入団5年以内）
@@ -38,9 +39,26 @@
   const demand = y => [0, 0, 0.4, 1.1, 2.2, 3.7, 5.6, 7.7, 10.3, 12.9, 15.5, 18, 20.6, 23.2, 25.5, 27.9, 30, 32.1, 33.9, 35.6, 37.1][Math.min(y, 20)];
   // 同じ年の同じタイトルは、1人だけ。いちばん数字のいい選手に残す（三冠王を獲った選手は、3つの部門とも優先）
   const BEST = { 首位打者: x => x.avg, 本塁打王: x => x.hr, 打点王: x => x.rbi, 盗塁王: x => x.sb, 最高出塁率: x => x.ops, 最多勝: x => x.w, 最優秀防御率: x => -x.era, 最多奪三振: x => x.so, 最多セーブ: x => x.sv, 最優秀中継ぎ: x => x.hld, 'ゴールデン・グラブ賞': x => x.v && x.v.def };
+  // タイトルを1つ取り消す（その年の表示・通算の数・年ごとの記録をそろえる）
+  function drop({ a, x }, k) { if (!x.titles.includes(k)) return; x.titles = x.titles.filter(t => t !== k); if (!a) return; if (a.T[k] > 1) a.T[k]--; else delete a.T[k]; const g = a.log[a.log.length - 1]; if (g && g.T) { g.T = g.T.filter(t => t !== k); if (!g.T.length) delete g.T; } }
+  // 投手の成績を、チームの勝ち数に合わせる。1人ずつ別々に計算しているので、抑えや先発が何人もいると、合計が勝ち数を超えてしまう
+  // ・セーブ：合計は勝ち数の56〜66%まで。数の多い1人が抑えを務め、ほかの抑えはその前の回を投げて、ホールドが付く
+  // ・先発の勝ち負け・ホールド：合計が多すぎる年だけ、同じ割合で減らす
+  // ・貢献（war）は変えない。だから順位の計算は今までと同じ
+  function level(S, E) {
+    const PN = root.CareerPennant || require('./career-pennant.js'), by = {}; E.forEach(q => { if (q.t && q.x.g && q.x.era !== undefined) (by[q.t] = by[q.t] || []).push(q); });
+    Object.entries(by).forEach(([t, P]) => {
+      const W = PN.wins(t); if (!W) return; const was = new Map(P.map(q => [q, [q.x.w, q.x.l, q.x.sv, q.x.hld]])), cl = P.filter(q => q.pos === '抑え' && q.x.sv).sort((p, q) => q.x.sv - p.x.sv || q.x.war - p.x.war);
+      let left = Math.round(W * (0.56 + ((S.year * 37 + t.length * 11 + W * 7) % 11) / 100)); cl.forEach((q, i) => { const n = Math.min(q.x.sv, left); left -= n; if (i) q.x.hld += Math.round((q.x.sv - n) * 0.9); q.x.sv = n; });
+      const fit = (L, k, max) => { const sum = L.reduce((s, q) => s + q.x[k], 0); if (sum <= max) return; let rest = max; const R = L.map(q => { const v = q.x[k] * max / sum, n = Math.floor(v); rest -= n; q.x[k] = n; return [v - n, q]; }).sort((p, q) => q[0] - p[0]); for (let i = 0; i < rest && i < R.length; i++) R[i][1].x[k]++; }, sp = P.filter(q => q.pos === '先発');
+      fit(sp, 'w', Math.round(W * 0.8)); fit(sp, 'l', Math.round((139 - W) * 0.85)); fit(P.filter(q => q.pos !== '先発'), 'hld', Math.round(W * 1.9));
+      P.forEach(q => { const { a, x } = q, o = was.get(q), d = ['w', 'l', 'sv', 'hld'].map((k, i) => [k, x[k] - o[i]]).filter(v => v[1]); if (!d.length) return; x.line = lineP(q.pos, x); if (x.sv < 36) drop(q, '最多セーブ'); if (x.w < 13) { drop(q, '最多勝'); drop(q, '沢村賞'); } if (!a) return;
+        d.forEach(([k, v]) => { a.tot[k] += v; }); const g = a.log[a.log.length - 1]; if (g && g.y === x.yr) g.l = x.line; if (a.best && a.best.yr === x.yr) a.best.line = x.line; if (a.club === S.year && a.tot.w < 200 && a.tot.sv < 250) { delete a.club; x.ev = x.ev.filter(v => v !== 'club'); } });
+    });
+  }
   function oneEach(E) {
     const by = {}; E.forEach(e => e.x.titles.forEach(k => (by[k] = by[k] || []).push(e))); Object.entries(by).forEach(([k, L]) => { if (L.length < 2) return; const pt = e => (e.x.titles.includes('三冠王') && /首位打者|本塁打王|打点王/.test(k) ? 1e6 : 0) + ((BEST[k] && BEST[k](e.x)) || 0) * 100 + e.x.war, top = L.slice().sort((p, q) => pt(q) - pt(p))[0];
-      L.forEach(e => { if (e === top) return; e.x.titles = e.x.titles.filter(t => t !== k); if (!e.a) return; if (e.a.T[k] > 1) e.a.T[k]--; else delete e.a.T[k]; const g = e.a.log[e.a.log.length - 1]; if (g && g.T) { g.T = g.T.filter(t => t !== k); if (!g.T.length) delete g.T; } }); });
+      L.forEach(e => { if (e !== top) drop(e, k); }); });
   }
   // ドラフトの結果が、査定にどう響くか。[理由, 点]
   function draftItems(S, signed) {
@@ -52,7 +70,8 @@
   }
   // part：前の版の保存に残っている「見てきただけの選手」（how：seen）の働きは、半分に数える
   function season(S, signed) {
-    const E = root.CareerEra || require('./career-era.js'); E.fix(S); (root.CareerEye || require('./career-eye.js')).settle(S); E.burst(S); const act = S.al.filter(a => a.st === 'act'), L = act.map(a => ({ a, x: play(S, a) })), O = S.other.filter(a => a.st === 'act').map(a => ({ a, x: play(S, a) })), PL = root.CareerPlus || require('./career-plus.js'), part = a => (a.tm ? 0 : a.how === 'seen' ? 0.5 : 1); const ad = PL.aidSeason(S); oneEach([...L, ...O, ...(ad && ad.x ? [{ x: ad.x }] : [])]); if (ad && ad.x) { ad.title = ad.x.titles[0] || ''; delete ad.x; } const W = Math.round(L.reduce((s, q) => s + q.x.war * part(q.a), 0) * 10) / 10, items = [], add = (t, v) => { v = Math.round(v); if (v) items.push([t, v]); };
+    const E = root.CareerEra || require('./career-era.js'); E.fix(S); (root.CareerEye || require('./career-eye.js')).settle(S); E.burst(S); const act = S.al.filter(a => a.st === 'act'), L = act.map(a => ({ a, x: play(S, a) })), O = S.other.filter(a => a.st === 'act').map(a => ({ a, x: play(S, a) })), PL = root.CareerPlus || require('./career-plus.js'), part = a => (a.tm ? 0 : a.how === 'seen' ? 0.5 : 1); const ad = PL.aidSeason(S), PN = root.CareerPennant || require('./career-pennant.js'), pn = PN.season(S, L, O); // 球団の順位（js/career-pennant.js）
+    level(S, [...L.map(q => ({ ...q, t: q.a.tm || S.team, pos: q.a.pos })), ...O.map(q => ({ ...q, t: q.a.team, pos: q.a.pos })), ...(ad && ad.x ? [{ x: ad.x, t: S.team, pos: S.aid.pos }] : [])]); if (ad && ad.x) { ad.line = ad.x.line; } oneEach([...L, ...O, ...(ad && ad.x ? [{ x: ad.x }] : [])]); if (ad && ad.x) { ad.title = ad.x.titles[0] || ''; delete ad.x; } const W = Math.round(L.reduce((s, q) => s + q.x.war * part(q.a), 0) * 10) / 10, items = [], add = (t, v) => { v = Math.round(v); if (v) items.push([t, v]); };
     // ドラフト
     const mine = (signed.ok || []).map(id => S.al.find(a => a.id === id)), own = mine.filter(a => a.how !== 'seen'), f2 = own.filter(a => a.fit === 2).length, f1 = own.filter(a => a.fit === 1).length; draftItems(S, signed).forEach(([t, v]) => add(t, v));
     // 入団交渉と、宿敵との勝ち負け
@@ -63,8 +82,8 @@
     const sea = L.filter(q => q.x.ev.includes('sea') && !q.a.tm); sea.forEach(({ a }) => { add(a.mj === 2 ? `約束どおり、${a.nm}をメジャーへ送り出した` : `${a.nm}がメジャーへ移った`, a.mj === 2 ? 7 : 3); C.count(S, 'sea'); });
     // 会議での約束の結果
     const broke = []; L.forEach(({ a, x }) => { if (a.bluff && !a.paid && x.t >= 1) { const bad = a.bluff.some(k => (k === 'all' ? x.o < 66 : k === 'ready' ? x.war < 0.5 : (x.v[k] || 0) < 68)); if (bad && (x.t >= 2 || a.cat !== 'hs')) { a.paid = 1; broke.push(a); add(`会議で言いすぎた（${a.nm}）`, -6); C.count(S, 'caught'); } else if (!bad && x.war >= 1.5) a.paid = 2; } if (a.all && !a.allDone) { if (a.war >= 5) { a.allDone = 1; add(`進退を懸けた${a.nm}が主力になった`, 9); C.count(S, 'allwin'); } else if (x.t >= (a.cat === 'hs' ? 5 : 2)) { a.allDone = 2; add(`進退を懸けた${a.nm}が、期待に届かない`, -11); } } });
-    // 球団の順位と、ドラフトの再採点（js/career-pennant.js・js/career-press.js）
-    const PN = root.CareerPennant || require('./career-pennant.js'), PR = root.CareerPress || require('./career-press.js'), pn = PN.season(S, L, O), pb = PN.bonus(pn), re = PR.again(S, L); let more = pb.pt; pb.it.forEach(([t, v]) => add(t, v)); re.all.forEach(q => { const b = PR.bonus(q); more += b.pt; if (b.it) add(b.it[0].replace('{nm}', S.al.find(a => a.id === q.id).nm), b.it[1]); });
+    // 球団の順位の加点と、ドラフトの再採点（js/career-press.js）
+    const PR = root.CareerPress || require('./career-press.js'), pb = PN.bonus(pn), re = PR.again(S, L); let more = pb.pt; pb.it.forEach(([t, v]) => add(t, v)); re.all.forEach(q => { const b = PR.bonus(q); more += b.pt; if (b.it) add(b.it[0].replace('{nm}', S.al.find(a => a.id === q.id).nm), b.it[1]); });
     // 1年を後輩に任せた年は、下がる分を軽くする。続けて任せるほど、軽くなる分は小さい
     if (S.autoLast === S.year) { const q = items.reduce((s, i) => s + i[1], 0), k = [0, .5, .35][S.autoN || 1] || .2, v = Math.round(-q * k); if (v > 0) items.push([S.autoN > 1 ? `後輩に任せた年（${S.autoN}年続き）の、下げ幅の割引` : '後輩に任せた年なので、下がる分は半分', v]); }
     // 契約が危ない年に、教え子の活躍と言葉で信頼が戻る。12〜18年目には、引退した教え子が編成部に来ることがある
@@ -77,7 +96,7 @@
   // 背番号。教え子の中で重ならないようにする
   const jersey = (S, a, b, k) => { const used = (S.endless ? S.al.filter(x => x.st === 'act') : S.al).map(x => x[k]); for (let i = 0; i < 40; i++) { const n = a + Math.floor(C.rnd(S) * (b - a + 1)); if (!used.includes(n)) return n; } return b; };
   // 教え子の一報と、逃した魚。big：1枚の号外で見せる（年に2つまで＋逃した魚1つ）、cut：短いカットインで見せる
-  const nums = (a, x) => (a.m === 'b' ? [['打率', f3(x.avg || 0)], ['本塁打', x.hr], ['打点', x.rbi], ['盗塁', x.sb]] : [['防御率', (x.era || 0).toFixed(2)], a.pos === '先発' ? ['勝利', x.w] : a.pos === '抑え' ? ['セーブ', x.sv] : ['ホールド', x.hld], ['奪三振', x.so], ['登板', x.g]]).map(([k, v]) => [k, String(v)]);
+  const nums = (a, x) => (a.m === 'b' ? [['打率', f3(x.avg || 0)], ['本塁打', x.hr], ['打点', x.rbi], ['盗塁', x.sb]] : [['防御率', (x.era || 0).toFixed(2)], a.pos === '先発' ? ['勝利', x.w] : a.pos === '抑え' && x.sv >= (x.hld || 0) ? ['セーブ', x.sv] : ['ホールド', x.hld], ['奪三振', x.so], ['登板', x.g]]).map(([k, v]) => [k, String(v)]);
   function flashes(S, L, O) {
     const big = [], cut = []; L.forEach(({ a, x }) => {
       const T = x.titles, top = T.find(t => /三冠|沢村|トリプル/.test(t)), yr = a.tm ? '古巣の教え子' : `入団${x.t + 1}年目`, first = x.g > 0 && !a.debut, e = (w, k, main, kick) => ({ w, k, id: a.id, main, kick, line: x.line, t: x.t, nums: nums(a, x) }); if (first) a.debut = S.year; let q = null;

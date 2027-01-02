@@ -31,7 +31,7 @@ float ln(float d, float w, float px){ return clamp((max(w,px*.9)*.5-abs(d))/px+.
 void main(){
   vec2 p=vec2(vP.x,-vP.z); float d=length(vP-cameraPosition); vec2 fw=fwidth(p); float px=max(length(fw)*.75,.0015);
   float S=.70710678, u=(p.x+p.y)*S, v=(p.y-p.x)*S, B=27.43; vec2 q=vec2(u,v);
-  float up=smoothstep(.08,.02,-0.);
+  float up=(1. - smoothstep(.02, .08,-0.));
   // 芝：帯ごとに2色。三角の面の濃淡と、足もとの細かい目
   vec2 c0=p-vec2(0.,52.); float R=length(c0);
   float w=uAll>.5?5.2:6.4, st=(uAll>.5?p.y:u)/w, sq=clamp(sin(st*3.14159)*w*.35/max(px,.02),-1.,1.); if(uAll<.5){ float s2=clamp(sin(v/w*3.14159)*w*.35/max(px,.02),-1.,1.); sq=sq*s2; }
@@ -51,7 +51,7 @@ void main(){
   ch*=.55+.45*step(.10,h(floor(p*24.))*n2+(1.-n2)); c=mix(c,vec3(.93,.91,.85),ch*.92);
   vec3 k=lit(c,vec3(0.,1.,0.));
   // 足もとの影（丸）と、捕る所の印
-  float s=0.; for(int i=0;i<20;i++){ vec4 B4=uBlob[i]; if(B4.w>0.){ float r=length((p-vec2(B4.x,-B4.y))/B4.z); s=max(s,B4.w*smoothstep(1.,.45,r)); } } k*=mix(vec3(1.),uShade*.72,s);
+  float s=0.; for(int i=0;i<20;i++){ vec4 B4=uBlob[i]; if(B4.w>0.){ float r=length((p-vec2(B4.x,-B4.y))/B4.z); s=max(s,B4.w*(1. - smoothstep(.45, 1.,r))); } } k*=mix(vec3(1.),uShade*.72,s);
   if(uMark.w>0.){ float r=length(p-vec2(uMark.x,-uMark.y)); float a=ln(r-uMark.z,.055,px); a=max(a,ln(r-uMark.z*.28,.03,px)); k=mix(k,uMarkC,a*uMark.w); }
   o=vec4(far(k,d),1.);
 }`;
@@ -188,7 +188,7 @@ void main(){ vec3 n=normalize(cross(dFdx(vV),dFdy(vV)))*mat3(viewMatrix); vec3 q
       // 目の近くだけに芝を立てる。見ている場所に合わせて、同じ芝を敷き直す
       this.blades = new T.Mesh(g, this.mat(`precision highp float; in vec3 position; in vec4 aI; in vec2 aJ; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform vec3 uA; uniform float uH, uAll; out vec3 vV; out vec3 vC;
 float soil(vec2 p){ vec2 a=abs(p); float d=min(min(length(p-vec2(0.,38.8)),length(p)),min(length(p-vec2(19.4)),length(p-vec2(-19.4,19.4)))), m=length(p-vec2(0.,18.44)); return min(min(d-3.96,m-2.74),uAll>.5?9.:m-28.96); }
-void main(){ float W=3.2; vec2 c=cameraPosition.xz, q=aI.xy*W; q=c+mod(q-c+W*.5,W)-W*.5; float d=length(q-c); float k=smoothstep(1.6,1.1,d)*uH*smoothstep(.02,.14,soil(vec2(q.x,-q.y))); float h=(.018+.018*aI.w)*k; vec2 s=vec2(cos(aI.z),sin(aI.z))*(.0045+.0035*aJ.y)*step(.05,k); vec3 p=vec3(q.x+s.x*position.x+aJ.x*h*.7*position.y,h*position.y,q.y+s.y*position.x+aJ.y*h*.4*position.y); vC=uA*(.72+.42*position.y)*(.82+.36*aI.w); vec4 v=viewMatrix*vec4(p,1.); vV=v.xyz; gl_Position=projectionMatrix*v; }`, `precision highp float; in vec3 vV; in vec3 vC; out vec4 o; ${LIGHT} void main(){ o=vec4(lit(vC,vec3(0.,1.,0.)),1.); }`, { uA: { value: new T.Vector3() }, uH: { value: 1 }, uAll: this.gu.uAll })); this.blades.frustumCulled = false; this.blades.visible = false; this.scene.add(this.blades);
+void main(){ float W=3.2; vec2 c=cameraPosition.xz, q=aI.xy*W; q=c+mod(q-c+W*.5,W)-W*.5; float d=length(q-c); float k=(1. - smoothstep(1.1, 1.6,d))*uH*smoothstep(.02,.14,soil(vec2(q.x,-q.y))); float h=(.018+.018*aI.w)*k; vec2 s=vec2(cos(aI.z),sin(aI.z))*(.0045+.0035*aJ.y)*step(.05,k); vec3 p=vec3(q.x+s.x*position.x+aJ.x*h*.7*position.y,h*position.y,q.y+s.y*position.x+aJ.y*h*.4*position.y); vC=uA*(.72+.42*position.y)*(.82+.36*aI.w); vec4 v=viewMatrix*vec4(p,1.); vV=v.xyz; gl_Position=projectionMatrix*v; }`, `precision highp float; in vec3 vV; in vec3 vC; out vec4 o; ${LIGHT} void main(){ o=vec4(lit(vC,vec3(0.,1.,0.)),1.); }`, { uA: { value: new T.Vector3() }, uH: { value: 1 }, uAll: this.gu.uAll })); this.blades.frustumCulled = false; this.blades.visible = false; this.scene.add(this.blades);
       // 粒
       const pn = this.pn = 90, pg = new T.InstancedBufferGeometry(), tet = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]], pp = []; for (const f of [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]]) for (const i of f) pp.push(...tet[i]); pg.setAttribute('position', new T.BufferAttribute(new Float32Array(pp), 3)); this.pA = new T.InstancedBufferAttribute(new Float32Array(pn * 4), 4); this.pC = new T.InstancedBufferAttribute(new Float32Array(pn * 3), 3); this.pA.usage = this.pC.usage = T.DynamicDrawUsage; pg.setAttribute('aP', this.pA); pg.setAttribute('aC', this.pC); pg.instanceCount = pn; this.parts = Array.from({ length: pn }, () => ({ l: 0, p: [0, 0, 0], v: [0, 0, 0], s: 0 })); this.pi = 0;
       this.bits = new T.Mesh(pg, this.mat(`precision highp float; in vec3 position; in vec4 aP; in vec3 aC; uniform mat4 viewMatrix, projectionMatrix; out vec3 vV; out vec3 vC; void main(){ float a=aP.x*31.+aP.y*23.; float c=cos(a),s=sin(a); vec3 q=position; q.xy=mat2(c,s,-s,c)*q.xy; q.yz=mat2(c,-s,s,c)*q.yz; vec4 c4=viewMatrix*vec4(aP.xyz,1.); vec4 p=viewMatrix*vec4(aP.xyz+q*aP.w*smoothstep(.35,.95,-c4.z),1.); vV=p.xyz; vC=aC; gl_Position=projectionMatrix*p; }`, FS)); this.bits.frustumCulled = false; this.scene.add(this.bits);
