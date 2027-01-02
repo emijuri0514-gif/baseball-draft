@@ -2,15 +2,16 @@
 // ・乱数は js/career-core.js の rnd（S.rng）から引く。ここで作る値も、すべて S に入れて保存できる形にする
 (function (root) {
   'use strict';
-  const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js');
+  const D = root.CareerData || require('./career-data.js'), C = root.CareerCore || require('./career-core.js'), EN = () => root.CareerEndless || require('./career-endless.js');
 
   // ---------- 現場の監督 ----------
-  const mgrOf = S => D.MGRS[S.mgr.i];
+  // 永年契約では、引退した教え子が監督になることがある（S.mgr.al。名字だけ替えて、野球の型は6つのどれか）
+  const mgrOf = S => (S.mgr.al ? { ...D.MGRS[S.mgr.i], n: S.mgr.n } : D.MGRS[S.mgr.i]);
   // その候補が監督の野球に合うか（1・0・-1）。能力の好みは、1回でも見た選手だけに当てはめる
   const taste = (S, c) => { const m = mgrOf(S); if (m.tool && !c.lv) return 0; return m.like(c) ? 1 : m.dis(c) ? -1 : 0; };
   const newMgr = (S, i) => { S.mgr = { i, y: S.year, end: S.year + 4 + Math.floor(C.rnd(S) * 3) }; };
   // 年の初め：任期が来たら、違う野球の監督に替わる
-  function change(S) { S.mgrNew = null; if (S.year < S.mgr.end) return; const was = S.mgr.i, i = C.pick(S, D.MGRS.map((_, k) => k).filter(k => k !== was)); newMgr(S, i); S.mgrNew = { was }; }
+  function change(S) { S.mgrNew = null; if (S.year < S.mgr.end) return; const was = S.mgr.i, old = mgrOf(S).n; if (S.endless && EN().manager(S)) { S.mgrNew = { was, n: old, al: S.mgr.al }; return; } const i = C.pick(S, D.MGRS.map((_, k) => k).filter(k => k !== was)); newMgr(S, i); S.mgrNew = S.endless ? { was, n: old } : { was }; }
 
   // ---------- 世代 ----------
   // 3〜4年に一度、黄金世代か、ある守備位置の不作の年。監督が替わった年とは重ねない
@@ -48,7 +49,7 @@
   }
 
   // ---------- 教え子の恩返し ----------
-  const okYear = S => S.year >= 4 && S.year - (S.thanksY || -9) >= 5 && (S.cnt.thanks || 0) < 2;
+  const okYear = S => S.year >= 4 && S.year - (S.thanksY || -9) >= (S.endless ? 8 : 5) && (S.endless || (S.cnt.thanks || 0) < 2);
   // 契約が危ない年：2〜7年目の、まだ花の開いていない教え子が、ひと足先に天井まで伸びることがある
   function burst(S) {
     if (S.trust > 24 || !okYear(S)) return null; const L = S.al.filter(a => a.st === 'act' && !a.tm && !(a.ik && !a.up) && !a.bloom && S.year - a.y >= 2 && S.year - a.y <= 7 && C.topOf(a) >= 72).sort((a, b) => push(b) - push(a)); if (!L.length || C.rnd(S) >= 0.5) return null; const a = L[0]; a.jump = S.year; a.reach = Math.max(a.reach, 1); return a;
@@ -64,7 +65,7 @@
   // ---------- 引退した教え子が、編成部に入る ----------
   // 1〜6年目に見つけて長く働いた選手が、12〜18年目に引退したとき。33歳を過ぎていれば、早めに退くこともある
   function join(S, L) {
-    if (S.men || S.year < 12 || S.year > 18) return null; const ok = ({ a }) => !a.tm && a.y <= 6 && a.war >= 8, q = L.filter(o => ok(o) && o.x.ev.includes('retire')).sort((p, r) => r.a.war - p.a.war)[0] || (C.rnd(S) < 0.4 ? L.filter(o => ok(o) && o.a.st === 'act' && o.x.age >= 33 && o.x.war < 3).sort((p, r) => r.x.age - p.x.age || r.a.war - p.a.war)[0] : null); if (!q) return null;
+    if (S.endless && S.men && S.year - S.men.y >= 9) { S.menWas = S.men.nm; S.men = null; } /* 永年契約：9年で独り立ちし、次の教え子が入る */ if (S.men || S.year < 12 || (S.year > 18 && !S.endless)) return null; const ok = ({ a }) => !a.tm && !a.mg && (S.endless ? S.year - a.y >= 9 : a.y <= 6) && a.war >= 8, q = L.filter(o => ok(o) && o.x.ev.includes('retire')).sort((p, r) => r.a.war - p.a.war)[0] || (C.rnd(S) < 0.4 ? L.filter(o => ok(o) && o.a.st === 'act' && o.x.age >= 33 && o.x.war < 3).sort((p, r) => r.x.age - p.x.age || r.a.war - p.a.war)[0] : null); if (!q) return null;
     const { a, x } = q; if (a.st === 'act') { a.st = 'ret'; a.end = S.year; x.ev.push('retire'); } a.men = 1; S.men = { id: a.id, nm: a.nm, m: a.m, y: S.year }; C.count(S, 'men'); return a;
   }
 

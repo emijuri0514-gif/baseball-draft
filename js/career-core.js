@@ -7,7 +7,7 @@
   const YEARS = 20, TURNS = D.TURNS.length, LV = 3, LIKE = { open: 45, sign: 60, love: 75 };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
 
-  const ERA = () => root.CareerEra || require('./career-era.js'), PLUS = () => root.CareerPlus || require('./career-plus.js'), EYE = () => root.CareerEye || require('./career-eye.js'), SEA = () => root.CareerSea || require('./career-sea.js');
+  const ERA = () => root.CareerEra || require('./career-era.js'), PLUS = () => root.CareerPlus || require('./career-plus.js'), EYE = () => root.CareerEye || require('./career-eye.js'), SEA = () => root.CareerSea || require('./career-sea.js'), EN = () => root.CareerEndless || require('./career-endless.js'); // 永年契約（S.endless）の決まりは js/career-endless.js
   // ---------- 乱数 ----------
   const rnd = S => { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = Math.imul(S.rng ^ S.rng >>> 15, 1 | S.rng); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pick = (S, a) => a[Math.floor(rnd(S) * a.length)], range = (S, a, b) => a + rnd(S) * (b - a), gauss = S => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(S); return (u - 3) / Math.sqrt(0.5); };
@@ -57,7 +57,7 @@
   // その年の人たち（直前の118人）と、教え子・逃した選手・追いかけている選手とは、名字も名前も別にする。どうしても引けないときだけ、少しずつゆるめる
   const taken = (S, n) => { const k = n.replace(/\s/g, ''); return S.names.includes(k) || isReal(k); }, claim = (S, n) => { S.names.push(n.replace(/\s/g, '')); return n; };
   function nameOf(S, pref) {
-    const near = S.names.slice(-118), dear = [...S.al, ...(S.other || []), ...(S.past || [])].map(x => (x.nm || '').split(' ')); for (let i = 0; i < 400; i++) { const n = AN.random(() => rnd(S), { pref }), [a, b] = n.split(' '); if (i < 60 && near.some(x => x.startsWith(a) || x.endsWith(b))) continue; if (i < 200 && dear.some(x => x[0] === a || x[1] === b)) continue; if (!taken(S, n)) return claim(S, n); } return `候補 ${S.names.length}`;
+    const near = S.names.slice(-118), dear = [...(S.endless ? S.al.filter(a => !EN().gone(S, a)) : S.al), ...(S.other || []), ...(S.past || [])].map(x => (x.nm || '').split(' ')); for (let i = 0; i < 400; i++) { const n = AN.random(() => rnd(S), { pref }), [a, b] = n.split(' '); if (i < 60 && near.some(x => x.startsWith(a) || x.endsWith(b))) continue; if (i < 200 && dear.some(x => x[0] === a || x[1] === b)) continue; if (!taken(S, n)) return claim(S, n); } return `候補 ${S.names.length}`;
   }
 
   // ---------- 候補 ----------
@@ -101,7 +101,7 @@
     S.eraAt = 3 + Math.floor(rnd(S) * 2); ERA().newMgr(Object.assign(S, { year: 1 }), Math.floor(rnd(S) * D.MGRS.length)); S.year = 0; nextYear(S); return S;
   }
   function nextYear(S) {
-    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; S.tx = {}; ERA().fix(S); ERA().change(S);
+    S.year++; S.phase = 'brief'; S.turn = 0; S.act = actsOf(S, 0); S.fund = rankOf(S).fund; S.C = []; S.news = []; S.papered = []; S.leak = null; S.push = []; S.board = []; S.deal = null; S.draft = null; S.vow = null; S.done = {}; S.sent = []; S.report = null; S.tx = {}; ERA().fix(S); if (S.endless) EN().slim(S); ERA().change(S);
     for (const [cat, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) S.C.push(candidate(S, cat, S.nid++)); ERA().generation(S, candidate); PLUS().year(S); SEA().year(S); titles(S); S.F = []; for (let i = 0; i < 70; i++) S.F.push(filler(S, S.nid++));
     // 補強ポイント：合う候補が2人以上いるものから、主と副
     const ok = shuffle(S, D.NEEDS.filter(n => S.C.filter(n.f).length >= 2)), last = S.need ? [S.need.main, S.need.sub] : [], L = ok.filter(n => !last.includes(n.id)).concat(ok), main = L[0], thin = ERA().thinOf(S), like = L.filter(n => ERA().mgrOf(S).needs.includes(n.id)), hue = L.filter(n => EYE().color(S).needs.includes(n.id)), top = (thin && D.NEEDS.find(n => n.id === thin.need)) || (hue.length && rnd(S) < 0.36 ? hue[0] : like.length && rnd(S) < 0.5 ? like[0] : main), sub = L.find(n => n.id !== top.id && !/sp$/.test(n.id + top.id)) || L.find(n => n.id !== top.id); S.need = { main: top.id, sub: sub.id };
