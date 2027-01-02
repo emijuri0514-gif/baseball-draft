@@ -136,12 +136,13 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
     }
   // ---------- ステージを組む ----------
   // 返すもの：base（両岸・足場・門・ゴール）と、parts（仕掛け。dx・dy だけずらして置く）
-  const made = {};
-  function part(id, lv, dy) { const k = id + lv + '/' + dy.toFixed(2); if (made[k]) return made[k]; const WY = WY0 - dy, B = builder(WY), G = root.SteelCore.geo({ [id]: lv }); if (PART[id]) PART[id](B, G, WY); else root.SteelOwnLook.draw(B, G.OWN[id], WY, id); return (made[k] = { key: k, id, B }); }
+  const made = {}; let made2 = 0, tmpN = 0;
+  function part(id, lv, dy) { const k = id + lv + '/' + dy.toFixed(2), O = root.SteelOwn.get(id); if (made[k] && !(O && O.tmp)) return made[k]; if (O && ++made2 > 120) { made2 = 0; for (const q in made) delete made[q]; } const WY = WY0 - dy, B = builder(WY), G = root.SteelCore.geo({ [id]: lv }); if (PART[id]) PART[id](B, G, WY); else root.SteelOwnLook.draw(B, G.OWN[id], WY, id); if (O && O.tmp) return { key: k + '~' + ++tmpN, tmp: 1, id, B }; return (made[k] = { key: k, id, B }); }
+  const parts = st => st.areas.map((a, n) => ({ ...part(a.id, a.lv, a.dy), dx: a.dx, dy: a.dy, n }));
   function build(st, i) {
     if (st.tower) { const B = tower(st.geo); return { tower: B.tower, x0: B.x0, x1: B.x1, crowd: B.crowd, base: null, parts: [{ key: 'tower' + st.lv, id: 'tower', dx: 0, dy: 0, B }] }; }
     const B = builder(), E = st.end + 1.6, last = st.decks[st.decks.length - 1]; banks(B, -7, E + 5); st.decks.forEach(([a, b, y], n) => B.deck(a, b, y, 1.28)); B.rail(-3.0, 1.6, st.y, -1.25); gateSign(B, 0.2, st.y + (st.areas[0].id === 'span' ? 1.9 : 0), st.name); B.rail(Math.max(last[0] + 0.2, st.goal.x - 1.4), last[1] - 0.1, st.goal.y, -1.25); goal(B, st.goal.x, st.goal.y); B.gate(st.goal.x + 1.5, st.goal.y + 4.9, 2.6, { lamps: [-1.5, 0, 1.5], dir: [-0.8, -1, 0], red: 1 });
-    return { x0: B.x0, x1: B.x1, crowd: B.crowd, base: B, parts: st.areas.map((a, n) => ({ ...part(a.id, a.lv, a.dy), dx: a.dx, dy: a.dy, n })) };
+    return { x0: B.x0, x1: B.x1, crowd: B.crowd, base: B, parts: parts(st) };
   }
   // ぶら下がる仕掛けの、上の梁と両端の柱
   function top(B, k, WY) { const TY = 5.85, a = k.eL - 0.55, b = k.eR + 0.55; for (const z of [-1.5, 0.95]) B.truss([a, TY, z], [b, TY, z], 0.36, 'steel', 1.5); for (const x of [a + 0.2, b - 0.2]) { B.truss([x, WY - 0.6, -1.5], [x, TY - 0.15, -1.5], 0.36); B.truss([x, TY, -1.5], [x, TY, 0.95], 0.36); B.lamps.push({ k: 'red', p: [x, WY + 0.35, -1.5], r: 4.2, i: 1.3 }); } const n = Math.max(1, Math.round((b - a) / 5)); for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; B.lamp(x, TY - 0.28, 0.55, [0, -1, -0.15]); B.pipe([x, TY, -1.5], [x, TY, 0.95], 0.05, 'steel', { seg: 6 }); } return TY; }
@@ -153,5 +154,5 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
   // ゴールの台とボタン
   function goal(B, x, y) { B.box(x, y + 0.48, 0, 0.34, 0.96, 0.44, 'steel'); B.box(x, y + 0.985, 0, 0.44, 0.05, 0.54, 'red'); B.dyn.button = { p: [x - 0.02, y + 1.03, 0] }; }
   Object.assign(PART, root.SteelMoreLook.set({ top, at, past, near, lerp, uprights }));
-  root.SteelSet = { WY: WY0, build, rng };
+  root.SteelSet = { WY: WY0, build, parts, rng };
 })(window);

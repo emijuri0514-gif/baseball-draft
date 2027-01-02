@@ -8,7 +8,7 @@
   // ---------- 部品 ----------
   // g：棚の組（0 骨組み・1 足で渡る・2 腕で渡る・3 じゃま）、d：置ける向き（0 右・1 上・2 右上・3 右下・4 下・なし 点）、n：長さの下限と上限、c：はじめの色
   const PART = {
-    S: { name: '鉄骨', g: 0, d: [0, 1, 2, 3], n: [1, 10], say: '骨組み。床や鉄棒をつなぐ。下まで届けば、水の底に立つ' },
+    S: { name: '鉄骨', g: 0, d: [0, 1, 2, 3], n: [1, 10], say: '床や鉄棒を支える骨組み。下まで届くと立つ' },
     F: { name: '床板', g: 1, d: [0], n: [1, 8], say: '走って渡れる' },
     B: { name: '細い梁', g: 1, d: [0], n: [2, 8], say: '傾きを戻しながら渡る。長いほどむずかしい' },
     T: { name: '跳ね床', g: 1, d: [], n: [1, 1], say: '沈んだ瞬間に踏み切ると、高く遠くへ跳べる' },
@@ -36,7 +36,7 @@
   const A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const enc = D => '1' + A62[D.w] + A62[D.h] + D.p.map(p => A62[KEYS.indexOf(p.k) * 4 + (p.c || 0)] + A62[p.i] + A62[p.j] + A62[(PART[p.k].d.length ? p.d : 0) * 12 + p.n - 1]).join('');
   function dec(t) {
-    if (typeof t !== 'string' || !/^1[0-9a-zA-Z]{2}([0-9a-zA-Z]{4}){1,60}$/.test(t)) return null; const v = k => A62.indexOf(t[k]), D = { w: v(1), h: v(2), p: [] }; if (D.w < W0 || D.w > W1 || D.h > H1) return null;
+    if (typeof t !== 'string' || !/^1[0-9a-zA-Z]{2}([0-9a-zA-Z]{4}){0,60}$/.test(t)) return null; const v = k => A62.indexOf(t[k]), D = { w: v(1), h: v(2), p: [] }; if (D.w < W0 || D.w > W1 || D.h > H1) return null;
     for (let k = 3; k < t.length; k += 4) { const a = v(k), e = v(k + 3), K = KEYS[a >> 2], p = { k: K, c: a & 3, i: v(k + 1), j: v(k + 2), d: Math.floor(e / 12), n: e % 12 + 1 }; if (!K) return null; if (!PART[K].d.length) p.d = 0; if (!fits(p, D) || D.p.some(q => same(p, q))) return null; D.p.push(p); } return D;
   }
   const idOf = code => { let a = 2166136261; for (let i = 0; i < code.length; i++) { a ^= code.charCodeAt(i); a = Math.imul(a, 16777619); } a >>>= 0; let s = ''; for (let i = 0; i < 7; i++) { s += String.fromCharCode(97 + a % 26); a = Math.floor(a / 26); } return 'z' + s; };
@@ -102,14 +102,14 @@
     }
     const d = { 'F0:0': 0 }, from = {}, Q = [['F0:0', 0]], seen = new Set(), goal = St(1, D.w); while (Q.length) { let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][1] < Q[k][1]) k = i; const [s, c] = Q.splice(k, 1)[0]; if (seen.has(s)) continue; seen.add(s); if (s === goal) break; for (const e of next(s)) { const n = c + e.c + 1e-4; if (d[e.to] === undefined || n < d[e.to]) { d[e.to] = n; from[e.to] = [s, e.st]; Q.push([e.to, n]); } } }
     if (!seen.has(goal)) { // 道が途切れた所
-      let b = null; for (const s of seen) { const q = s.slice(1).split(':').map(Number), at = s[0] === 'F' ? { x: X(q[1]), y: F[q[0]].j * U, f: F[q[0]] } : s[0] === 'N' ? { x: X(N[q[0]].i), y: q[1] * U, n: 1 } : { x: s[0] === 'L' ? X(q[1]) : H[q[0]].x, y: H[q[0]].y, h: H[q[0]] }; if (!b || at.x > b.x + 0.01 || (Math.abs(at.x - b.x) < 0.01 && at.h && !b.h)) b = at; } return { ok: false, stop: { x: b.x, y: b.y, say: whyStop(V, b) }, cost: 0 };
+      let b = null; for (const s of seen) { const q = s.slice(1).split(':').map(Number), at = s[0] === 'F' ? { x: X(q[1]), y: F[q[0]].j * U, f: F[q[0]] } : s[0] === 'N' ? { x: X(N[q[0]].i), y: q[1] * U, n: 1 } : { x: s[0] === 'L' ? X(q[1]) : H[q[0]].x, y: H[q[0]].y, h: H[q[0]] }; if (!b || at.x > b.x + 0.01 || (Math.abs(at.x - b.x) < 0.01 && at.h && !b.h)) b = at; } return { ok: false, stop: { x: b.x, y: b.y, h: b.h ? 1 : 0, ...whyStop(V, b) }, cost: 0 };
     }
     const L = []; for (let s = goal; from[s]; s = from[s][0]) L.unshift(from[s][1]); return { ok: true, L, cost: d[goal] };
   }
   const m1 = v => (Math.round(v * 10) / 10).toFixed(1) + 'm';
   function whyStop({ F, H }, b) {
-    const y = b.h ? b.y - 1.95 : b.y, N = F.slice(1).filter(f => f.i0 * U > b.x - 0.01 && f !== b.f).map(f => ({ m: f.k === 'M', n: f.k === 'deck' ? '向こう岸' : PART[f.k].name, gap: f.i0 * U - b.x, dy: f.j * U - y })).concat(H.filter(h => h.x > b.x + 0.01 && h !== b.h).map(h => ({ n: PART[h.k].name, gap: h.x - b.x, dy: h.y - 1.95 - y, h: 1 }))).sort((p, q) => Math.hypot(p.gap, p.dy) - Math.hypot(q.gap, q.dy))[0]; if (!N) return 'この先に、渡る部品がない'; if (b.h && N.m) return 'ぶら下がったまま、動く床へは移れない。手前に床がいる';
-    const mx = b.h ? (b.h.k === 'R' ? SWG + Math.min(1.5, b.h.L * 0.55) : SWG) : N.h ? 1.95 : GAP; if (N.gap > mx) return `次の${N.n}まで${m1(N.gap)}。ここから届くのは${m1(mx)}まで`; if (N.dy > 0.6) return `次の${N.n}が高すぎる。${b.h ? '1マス上まで' : N.h ? '床から5マスまで' : '3マスまで'}なら届く`; if (N.dy < -2.4) return `次の${N.n}が低すぎる`; return `次の${N.n}との間を、ほかの部品がふさいでいる`;
+    const y = b.h ? b.y - 1.95 : b.y, N = F.slice(1).filter(f => f.i0 * U > b.x - 0.01 && f !== b.f).map(f => ({ m: f.k === 'M', n: f.k === 'deck' ? '向こう岸' : PART[f.k].name, gap: f.i0 * U - b.x, dy: f.j * U - y, at: [f.i0 * U, f.j * U] })).concat(H.filter(h => h.x > b.x + 0.01 && h !== b.h).map(h => ({ n: PART[h.k].name, gap: h.x - b.x, dy: h.y - 1.95 - y, h: 1, at: [h.x, h.y] }))).sort((p, q) => Math.hypot(p.gap, p.dy) - Math.hypot(q.gap, q.dy))[0]; if (!N) return { say: 'この先に、渡る部品がない' }; const S = say => ({ say, to: N.at }); if (b.h && N.m) return S('ぶら下がったまま、動く床へは移れない。手前に床がいる');
+    const mx = b.h ? (b.h.k === 'R' ? SWG + Math.min(1.5, b.h.L * 0.55) : SWG) : N.h ? 1.95 : GAP; if (N.gap > mx) return S(`次の${N.n}まで${m1(N.gap)}。ここから届くのは${m1(mx)}まで`); if (N.dy > 0.6) return S(`次の${N.n}が高すぎる。${b.h ? '1マス上まで' : N.h ? '床から5マスまで' : '3マスまで'}なら届く`); if (N.dy < -2.4) return S(`次の${N.n}が低すぎる`); return S(`次の${N.n}との間を、ほかの部品がふさいでいる`);
   }
 
   // 道すじを、遊びの1手ごとの一覧にする
@@ -130,13 +130,35 @@
 
   // ---------- 登録 ----------
   const REG = {}; let KIT = null; const has = id => !!REG[id], get = id => REG[id];
-  function reg(code, name) {
-    const id = idOf(code); if (REG[id] && REG[id].code === code) { if (name) { REG[id].name = clean(name); if (KIT[id]) KIT[id].name = KIT[id].s = REG[id].name; } return id; } const D = dec(code); if (!D || loose(D).length) return null; const w = ways(D); if (!w.ok) return null;
+  function reg(code, name, soft) { // soft：もうある物の名前は変えない
+    const id = idOf(code); if (REG[id] && REG[id].code === code) { if (name && !soft) { REG[id].name = clean(name); if (KIT[id]) KIT[id].name = KIT[id].s = REG[id].name; } return id; } const D = dec(code); if (!D || loose(D).length) return null; const w = ways(D); if (!w.ok) return null;
     const hang = w.n[1] > w.n[0], top = Math.max(D.h + 3, ...D.p.map(p => Math.max(p.j, ends(p)[1]) + (p.k === 'F' || p.k === 'B' ? 2 : 0))) * U, nm = clean(name); REG[id] = { id, code, name: nm, D, w };
     KIT[id] = { name: nm, s: nm, how: '部品ごとに、動きが変わる', act: '進む', by: w.two ? '足の道と腕の道' : hang ? '腕と握力' : w.n[1] ? '足と腕の両方' : '足と体幹', hang: hang ? 1 : 0, st: 'tap', own: 1, eh: Math.max(1.2, top * 0.42), th: top + 0.5, lab: ['動きがゆっくり', 'ふつうの速さ', '動きが速い'] }; return id;
   }
   const WHY = { ball: { f: ['振り子に打たれた'], s: ['見えてたんですけど、足が先に出ました', '横から来るのは、こわいです', '重さが、思っていたのと違いました'] } };
   const drop = id => { delete REG[id]; if (KIT) delete KIT[id]; };
+  // 組み立てている途中の形を、立体で見るためだけに置く（まだ渡れなくてもよい）
+  function draft(D) { const id = 'zdraft'; REG[id] = { id, code: '', name: '', D: JSON.parse(JSON.stringify(D)), w: null, tmp: 1 }; KIT[id] = { name: '', s: '', how: '', act: '', by: '', hang: 0, st: 'tap', own: 1, eh: 1, th: 5, lab: ['', '', ''] }; return id; }
+
+  // ---------- 置く場所 ----------
+  // 棚から出した部品を、どこに置くか。道が途切れた先に、つながる形で置く。じゃまは、床の上に置く
+  const DEF = { S: [1, 3], F: [0, 3], B: [0, 4], T: [0, 1], W: [0, 4], M: [0, 5], P: [1, 1], N: [1, 4], H: [0, 1], R: [4, 3], L: [0, 2], A: [0, 1], D: [4, 4], X: [0, 1], Y: [0, 1] }; // はじめの向きと長さ
+  function spot(D, k) {
+    if (D.p.length >= MAX) return null; const [d, n0] = DEF[k], K = PART[k], t0 = Date.now(), mk = (i, j, n = n0) => ({ k, c: 0, i, j, d, n }), ok = p => fits(p, D) && !D.p.some(q => same(p, q)), busy = new Map(); D.p.forEach(p => { if (p.k !== 'S') dots(p).concat(p.k === 'R' || p.k === 'D' ? [[p.i, p.j - p.n]] : []).forEach(q => busy.set(q + '', 1)); }); const hit = p => dots(p).filter(q => busy.has(q + '')).length, mid = D.w / 2, C = [], put = (p, s) => { if (ok(p)) C.push([s + hit(p) * 4, p]); };
+    if (k === 'S') { const E = JSON.parse(JSON.stringify(D)); if (prop(E) > 0 || E.p.length > D.p.length) return E.p[D.p.length]; for (let i = 0; i <= D.w; i++) put(mk(i, 0), Math.abs(i - mid)); }
+    else if (k === 'X') for (let i = 1; i < D.w; i++) put(mk(i, J1 - 1), Math.abs(i - mid));
+    else if (k === 'Y') D.p.filter(p => p.k === 'S').flatMap(dots).concat([[0, 2]]).forEach(([i, j]) => put(mk(i, j), -j));
+    else {
+      const r = path(D), V = world(D), far = q => (q.ok ? D.w * U + 1 : q.stop.x), R0 = far(r), gate = p => { if (Date.now() - t0 > 120) return 0; const e = far(path({ ...D, p: [...D.p, p] })); return e - R0; };
+      if (K.g === 3 || k === 'P') V.F.filter(f => (f.k === 'F' || f.k === 'B') && f.i1 - f.i0 > 1).forEach(f => { for (let i = f.i0 + 1; i < f.i1 - (k === 'P' ? 1 : 0); i++) { const p = mk(i, k === 'A' ? f.j + 2 : k === 'D' ? f.j + 1 + n0 : f.j); if (!ok(p)) continue; put(p, Math.abs(i - (f.i0 + f.i1) / 2) + (V.Z.some(z => Math.abs(z.i - i) < 2) ? 3 : 0) - (f.i1 - f.i0) * 0.1 + (gate(p) < -0.01 ? 30 : 0)); } });
+      else if (!r.ok) {
+        const s = r.stop, x = s.x / U, y = (s.h ? s.y - 1.95 : s.y) / U, arm = K.g === 2, dx = { F: 2, B: 2, T: 2, W: 1, M: 1, N: 2, H: 2, R: 2, L: 2 }[k] - (s.x < 0.01 && !arm ? 1 : 0), dy = arm ? (s.h ? s.y / U : y + 5) : Math.round(y);
+        for (let i = Math.floor(x); i <= x + 5; i++) for (let j = 0; j <= J1; j++) for (const n of [n0, n0 - 1, n0 - 2]) { if (n < K.n[0]) continue; const p = mk(i, j, n); if (!ok(p)) continue; const top = k === 'R' ? j - n + 0.58 : j, w = Math.abs(i - x - dx - (k === 'T' ? 1 : 0)) + Math.abs(top - dy) * 0.8 + (n0 - n) * 0.7; if (w > 7) continue; put(p, w + (gate(p) > 0.01 ? 0 : 20)); }
+      }
+      if (!C.length) for (let i = 0; i <= D.w; i++) for (let j = 0; j <= J1; j++) { const p = mk(i, j); if (ok(p)) put(p, Math.abs(i + (d ? 0 : n0 / 2) - mid) + Math.abs(j - (K.g === 2 ? 5 : 2)) + (gate(p) < -0.01 ? 30 : 0)); }
+    }
+    C.sort((a, b) => a[0] - b[0]); return C.length ? C[0][1] : null;
+  }
   // ---------- 寸法 ----------
   const TM = [1.16, 1, 0.86];
   function geo(lv, g, D) { for (const id in lv) { const r = REG[id]; if (!r) continue; const e = r.D.w * U, h = r.D.h * U, l = (lv[id] || 2) - 1; (g.OWN = g.OWN || {})[id] = { ...r, tm: TM[l], end: e, y1: h }; g.at[id] = D(0, e, 1.1, 0.9, -0.35, 0, e, 0, h); g.w[id] = [1.08, 0.84, 0.66][l]; g.dr[id] = 1; } }
@@ -197,6 +219,6 @@
     }
     return out;
   }
-  root.SteelOwn = { WHY, U, W0, W1, H1, J1, MAX, PART, KEYS, DIR, TM, ends, dots, fits, same, enc, dec, idOf, clean, loose, prop, world, path, steps, ways, reg, has, get, drop, geo, sims, cart, beat, phase, link: k => { KIT = k; } };
+  root.SteelOwn = { WHY, U, W0, W1, H1, J1, MAX, PART, KEYS, DIR, TM, ends, dots, fits, same, enc, dec, idOf, clean, loose, prop, draft, spot, DEF, world, path, steps, ways, reg, has, get, drop, geo, sims, cart, beat, phase, link: k => { KIT = k; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SteelOwn;
 })(typeof window !== 'undefined' ? window : globalThis);

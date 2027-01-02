@@ -7,13 +7,13 @@
   // o：{ T, sk, arm, leg, memo, seed, stages, stage, area, goal }　arm・leg：ぶら下がり／足の仕掛けの、ずれの倍率
   function runner(o) {
     const R = C.rng((o.seed || 1) * 7919 + 13), G = () => { let u = 0; for (let i = 0; i < 6; i++) u += R(); return (u - 3) / Math.SQRT1_2; }, g = C.make({ T: o.T, type: o.type, seed: o.seed, memo: o.memo, stages: o.stages, stage: o.stage }), S = g.S, sk = o.sk; let plan = null, wait = 0, seen = -1, hist = [], t = 0, n = 0, one = o.area !== undefined, sd = sk.sd, started = false; const at = (d, f) => { plan = { d, f }; };
-    const rush = () => { const L = g.stage().limit; return L && L - S.t < 10 ? 1.35 : 1; }, err = () => (sk.mu + G() * sd * rush()) * (R() < sk.lapse ? 3 : 1), tune = () => { const a = g.area(), m = (o.memo && o.memo[a.id]) || { n: 0 }; sd = sk.sd * (a.hang || g.stage().tower ? o.arm || 1 : o.leg || 1) * (1 - 0.06 * Math.min(5, m.n)); }; tune();
+    const rush = () => { const L = g.stage().limit; return L && L - S.t < 10 ? 1.35 : 1; }, err = () => (sk.mu + G() * sd * rush()) * (R() < sk.lapse ? 3 : 1), tune = h => { const a = g.area(), m = (o.memo && o.memo[a.id]) || { n: 0 }; sd = sk.sd * ((h === undefined ? a.hang : h) || g.stage().tower ? o.arm || 1 : o.leg || 1) * (1 - 0.06 * Math.min(5, m.n)); }; let hg; tune();
     // 考える：いまの目安を見て、次の一手を決める
     function think() {
       if (S.ph === 'ready') { const k = S.st * 10 + S.ar; if (seen !== k) { seen = k; tune(); wait = g.stage().limit ? 0.35 + R() * 0.5 * (1.5 - sk.wise) : 0.6 + R() * 0.6; if (g.canChalk() && R() < sk.wise * (g.area().hang ? 0.3 : 0.12)) { g.chalk(); wait += 1.0; } return; }
         const id = g.area().id, s0 = g.area().st; if (id !== 'chain' && id !== 'arms' && s0 !== 'wait') { g.press(); if (s0 !== 'hold' && !['rung', 'door', 'face', 'post', 'rope', 'log', 'wall', 'pillar', 'cling'].includes(id)) at(0.06, () => g.release()); return; } }
       if (S.ph !== 'go' && S.ph !== 'ready') { if (S.held) g.release(); return; }
-      const m = g.meter(); if (S.busy > 0) return; const id = g.area().id, hang = g.area().hang, mo = !!g.area().st; // mo：more.js の仕掛け
+      const m = g.meter(); if (S.busy > 0) return; const id = g.area().id, hang = m.hg === undefined ? g.area().hang : m.hg; if (m.hg !== hg) { hg = m.hg; tune(hg); } const mo = !!g.area().st; // mo：more.js の仕掛け
       if (hang && g.canChalk() && S.grip < 30 + 25 * sk.wise && R() < 0.05 && (m.t !== 'swing' || S.grip < 30)) { g.chalk(); return; }
       const rest = m.rest > 0.03 && S.core > 32 && R() < 0.5 + sk.wise; if (rest && !S.held && S.grip < 82 && (m.t !== 'calm' || m.A < 0.8)) return; if (rest && S.held && S.grip < 78 && m.t === 'go') { g.release(); return; }
       switch (m.t) {
