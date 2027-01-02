@@ -2628,7 +2628,7 @@
     let stadium = null;
 
     // 最初の映像（打席・マウンド）：試合の立体表示と同じ球場・選手で描く GachaPark。使えない端末・遅い端末では、上の DualStadium3D（軽い絵）で描く
-    const PARK_V = '20261224a', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
+    const PARK_V = '20270102', PARK_FILES = ['match-director', 'match-stadium', 'match-figure', 'match-view3d', 'gacha-hero', 'gacha-park'];
     const park = { want: new URLSearchParams(location.search).get('3d'), job: null, made: null };
     const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
     const parkSlow = v => { try { if (v) localStorage.setItem('dt9_gacha_3d_slow', String(Date.now())); return Date.now() - Number(localStorage.getItem('dt9_gacha_3d_slow') || 0) < 7 * 864e5; } catch (e) { return false; } }; // 遅かった端末は、1週間は軽い絵で始める
@@ -4663,8 +4663,15 @@
     function loadSavedPlayers() {
       try {
         const a = JSON.parse(localStorage.getItem(GACHA_SAVE_KEY) || '[]');
-        return Array.isArray(a) ? a.filter(x => x && x.sid && x.name && x.stats) : [];
+        return Array.isArray(a) ? a.map(mendSavedPlayer).filter(Boolean) : [];
       } catch (e) { return []; }
+    }
+    // 記録の一部が壊れていても「undefined」などと出さない。読めない所だけを代わりの値にする（番号・名前・能力が無ければ外す）
+    function mendSavedPlayer(x) {
+      if (!x || typeof x.sid !== 'string' || !x.sid || typeof x.name !== 'string' || !x.name || !x.stats || typeof x.stats !== 'object') return null;
+      const mode = x.mode === 'batter' || x.mode === 'pitcher' ? x.mode : ('con' in x.stats ? 'pitcher' : 'batter'), stats = {};
+      (mode === 'pitcher' ? ['pow', 'con', 'sta'] : ['meet', 'pow', 'run', 'def']).forEach(k => { const v = x.stats[k]; stats[k] = typeof v === 'number' && v > 0 && v < 1000 ? v : 50; });
+      return { ...x, mode, stats, position: typeof x.position === 'string' && x.position ? x.position : (mode === 'pitcher' ? '先発' : 'DH'), rarity: /^[A-Z]{1,4}$/.test(x.rarity) ? x.rarity : 'R' };
     }
     function storeSavedPlayers(list) {
       try { localStorage.setItem(GACHA_SAVE_KEY, JSON.stringify(list.slice(0, GACHA_SAVE_MAX))); return true; } catch (e) { return false; }
@@ -4750,7 +4757,14 @@
     // ==========================================
     const ZUKAN_KEY = 'dt9_gacha_zukan_v1';
     let zukanKind = 'batter';
-    function loadZukan() { try { const o = JSON.parse(localStorage.getItem(ZUKAN_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+    // 壊れた1人ぶんだけを直して読む（見つけた印は残し、回数や最高の値が読めなければ入れ直す）
+    function loadZukan() {
+      try {
+        const o = JSON.parse(localStorage.getItem(ZUKAN_KEY) || '{}'); if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+        Object.keys(o).forEach(k => { let e = o[k]; if (!e) { delete o[k]; return; } if (typeof e !== 'object' || Array.isArray(e)) e = o[k] = { c: 1 }; if (!Number.isSafeInteger(e.c) || e.c < 1) e.c = 1; if (typeof e.v !== 'number' || typeof e.k !== 'string' || !(e.v > 0 && e.v < 1000)) { delete e.v; delete e.k; } });
+        return o;
+      } catch (e) { return {}; }
+    }
     function storeZukan(z) { try { localStorage.setItem(ZUKAN_KEY, JSON.stringify(z)); return true; } catch (e) { return false; } }
     function zukanAll() {
       if (!state.data) return [];
