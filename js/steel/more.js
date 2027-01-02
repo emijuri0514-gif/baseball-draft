@@ -48,14 +48,16 @@
     Object.assign(g.w, { beam: L('beam', 1.2, 1.1, 1.0), vine: L('vine', 0.95, 0.82, 0.62), tramp: L('tramp', 0.80, 0.68, 0.56), tip: L('tip', 0.72, 0.58, 0.46), kick: L('kick', 0.90, 0.70, 0.58), mill: L('mill', 0.90, 0.68, 0.56), net: L('net', 0.68, 0.56, 0.46), haul: 1, disc: L('disc', 0.92, 0.76, 0.58), pole: L('pole', 1.15, 0.64, 0.50), ring: L('ring', 0.86, 0.72, 0.60), wheel: L('wheel', 0.92, 0.72, 0.60), steps: L('steps', 0.86, 0.76, 0.66), scale: L('scale', 0.80, 0.62, 0.52), ball: L('ball', 1.75, 1.60, 1.45) });
     Object.assign(g.dr, { ring: L('ring', 1.1, 1.0, 0.95), wheel: L('wheel', 1.1, 1.05, 1.0), steps: L('steps', 1.0, 0.95, 0.92), scale: L('scale', 1.2, 1.2, 1.05), ball: L('ball', 1.1, 1.0, 0.9) });
   }
+  const clear = (L, x, y, z, v) => { for (let t = 0.03; t < 1.1; t += 0.04) { const Y = y + v.y * t - 4.9 * t * t, X = x + v.x * t, Z = Math.abs(z + (v.z || (z ? 0 : 0.5)) * t); for (const o of L) if (Y < Math.min(o[3], y) - 0.03 && Y + 1.45 > o[3] && X > o[0] - 0.34 && X < o[1] + 0.34 && Z < o[2] + 0.20) return false; } return true; };
+  // 足場や仕掛けを突き抜けないように、落ちる向きを直す。直せない時は false
+  function steer(L, B, v, set) { const y = B.hand ? B.y - 1.95 : B.y; if (clear(L, B.x, y, B.z || 0, v)) return true; let best = null, c0 = 99; for (const s of [1, -1]) for (const z of [0, 0.8, 1.4, 2, 2.6, 3.2, 3.8, 4.6]) for (const k of [0, 1, -1, 2]) for (const u of [0, 0.9, 1.6]) { const w = { x: k === 0 ? v.x : k === 1 ? 0 : k === -1 ? -v.x : v.x * 1.8, y: Math.max(v.y, u), z: s * z }, c = z + Math.abs(w.x - v.x) * 0.5 + (w.y - v.y) * 0.5 + (s < 0 ? 1.2 : 0); if (c < c0 && clear(L, B.x, y, B.z || 0, w)) { c0 = c; best = w; } } if (best) set(best); return !!best; }
   // ---------- 動き ----------
   // X：core.js の中の道具（S 様子、judge 判定、drain 握力の減り、fail 失敗、pass 通過、win 判定の広さ など）
   function sims(X, G) {
     const { S, T, R, ev, judge, drain, fail: drop, pass, win, DT, BEST, OK, TAU, REACH, clamp, lerp, sm } = X, sin = Math.sin, cos = Math.cos, HY = G.HY, B2 = () => BEST * win(), O2 = () => OK * win();
     // 落ちる向き：足場や仕掛けを突き抜けないように、横へずらす量を決めてから落とす
     const solid = id => { const k = G.at[id], y = k.y || 0, L = [[-3, k.eL, 1.28, y], [k.eR, k.eR + 3, 1.28, y + (k.up || 0)]], Q = G[id.toUpperCase()]; if (id === 'beam') L.push([0, Q.L, 0.07, 0]); if (id === 'tramp') Q.x.slice(0, -1).forEach(x => L.push([x - 0.66, x + 0.66, 0.78, 0])); if (id === 'tip') Q.c.forEach(x => L.push([x - Q.w / 2, x + Q.w / 2, 0.48, Q.h])); if (id === 'mill') L.push([0.05, 6.35, 0.48, 0]); if (id === 'disc') Q.x.forEach(x => L.push([x - Q.r, x + Q.r, Q.r, 0])); if (id === 'net') for (let x = 0; x < 2 * Q.w; x += 0.3) L.push([x, x + 0.3, 1.08, Q.h * (1 - Math.abs(x + 0.15 - Q.w) / Q.w)]); return L; };
-    const clear = (L, x, y, z, v) => { for (let t = 0.03; t < 1.1; t += 0.04) { const Y = y + v.y * t - 4.9 * t * t, X = x + v.x * t, Z = Math.abs(z + (v.z || (z ? 0 : 0.5)) * t); for (const o of L) if (Y < Math.min(o[3], y) - 0.03 && Y + 1.45 > o[3] && X > o[0] - 0.34 && X < o[1] + 0.34 && Z < o[2] + 0.20) return false; } return true; };
-    const fail = (why, rem) => { const B = S.b, id = X.id(), v = S.v0 || (S.v0 = { x: 0.8, y: 0.6 }), y = B.hand ? B.y - 1.95 : B.y, L = solid(id); if (!clear(L, B.x, y, B.z || 0, v)) { let best = null, c0 = 99; for (const s of [1, -1]) for (const z of [0, 0.8, 1.4, 2, 2.6, 3.2, 3.8, 4.6]) for (const k of [0, 1, -1, 2]) for (const u of [0, 0.9, 1.6]) { const w = { x: k === 0 ? v.x : k === 1 ? 0 : k === -1 ? -v.x : v.x * 1.8, y: Math.max(v.y, u), z: s * z }, c = z + Math.abs(w.x - v.x) * 0.5 + (w.y - v.y) * 0.5 + (s < 0 ? 1.2 : 0); if (c < c0 && clear(L, B.x, y, B.z || 0, w)) { c0 = c; best = w; } } if (best) S.v0 = best; else S.stuck = id; } return drop(why, rem); };
+    const fail = (why, rem) => { const id = X.id(), v = S.v0 || (S.v0 = { x: 0.8, y: 0.6 }); if (!steer(solid(id), S.b, v, w => { S.v0 = w; })) S.stuck = id; return drop(why, rem); };
     const ups = (due, P, w, word) => ({ t: 'notes', list: [0, 1].map(k => ({ at: due(Math.max(0, Math.ceil((S.now - due(0) - OK) / P)) + k) - S.now })), best: B2() * w, ok: O2() * w, word: word || '離す', up: 1 });
     // 真ん中を越えると傾く板・棒。q：寸法、o：足か手か
     function seesaw(q, o) {
@@ -177,6 +179,6 @@
           chalked() { if (ph === 'swing') t0 = S.now - Math.max(0, Math.floor((S.now - t0) / P) - 1) * P; }, meter() { if (ph !== 'swing') return { t: 'none' }; const k = Math.max(1, Math.ceil((S.now - t0 - OK) / P)), m = rc(k); return { t: 'swing', at: t0 + k * P - S.now, per: P, best: B2(), ok: O2(), reach: m * 0.97, top: m * 1.08, need: Q.need[i], k }; }, rem: () => Q.end - S.b.x, x: () => S.b.x }; }
     }; return A;
   }
-  root.SteelMore = { KIT, WHY, geo, sims };
+  root.SteelMore = { KIT, WHY, geo, sims, steer };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SteelMore;
 })(typeof window !== 'undefined' ? window : globalThis);

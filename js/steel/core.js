@@ -14,7 +14,7 @@
   };
   // ---------- 仕掛け ----------
   // あとから足した仕掛けは more.js にある（先に読み込む）
-  const MORE = root.SteelMore;
+  const MORE = root.SteelMore, OWN = root.SteelOwn; // OWN：自分で組み立てた仕掛け
   // hang：ぶら下がる仕掛け（握力が減る）。lab：きつさ3段で、何が変わるか
   const KIT = {
     plate: { name: '三角屋根の浮き足場', s: '浮き足場', how: '足が着く瞬間に押す。ずれると大きく傾く', act: '踏み切る', by: '跳ぶ足とリズム', lab: ['間隔1.7m・ゆっくり', '間隔1.9m', '間隔2.2m・速い'] },
@@ -35,7 +35,7 @@
     ...MORE.KIT,
     face: { name: '垂直の登り壁', s: '登り壁', how: '長押しで伸び上がり、赤い枠で離して次の突起へ', act: '伸びる', by: '腕と足' }, post: { name: '塔の鉄棒', s: '塔の鉄棒', how: '長押しで溜め、赤い枠で離すと1段上がる', act: '溜める', by: '引きつける力' }, rope: { name: '最後の綱', s: '最後の綱', how: '長押しで登り、離すと休む。握力を残して頂上へ', act: '登る', by: '残った握力のすべて' }
   };
-  const PARTS = Object.keys(KIT).slice(0, -3), PZ = [0, 0.10, -0.10, 0.10, -0.10, 0], PY = [0, 0.10, 0.10, 0.10, 0.10, 0], HILL = 1.12, SL = 0.40, ARMV = 3.0, ROPE0 = 9.1, DLINE = 0.74, CK = 1.15, K3 = 0.69, HY = 4.45, PR = 0.24, PF = 2.55, REACH = [0, 0.42, 0.62, 0.80, 0.92, 0.95]; // CK：体幹の減り、K3：握力の減りの強さ。HY：手の高さ
+  OWN.link(KIT); const PARTS = Object.keys(KIT).slice(0, -3), PZ = [0, 0.10, -0.10, 0.10, -0.10, 0], PY = [0, 0.10, 0.10, 0.10, 0.10, 0], HILL = 1.12, SL = 0.40, ARMV = 3.0, ROPE0 = 9.1, DLINE = 0.74, CK = 1.15, K3 = 0.69, HY = 4.45, PR = 0.24, PF = 2.55, REACH = [0, 0.42, 0.62, 0.80, 0.92, 0.95]; // CK：体幹の減り、K3：握力の減りの強さ。HY：手の高さ
   const HOLD = []; for (let k = 0, q = 3; k < 24; k++) { q = (q * 7 + 5) % 11; const s = k % 2 ? 1 : -1; HOLD.push([s * (0.13 + q * 0.020), 0.55 + k * 0.335, s]); } // 登り壁の突起 [x, y, 左右]
   // 寸法：lv は { 仕掛け: きつさ 1〜3 }。書いていない仕掛けは 2（ふつう）
   function geo(lv) {
@@ -63,7 +63,7 @@
     const P = g.PLATE, GL = g.GL, D = (eL, eR, a, b, go, x0, x1, y = 0, up = 0) => ({ eL, eR, a, b, go, x0, x1, y, up });
     g.at = { plate: D(3.25, P[5] - 0.25, 1.3, 0.7, 2.0, 3.2, P[5]), log: D(13.35, 13.6 + g.HE, 0.9, 0.6, 13.0, 13.5, 13.5 + g.HE), arms: D(28.45, 35.15, 0.9, 0.6, 28.15, 28.3, 35.3), chain: D(36.45, GL.land - 0.4, 0.8, 1.4, GL.edge - 0.35, 37.0, GL.land), wall: D(55.2, 57.1, 6.9, 0.9, 48.8, 48.8, 58.6, 0, g.WALL.h),
       cling: D(2.35, 8.65, 0.9, 0.7, 2.1, 2.5, 8.6), rung: D(10.75, 13.75, 0.9, 0.9, 10.3, 11.2, 13.9), span: D(14.3, g.SPAN.x1 + 0.4, 1.0, 1.5, 14.8, 15.3, g.SPAN.x1), belt: D(24.15, 31.95, 0.9, 0.6, 24.2, 24.3, 31.9), door: D(39.5, 39.5, 6.5, 0.3, 33.58, 33.6, 39.4),
-      cradle: D(1.95, g.CEND - 0.05, 0.9, 1.0, 1.6, 2.5, g.CEND, 2), pillar: D(11.45, g.PEND - 0.1, 0.9, 1.0, 11.1, 11.9, g.PEND, 2), ledge: D(18.35, g.LEND - 0.05, 0.9, 1.0, 18.0, 18.6, g.LEND, 2), edge: D(26.75, g.EDGE[g.EDGE.length - 1] - 0.05, 0.9, 1.0, 26.4, 27.0, g.EDGE[g.EDGE.length - 1], 2), pipe: D(33.3, g.PIPE.land - 0.05, 0.9, 1.3, 32.9, 33.6, g.PIPE.land, 2) }; MORE.geo(L, g, D);
+      cradle: D(1.95, g.CEND - 0.05, 0.9, 1.0, 1.6, 2.5, g.CEND, 2), pillar: D(11.45, g.PEND - 0.1, 0.9, 1.0, 11.1, 11.9, g.PEND, 2), ledge: D(18.35, g.LEND - 0.05, 0.9, 1.0, 18.0, 18.6, g.LEND, 2), edge: D(26.75, g.EDGE[g.EDGE.length - 1] - 0.05, 0.9, 1.0, 26.4, 27.0, g.EDGE[g.EDGE.length - 1], 2), pipe: D(33.3, g.PIPE.land - 0.05, 0.9, 1.3, 32.9, 33.6, g.PIPE.land, 2) }; MORE.geo(L, g, D); OWN.geo(lv, g, D);
     return g;
   }
   // ---------- コース ----------
@@ -89,7 +89,7 @@
     tilt: { f: ['体が片側へ傾きすぎた'], s: ['右に寄って、戻して、戻しすぎました', '足が先に震えだしました'] }, gust: { f: ['壁の揺れを受けきれなかった'], s: ['ランプは見えました。体が固まりました', '揺れが思ったより大きかったです'] },
     low: { f: ['引きつけが足りず、棒が掛からなかった'], s: ['上がったと思ったんですけど', '背中がもう残ってなかったです'] }, over: { f: ['引きつけすぎて、棒が外れた'], s: ['力んじゃいました', 'きれいに上げようとしすぎました'] }, short: { f: ['振りが足りず、届かなかった'], s: ['届くと思ったんです。本気で', 'もう1回振っておけば', '手のひら1枚ぶんでした'] },
     grip: { f: ['握力が尽きた'], s: ['指が開いていくのが、自分で見えました', '前腕が、石みたいになってました', '休む所を1つ飛ばしたのが響きました'] }, rush: { f: ['揺れが止まる前に移ろうとした'], s: ['待てばよかった。手が出ました', '焦ってないつもりでした'] }, time: { f: ['制限時間が来た'], s: ['残り時間の音が聞こえてから、手が震えました', 'あと5秒ください', '最初で迷ったのが、最後に来ました'] }, tired: { f: ['5回走っても、縁に手が届かなかった'], s: ['6回目の足は、もうなかったです'] },
-    gripf: { f: ['綱の途中で、握力が尽きた'], s: ['上は見えてました。腕が上がらなかっただけです', '下を見たのがよくなかったです'] }, last: { f: ['最後のひと伸びが、届かなかった'], s: ['指の先が、ボタンに当たった気がするんですよね', 'ここまで来て、これですか'] }, top: { f: [''], s: ['手、まだ震えてます', '下は見ないようにしてました', '降りるほうが怖いです'] }, ...MORE.WHY
+    gripf: { f: ['綱の途中で、握力が尽きた'], s: ['上は見えてました。腕が上がらなかっただけです', '下を見たのがよくなかったです'] }, last: { f: ['最後のひと伸びが、届かなかった'], s: ['指の先が、ボタンに当たった気がするんですよね', 'ここまで来て、これですか'] }, top: { f: [''], s: ['手、まだ震えてます', '下は見ないようにしてました', '降りるほうが怖いです'] }, ...MORE.WHY, ...OWN.WHY
   };
 
   function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -270,7 +270,7 @@
             if (y >= 19) { y = 19; S.b.y = y; pass(); return; } if (empty) { if (19 - y <= 2.2) { last = { at: S.now + 0.62, done: 0 }; S.slow = 0.55; ev('last'); } else { S.v0 = { x: 0, y: 0 }; fail('gripf', 19 - y, 'rope'); } return; }
             S.b = { k: 'rope', x: 0, y, z: 0, p: y * 1.6, up: up ? 1 : 0, rest: up ? 0 : clamp(rT / 0.25), shake: near ? 1 : 0, hT }; },
           meter: () => (last ? { t: 'notes', list: last.done ? [] : [{ at: last.at - S.now }], best: BEST * win(), ok: OK * win(), word: '伸ばす' } : { t: 'climb', v: (y - ROPE0) / (19 - ROPE0), hold: S.held, hT: S.held ? hT : 0, left: 19 - y }), rem: () => 19 - y, x: () => y, get y() { return y; } }; }
-    }; return Object.assign(AREA, MORE.sims({ id: () => area().id,  S, T, R, ev, judge, drain, fail, pass, win, DT, BEST, OK, TAU, REACH, clamp, lerp, sm }, G)); }; const made = {}, AR = () => made[S.st] || (made[S.st] = areas(stage().geo));
+    }; const X = { id: () => area().id, S, T, R, ev, judge, drain, resting, left, fail, pass, win, DT, BEST, OK, TAU, REACH, clamp, lerp, sm }; return Object.assign(AREA, MORE.sims(X, G), OWN.sims(X, G)); }; const made = {}, AR = () => made[S.st] || (made[S.st] = areas(stage().geo));
     const SPY = 0.6; let ride0 = null; const my = g => (g === 2 ? 0.10 * Math.sin(S.now * 2.1) : 0);
 
     // ---------- 1コマ ----------

@@ -137,7 +137,7 @@ B.gate(G.PLATE[2] + 0.95, 5.6, 2.7, { red: 1 });
   // ---------- ステージを組む ----------
   // 返すもの：base（両岸・足場・門・ゴール）と、parts（仕掛け。dx・dy だけずらして置く）
   const made = {};
-  function part(id, lv, dy) { const k = id + lv + '/' + dy.toFixed(2); if (made[k]) return made[k]; const WY = WY0 - dy, B = builder(WY), G = root.SteelCore.geo({ [id]: lv }); PART[id](B, G, WY); return (made[k] = { key: k, id, B }); }
+  function part(id, lv, dy) { const k = id + lv + '/' + dy.toFixed(2); if (made[k]) return made[k]; const WY = WY0 - dy, B = builder(WY), G = root.SteelCore.geo({ [id]: lv }); if (PART[id]) PART[id](B, G, WY); else root.SteelOwnLook.draw(B, G.OWN[id], WY, id); return (made[k] = { key: k, id, B }); }
   function build(st, i) {
     if (st.tower) { const B = tower(st.geo); return { tower: B.tower, x0: B.x0, x1: B.x1, crowd: B.crowd, base: null, parts: [{ key: 'tower' + st.lv, id: 'tower', dx: 0, dy: 0, B }] }; }
     const B = builder(), E = st.end + 1.6, last = st.decks[st.decks.length - 1]; banks(B, -7, E + 5); st.decks.forEach(([a, b, y], n) => B.deck(a, b, y, 1.28)); B.rail(-3.0, 1.6, st.y, -1.25); gateSign(B, 0.2, st.y + (st.areas[0].id === 'span' ? 1.9 : 0), st.name); B.rail(Math.max(last[0] + 0.2, st.goal.x - 1.4), last[1] - 0.1, st.goal.y, -1.25); goal(B, st.goal.x, st.goal.y); B.gate(st.goal.x + 1.5, st.goal.y + 4.9, 2.6, { lamps: [-1.5, 0, 1.5], dir: [-0.8, -1, 0], red: 1 });
