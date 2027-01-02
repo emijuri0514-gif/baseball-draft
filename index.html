@@ -4299,7 +4299,7 @@ const n = mlbPlayersOn(mlbTodayJst()).length;
 mlbDesc.textContent = `MLBの日本人選手${n}人も指名できます。能力値は日本時代の成績からです。`;
 }
 });
-const DRAFT_SHOW_VER = '20270101a';
+const DRAFT_SHOW_VER = '20270102';
 let draftShow = null, draftShowLoad = null, draftShowFresh = null;
 function loadDraftShow() {
 return draftShowLoad || (draftShowLoad = new Promise((ok, ng) => {
@@ -7274,7 +7274,7 @@ const p = document.createElement('p');
 p.innerHTML = text;
 logDiv.prepend(p);
 }
-const MATCH_VIEW_VER = '20270102';
+const MATCH_VIEW_VER = '20270102b';
 function loadMatchView() {
 return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
 const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;
