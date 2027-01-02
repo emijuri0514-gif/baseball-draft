@@ -155,10 +155,16 @@
   function begin(teams, left) {
     const old = store.get(), run = () => { S = Season.start(teams, left, { mlb: mlbModeOn, ob: obModeOn }); mount(); go('fill', { top: 1 }); ga('season_start'); }; if (old && old.s && old.s.phase !== 'end') showAppConfirm('途中のシーズンがあります。新しく始めると、途中の記録は消えます。', run, '新しく始める'); else run();
   }
-  function resume() { const o = store.get(); if (!o || !o.s) return; S = new Season(o.s); mount(); busy = false; const v = S.phase === 'fill' ? 'fill' : S.phase === 'hub' ? (['order', 'trade', 'fa'].includes(o.view) ? 'hub' : 'hub') : S.phase === 'end' ? 'end' : 'post'; view = ''; go(v, { top: 1 }); }
+  function resume() { const o = store.get(); if (!o || !o.s) return; try { reopen(o); } catch (e) { console.warn(e); unmount(); busy = false; lost(); } }
+  // 途中の記録が壊れていて開けないとき：消すか、そのままにするかを選んでもらう
+  const lost = () => showAppConfirm('途中のシーズンの記録が壊れていて、開けませんでした。記録を消しますか？', () => { store.del(); home(); }, '消す');
+  // 球団ごとの勝敗と登録選手が読めるか（読めなければ、変な数字のまま続けずに、壊れていると知らせる）
+  const sound = s => { const ok = s.t && Object.values(s.t).every(t => t && typeof t.base === 'string' && ['w', 'l', 'd', 'rs', 'ra'].every(k => Number.isFinite(t[k])) && Array.isArray(t.ro) && t.ro.every(Number.isFinite)); if (!ok) throw new Error('season record'); return s; };
+  function reopen(o) { S = new Season(sound(o.s)); mount(); busy = false; const v = S.phase === 'fill' ? 'fill' : S.phase === 'hub' ? (['order', 'trade', 'fa'].includes(o.view) ? 'hub' : 'hub') : S.phase === 'end' ? 'end' : 'post'; view = ''; go(v, { top: 1 }); }
   // 最初の画面の「シーズンの途中」
-  function home() {
-    const b = document.getElementById('season-box'), o = store.get(); if (!b) return; const ok = o && o.s && o.s.t; b.classList.toggle('hidden', !ok); document.getElementById('season-note')?.classList.toggle('hidden', !!ok); if (!ok) { b.innerHTML = ''; return; } const s = new Season(o.s), t = s.mine, w = s.phase === 'fill' ? '開幕前の契約の途中' : s.phase === 'hub' ? (s.day ? `${s.rank(t)}位　残り${s.myGames(s.day, s.days.length)}試合` : '開幕前') : s.phase === 'end' ? 'シーズン終了' : 'ポストシーズン'; b.innerHTML = `<p><small>シーズンの途中</small><b>${esc(t.base)}</b><span>${w}</span></p><button type="button" data-b="go">続きから</button><button type="button" data-b="del">消す</button>`; b.onclick = e => { const k = e.target.closest('[data-b]'); if (!k) return; if (k.dataset.b === 'go') resume(); else showAppConfirm('途中のシーズンの記録を消しますか？', () => { store.del(); home(); }, '消す'); };
+  function home() { try { homeBox(); } catch (e) { console.warn(e); const b = document.getElementById('season-box'); if (!b) return; b.classList.remove('hidden'); b.innerHTML = '<p><small>シーズンの途中</small><span>記録が壊れていて、開けません</span></p><button type="button" data-b="del">消す</button>'; b.onclick = e2 => { if (e2.target.closest('[data-b]')) lost(); }; } }
+  function homeBox() {
+    const b = document.getElementById('season-box'), o = store.get(); if (!b) return; const ok = o && o.s && o.s.t; b.classList.toggle('hidden', !ok); document.getElementById('season-note')?.classList.toggle('hidden', !!ok); if (!ok) { b.innerHTML = ''; return; } const s = new Season(sound(o.s)), t = s.mine, w = s.phase === 'fill' ? '開幕前の契約の途中' : s.phase === 'hub' ? (s.day ? `${s.rank(t)}位　残り${s.myGames(s.day, s.days.length)}試合` : '開幕前') : s.phase === 'end' ? 'シーズン終了' : 'ポストシーズン'; b.innerHTML = `<p><small>シーズンの途中</small><b>${esc(t.base)}</b><span>${w}</span></p><button type="button" data-b="go">続きから</button><button type="button" data-b="del">消す</button>`; b.onclick = e => { const k = e.target.closest('[data-b]'); if (!k) return; if (k.dataset.b === 'go') resume(); else showAppConfirm('途中のシーズンの記録を消しますか？', () => { store.del(); home(); }, '消す'); };
   }
   root.SeasonMode = { begin, home, resume, get S() { return S; }, get view() { return view; }, get busy() { return busy; } };
 })(window);

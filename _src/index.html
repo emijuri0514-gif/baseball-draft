@@ -714,7 +714,7 @@
 
     // 「最初から」ボタン共通：進行状況が消えることを確認してからリセットする
     // マイチーム（js/my-team.js）：保存があるとき・リンク（#t=）で来たとき・ボタンを押したときだけ読む
-    const MY_TEAM_VER = '20261224';
+    const MY_TEAM_VER = '20270102';
     let myTeamLoading = null;
     function loadMyTeam() {
       return myTeamLoading || (myTeamLoading = new Promise((ok, ng) => {
@@ -730,7 +730,7 @@
     window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
 
     // シーズンモード（js/season-core.js・js/season.js）：始めるときと、途中の記録があるときだけ読む
-    const SEASON_VER = '20261228a';
+    const SEASON_VER = '20270102';
     let seasonLoading = null;
     function loadSeason() {
       return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -806,18 +806,15 @@
     }
     const ACH_STORAGE_KEY = 'dt9_achievements_v1';
 
+    // 記録の一部が壊れていても止まらないように、型の違う所だけを初めの値にして読む
     function loadAchievementState() {
       try {
         const raw = JSON.parse(localStorage.getItem(ACH_STORAGE_KEY));
+        const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), st = obj(obj(raw).stats);
+        const num = v => (Number.isSafeInteger(v) && v > 0 ? v : 0), list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
         return {
-          unlocked: (raw && raw.unlocked) || {},
-          stats: {
-            aRankCount: (raw && raw.stats && raw.stats.aRankCount) || 0,
-            playedTeams: (raw && raw.stats && raw.stats.playedTeams) || [],
-            playCount: (raw && raw.stats && raw.stats.playCount) || 0,
-            draftModesUsed: (raw && raw.stats && raw.stats.draftModesUsed) || [],
-            aRankTeams: (raw && raw.stats && raw.stats.aRankTeams) || []
-          }
+          unlocked: obj(obj(raw).unlocked),
+          stats: { aRankCount: num(st.aRankCount), playedTeams: list(st.playedTeams), playCount: num(st.playCount), draftModesUsed: list(st.draftModesUsed), aRankTeams: list(st.aRankTeams) }
         };
       } catch (e) {
         return { unlocked: {}, stats: { aRankCount: 0, playedTeams: [], playCount: 0, draftModesUsed: [], aRankTeams: [] } };
@@ -4041,7 +4038,7 @@
     function loadGachaSaved() {
       try {
         const a = JSON.parse(localStorage.getItem(GACHA_SAVE_KEY) || '[]');
-        return Array.isArray(a) ? a.filter(x => x && x.sid && x.name && x.stats && (x.mode === 'batter' || x.mode === 'pitcher')) : [];
+        return Array.isArray(a) ? a.filter(x => x && typeof x.sid === 'string' && x.sid && x.name && x.stats && (x.mode === 'batter' || x.mode === 'pitcher')) : [];
       } catch (e) { return []; }
     }
     const GACHA_POS_MAP = { '捕手': ['捕', '捕手'], '一塁': ['一', '内野手'], '二塁': ['二', '内野手'], '三塁': ['三', '内野手'], '遊撃': ['遊', '内野手'],
@@ -9172,7 +9169,7 @@
     // ・試合の計算（gameTick）は変えず、計算の前と後の状態の差から、見せる動きを作る
     // ・ファイルは試合の直前に初めて読み込む。読み込めない・動かないときは、文字の実況だけで進む
     // ==========================================
-    const MATCH_VIEW_VER = '20261228a';
+    const MATCH_VIEW_VER = '20270102';
     function loadMatchView() {
       return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
         const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;

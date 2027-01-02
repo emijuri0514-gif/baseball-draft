@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const KEY = 'dt9_scout_holo_cards_v1', MAX = 150, G = root.CareerFigure, D = root.CareerData, LK = root.CareerLooks, RANK = { UR: 3, SSR: 2, SR: 1 }, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && o.v === 1 && Array.isArray(o.L) ? o : { v: 1, L: [] }; } catch (e) { return { v: 1, L: [] }; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (!(o && o.v === 1 && Array.isArray(o.L))) return { v: 1, L: [] }; const MD = root.CareerMend; if (MD) { o.L = MD.only('card', KEY, o.L); if (!Number.isFinite(o.n)) o.n = o.L.reduce((a, x) => Math.max(a, x.n), 0); } return o; } catch (e) { return { v: 1, L: [] }; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
   const BIG = /三冠|沢村|トリプル/, col = t => (D.TEAMS.find(x => x.name === t) || { color: '#5b5040' }).color;
   // もらえるかどうか。返す：{ rar, why } または null
   function worth(a) {

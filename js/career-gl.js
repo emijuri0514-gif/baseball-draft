@@ -3,7 +3,7 @@
 // ・ゲームを始めてから、手の空いたときに読む。読み込めないとき・重いとき・立体を出せないブラウザでは、前もって撮った写真で同じように進む
 (function (root) {
   'use strict';
-  const KEY = 'dt9_scout_career_3d_v1', VER = '2', PV = '20261224a', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d');
+  const KEY = 'dt9_scout_career_3d_v1', VER = '2', PV = '20270102', WEEK = 7 * 864e5, q3 = new URLSearchParams(location.search).get('3d');
   let mem = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })(), job = null, pj = null, pk = null, lost = 0, late = 0, ms = 0;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* 覚えられない端末では、閉じるまで */ } };
   const js = f => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); ng(new Error(f)); }; document.head.appendChild(s); });

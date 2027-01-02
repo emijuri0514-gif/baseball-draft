@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const KEY = 'dt9_scout_dna_dex_v1', D = root.CareerData || require('./career-data.js');
-  const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && o.v === 1 && o.p ? o : { v: 1, p: {} }; } catch (e) { return { v: 1, p: {} }; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); if (!(o && o.v === 1 && o.p && typeof o.p === 'object' && !Array.isArray(o.p))) return { v: 1, p: {} }; const MD = root.CareerMend; if (MD) o.p = Object.fromEntries(MD.only('dex', KEY, Object.entries(o.p))); return o; } catch (e) { return { v: 1, p: {} }; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
   const id = (m, n) => `${m}:${n}`, group = p => (p.ob || /^OB/.test(p.t) ? 'OB' : /MLB/.test(p.t) ? 'MLB組' : p.t), GROUPS = [...D.TEAMS.map(t => t.name), 'MLB組', 'OB'];
   // 教え子（または新助っ人）を記録する。返す：初めて見つけた素質の名前
   function add(a, info) {

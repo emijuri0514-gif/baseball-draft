@@ -43,7 +43,9 @@
     const pits = pitcherSlotDefs().filter(d => lineupAssignments[d.slot]).map(d => ({ id: lineupAssignments[d.slot], role: d.role })), used = new Set([...bats, ...pits].map(x => x.id)), own = {}; team.roster.forEach(p => { if (p && p.gacha) own[p.id] = p; });
     const t = { base: team.baseName, mode: draftMode, n: teams.length, mlb: mlbModeOn, ob: obModeOn, hk: isHonkaku(), shi: shibariOn, bats, pits, bench: team.roster.filter(p => p && !used.has(p.id)).map(p => p.id), score: team.finalScore, rank: team.shareRank || 0, at: new Date().toISOString().slice(0, 10) }; if (Object.keys(own).length) t.own = own; return t;
   }
-  const list = () => (store.get(KEY) || []).filter(t => t && t.base && Array.isArray(t.bats) && Array.isArray(t.pits)).slice(0, MAX);
+  // 壊れたチームは出さない（番号と守備位置・役割が読めるものだけ）
+  const num = v => typeof v === 'number' && Number.isFinite(v), good = t => !!t && ALL_TEAMS.includes(t.base) && MODE.includes(t.mode) && num(t.n) && Array.isArray(t.bats) && t.bats.length > 0 && t.bats.every(x => x && num(x.id) && POS.includes(x.pos)) && Array.isArray(t.pits) && t.pits.every(x => x && num(x.id) && ROLE.includes(x.role)) && Array.isArray(t.bench) && t.bench.every(num) && (t.own === undefined || (!!t.own && typeof t.own === 'object' && Object.values(t.own).every(p => p && typeof p.name === 'string' && (p.fStats || p.pStats))));
+  const list = () => { const L = store.get(KEY); return Array.isArray(L) ? L.filter(good).slice(0, MAX) : []; };
   const keyOf = t => [t.base, ...t.bats.map(x => x.id + x.pos), ...t.pits.map(x => x.id + x.role)].join();
   const link = t => `${root.__teamLinkBase || 'https://dreamteam9.com/'}#t=${encode(t)}`; // __teamLinkBase：確認ページ用
   const cond = t => [`${t.n}球団`, MODE_T[t.mode], t.hk ? '本格' : '', t.mlb ? 'MLB組' : '', t.ob ? 'OB' : '', t.shi ? '縛り' : ''].filter(Boolean).join('・');
@@ -100,7 +102,7 @@
     store.set(RIVAL, { t, at: Date.now() }); if (root.openSetupFields) root.openSetupFields(); const set = (id, v) => { const e = document.getElementById(id); if (e) { if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } };
     set('ai-count', String(t.n - 1)); set('draft-mode', t.mode); set('game-style', t.hk ? 'honkaku' : 'casual'); set('mlb-mode', t.mlb); set('ob-mode', t.ob); set('shibari-mode', t.shi); renderHome(); const b = document.getElementById('start-game-btn'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } ga('cta_click', { month: new Date().getMonth() + 1, target: 'my_team_challenge' });
   }
-  const rivalNow = () => { const r = store.get(RIVAL); return r && r.t && Date.now() - r.at < 7 * 864e5 ? r.t : null; };
+  const rivalNow = () => { const r = store.get(RIVAL); return r && good(r.t) && Date.now() - r.at < 7 * 864e5 ? r.t : null; };
 
   // 最初の画面の「保存したチーム」と、比べる相手
   function renderHome() {

@@ -573,7 +573,7 @@ showAppModal({ message, confirmText: 'OK', onConfirm: onOk });
 function showAppConfirm(message, onConfirm, confirmText = '実行する') {
 showAppModal({ message, confirmText, cancelText: 'キャンセル', onConfirm });
 }
-const MY_TEAM_VER = '20261224';
+const MY_TEAM_VER = '20270102';
 let myTeamLoading = null;
 function loadMyTeam() {
 return myTeamLoading || (myTeamLoading = new Promise((ok, ng) => {
@@ -587,7 +587,7 @@ let had = false; try { had = !!(localStorage.getItem('dt9_my_teams_v1') || local
 const hash = location.hash; if (had || /^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {});
 });
 window.addEventListener('hashchange', () => { const hash = location.hash; if (/^#t=/.test(hash)) loadMyTeam().then(() => MyTeam.boot(hash)).catch(() => {}); });
-const SEASON_VER = '20261228a';
+const SEASON_VER = '20270102';
 let seasonLoading = null;
 function loadSeason() {
 return seasonLoading || (seasonLoading = new Promise((ok, ng) => {
@@ -655,15 +655,11 @@ const ACH_STORAGE_KEY = 'dt9_achievements_v1';
 function loadAchievementState() {
 try {
 const raw = JSON.parse(localStorage.getItem(ACH_STORAGE_KEY));
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), st = obj(obj(raw).stats);
+const num = v => (Number.isSafeInteger(v) && v > 0 ? v : 0), list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : []);
 return {
-unlocked: (raw && raw.unlocked) || {},
-stats: {
-aRankCount: (raw && raw.stats && raw.stats.aRankCount) || 0,
-playedTeams: (raw && raw.stats && raw.stats.playedTeams) || [],
-playCount: (raw && raw.stats && raw.stats.playCount) || 0,
-draftModesUsed: (raw && raw.stats && raw.stats.draftModesUsed) || [],
-aRankTeams: (raw && raw.stats && raw.stats.aRankTeams) || []
-}
+unlocked: obj(obj(raw).unlocked),
+stats: { aRankCount: num(st.aRankCount), playedTeams: list(st.playedTeams), playCount: num(st.playCount), draftModesUsed: list(st.draftModesUsed), aRankTeams: list(st.aRankTeams) }
 };
 } catch (e) {
 return { unlocked: {}, stats: { aRankCount: 0, playedTeams: [], playCount: 0, draftModesUsed: [], aRankTeams: [] } };
@@ -3332,7 +3328,7 @@ function isGachaPlayer(p) { return !!(p && p.gacha); }
 function loadGachaSaved() {
 try {
 const a = JSON.parse(localStorage.getItem(GACHA_SAVE_KEY) || '[]');
-return Array.isArray(a) ? a.filter(x => x && x.sid && x.name && x.stats && (x.mode === 'batter' || x.mode === 'pitcher')) : [];
+return Array.isArray(a) ? a.filter(x => x && typeof x.sid === 'string' && x.sid && x.name && x.stats && (x.mode === 'batter' || x.mode === 'pitcher')) : [];
 } catch (e) { return []; }
 }
 const GACHA_POS_MAP = { '捕手': ['捕', '捕手'], '一塁': ['一', '内野手'], '二塁': ['二', '内野手'], '三塁': ['三', '内野手'], '遊撃': ['遊', '内野手'],
@@ -7278,7 +7274,7 @@ const p = document.createElement('p');
 p.innerHTML = text;
 logDiv.prepend(p);
 }
-const MATCH_VIEW_VER = '20261228a';
+const MATCH_VIEW_VER = '20270102';
 function loadMatchView() {
 return matchViewLoad || (matchViewLoad = new Promise((ok, ng) => {
 const files = ['match-events', 'match-director', 'match-stadium', 'match-figure', 'match-view2d', 'gacha-hero', 'match-view3d', 'match-view']; let left = files.length + 1;
